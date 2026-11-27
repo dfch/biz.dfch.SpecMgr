@@ -4,7 +4,7 @@ created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
 status: draft
 type: qa
-updated: '2026-11-27T12:40:00.000+01:00'
+updated: '2026-11-27T13:19:28.000+01:00'
 version: 1.0.0
 ---
 
@@ -200,9 +200,9 @@ As oc-farm REQ-010: a `chmod 600` env file on the host, outside the repository, 
 
 > **6.0020**: Which network access does the container get — only the Anthropic API, plus PyPI for `uv` dependency resolution, plus the fastembed model download? Should egress be restricted (as in feat-196's optional restricted mode)?
 
-Egress of the Claude Code container is restricted to an allowlist: the Anthropic API, PyPI (`uv` resolution), the fastembed model host, and the PlantUML server if one is used. GitHub is not on it, because the harness clones the commit on the host from the local repository; `sys0` is not on it, because only the OpenCode part uses the vLLM endpoint. The container also gets the oc-farm REQ-023 hardening: `--cap-drop ALL`, `--security-opt no-new-privileges`, and memory/CPU/pids limits. The oc-farm instance keeps oc-farm's own egress and hardening; the harness records them and does not change them.
+Egress of the Claude Code container is restricted to an allowlist: the Anthropic API, PyPI (`pypi.org` and `files.pythonhosted.org`, for `uv` resolution and the release diff), and the PlantUML server if one is used. The fastembed model is downloaded when the image is built, so no model host is on the allowlist. GitHub is not on it, because the harness clones the commit on the host from the local repository; `sys0` is not on it, because only the OpenCode part uses the vLLM endpoint. The container also gets the oc-farm REQ-023 hardening: `--cap-drop ALL`, `--security-opt no-new-privileges`, and memory/CPU/pids limits. The oc-farm instance keeps oc-farm's own egress and hardening; the harness records them and does not change them.
 
-Revised 2026-11-27: the first answer (2026-11-26) put GitHub (clone) and the `sys0` vLLM endpoint on the allowlist and applied it to every test container. The maintainer moved the clone to the host and scoped the allowlist to the Claude Code container after the plan review of feat-277-agent-test.
+Revised 2026-11-27: the first answer (2026-11-26) put GitHub (clone) and the `sys0` vLLM endpoint on the allowlist and applied it to every test container. The maintainer moved the clone to the host and scoped the allowlist to the Claude Code container after the plan review of feat-277-agent-test. Revised again 2026-11-27 after the second plan review: the fastembed model host was removed (the model is in the image) and the PyPI hosts were named.
 
 > **6.0030**: Is the agent allowed to run with all permissions inside the container (e.g. `--dangerously-skip-permissions`), given that the container is the isolation boundary?
 
@@ -222,7 +222,7 @@ Revised 2026-11-27: the first answer (2026-11-26) was a `specmgr` CLI command in
 
 <!-- Elicited 2026-11-26 in the seventh interview round. -->
 
-No longer applies: the test is not a CLI command (see 7.0010), so nothing ships in the wheel and no extra is needed. A new dependency, if one is needed, goes into a dev dependency group. The committed run records go to `evals/agent-test/results/`, resolved from the launcher's own location; `--out` overrides it.
+No longer applies: the test is not a CLI command (see 7.0010), so nothing ships in the wheel and no extra is needed. A new dependency, if one is needed, goes into a PEP 735 dependency group `agent-test` (not the published `dev` extra). The committed run records go to `evals/agent-test/results/`, resolved from the launcher's own location; `--out` overrides it.
 
 Revised 2026-11-27: the first answer (2026-11-26) was a separate dev extra, so that the command is only present when that extra is installed; where the committed results go was left open, because a command in the installed package does not know where the repository is.
 
@@ -252,8 +252,10 @@ Out of scope.
 
 <!-- Elicited 2026-11-26 in the fourth interview round. -->
 
-Yes. No GitHub push token and no PyPI/TestPyPI token are in any test container; the clone uses a read-only or public URL. The only secret in the container is the Claude token.
+Yes. No GitHub push token and no PyPI/TestPyPI token are in any test container; the harness clones the commit on the host with `git clone --no-local` from the local repository, a read-only source, so the Claude Code container needs no repository access and nothing is pushed. The only secret in the Claude Code container is the Claude token; the harness passes no secret into the oc-farm instance.
+
+Revised 2026-11-27: the first answer (2026-11-26) said the clone uses a read-only or public URL; the plan review of feat-277-agent-test moved the clone to the host.
 
 ## More Information
 
-Eight interview rounds on 2026-11-26. Revised 2026-11-27: 1.0050 and 6.0020 changed after the plan review (sha256 check of the installed harness files, prompts carried out in the Claude Code part, host-side clone, allowlist scoped to the Claude Code container); 4.0010, 7.0010 and 7.0030 changed from a `specmgr` CLI command behind a dev extra to the repository-only harness `evals/agent-test/`; this also settles where the committed results go. Still open: 8.0020 (later use from the release SOP and CI; out of scope now per 0.0010). The FEAT plan built from this QA is feat-277-agent-test.
+Eight interview rounds on 2026-11-26. Revised 2026-11-27: 1.0050 and 6.0020 changed after the plan review (sha256 check of the installed harness files, prompts carried out in the Claude Code part, host-side clone, allowlist scoped to the Claude Code container); 4.0010, 7.0010 and 7.0030 changed from a `specmgr` CLI command behind a dev extra to the repository-only harness `evals/agent-test/`; this also settles where the committed results go. Revised again 2026-11-27 after the second plan review: 6.0020 (fastembed model host removed, PyPI hosts named), 7.0030 (the dependency group named) and 9.0010 (host-side clone). No question is open; 8.0020 is answered "Out of scope". The FEAT plan built from this QA is feat-277-agent-test.
