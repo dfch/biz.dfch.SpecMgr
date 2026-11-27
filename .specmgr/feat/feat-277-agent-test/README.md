@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: planning
 type: feat
-updated: '2026-11-26T18:48:28.901+01:00'
+updated: '2026-11-27T11:38:45.000+01:00'
 version: 1.0.0
 ---
 
@@ -33,15 +33,15 @@ The test has two parts. The Claude Code part (`claude -p`) is the functional tes
 - REQ-011: Claude Code runs with `--dangerously-skip-permissions`; the container is the isolation boundary, with an egress allowlist (Anthropic API, PyPI, GitHub, the `sys0` vLLM endpoint, the fastembed model host, and the PlantUML server if one is used) and the hardening `--cap-drop ALL`, `--security-opt no-new-privileges` and memory/CPU/pids limits [QA 6.0020, 6.0030].
 - REQ-012: The run produces a terminal pass/fail summary with a non-zero exit code on failure, a `report.md` and a `report.json` per run directory, the full `stream-json` transcript (kept, not committed), and a run record that is committed to compare releases [QA 0.0050, 5.0030].
 - REQ-013: The run compares the registered surface with the last PyPI release and lists removed or renamed tools, resources, prompts and CLI commands in the report; a difference never fails the run [QA 1.0080].
-- REQ-014: The test is started by hand with a `specmgr` CLI command that is only available when a new dev extra is installed, never in a normal install; it takes the commit or branch to test [QA 0.0010, 4.0010, 7.0010, 7.0030].
+- REQ-014: The test is started by hand with a repository-only harness, `uv run python evals/agent-test/run.py`, that is not part of the wheel and is never imported from `src/` (the `evals/c4-skills/` pattern); it takes the commit or branch to test [QA 0.0010, 4.0010, 7.0010, 7.0030; revised 2026-11-27, see Decisions Made].
 - REQ-015: The command has an option to run a single area or domain, streams live progress to the terminal, has no fixed time or cost limit, and records wall time and token usage [QA 2.0010, 2.0020, 4.0020].
 - REQ-016: The test works under rootless Docker, with Python 3.13 in the container [QA 3.0010, 3.0020].
 - REQ-017: The runner keeps the agent behind one interface, so another agent or model can replace Claude Code later without a redesign [QA 8.0010].
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `specmgr agent-test --ref <commit>` on the dev host (rootless Docker) clones exactly that commit into the container, starts specmgr from it with `uv run --directory`, and the report records the commit SHA and `specmgr://version` of the server under test (REQ-001, REQ-016).
-- [ ] ACC-002: In a normal install (`uv sync --extra cli --extra mcp`), `specmgr agent-test` does not exist; with the dev extra it does (REQ-014).
+- [ ] ACC-001: `uv run python evals/agent-test/run.py --ref <commit>` on the dev host (rootless Docker) clones exactly that commit into the container, starts specmgr from it with `uv run --directory`, and the report records the commit SHA and `specmgr://version` of the server under test (REQ-001, REQ-016).
+- [ ] ACC-002: The built wheel and sdist contain no `evals/agent-test/` file, `pyproject.toml` gains no extra and no `[tool.setuptools]` entry for it, nothing under `src/` imports it, and `specmgr --help` shows no new command (REQ-014).
 - [ ] ACC-003: The report lists every registered tool, resource, resource template, prompt and CLI command with its result; if one item is removed from the scripted plan, the coverage check fails the run and names that item (REQ-003, REQ-004).
 - [ ] ACC-004: The scripted plan covers the lifecycle of all 14 whole-body domains, i18n for the 13 language-aware domains, references and diagrams, and the error results named in REQ-005; the report shows one result per step with expected and actual values (REQ-005, REQ-006).
 - [ ] ACC-005: A run against a commit with a deliberately injected defect (e.g. a broken `set_status` transition) fails, and the report names the failing step, the agent's finding and the deterministic check that confirmed it (REQ-007).
@@ -57,7 +57,7 @@ The test has two parts. The Claude Code part (`claude -p`) is the functional tes
 
 #### Included
 
-- The `specmgr agent-test` CLI command and the new dev extra that enables it.
+- The repository-only harness `evals/agent-test/` (launcher `run.py`, inner package `agent_test/`, plan files, committed `results/`).
 - A small Claude Code container image (Python 3.13, uv, Claude Code, PlantUML backend, fastembed model cache) and its egress allowlist.
 - The scripted test plan files (per area), the exploratory pass prompt, the surface discovery, the coverage check, the release diff, the deterministic checks, and the report.
 - The OpenCode existence check through an oc-farm instance.
@@ -98,12 +98,19 @@ Release diff: the same discovery against the last PyPI release (`uvx --from biz-
 
 Egress allowlist under rootless Docker: firewall rules inside the container need `NET_ADMIN`, which conflicts with `--cap-drop ALL`. The Phase 100 spike decides the mechanism (e.g. an HTTP(S) proxy sidecar on an internal network, with the test container on an `--internal` network).
 
-Dev extra: an extra cannot add or remove modules from a wheel. The command module ships in the wheel, but registers in `cli.py` only when the dev extra's marker dependency is importable (to be decided in Phase 100, see D1/D2).
+Harness layout (Decisions Made 2026-11-27): the `evals/c4-skills/` layout, reused as is.
 
-Open decisions:
+```
+evals/agent-test/
+├── run.py          # thin launcher: puts the harness root on sys.path, calls agent_test.cli.main
+├── README.md       # prerequisites (Docker, token file, oc-farm), how to run
+├── agent_test/     # driver interface, runner, discovery, coverage, release diff, checks, report
+├── plans/          # scripted test plan per area, exploratory prompt
+├── results/        # committed run records (small, no transcript, no secret)
+└── work/           # gitignored: run directories, clones, transcripts
+```
 
-- D1 [QA 7.0030]: Where the committed run record goes. A command in the installed package does not know where the repository is, so it cannot pick a committed location by itself. Proposal: `--out` with the default `evals/agent-test/results/` relative to the current directory, and the command refuses to run unless the current directory is a specmgr checkout (a `pyproject.toml` with `name = "biz-dfch-specmgr"`).
-- D2: Which dependency the dev extra carries so that its presence can be detected (e.g. `docker` SDK, or no dependency and an explicit environment flag).
+The launcher knows its own location, so the committed run records go to `evals/agent-test/results/` next to it, independent of the current directory (`--out` overrides it). Unit tests import the inner package through the `sys.path` insertion in `tests/evals/conftest.py`, as for `c4_skills`. The harness uses the standard library plus the packages already in the dev environment; a new dependency, if one is needed, goes into a dev dependency group, never into a published extra.
 
 ### Related Decisions
 
@@ -118,12 +125,12 @@ Open decisions:
 - [ ] Task 100.110: Verify the egress allowlist mechanism under rootless Docker together with `--cap-drop ALL` (proxy sidecar on an `--internal` network or an alternative); record the chosen mechanism.
 - [ ] Task 100.120: Verify an oc-farm instance with `launch --mcp-variant test` and the `github-ro` profile on a clone of a given specmgr commit, and how the existence check can list tools, resources, prompts, commands, agents and skills without a model tool call.
 - [ ] Task 100.130: Verify the PlantUML backend in the container (jar, binary or server) and the fastembed model download/cache, and the SSE transport reachable from Claude Code in the container.
-- [ ] Task 100.140: Decide D1 and D2 with the owner; record them in Decisions Made.
+- [x] Task 100.140: Decide D1 and D2 with the owner; record them in Decisions Made. (2026-11-27: both resolved by moving the harness to `evals/agent-test/`, see Decisions Made.)
 
-#### Phase 110: Command skeleton and dev extra
+#### Phase 110: Harness skeleton
 
-- [ ] Task 110.100: Add the dev extra to `pyproject.toml` and the gated registration of `specmgr agent-test` in `cli.py`; normal installs do not show the command (ACC-002).
-- [ ] Task 110.110: Implement the options (`--ref`, `--area`, `--out`, `--token-file`) and the preflight (Docker mode, image presence, token file mode `600`, checkout detection per D1), recorded in the run record.
+- [ ] Task 110.100: Create `evals/agent-test/` (launcher `run.py`, inner package `agent_test/`, `README.md`, `results/`, gitignored `work/`) and the `tests/evals/conftest.py` path insertion; add a test that the built wheel and sdist contain none of it and nothing in `src/` imports it (ACC-002).
+- [ ] Task 110.110: Implement the options (`--ref`, `--area`, `--out`, `--token-file`) and the preflight (Docker mode, image presence, token file mode `600`), recorded in the run record.
 - [ ] Task 110.120: Define the agent driver interface and a stub driver for the unit tests (ACC-012).
 
 #### Phase 120: Claude Code container and runner
@@ -156,7 +163,7 @@ Open decisions:
 #### Phase 170: Quality gate, documentation and end-to-end run
 
 - [ ] Task 170.100: Unit tests for every module with the stub driver and mocked Docker; ruff, vulture and the full pytest suite green; `specmgr docs` regenerated.
-- [ ] Task 170.110: Document the command (README, AGENTS.md, CHANGELOG `[Unreleased]`), including the token setup and the oc-farm prerequisite.
+- [ ] Task 170.110: Document the harness (`evals/agent-test/README.md`, a pointer in AGENTS.md, CHANGELOG `[Unreleased]`), including the token setup and the oc-farm prerequisite.
 - [ ] Task 170.120: Run end to end against `dev` HEAD and commit the run record (ACC-001, ACC-003, ACC-004, ACC-007, ACC-008, ACC-009, ACC-010, ACC-011).
 - [ ] Task 170.130: Run against a commit with an injected defect and confirm the run fails with the expected finding (ACC-005).
 
@@ -164,7 +171,7 @@ Open decisions:
 
 ### Current Status
 
-**As of 2026-11-26**: Plan created from QA aed61f42-d131-4188-ac58-66de3cfcf9b8 and GitHub issue #277. Nothing is started. Start with Phase 100 (spike). Open decisions D1 and D2 are decided in Task 100.140.
+**As of 2026-11-27**: Plan created from QA aed61f42-d131-4188-ac58-66de3cfcf9b8 and GitHub issue #277. Nothing is implemented. D1 and D2 are resolved (2026-11-27): the test is a repository-only harness under `evals/agent-test/`, not a `specmgr` CLI command. Start with Phase 100 (spike), Tasks 100.100 to 100.130.
 
 ### Blockers
 
@@ -174,6 +181,10 @@ Open decisions:
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-11-27 10:38:45.000Z - Harness instead of CLI command
+
+REQ-014, ACC-001, ACC-002, Scope, Design Notes and Tasks 110.100, 110.110, 170.110 changed from a `specmgr agent-test` command behind a dev extra to the repository-only harness `evals/agent-test/`. Open decisions D1 and D2 removed; Task 100.140 closed.
+
 #### 2026-11-26 17:50:00.000Z - Created
 
 Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfcf9b8 (eight rounds, 2026-11-26) and GitHub issue #277.
@@ -181,6 +192,10 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-27 10:38:45.000Z - Repository-only harness under evals/agent-test/, not a CLI command (D1, D2)
+
+The owner decided that the test is not a `specmgr agent-test` command. The test needs Docker, a token file, oc-farm, the `sys0` vLLM endpoint, a checkout to clone and a committed results folder, so it has no use in an installed package. As a command it would ship in every wheel, need a gated registration in `cli.py` (an extra cannot remove a module from a wheel, D2) and a current-directory guard to find the repository for the run record (D1). The `evals/c4-skills/` harness (feat-250, feat-274) already solves this: a standard-library launcher run under uv, outside the wheel, with committed results next to it. D1: the run record goes to `evals/agent-test/results/`, resolved from the launcher's own location; `--out` overrides it. D2: no dev extra; a needed dependency goes into a dev dependency group. The QA answers 4.0010, 7.0010 and 7.0030 are revised accordingly (each keeps its first answer as a dated note). Feature-scoped, so recorded here and not as a DEC.
 
 #### 2026-11-26 17:50:00.000Z - Feature id feat-277-agent-test
 

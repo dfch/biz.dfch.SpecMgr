@@ -4,7 +4,7 @@ created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
 status: draft
 type: qa
-updated: '2026-11-26T18:46:04.997+01:00'
+updated: '2026-11-27T11:38:45.000+01:00'
 version: 1.0.0
 ---
 
@@ -158,7 +158,9 @@ It uses the current `feat-11` branch state and image now; it does not wait for t
 
 <!-- Elicited 2026-11-26 in the sixth interview round. -->
 
-A `specmgr` CLI command, started by hand with the commit/branch to test.
+A script in this repository, started by hand with the commit/branch to test: `uv run python evals/agent-test/run.py --ref <commit>` (see 7.0010).
+
+Revised 2026-11-27: the first answer (2026-11-26) was a `specmgr` CLI command. The maintainer replaced it with the repository-only script, because the command would ship in every wheel and needed the workarounds in 7.0030.
 
 > **4.0020**: Should progress be visible during the run (streamed agent output), or only the final report?
 
@@ -208,13 +210,17 @@ Yes. Claude Code runs with `--dangerously-skip-permissions`; the container is th
 
 <!-- Elicited 2026-11-26 in the sixth interview round. -->
 
-As a `specmgr` CLI command in the package (see also 4.0010 and 7.0030).
+Next to `evals/c4-skills/`, as `evals/agent-test/`, with the same layout: a thin launcher `run.py` run under uv, an inner package `agent_test/`, the plan files and committed `results/`. It is not part of the wheel and is never imported from `src/`. The `c4-skills` code is a pattern to reuse, not a library to import.
+
+Revised 2026-11-27: the first answer (2026-11-26) was a `specmgr` CLI command in the package (see also 4.0010 and 7.0030).
 
 > **7.0030**: A CLI command ships to every user of the wheel. Should it be hidden or marked dev-only, which extra does it need (it needs Docker and the oc-farm image, which users do not have), and where do the committed results go — e.g. `evals/prerelease/results/` or `.specmgr/`?
 
 <!-- Elicited 2026-11-26 in the seventh interview round. -->
 
-A separate dev extra: the command is only present when that new extra is installed, never in a normal install. Where the committed results go is still open.
+No longer applies: the test is not a CLI command (see 7.0010), so nothing ships in the wheel and no extra is needed. A new dependency, if one is needed, goes into a dev dependency group. The committed run records go to `evals/agent-test/results/`, resolved from the launcher's own location; `--out` overrides it.
+
+Revised 2026-11-27: the first answer (2026-11-26) was a separate dev extra, so that the command is only present when that extra is installed; where the committed results go was left open, because a command in the installed package does not know where the repository is.
 
 > **7.0020**: Is the agent's test plan a fixed prompt file in the repository, generated from the registered surface, or both (a fixed scenario part plus a generated coverage part)?
 
@@ -246,4 +252,4 @@ Yes. No GitHub push token and no PyPI/TestPyPI token are in any test container; 
 
 ## More Information
 
-Seven interview rounds on 2026-11-26. Still open: 7.0030 (where the committed results go — a dev extra inside the package cannot hold them) and 8.0020 (later use from the release SOP and CI; out of scope now per 0.0010). Next step: a FEAT plan built from this QA.
+Seven interview rounds on 2026-11-26. Revised 2026-11-27: 4.0010, 7.0010 and 7.0030 changed from a `specmgr` CLI command behind a dev extra to the repository-only harness `evals/agent-test/`; this also settles where the committed results go. Still open: 8.0020 (later use from the release SOP and CI; out of scope now per 0.0010). The FEAT plan built from this QA is feat-277-agent-test.
