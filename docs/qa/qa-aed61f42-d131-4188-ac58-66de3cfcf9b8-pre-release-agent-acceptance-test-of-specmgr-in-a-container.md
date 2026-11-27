@@ -4,7 +4,7 @@ created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
 status: draft
 type: qa
-updated: '2026-11-27T11:38:45.000+01:00'
+updated: '2026-11-27T12:40:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -86,7 +86,9 @@ Lifecycle plus error paths: per domain the full lifecycle (create → get → li
 
 <!-- Elicited 2026-11-26 in the second interview round. -->
 
-Also run OpenCode in the container, with a free model, to check that the specmgr tools, resources, and the installed commands and skills are available to an OpenCode agent.
+Both. The Claude Code part installs the bundle's files into an empty setup directory by following the bundle's `instructions`, and a deterministic check compares every installed file's path and sha256 with the bundle. Then OpenCode runs, with a free model, to check that the specmgr tools and resources and the installed commands, agents and skills are available to an OpenCode agent. Prompts are not part of the OpenCode check, because OpenCode exposes no prompt surface to the agent; the Claude Code part renders each prompt and has the agent carry out the rendered text.
+
+Revised 2026-11-27: the first answer (2026-11-26) was "Also run OpenCode in the container, with a free model, to check that the specmgr tools, resources, and the installed commands and skills are available to an OpenCode agent." The maintainer added the sha256 check of the installed files and the rule for prompts after the plan review of feat-277-agent-test.
 
 > **1.0060**: How is a pass/fail verdict decided: by the agent's own judgment, by deterministic checks after the run (files on disk, `specmgr lint`, expected outputs), or both?
 
@@ -198,7 +200,9 @@ As oc-farm REQ-010: a `chmod 600` env file on the host, outside the repository, 
 
 > **6.0020**: Which network access does the container get — only the Anthropic API, plus PyPI for `uv` dependency resolution, plus the fastembed model download? Should egress be restricted (as in feat-196's optional restricted mode)?
 
-Egress is restricted to an allowlist: the Anthropic API, PyPI (`uv` resolution), GitHub (clone), the `sys0` vLLM endpoint, and the fastembed model host. The container also gets the oc-farm REQ-023 hardening: `--cap-drop ALL`, `--security-opt no-new-privileges`, and memory/CPU/pids limits.
+Egress of the Claude Code container is restricted to an allowlist: the Anthropic API, PyPI (`uv` resolution), the fastembed model host, and the PlantUML server if one is used. GitHub is not on it, because the harness clones the commit on the host from the local repository; `sys0` is not on it, because only the OpenCode part uses the vLLM endpoint. The container also gets the oc-farm REQ-023 hardening: `--cap-drop ALL`, `--security-opt no-new-privileges`, and memory/CPU/pids limits. The oc-farm instance keeps oc-farm's own egress and hardening; the harness records them and does not change them.
+
+Revised 2026-11-27: the first answer (2026-11-26) put GitHub (clone) and the `sys0` vLLM endpoint on the allowlist and applied it to every test container. The maintainer moved the clone to the host and scoped the allowlist to the Claude Code container after the plan review of feat-277-agent-test.
 
 > **6.0030**: Is the agent allowed to run with all permissions inside the container (e.g. `--dangerously-skip-permissions`), given that the container is the isolation boundary?
 
@@ -252,4 +256,4 @@ Yes. No GitHub push token and no PyPI/TestPyPI token are in any test container; 
 
 ## More Information
 
-Seven interview rounds on 2026-11-26. Revised 2026-11-27: 4.0010, 7.0010 and 7.0030 changed from a `specmgr` CLI command behind a dev extra to the repository-only harness `evals/agent-test/`; this also settles where the committed results go. Still open: 8.0020 (later use from the release SOP and CI; out of scope now per 0.0010). The FEAT plan built from this QA is feat-277-agent-test.
+Eight interview rounds on 2026-11-26. Revised 2026-11-27: 1.0050 and 6.0020 changed after the plan review (sha256 check of the installed harness files, prompts carried out in the Claude Code part, host-side clone, allowlist scoped to the Claude Code container); 4.0010, 7.0010 and 7.0030 changed from a `specmgr` CLI command behind a dev extra to the repository-only harness `evals/agent-test/`; this also settles where the committed results go. Still open: 8.0020 (later use from the release SOP and CI; out of scope now per 0.0010). The FEAT plan built from this QA is feat-277-agent-test.

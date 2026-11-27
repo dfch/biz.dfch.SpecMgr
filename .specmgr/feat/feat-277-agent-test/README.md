@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: planning
 type: feat
-updated: '2026-11-27T11:38:45.000+01:00'
+updated: '2026-11-27T12:40:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -16,42 +16,48 @@ version: 1.0.0
 
 Today a new specmgr version is tested by hand only after it is published to TestPyPI (SOP 98537416-0e6e-4a02-925f-974a17bfa10a, "Perform a release of biz.dfch.specmgr"). At that point the version is already tagged and on an index, so defects are found late. This feature adds a pre-release agent acceptance test: an agent tests all specmgr functions in an isolated container against a not-yet-released commit, before anything is published. Addresses GitHub issue #277. The requirements come from the interview QA aed61f42-d131-4188-ac58-66de3cfcf9b8; the question numbers in brackets (e.g. [QA 1.0030]) point into it.
 
-The test has two parts. The Claude Code part (`claude -p`) is the functional test of the whole surface. The OpenCode part (an oc-farm instance with the local vLLM model) only checks that the specmgr surface and the installed harness files are visible to an OpenCode agent.
+The test has two parts. The Claude Code part (`claude -p`) is the functional test of the whole surface. The OpenCode part (an oc-farm instance with the local vLLM model) only checks that the specmgr tools and resources and the harness files installed from the bundle are visible to an OpenCode agent.
 
 ### Requirements
 
-- REQ-001: The test runs specmgr from a clean checkout of a given commit or branch, started with `uv run --directory <checkout>`; no wheel is built and nothing is uploaded to an index [QA 0.0020, 0.0030, 0.0040].
+- REQ-001: The test runs specmgr from a clean checkout of a given commit or branch, started with `uv run --directory <checkout>`; no wheel is built and nothing is uploaded to an index. The harness makes the checkout on the host with `git clone --no-local` from the local repository (a read-only source, so unpushed commits can be tested and nothing is ever pushed); the container gets only the run directory, never the host repository [QA 0.0020, 0.0030, 0.0040, 9.0010; clone source settled 2026-11-27, see Decisions Made].
 - REQ-002: The functional test is driven by Claude Code, run headless with `claude -p` in its own container, authenticated with a token created by `claude setup-token` [QA 1.0010, 3.0030].
-- REQ-003: The tested surface is read at run time from the server's registration (`list_tools`, `list_resources`, `list_resource_templates`, `list_prompts`) and from the CLI (`specmgr --help` recursively); a post-run coverage check fails the run if a registered item was never exercised [QA 1.0020, 1.0030].
-- REQ-004: The test covers every MCP tool, resource and prompt and every CLI command, including the `similarity` extra (fastembed model), a real PlantUML backend (jar, binary or server, not only the structure-only floor) and the SSE transport in addition to stdio [QA 1.0020, 1.0070].
+- REQ-003: The tested surface is read at run time from the server's registration (`list_tools`, `list_resources`, `list_resource_templates`, `list_prompts`) and from the CLI (`specmgr --help` recursively); a post-run coverage check fails the run if a registered item was never exercised. Coverage counts only the scripted pass and the deterministic MCP client step of REQ-019, never the exploratory pass [QA 1.0020, 1.0030].
+- REQ-004: The test covers four areas: every MCP tool, every MCP resource, resource template and prompt, every CLI command, and the harness install (REQ-018); it includes the `similarity` extra (fastembed model), a real PlantUML backend (jar, binary or server, not only the structure-only floor) and the SSE transport in addition to stdio; each optional feature must be proven to have run for real, not in a fallback mode (ACC-014) [QA 1.0020, 1.0070].
 - REQ-005: The scripted test plan exercises, per whole-body domain, the full lifecycle (create, get, list, update/edit, set_status through the FSM, set_classification, validate, delete), plus i18n variants, references and diagrams, and the main non-raising error results and raising usage errors [QA 1.0040].
 - REQ-006: The run has two passes: a fixed, step-by-step scripted test plan committed in the repository (expected result per step), then an exploratory pass in which the agent designs its own tests from the registered surface; exploratory findings are advisory and never fail the run [QA 5.0010, 7.0020].
 - REQ-007: The verdict combines the agent's per-function report with deterministic post-run checks (coverage, files on disk, `specmgr lint` over the created documents, expected step results); the run passes only if both agree [QA 1.0060].
-- REQ-008: Every run starts from an empty, isolated data directory (`SPECMGR_DOCS_DIR`, `SPECMGR_FEAT_DIR` and every other base-dir variable); the repository's own `docs/` and `.specmgr/` are never read or changed [QA 5.0020].
-- REQ-009: The OpenCode part runs in an oc-farm instance (dfch/biz.dfch.LlmOps feat-11, current branch state) started with `launch --mcp-variant test` and the read-only `github-ro` profile, with the local vLLM model `qwen3.8-27b-bf16-896k`; it only checks that the specmgr tools, resources and prompts and the installed commands, agents and skills exist, and invokes nothing [QA 1.0050, 1.0090, 3.0030, 3.0040].
-- REQ-010: The Claude token is the only secret in any test container; it is passed with `--env-file` from a `chmod 600` file on the host outside the repository, never as a command-line argument and never baked into an image; no GitHub push token and no PyPI/TestPyPI token is in any test container [QA 6.0010, 9.0010].
-- REQ-011: Claude Code runs with `--dangerously-skip-permissions`; the container is the isolation boundary, with an egress allowlist (Anthropic API, PyPI, GitHub, the `sys0` vLLM endpoint, the fastembed model host, and the PlantUML server if one is used) and the hardening `--cap-drop ALL`, `--security-opt no-new-privileges` and memory/CPU/pids limits [QA 6.0020, 6.0030].
+- REQ-008: Every run starts from an empty, isolated data directory: every base-dir variable of the `_envregistry` records (today `SPECMGR_DOCS_DIR` and `SPECMGR_FEAT_DIR`, plus `FASTEMBED_CACHE_PATH` to the image's model cache; the harness reads the list from the registry at run time) points into the run directory, and `SPECMGR_SIMILARITY_DISABLED`, `SPECMGR_FEAT_WARMUP_DISABLED` and the `SPECMGR_PLANTUML_*` variables are set or unset deliberately per the run's configuration; the repository's own `docs/` and `.specmgr/` are never read or changed [QA 5.0020].
+- REQ-009: The OpenCode part runs in an oc-farm instance (dfch/biz.dfch.LlmOps feat-11, current branch state) started with `launch --mcp-variant test` and the read-only `github-ro` profile, with the local vLLM model `qwen3.8-27b-bf16-896k`; it only checks that the specmgr tools and resources and the commands, agents and skills installed from the bundle (REQ-018) exist, and invokes nothing. Prompts are not part of this check, because OpenCode exposes no prompt surface to the agent; prompt registration is covered by the Claude part [QA 1.0050, 1.0090, 3.0030, 3.0040].
+- REQ-010: The Claude token is the only secret the harness passes into a container, and only into the Claude Code container; it is passed with `--env-file` from a `chmod 600` file on the host outside the repository, never as a command-line argument and never baked into an image. The harness passes no secret into the oc-farm instance. No GitHub push token and no PyPI/TestPyPI token is in any test container [QA 6.0010, 9.0010].
+- REQ-011: Claude Code runs with `--dangerously-skip-permissions`; the Claude Code container is the isolation boundary, with an egress allowlist (Anthropic API, PyPI, the fastembed model host, and the PlantUML server if one is used; no GitHub, because the clone is made on the host, and no `sys0`, because only the OpenCode part uses it) and the hardening `--cap-drop ALL`, `--security-opt no-new-privileges` and memory/CPU/pids limits. The oc-farm instance keeps the egress and hardening of oc-farm itself (its REQ-023); the harness verifies and records them but does not impose them [QA 6.0020, 6.0030; per-container scope settled 2026-11-27, see Decisions Made].
 - REQ-012: The run produces a terminal pass/fail summary with a non-zero exit code on failure, a `report.md` and a `report.json` per run directory, the full `stream-json` transcript (kept, not committed), and a run record that is committed to compare releases [QA 0.0050, 5.0030].
 - REQ-013: The run compares the registered surface with the last PyPI release and lists removed or renamed tools, resources, prompts and CLI commands in the report; a difference never fails the run [QA 1.0080].
 - REQ-014: The test is started by hand with a repository-only harness, `uv run python evals/agent-test/run.py`, that is not part of the wheel and is never imported from `src/` (the `evals/c4-skills/` pattern); it takes the commit or branch to test [QA 0.0010, 4.0010, 7.0010, 7.0030; revised 2026-11-27, see Decisions Made].
-- REQ-015: The command has an option to run a single area or domain, streams live progress to the terminal, has no fixed time or cost limit, and records wall time and token usage [QA 2.0010, 2.0020, 4.0020].
+- REQ-015: The harness has an option to run a single area or domain, streams live progress to the terminal, has no fixed time or cost limit, and records wall time and token usage [QA 2.0010, 2.0020, 4.0020].
 - REQ-016: The test works under rootless Docker, with Python 3.13 in the container [QA 3.0010, 3.0020].
 - REQ-017: The runner keeps the agent behind one interface, so another agent or model can replace Claude Code later without a redesign [QA 8.0010].
+- REQ-018: The harness install is tested: in the Claude part, a scripted step installs every file of the server under test's `specmgr://harness-bundle` into a fresh, empty setup directory under the run directory, following the bundle's `instructions`; a deterministic check compares each installed file's `path` and `sha256` with the bundle. The OpenCode existence check reads this installed setup, by the mechanism Task 100.120 decides [QA 1.0020, 1.0050].
+- REQ-019: MCP items that the headless agent cannot reach (decided in Task 100.100, e.g. prompts, which Claude Code exposes as interactive slash commands) are exercised by a deterministic MCP client step of the runner (`get_prompt` with sample arguments, `read_resource` per resource and per template with a sample URI); its results count toward coverage and are reported as exercised by the client, not by the agent. Every registered prompt is also carried out by the agent: if the headless agent cannot invoke a prompt itself, the client renders it and the runner sends the rendered text to the agent as a scripted step, with the expected result of that step defined in the plan (e.g. the document the prompt creates exists and lints clean). Questions that a prompt tells the agent to ask are answered in advance by the scripted step, so the flow runs without a person [QA 1.0020, 1.0030; prompt execution decided 2026-11-27, see Decisions Made].
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `uv run python evals/agent-test/run.py --ref <commit>` on the dev host (rootless Docker) clones exactly that commit into the container, starts specmgr from it with `uv run --directory`, and the report records the commit SHA and `specmgr://version` of the server under test (REQ-001, REQ-016).
+- [ ] ACC-001: `uv run python evals/agent-test/run.py --ref <commit>` on the dev host (rootless Docker) clones exactly that commit from the local repository into the run directory on the host, starts specmgr from it inside the container with `uv run --directory`, and the report records the commit SHA, `specmgr://version` of the server under test and the container's Python version, which is 3.13 (REQ-001, REQ-016).
 - [ ] ACC-002: The built wheel and sdist contain no `evals/agent-test/` file, `pyproject.toml` gains no extra and no `[tool.setuptools]` entry for it, nothing under `src/` imports it, and `specmgr --help` shows no new command (REQ-014).
-- [ ] ACC-003: The report lists every registered tool, resource, resource template, prompt and CLI command with its result; if one item is removed from the scripted plan, the coverage check fails the run and names that item (REQ-003, REQ-004).
+- [ ] ACC-003: The report lists every registered tool, resource, resource template, prompt and CLI command with its result and with who exercised it (agent or client step); if one item is removed from the scripted plan and the client step, the coverage check fails the run and names that item, also when the exploratory pass happened to exercise it (REQ-003, REQ-004, REQ-019).
 - [ ] ACC-004: The scripted plan covers the lifecycle of all 14 whole-body domains, i18n for the 13 language-aware domains, references and diagrams, and the error results named in REQ-005; the report shows one result per step with expected and actual values (REQ-005, REQ-006).
 - [ ] ACC-005: A run against a commit with a deliberately injected defect (e.g. a broken `set_status` transition) fails, and the report names the failing step, the agent's finding and the deterministic check that confirmed it (REQ-007).
-- [ ] ACC-006: After a run, the host repository's `docs/` and `.specmgr/` are byte-unchanged, and every document the agent created is in the run's own data directory (REQ-008).
-- [ ] ACC-007: The OpenCode part reports the presence of the specmgr tools, resources and prompts and of every installed command, agent and skill of the harness bundle, and records zero tool invocations of the model (REQ-009).
-- [ ] ACC-008: `docker inspect` of every test container shows no secret in the command line or the image, only the Claude token in the environment, `CapDrop: [ALL]`, `no-new-privileges` and the resource limits; a request to a host outside the allowlist fails from inside the container (REQ-010, REQ-011).
-- [ ] ACC-009: A run writes `report.md`, `report.json` and the transcript, prints the summary, and exits 0 on pass and non-zero on fail; the committed run record contains no transcript and no secret (REQ-012).
+- [ ] ACC-006: After a run, the host repository's `docs/` and `.specmgr/` are byte-unchanged, the server checkout is unchanged by the CLI commands (they run in their own copy), every document the agent created is in the run's own data directory, and `specmgr://config` of the server under test reports every base-dir variable set and resolved inside the run directory (REQ-008).
+- [ ] ACC-007: The OpenCode part reports the presence of the specmgr tools and resources and of every command, agent and skill installed from the bundle in REQ-018, and records zero tool invocations of the model; the report states that prompts are not checked in this part (REQ-009, REQ-018).
+- [ ] ACC-008: `docker inspect` of the Claude Code container shows no secret in the command line or the image, only the Claude token in the environment, `CapDrop: [ALL]`, `no-new-privileges` and the resource limits, and a request to a host outside the allowlist (including GitHub and `sys0`) fails from inside it; `docker inspect` of the oc-farm instance shows no secret passed by the harness, and its hardening is recorded in the report as found (REQ-010, REQ-011).
+- [ ] ACC-009: A run writes `report.md`, `report.json` and the transcript, prints the summary, and exits 0 on pass and non-zero on fail; the committed run record contains the Claude Code version, the auth mode (subscription token, without the token), the container's Python version and the oc-farm image id, and contains no transcript and no secret (REQ-002, REQ-012, REQ-016).
 - [ ] ACC-010: The report contains the surface diff against the last PyPI release; a run where the diff is not empty still passes if every check passes (REQ-013).
 - [ ] ACC-011: `--area <name>` (e.g. one domain, or `cli`) runs only that area and its coverage check; progress lines appear in the terminal while the agent runs; the report records wall time and token usage (REQ-015).
 - [ ] ACC-012: The agent driver is one module behind a documented interface; a stub driver used in the unit tests runs the full pipeline without Claude (REQ-017).
+- [ ] ACC-013: A stub-driver run whose exploratory pass reports a failure exits 0 when every scripted step and every deterministic check passes, and the report lists the finding as advisory (REQ-006).
+- [ ] ACC-014: Deterministic checks prove that the optional features ran for real; the run fails if one does not hold: `specmgr://config` reports `plantuml.selected` other than `none` and a `validate_plantuml` result reports a real backend in `checked_by` with `source_state` `ok`; `find_related` and `find_similar_text` return results that are not `{available: false}` with at least one hit; at least one scripted step succeeded through the SSE server entry of the MCP config (REQ-004).
+- [ ] ACC-015: After the harness-install step, every file of the bundle exists in the setup directory with a matching `sha256`; a stub-driver run with one installed file missing or changed fails the check and names the file (REQ-018).
+- [ ] ACC-016: For every registered prompt, the report shows the client's render result and the result of the agent carrying out the rendered text (or the prompt itself, if the agent can invoke it), against the expected result of its step (REQ-019).
 
 ### Scope
 
@@ -60,7 +66,7 @@ The test has two parts. The Claude Code part (`claude -p`) is the functional tes
 - The repository-only harness `evals/agent-test/` (launcher `run.py`, inner package `agent_test/`, plan files, committed `results/`).
 - A small Claude Code container image (Python 3.13, uv, Claude Code, PlantUML backend, fastembed model cache) and its egress allowlist.
 - The scripted test plan files (per area), the exploratory pass prompt, the surface discovery, the coverage check, the release diff, the deterministic checks, and the report.
-- The OpenCode existence check through an oc-farm instance.
+- The harness-install test from `specmgr://harness-bundle` and the OpenCode existence check through an oc-farm instance.
 - Unit tests with a stub agent driver; one recorded end-to-end run against `dev` HEAD.
 
 #### Explicitly Out Of Scope
@@ -76,7 +82,7 @@ The test has two parts. The Claude Code part (`claude -p`) is the functional tes
 
 #### Depends On
 
-- dfch/biz.dfch.LlmOps feat-11 (oc-farm): the image `oc-farm:2.2.5`, `launch --mcp-variant test`, the `github-ro` profile, as on its branch `feat-11` (commit `ff3deb6`); no wait for its merge or Phase 170 [QA 3.0040].
+- dfch/biz.dfch.LlmOps feat-11 (oc-farm): the image `oc-farm:2.2.5`, `launch --mcp-variant test`, the `github-ro` profile, as on its branch `feat-11` (commit `ff3deb6`); no wait for its merge or Phase 170. Each run record stores the image id (at planning time `sha256:01c36052675a…`), so a rebuilt image under the same tag is visible [QA 3.0040].
 - The local vLLM endpoint on `sys0` for the OpenCode part.
 - A Claude subscription token from `claude setup-token`.
 
@@ -90,7 +96,17 @@ Requirements source: QA aed61f42-d131-4188-ac58-66de3cfcf9b8.
 
 Patterns to reuse, not code to import: `evals/c4-skills/` (feat-250, feat-274) for preflight, container user flags under rootless Docker (`--user 0:0`), sequential trials, NDJSON event parsing and the `report.md`/`report.json` split; oc-farm REQ-010/REQ-012/REQ-023 for secrets, mounts and hardening.
 
-Claude Code part, one run: clone `--ref` into a fresh run directory; start the container with the run directory as the only mount; inside, `uv sync --frozen --all-extras` in the checkout, write an MCP config with one `specmgr` stdio entry (`uv run --frozen --directory <checkout> specmgr mcp`) plus one SSE entry, set every `SPECMGR_*_DIR` to an empty directory under the run directory, then `claude -p --output-format stream-json --dangerously-skip-permissions --mcp-config ...` with the scripted plan, then a second call with the exploratory prompt. The host side tees the stream to the terminal (live progress) and to the transcript file, then runs the deterministic checks over the run directory.
+Claude Code part, one run: on the host, `git clone --no-local <local repository> <run>/checkout` and check out `--ref` (no network, no push; ACC-005's defect commit lives on a throwaway local branch that is never pushed); start the container with the run directory as the only mount; inside, `uv sync --frozen --all-extras` in the checkout, write an MCP config with one `specmgr` stdio entry (`uv run --frozen --directory <checkout> specmgr mcp`) plus one SSE entry, set every base-dir variable (REQ-008) to an empty directory under the run directory, then run the deterministic MCP client step (REQ-019), then `claude -p --output-format stream-json --dangerously-skip-permissions --mcp-config ...` with the scripted plan, then a second call with the exploratory prompt. The host side tees the stream to the terminal (live progress) and to the transcript files (one per pass), then runs the deterministic checks over the run directory.
+
+CLI execution context: the CLI commands run in a second copy of the checkout (`<run>/cli-checkout`, cloned the same way), never in the server checkout. The commands that write into the tree (`specmgr docs`, `mcp-docs`, `schema`, `harness-bundle`, `coverage-badge`) run there, and the expected result is their exit code plus `git status`/`git diff` of that copy (no diff on a clean commit for the generators). `harness-bundle` needs `.opencode/` in its working directory, which the copy has. `specmgr lint --all`/`--type` and `diagram ... --out` run with the base-dir variables pointing at the run data directory and `--out` under the run directory. `specmgr mcp` blocks: stdio is started with a timeout and an MCP `initialize` handshake, SSE is started in the background, probed and stopped. The "created documents" check of Task 150.100 reads only the run data directory, so files the CLI writes in the copy are never counted as created documents.
+
+Harness install (REQ-018): a scripted step makes the agent read `specmgr://harness-bundle` and follow its `instructions` into `<run>/harness-setup/` (an empty directory); the deterministic check reads the bundle directly through the client step and compares every `path` and `sha256`. Task 100.120 decides how the OpenCode instance sees this setup without changing oc-farm (e.g. copying it into the instance's clone before OpenCode starts); if no such way exists, the fallback is the instance's own checkout of the same commit, whose `.opencode/` tree equals the bundle by the `specmgr-harness-bundle` drift hook, and the report states which source was used.
+
+Prompt execution (REQ-019): a prompt is rendered text, so the agent does not need a prompt surface of its own. The client renders each prompt with the arguments from the plan step, and the runner sends that text to the agent, together with the answers to any questions the flow asks and a note to use them instead of asking. The step's expected result is the outcome on disk or in the tool results, not the agent's wording. The OpenCode part does not do this, because carrying out a prompt calls tools, and that part is an existence check only (REQ-009).
+
+Coverage source: coverage counts the tool calls of the scripted-pass transcript, the scripted step results and the client step results, never the exploratory transcript, so ACC-003 stays deterministic.
+
+Security scope per container: the harness owns the Claude Code container (allowlist, hardening, the token as the only secret). It does not own the oc-farm instance: it passes no secret into it, does not change its configuration, and only records what `docker inspect` shows.
 
 Surface discovery: a small MCP client step (stdlib plus the `mcp` package of the checkout) lists the registered surface before the agent runs; the CLI surface comes from `specmgr --help` per command group. The coverage check matches the transcript's tool calls and the plan's step results against that list.
 
@@ -98,7 +114,7 @@ Release diff: the same discovery against the last PyPI release (`uvx --from biz-
 
 Egress allowlist under rootless Docker: firewall rules inside the container need `NET_ADMIN`, which conflicts with `--cap-drop ALL`. The Phase 100 spike decides the mechanism (e.g. an HTTP(S) proxy sidecar on an internal network, with the test container on an `--internal` network).
 
-Harness layout (Decisions Made 2026-11-27): the `evals/c4-skills/` layout, reused as is.
+Harness layout (Decisions Made 2026-11-27, which resolved the QA's open decisions D1 and D2): the `evals/c4-skills/` layout, reused as is.
 
 ```
 evals/agent-test/
@@ -110,7 +126,7 @@ evals/agent-test/
 └── work/           # gitignored: run directories, clones, transcripts
 ```
 
-The launcher knows its own location, so the committed run records go to `evals/agent-test/results/` next to it, independent of the current directory (`--out` overrides it). Unit tests import the inner package through the `sys.path` insertion in `tests/evals/conftest.py`, as for `c4_skills`. The harness uses the standard library plus the packages already in the dev environment; a new dependency, if one is needed, goes into a dev dependency group, never into a published extra.
+The launcher knows its own location, so the committed run records go to `evals/agent-test/results/` next to it, independent of the current directory (`--out` overrides it). Unit tests live in their own subdirectory `tests/evals/agent_test/` with their own `conftest.py`, which puts `evals/agent-test/` on `sys.path`; the existing `tests/evals/conftest.py` and its generic test module names (`test_cli_main.py`, `test_events.py`, ...) stay c4-skills only, so module names cannot collide. The ACC-002 packaging test builds the wheel and sdist once per session (session-scoped fixture into a temporary directory); if that adds too much time to the pre-commit `pytest` hook, it goes behind a marker excluded by `addopts`, as `embedding_model` is, and Task 170.100 runs it explicitly. The harness uses the standard library plus the packages already in the dev environment; a new dependency, if one is needed, goes into a dev dependency group, never into a published extra.
 
 ### Related Decisions
 
@@ -121,57 +137,59 @@ The launcher knows its own location, so the committed run records go to `evals/a
 
 #### Phase 100: Spike (verify the open facts before building)
 
-- [ ] Task 100.100: Verify `claude -p` headless in a container with the `claude setup-token` token from an env file (variable name, stream-json event shape, MCP config flag, `--dangerously-skip-permissions`), under rootless Docker.
-- [ ] Task 100.110: Verify the egress allowlist mechanism under rootless Docker together with `--cap-drop ALL` (proxy sidecar on an `--internal` network or an alternative); record the chosen mechanism.
-- [ ] Task 100.120: Verify an oc-farm instance with `launch --mcp-variant test` and the `github-ro` profile on a clone of a given specmgr commit, and how the existence check can list tools, resources, prompts, commands, agents and skills without a model tool call.
+- [ ] Task 100.100: Verify `claude -p` headless in a container with the `claude setup-token` token from an env file (variable name, stream-json event shape, MCP config flag, `--dangerously-skip-permissions`, how the version and auth mode can be read without the secret), under rootless Docker; verify whether the headless agent can read MCP resources and resource templates and invoke MCP prompts, and record which items need the client step of REQ-019.
+- [ ] Task 100.110: Verify the egress allowlist mechanism for the Claude Code container under rootless Docker together with `--cap-drop ALL` (proxy sidecar on an `--internal` network or an alternative); record the chosen mechanism.
+- [ ] Task 100.120: Verify, without changing oc-farm, whether an instance with `launch --mcp-variant test` and the `github-ro` profile can run on a given specmgr commit (its own fresh clone, and the fixed path `/home/oc/src/biz.dfch.SpecMgr` of its `mcp-test.json`); how the installed setup of REQ-018 reaches the instance (or that the fallback of Design Notes applies); how the existence check can list tools, resources, commands, agents and skills without a model tool call; how the image id and the instance's hardening are read.
 - [ ] Task 100.130: Verify the PlantUML backend in the container (jar, binary or server) and the fastembed model download/cache, and the SSE transport reachable from Claude Code in the container.
-- [x] Task 100.140: Decide D1 and D2 with the owner; record them in Decisions Made. (2026-11-27: both resolved by moving the harness to `evals/agent-test/`, see Decisions Made.)
+- [x] Task 100.140: Decide D1 and D2 (the QA's open decisions) with the owner; record them in Decisions Made. (2026-11-27: both resolved by moving the harness to `evals/agent-test/`, see Decisions Made.)
 
 #### Phase 110: Harness skeleton
 
-- [ ] Task 110.100: Create `evals/agent-test/` (launcher `run.py`, inner package `agent_test/`, `README.md`, `results/`, gitignored `work/`) and the `tests/evals/conftest.py` path insertion; add a test that the built wheel and sdist contain none of it and nothing in `src/` imports it (ACC-002).
-- [ ] Task 110.110: Implement the options (`--ref`, `--area`, `--out`, `--token-file`) and the preflight (Docker mode, image presence, token file mode `600`), recorded in the run record.
+- [ ] Task 110.100: Create `evals/agent-test/` (launcher `run.py`, inner package `agent_test/`, `README.md`, `results/`, gitignored `work/`) and `tests/evals/agent_test/` with its own `conftest.py` path insertion; add a test with a session-scoped build that the built wheel and sdist contain none of it and nothing in `src/` imports it, and measure its cost in the pre-commit hook (ACC-002).
+- [ ] Task 110.110: Implement the option parsing (`--ref`, `--area`, `--out`, `--token-file`) and the preflight (Docker mode, image presence and id, token file mode `600`, `--ref` resolvable in the local repository), recorded in the run record; the `--area` selection itself is Task 140.120.
 - [ ] Task 110.120: Define the agent driver interface and a stub driver for the unit tests (ACC-012).
 
 #### Phase 120: Claude Code container and runner
 
 - [ ] Task 120.100: Write the Claude Code image (Python 3.13, uv, Claude Code, PlantUML backend, fastembed cache) and its build step.
-- [ ] Task 120.110: Implement the run: fresh clone of `--ref`, the single run-directory mount, the empty data directories, the MCP config (stdio and SSE), hardening flags and the egress mechanism from Task 100.110 (ACC-001, ACC-006, ACC-008).
-- [ ] Task 120.120: Implement the Claude Code driver: `claude -p --output-format stream-json`, live progress to the terminal, transcript file, wall time and token usage (ACC-011).
+- [ ] Task 120.110: Implement the run: host-side `git clone --no-local` of `--ref` into the run directory (server checkout and CLI copy), the single run-directory mount, the empty data directories for every base-dir variable, the MCP config (stdio and SSE), hardening flags and the egress mechanism from Task 100.110 for the Claude Code container (ACC-001, ACC-006, ACC-008).
+- [ ] Task 120.120: Implement the Claude Code driver: `claude -p --output-format stream-json`, live progress to the terminal, one transcript file per pass, wall time and token usage, Claude Code version and auth mode (ACC-009, ACC-011).
+- [ ] Task 120.130: Implement the deterministic MCP client step for the items Task 100.100 found unreachable for the agent (`get_prompt`, `read_resource`), the hand-over of each rendered prompt to the agent as a scripted step, and the direct `specmgr://harness-bundle` and `specmgr://config` reads the checks need (REQ-019, ACC-003, ACC-016).
 
 #### Phase 130: Surface discovery, coverage and release diff
 
 - [ ] Task 130.100: Implement the surface discovery of the server under test (tools, resources, resource templates, prompts) and the CLI (ACC-003).
-- [ ] Task 130.110: Implement the coverage check over the transcript and the step results; a missing item fails the run and is named (ACC-003).
+- [ ] Task 130.110: Implement the coverage check over the scripted-pass transcript, the scripted step results and the client step results, never the exploratory transcript; a missing item fails the run and is named (ACC-003).
 - [ ] Task 130.120: Implement the advisory surface diff against the last PyPI release (ACC-010).
 
 #### Phase 140: Test plan and exploratory pass
 
-- [ ] Task 140.100: Write the scripted test plan files per area (one per whole-body domain, i18n, references/diagrams, general tools, resources, prompts, CLI, similarity, PlantUML, SSE) with an expected result per step and a machine-readable step-result format (ACC-004).
+- [ ] Task 140.100: Write the scripted test plan files per area (one per whole-body domain, i18n, references/diagrams, general tools, resources, prompts, CLI, similarity, PlantUML, SSE, harness install) with an expected result per step and a machine-readable step-result format; the prompts area has one step per registered prompt with its arguments, the answers to its questions and its expected outcome (ACC-004, ACC-014, ACC-015, ACC-016).
 - [ ] Task 140.110: Write the exploratory pass prompt; its findings are reported as advisory (REQ-006).
 - [ ] Task 140.120: Implement `--area` selection over the plan files and the coverage check (ACC-011).
+- [ ] Task 140.130: Implement the CLI execution context of Design Notes: the CLI copy, the working directory and base-dir variables per command, the timeout and handshake for `specmgr mcp` stdio, the background start, probe and stop for SSE, and the expected side effects per command (ACC-003, ACC-006).
 
 #### Phase 150: Verdict and report
 
-- [ ] Task 150.100: Implement the deterministic checks (step results against expectations, files in the run data directory, `specmgr lint` over the created documents, host `docs/` and `.specmgr/` unchanged) and their combination with the agent's report (ACC-005, ACC-006).
-- [ ] Task 150.110: Write `report.md`, `report.json`, the terminal summary and the exit code; write the committed run record without transcript or secret (ACC-009).
+- [ ] Task 150.100: Implement the deterministic checks (step results against expectations, files in the run data directory, `specmgr lint` over the created documents, host `docs/` and `.specmgr/` and the server checkout unchanged, `specmgr://config` base directories inside the run directory, the optional-feature proofs, the harness-install `sha256` comparison) and their combination with the agent's report, with exploratory findings as advisory only (ACC-005, ACC-006, ACC-013, ACC-014, ACC-015).
+- [ ] Task 150.110: Write `report.md`, `report.json`, the terminal summary and the exit code; write the committed run record (commit SHA, versions, auth mode, Python version, oc-farm image id, wall time, token usage) without transcript or secret (ACC-009).
 
 #### Phase 160: OpenCode existence check
 
-- [ ] Task 160.100: Implement the oc-farm part: launch the instance on the same clone, run the existence check, collect its result into the report, remove the instance (ACC-007).
+- [ ] Task 160.100: Implement the oc-farm part with the mechanism of Task 100.120: launch an instance on the same commit with the installed setup of REQ-018 (or the recorded fallback), run the existence check, record the instance's hardening as found, collect the result into the report, remove the instance (ACC-007, ACC-008).
 
 #### Phase 170: Quality gate, documentation and end-to-end run
 
-- [ ] Task 170.100: Unit tests for every module with the stub driver and mocked Docker; ruff, vulture and the full pytest suite green; `specmgr docs` regenerated.
+- [ ] Task 170.100: Unit tests for every module with the stub driver and mocked Docker, including the advisory exploratory run and the changed-install-file run (ACC-013, ACC-015); ruff, vulture and the full pytest suite green, the ACC-002 packaging test included if it is behind a marker; `specmgr docs` regenerated.
 - [ ] Task 170.110: Document the harness (`evals/agent-test/README.md`, a pointer in AGENTS.md, CHANGELOG `[Unreleased]`), including the token setup and the oc-farm prerequisite.
-- [ ] Task 170.120: Run end to end against `dev` HEAD and commit the run record (ACC-001, ACC-003, ACC-004, ACC-007, ACC-008, ACC-009, ACC-010, ACC-011).
-- [ ] Task 170.130: Run against a commit with an injected defect and confirm the run fails with the expected finding (ACC-005).
+- [ ] Task 170.120: Run end to end against `dev` HEAD and commit the run record (ACC-001, ACC-003, ACC-004, ACC-006, ACC-007, ACC-008, ACC-009, ACC-010, ACC-011, ACC-014, ACC-015, ACC-016).
+- [ ] Task 170.130: Run against a commit with an injected defect on a throwaway local branch (never pushed, deleted afterwards) and confirm the run fails with the expected finding (ACC-005).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-11-27**: Plan created from QA aed61f42-d131-4188-ac58-66de3cfcf9b8 and GitHub issue #277. Nothing is implemented. D1 and D2 are resolved (2026-11-27): the test is a repository-only harness under `evals/agent-test/`, not a `specmgr` CLI command. Start with Phase 100 (spike), Tasks 100.100 to 100.130.
+**As of 2026-11-27**: Plan created from QA aed61f42-d131-4188-ac58-66de3cfcf9b8 and GitHub issue #277. Nothing is implemented. D1 and D2 are resolved (2026-11-27): the test is a repository-only harness under `evals/agent-test/`, not a `specmgr` CLI command. The refinement findings of 2026-11-27 are applied to the plan (see Updates). Start with Phase 100 (spike), Tasks 100.100 to 100.130.
 
 ### Blockers
 
@@ -180,6 +198,14 @@ The launcher knows its own location, so the committed run records go to `evals/a
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-27 11:40:00.000Z - Owner decisions on the refinement, prompt execution, QA updated
+
+The owner confirmed the host-side clone, the per-container security scope, the harness-install test, the coverage source, the CLI copy, and the test location and packaging-test approach (see Decisions Made). Added prompt execution: every prompt is rendered by the client and carried out by the agent (REQ-019, new ACC-016, Design Notes, Tasks 120.130, 140.100, 170.120). QA aed61f42 updated: 6.0020 and 1.0050 revised, the round count corrected.
+
+#### 2026-11-27 11:10:31.000Z - Refinement findings applied
+
+Applied the plan refinement (feat-refiner, 2026-11-27): harness install added as the fourth area (REQ-004, new REQ-018, ACC-015); prompts dropped from the OpenCode check (REQ-009, ACC-007); client step for items the headless agent cannot reach (new REQ-019, Task 100.100, new Task 120.130); host-side clone from the local repository (REQ-001, ACC-001, Design Notes, Tasks 120.110, 170.130); security scope per container (REQ-010, REQ-011, ACC-008, Task 160.100); coverage counts the scripted pass and client step only (REQ-003, ACC-003, Task 130.110); new ACC-013 (advisory exploratory) and ACC-014 (optional features proven); REQ-002 and REQ-016 asserted in ACC-001 and ACC-009; CLI execution context (Design Notes, new Task 140.130); `_envregistry` as source of the base-dir variables (REQ-008, ACC-006); Task 160.100 reworded to "the same commit"; REQ-015 wording; oc-farm image id recorded; tests in `tests/evals/agent_test/`; session-scoped packaging test; `--area` split between Tasks 110.110 and 140.120. Not changed in the plan: the stale MCP server that cannot resolve DEC e369ee2e (restart it before using reference-graph results). QA follow-ups: made in the next entry.
 
 #### 2026-11-27 10:38:45.000Z - Harness instead of CLI command
 
@@ -192,6 +218,14 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-27 11:40:00.000Z - Owner decisions on the refinement findings
+
+The owner confirmed the proposals for the refinement findings: (1) the host-side clone from the local repository (if oc-farm can only clone from GitHub, the OpenCode part needs a pushed commit and a run on an unpushed commit skips it with a note in the report; Task 100.120 decides); (2) the security scope per container; (3) the harness install by the agent from the bundle's `instructions`, verified by `sha256`; (5) coverage from the scripted pass and the client step only; (6) the CLI commands in their own copy of the checkout; (7) the tests in `tests/evals/agent_test/` and the session-scoped packaging test, put behind a marker only if a build takes more than about 30 s in the pre-commit hook. (4) Prompts: the owner noted that a prompt is only text that can be given to the agent directly. Accepted: the client renders each prompt and the agent carries out the text (REQ-019, ACC-016). The OpenCode part stays an existence check, because carrying out a prompt calls tools. Feature-scoped, so recorded here and not as a DEC.
+
+#### 2026-11-27 11:10:31.000Z - Host-side clone from the local repository, security scope per container, coverage source
+
+Clone: the harness clones `--ref` on the host with `git clone --no-local` from the local repository into the run directory. This tests unpushed commits, keeps ACC-005's defect commit on a local throwaway branch that is never pushed, and satisfies QA 9.0010's read-only clone source; the container therefore needs no GitHub access, which supersedes "GitHub (clone)" in QA 6.0020. Security scope: the harness hardens and restricts only the Claude Code container, which is the only one that gets a secret; the oc-farm instance keeps oc-farm's own hardening, which the harness records but does not change (out of scope). Coverage: only the scripted pass and the deterministic client step count, so the exploratory pass cannot hide a missing item. Feature-scoped, so recorded here and not as a DEC.
 
 #### 2026-11-27 10:38:45.000Z - Repository-only harness under evals/agent-test/, not a CLI command (D1, D2)
 
