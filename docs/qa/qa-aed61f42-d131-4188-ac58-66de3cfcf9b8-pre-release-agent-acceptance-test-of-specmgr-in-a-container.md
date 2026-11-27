@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
-status: draft
+status: active
 type: qa
-updated: '2026-11-27T13:19:28.000+01:00'
+updated: '2026-11-27T17:26:23.000+01:00'
 version: 1.0.0
 ---
 
@@ -94,16 +94,6 @@ Revised 2026-11-27: the first answer (2026-11-26) was "Also run OpenCode in the 
 
 Both: the agent reports a per-function result, and deterministic post-run checks (coverage of the registered surface, files on disk, `specmgr lint`) confirm it.
 
-> **1.0090**: Which free model does the OpenCode part use (e.g. an OpenCode-hosted free model, or the local vLLM model on sys0), and what is the minimum check: tools/resources listed, or one command and one skill actually invoked?
-
-<!-- Elicited 2026-11-26 in the fourth interview round. -->
-
-The local vLLM model `qwen3.8-27b-bf16-896k` on `sys0`, as in the oc-farm golden config: no cost, no external account.
-
-<!-- Elicited 2026-11-26 in the fifth interview round. -->
-
-The OpenCode part must only identify that the specmgr tools and resources, and the installed commands, agents, and skills, exist. Nothing is invoked; the functional test is the Claude Code part.
-
 > **1.0070**: Should optional features be tested too: the `similarity` extra (`find_related`/`find_similar_text`, needs the fastembed model download), PlantUML validation with a jar/bin/server backend, and the SSE transport of `specmgr mcp`?
 
 <!-- Elicited 2026-11-26 in the seventh interview round. -->
@@ -113,6 +103,16 @@ All three are in scope: the `similarity` extra with the fastembed model, a real 
 > **1.0080**: Should the agent compare against the previous released version (e.g. detect a removed or renamed tool, changed result shape) and report it as a breaking change?
 
 Yes, as advisory: the run compares the registered surface with the last PyPI release and lists removed or renamed tools, resources, prompts, and CLI commands in the report. A difference does not fail the run.
+
+> **1.0090**: Which free model does the OpenCode part use (e.g. an OpenCode-hosted free model, or the local vLLM model on sys0), and what is the minimum check: tools/resources listed, or one command and one skill actually invoked?
+
+<!-- Elicited 2026-11-26 in the fourth interview round. -->
+
+The local vLLM model `qwen3.8-27b-bf16-896k` on `sys0`, as in the oc-farm golden config: no cost, no external account.
+
+<!-- Elicited 2026-11-26 in the fifth interview round. -->
+
+The OpenCode part must only identify that the specmgr tools and resources, and the installed commands, agents, and skills, exist. Nothing is invoked; the functional test is the Claude Code part.
 
 ## Performance Efficiency
 
