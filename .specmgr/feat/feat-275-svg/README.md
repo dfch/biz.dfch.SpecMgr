@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: planning
 type: feat
-updated: '2026-11-26T18:53:18.481+01:00'
+updated: '2026-11-26T19:03:22.191+01:00'
 version: 1.0.0
 ---
 
@@ -50,7 +50,7 @@ A new whole-body document type `svg`: an SVG image that carries the regular spec
 - REQ-024: `svg` is one of the language-aware domains: one file per language with the same `id` and the same basename (feat-197 + feat-245). A language code is valid for `svg` exactly when it is valid for the markdown domains (a packaged heading table exists), even though `svg` applies no heading mapping. Because no heading normalization runs for `svg`, which is what enforces this rule implicitly for the markdown domains, every `svg` tool with a `language` parameter checks explicitly that the packaged heading table of a non-default language exists (`resolve_heading_table`) before any file access, and rejects a shape-valid code without a table (for example `xx`) with the markdown domains' actionable wording.
 - REQ-025: `check_translation_drift(type="svg", ...)` reports staleness (the source `updated` newer than the variant's) and structural drift: the two files' element trees compared with all character data removed, by element qualified name, order and `id` attribute, excluding every `metadata` element and the root `title`/`desc` text. `list_languages` lists `svg` variants: the language-variant helpers (`_language_variants.py`) are extended to the `.svg` suffix of the `svg` domain.
 - REQ-026: `specmgr lint` and the `specmgr-lint` pre-commit hook recognize `.svg` documents in the sharded layout under `docs/svg/` only (all three drift-pinned copies of the artifact pattern; the `.svg` alternative is anchored to `docs/svg/`, so `.svg` assets in other domains' folders are never selected), run the full `parse_svg` validation, and report the repair pointer (`/repair svg <id>`, or `adopt_svg` for a not-adopted file). Path mode skips a file whose suffix the inferred domain does not own instead of failing it as an unrecognized layout.
-- REQ-027: Every phase of this feature ends with a fully green CI gate (the complete pre-commit set and the complete test suite on 3.11/3.12/3.13 plus the 3.13 documentation drift checks); there is no known-red intermediate phase.
+- REQ-027: Every phase of this feature ends with a fully green local gate: the complete pre-commit set, the complete test suite on 3.11, 3.12 and 3.13 (`uv run --frozen --all-extras --python X.Y pytest -n auto`), and the 3.13 documentation drift checks (`specmgr docs`, `specmgr mcp-docs`, `specmgr schema`, `specmgr harness-bundle`, each followed by `git diff --exit-code`); there is no known-red intermediate phase. No pull request is opened before the feature is complete, so GitHub CI (`ci.yml`, which runs only on pushes to `main`/`dev` and on pull requests) first runs on the pull request opened after Phase 180, and must be green there.
 - REQ-028: The OpenCode host surface consists of the self-triggering `svg-adopt` skill (the single home of the adopt flow), the self-triggering `specmgr-svg` skill (every other `svg` task, deferring adopt requests to `svg-adopt`), and the `/svg-adopt <path>` command (a thin wrapper that runs the `svg-adopt` skill's flow, with no dedicated subagent); all three ship in the regenerated harness bundle.
 
 ### Acceptance Criteria
@@ -71,7 +71,7 @@ A new whole-body document type `svg`: an SVG image that carries the regular spec
 - [ ] ACC-014: `list_references` on a markdown document resolves an `SVG <uuid>` reference to the `svg` document's title and path, and `get_reference_diagram` renders the `svg` node with the `SVG` stereotype coloured `Plum` (the palette now has 16 entries, `UNRESOLVED` last); a `set` document with an `SVG <uuid>: <title>` item parses; with an `svg` document as the source, `get_reference_diagram(type="svg", id)` renders its outgoing reference from the root `desc` and `find_related(type="svg", id)` returns ranked hits that exclude the source (REQ-022, REQ-023).
 - [ ] ACC-015: A `de` variant created with the EN source's `id` lives at `docs/svg/de/<id[:2]>/<same basename>`, is listed by `list_languages`, and `check_translation_drift` reports no drift for a translation that changes only text, structural drift for an added element or a changed `id` attribute, and staleness when the EN source's `updated` is newer than the variant's (REQ-024, REQ-025).
 - [ ] ACC-016: The EN-only consumers (`find_related`, `find_similar_text`, `list_references`, `get_reference_diagram(_all)`) never see an `svg` language variant (REQ-024).
-- [ ] ACC-017: Every phase's final commit has a green CI run in the check runs of the draft pull request from `feat-275-svg` to `dev` (opened in Task 100.050, because `ci.yml` runs only on pushes to `main`/`dev` and on pull requests), recorded in Progress (REQ-027).
+- [ ] ACC-017: Every phase's final commit has a green full local gate (REQ-027), recorded in Progress with the commit and the per-Python-version results; the pull request opened after Phase 180 has green CI checks (REQ-027).
 - [ ] ACC-018: `validate(type="svg", full=False)` accepts a plain SVG without a specmgr block or root `title`; `full=True` on the same content returns `valid=False` naming `adopt_svg`; neither raises (D1, REQ-020).
 - [ ] ACC-019: `svg` is in `WHOLE_BODY_DOMAINS` directly after `set`, the `SVG` tag resolves to the `svg` domain, and the `svg/` package has the domain-first sub-packages (REQ-001).
 - [ ] ACC-020: `create_svg` with content whose specmgr block carries an `id` different from the new id returns `ValidateResult` with nothing written; `create_svg` with a block whose `id` equals the new id keeps it (REQ-018).
@@ -208,7 +208,6 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 
 #### Phase 100: Decision record and pure library
 
-- [ ] Task 100.050: Open a draft pull request from `feat-275-svg` to `dev` (after the rebase of the Blocker), so every phase's commits get a CI run (`ci.yml` runs only on pushes to `main`/`dev` and on pull requests); link it under Related PRs / Commits (REQ-027, ACC-017).
 - [ ] Task 100.100: Write the DEC "Embed specmgr frontmatter in an SVG metadata element; svg as the first non-markdown domain" (embedding format, block rules and line endings, title procedure, security model, no new dependency, text splice, the single `_io` reader, the off-shard scan of `list_svg`/`specmgr lint`, `adopt_svg` and the recorded dispatch-only exception `set_svg_title` against DEC 36905d5b-8057-4294-8665-c7eed5534db0, the options considered: metadata+CDATA, XML comment, namespaced XML attributes).
 - [ ] Task 100.110: `svg/models/v1/frontmatter.py`: `SvgFrontmatter` (`type: Literal["svg"]`, closed status set, `_STATUS_TRANSITIONS` table with the import-time invariants) (REQ-008, REQ-009).
 - [ ] Task 100.120: `svg/models/v1/_precheck.py`: the raw-text pre-check on `str` (the lone surrogates that the `_io` reader's `surrogateescape` decoding leaves for undecodable bytes, reported with byte value and file line; BOM; the `encoding` declaration; the DOCTYPE/ENTITY scan of the whole text; file and block size measured as encoded bytes) (REQ-011, Design Notes "Encoding and line endings").
@@ -218,13 +217,13 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 100.160: `svg/models/v1/_text.py`: the REQ-022 text set (root `title` + root `desc`, whitespace-normalized) (REQ-022).
 - [ ] Task 100.170: `svg/models/v1/parser.py` + `document.py`: `parse_svg(text, *, language=None, path=None)` returning `SvgDocument` (frontmatter, title, desc, text set), cross-checking scanner and parse results, the `SvgParseError(AssertionError)` hierarchy of the Design Notes "Failure exceptions" (`SvgNotAdoptedError` for the not-adopted state, `SvgSyntaxError` wrapping the expat `ParseError`, the pre-check, scanner, security and title failures), so the shared channels catch every failure without a change to `_CAUGHT_EXCEPTIONS`, actionable messages in the `models/md/_errors` style with frontmatter error lines offset by the block's starting file line (REQ-003 to REQ-005, REQ-012, REQ-016).
 - [ ] Task 100.180: Unit tests for 100.110 to 100.170, including the ACC-003, ACC-006, ACC-007 (the parse part), ACC-008 and ACC-009 cases, the parser-not-called pin for the pre-check, a pin that every `parse_svg` failure is an `AssertionError`, `pydantic.ValidationError` or `yaml.YAMLError`, and CRLF/BOM/single-line splice fixtures, including a CRLF block replace (ACC-002 for the pure title logic).
-- [ ] Task 100.190: Temporary `whitelist.py` entries for the not-yet-called library symbols; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 100.190: Temporary `whitelist.py` entries for the not-yet-called library symbols; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 110: Shared prerequisites (behavior-preserving)
 
 - [ ] Task 110.100: Add a `suffix: str = ".md"` parameter to `sharded_doc_path`, `iter_doc_paths`, `iter_doc_paths_all_languages`, `find_doc_path_by_id` and `find_parse_failure` in `general/tools/_doc_paths.py`; every existing call site keeps the default (REQ-002).
 - [ ] Task 110.110: Generalize `commands/lint.py` (`_infer_type`, the placement validator, the `--type`/`--all` sweeps) to a per-domain file suffix; markdown domains keep `.md` (REQ-026).
-- [ ] Task 110.120: Unit tests for the suffix parameter (`.svg` listing, sharded path, id lookup, parse-failure probe) and a pin that the `.md` behavior is unchanged; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 110.120: Unit tests for the suffix parameter (`.svg` listing, sharded path, id lookup, parse-failure probe) and a pin that the `.md` behavior is unchanged; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 120: Standalone svg domain
 
@@ -235,7 +234,7 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 120.140: Register the `svg` package in `server.py` (import line and module docstring); add `generate_svg_schema` and its `"svg"` entry to `commands/schema.py`; regenerate `docs/MCP.md`, `docs/api/`, `docs/GENERATED.md`, `docs/svg_schema.json`.
 - [ ] Task 120.150: Benchmark a cold `list_svg` over 500 synthetic SVGs of mixed size (incl. files close to the 4 MiB limit with embedded base64 images); record the result in Progress; open a follow-up only if a cold call exceeds 5 s.
 - [ ] Task 120.160: Tool tests for ACC-001, ACC-002, ACC-005 (`set_svg_title`), ACC-007 (the `list_svg`/`get_svg` part), ACC-010 (the `list_svg`/`get_svg` part), ACC-011, ACC-020, ACC-021, ACC-025 (the `get_svg`/`list_svg` part), ACC-026 and the feat-197 `language`/`id` rules of `create_svg`; a wheel-content check that the `svg/data/` files are packaged.
-- [ ] Task 120.170: Remove the Phase 100 `whitelist.py` entries; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 120.170: Remove the Phase 100 `whitelist.py` entries; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 130: Registry entry, pending mapping and validate
 
@@ -243,19 +242,19 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 130.110: Add `_INTEGRATION_PENDING` with `svg` pending for `update`, `edit`, `set_status`, `set_classification`, `delete`, `repair`, `lint`, `config`, `references`, `similarity`, `reference_graph`, `list_languages`, `translate`, `i18n_drift`; derive each tool's and consumer's domain set, `type` `Literal` and import-time asserts from it. Confirm and record in a test that `_path_safety` accepts `svg` ids through `UUID_DOMAINS` without change.
 - [ ] Task 130.120: `validate` adapter for `svg` with the D1 `full` semantics (no `ValueError` shape check for `svg`); update the `validate` tool docstring accordingly; remove `validate` from the pending set (REQ-020).
 - [ ] Task 130.125: Switch the Phase 120 `svg` tools from `assert_uuid`/`assert_language` to the registry-aware `validate_id`/`guard_language`, keeping their messages and tests unchanged; the explicit heading-table check of REQ-024 stays, because `guard_language` does not check the table (REQ-019, REQ-024).
-- [ ] Task 130.130: Update the registry-driven tests to honour the pending mapping; tests for the derivation (a pending domain is absent from the tool's `Literal`, its asserts and its behavior), for the `svg` `validate` cases incl. ACC-018, and for ACC-019; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 130.130: Update the registry-driven tests to honour the pending mapping; tests for the derivation (a pending domain is absent from the tool's `Literal`, its asserts and its behavior), for the `svg` `validate` cases incl. ACC-018, and for ACC-019; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 140: set_status and set_classification
 
 - [ ] Task 140.100: `set_status` EN and language adapters over the FSM table registered in Task 130.100 (block splice, `updated` bumped, `InvalidStatusResult`/`InvalidStatusTransitionResult`/`ParseFailureResult` channels) (REQ-009, REQ-020).
 - [ ] Task 140.110: `set_classification` EN and language adapters with the `]]>` guard (REQ-014, REQ-020).
-- [ ] Task 140.120: Remove both from the pending set; tests for ACC-004, ACC-005 and ACC-009 through the generic tools; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 140.120: Remove both from the pending set; tests for ACC-004, ACC-005 and ACC-009 through the generic tools; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 150: update and edit
 
 - [ ] Task 150.100: `update` EN and language adapters: whole file only, line-range `ValueError`, keep the on-disk block (replace a submitted block, insert it as the first child when the content has none), foreign-id check, root-`title` check (REQ-020, REQ-021).
 - [ ] Task 150.110: `edit` EN and language adapters: exact match on the raw text, the block-overlap `ValueError`, full re-validation (REQ-020).
-- [ ] Task 150.120: Remove both from the pending set; tests for ACC-005 (`update`, `edit`) and ACC-012; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 150.120: Remove both from the pending set; tests for ACC-005 (`update`, `edit`) and ACC-012; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 160: delete, repair, lint and config
 
@@ -263,7 +262,7 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 160.110: The `repair` prompt and its instructions cover `svg` (host-native repair of the raw file, `validate(type="svg", full=True)` loop).
 - [ ] Task 160.120: `specmgr lint` for `svg` (path mode, sweeps, repair and adopt pointers; every `svg` read through the `_io` reader; the off-shard scan in the `--type svg`/`--all` sweeps; an off-shard file without a block is a failed document with the `adopt_svg` pointer, an off-shard file with a valid block a layout violation naming the correct path and `adopt_svg`, REQ-016; path mode skips a suffix the inferred domain does not own); the anchored artifact pattern in `.pre-commit-config.yaml`, `.github/workflows/ci.yml` and `tests/commands/test_lint.py` extended by a `.svg` alternative anchored to `docs/svg/` (REQ-026).
 - [ ] Task 160.130: `specmgr://config` lists the `svg` base directory; update the config golden fixture per its capture README.
-- [ ] Task 160.140: Remove the four groups from the pending set; tests incl. ACC-010's lint part, ACC-023 and ACC-025's lint part; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 160.140: Remove the four groups from the pending set; tests incl. ACC-010's lint part, ACC-023 and ACC-025's lint part; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 170: Cross-domain consumers
 
@@ -271,7 +270,7 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 170.105: `set` items accept `SVG` bullets: add `SVG` to the hand-listed `_ITEMS_UUID_PATTERN` tag alternation in `set/models/v1/body.py` (or derive it from the shared `_UUID_REFERENCE_TYPES` tuple so they cannot drift again), regenerate both `set` JSON schema copies (packaged and `docs/set_schema.json`), add a `set` test for an `SVG` item, and update the AGENTS.md tag-vocabulary wording (REQ-023).
 - [ ] Task 170.110: Similarity corpus over the REQ-022 text set, read through the `_io` reader (REQ-010, REQ-022).
 - [ ] Task 170.120: The reference-graph palette grows to 16 entries (`SVG` coloured `Plum`, D3, inserted after `SET` and before `UNRESOLVED`) and the `specmgr://reference-graph` rulebook amendment, including its entry-count wording; regenerate every golden under `tests/fixtures/reference-graphs/goldens/` (each render emits the full skinparam colour block, so every golden changes) and update the hard-coded "15" in the `reference_graph.py` docstrings and comments (REQ-023).
-- [ ] Task 170.130: Remove the three groups from the pending set; tests for ACC-013, ACC-014 (incl. the `svg`-as-source cases) and ACC-016; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 170.130: Remove the three groups from the pending set; tests for ACC-013, ACC-014 (incl. the `svg`-as-source cases) and ACC-016; regenerate docs; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 #### Phase 180: i18n drift, host surface, close-out
 
@@ -283,13 +282,13 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 - [ ] Task 180.133: OpenCode `specmgr-svg` skill (`.opencode/skill/specmgr-svg/SKILL.md`) for every other `svg` task, deferring adopt requests to the `svg-adopt` skill, with its pinning test `tests/opencode/test_skill_svg.py`.
 - [ ] Task 180.136: The `/svg-adopt <path>` command (D4, `.opencode/command/svg-adopt.md`, no dedicated subagent) as a thin wrapper that runs the `svg-adopt` skill's flow for `$1` and reports; a pinning test that the command references the skill and does not restate the flow; the regenerated harness bundle (REQ-028).
 - [ ] Task 180.140: AGENTS.md `svg/` bullet and the cross-cutting enumerations (domain counts, tag vocabulary, palette, language-aware domains), README, the CHANGELOG `[Unreleased]` summary.
-- [ ] Task 180.150: Tests for ACC-015, ACC-024 and ACC-027 (all twelve read surfaces exist from this phase on); final regeneration; CHANGELOG `[Unreleased]` line for the phase; full CI gate green, the run recorded in Progress (REQ-027, ACC-017).
+- [ ] Task 180.150: Tests for ACC-015, ACC-024 and ACC-027 (all twelve read surfaces exist from this phase on); final regeneration; CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-027), the result recorded in Progress (REQ-027, ACC-017).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-11-26**: plan drafted, decisions D1 to D4 settled, and both refinement reviews applied (the first: 3 errors, 9 gaps, 6 discrepancies, 7 improvements; the second: 3 errors, 8 gaps, 4 discrepancies, 5 improvements). The defaults chosen for the second review (see Decisions Made) await the user's confirmation. Implementation waits for feat-245 (PR #266) to be merged to `dev` and this branch to be rebased onto it.
+**As of 2026-11-26**: plan drafted, decisions D1 to D4 settled, and both refinement reviews applied (the first: 3 errors, 9 gaps, 6 discrepancies, 7 improvements; the second: 3 errors, 8 gaps, 4 discrepancies, 5 improvements). The defaults of both reviews are confirmed (see Decisions Made). Implementation waits for feat-245 (PR #266) to be merged to `dev` and this branch to be rebased onto it.
 
 ### Blockers
 
@@ -299,9 +298,13 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-11-26 19:03:22.200+01:00 - Second refinement defaults confirmed
+
+The user confirmed the second review's defaults, with one change: no draft pull request during implementation. Every phase ends with the full local gate (pre-commit, the test suite on 3.11/3.12/3.13, the 3.13 drift checks), and GitHub CI runs on the pull request opened after Phase 180. REQ-027, ACC-017 and the nine phase-end tasks updated; the proposed Task 100.050 removed before any work started.
+
 #### 2026-11-26 18:53:18.481+01:00 - Second refinement findings applied
 
-Applied every finding of the second `feat-refiner` review. Errors: the off-shard scan of `list_svg`/`specmgr lint` for not-adopted and misplaced files, which the sharded iterator never sees (REQ-016, ACC-010, Tasks 120.100/120.110/160.120, skill trigger) (E1); the single `_io` reader for every `svg` read surface and `DocCache.read_preloaded` instead of `DocCache.read`, with the new ACC-025 (REQ-010, Design Notes, Tasks 120.100/160.120/170.100/170.110/180.100) (E2); the `SvgParseError(AssertionError)` hierarchy, so expat and not-adopted failures reach the shared channels without a `_CAUGHT_EXCEPTIONS` change (Design Notes "Failure exceptions", Task 100.170, ACC-007) (E3). Gaps: the `pyproject.toml` package-data entry (Design Notes "Packaging", Task 120.120) (G1); the explicit heading-table check with the new ACC-026 (REQ-024, Tasks 120.110/130.125) (G2); the `adopt_svg` path base, basename rule, valid-block move, `id`/`language` rules for a valid block, and lock, move-then-write and cache handling, plus the `AdoptSvgResult` with `previous_path` (REQ-017, ACC-011) (G3); the reference-graph goldens and the hard-coded "15" (Task 170.120) (G4); the draft PR for CI, new Task 100.050 (ACC-017) (G5); `edit` in ACC-005 (G6); the path-mode suffix skips in ACC-023 (G7); the read-side-effect ACC-027 over all twelve read surfaces (G8). Discrepancies: decoding moved to the `_io` reader (`surrogateescape`), the pre-check works on `str` (Task 100.120) (D1); one line-ending rule, incl. single-line files and block replaces (Design Notes "Block serialization and line endings", REQ-010, ACC-001) (D2); `set_svg_title` recorded as a dispatch-only exception (Overview, REQ-019, Task 100.100) (D3); `attributeName` resolved as a qualified name (REQ-013 (e), ACC-008, Task 100.140) (D4). Improvements: `xml:base` rejected as REQ-013 (f) (I1); the deliberate DOCTYPE/ENTITY false positive stated (REQ-011) (I2); the moved-file link warning in `specmgr://svg/rules` and the `svg-adopt` skill (I3); `svg` as reference-graph and similarity source in ACC-014 (I4); `update` with `offset=1` and no `limit` is a `ValueError` (REQ-020, ACC-012) (I5).
+Applied every finding of the second `feat-refiner` review. Errors: the off-shard scan of `list_svg`/`specmgr lint` for not-adopted and misplaced files, which the sharded iterator never sees (REQ-016, ACC-010, Tasks 120.100/120.110/160.120, skill trigger) (E1); the single `_io` reader for every `svg` read surface and `DocCache.read_preloaded` instead of `DocCache.read`, with the new ACC-025 (REQ-010, Design Notes, Tasks 120.100/160.120/170.100/170.110/180.100) (E2); the `SvgParseError(AssertionError)` hierarchy, so expat and not-adopted failures reach the shared channels without a `_CAUGHT_EXCEPTIONS` change (Design Notes "Failure exceptions", Task 100.170, ACC-007) (E3). Gaps: the `pyproject.toml` package-data entry (Design Notes "Packaging", Task 120.120) (G1); the explicit heading-table check with the new ACC-026 (REQ-024, Tasks 120.110/130.125) (G2); the `adopt_svg` path base, basename rule, valid-block move, `id`/`language` rules for a valid block, and lock, move-then-write and cache handling, plus the `AdoptSvgResult` with `previous_path` (REQ-017, ACC-011) (G3); the reference-graph goldens and the hard-coded "15" (Task 170.120) (G4); the per-phase gate and ACC-017 reworded to the full local gate, GitHub CI on the final pull request (REQ-027) (G5); `edit` in ACC-005 (G6); the path-mode suffix skips in ACC-023 (G7); the read-side-effect ACC-027 over all twelve read surfaces (G8). Discrepancies: decoding moved to the `_io` reader (`surrogateescape`), the pre-check works on `str` (Task 100.120) (D1); one line-ending rule, incl. single-line files and block replaces (Design Notes "Block serialization and line endings", REQ-010, ACC-001) (D2); `set_svg_title` recorded as a dispatch-only exception (Overview, REQ-019, Task 100.100) (D3); `attributeName` resolved as a qualified name (REQ-013 (e), ACC-008, Task 100.140) (D4). Improvements: `xml:base` rejected as REQ-013 (f) (I1); the deliberate DOCTYPE/ENTITY false positive stated (REQ-011) (I2); the moved-file link warning in `specmgr://svg/rules` and the `svg-adopt` skill (I3); `svg` as reference-graph and similarity source in ACC-014 (I4); `update` with `offset=1` and no `limit` is a `ValueError` (REQ-020, ACC-012) (I5).
 
 #### 2026-11-26 18:32:28.587+01:00 - Refinement defaults confirmed
 
@@ -331,9 +334,9 @@ Plan written from the elicitation conversation with the user (2026-11-24 to 2026
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-11-26 18:53:18.481+01:00 - Second refinement defaults (proposed)
+#### 2026-11-26 19:03:22.200+01:00 - Second refinement defaults confirmed
 
-Proposed defaults for the second refinement review, awaiting the user's confirmation: off-shard `.svg` files are listed by `list_svg` (default-language listing only) and linted by `specmgr lint`, and a not-adopted off-shard file is a lint failure with the `adopt_svg` pointer rather than a layout violation (E1, option one of the review); `parse_svg` failures are `AssertionError` subclasses instead of a `_CAUGHT_EXCEPTIONS` extension (E3); undecodable bytes are decoded with `surrogateescape` and rejected by the pre-check (D1); `adopt_svg` takes CWD-relative or absolute paths, keeps an existing `<uuid>-<slug>.svg` basename, moves a valid-block off-shard file unchanged without bumping `updated`, never moves between languages, and returns `AdoptSvgResult` with `previous_path` (G3, I3); CI runs through a draft PR (G5); `xml:base` is rejected, not evaluated (I1); `update` rejects every `offset`/`limit` for `svg`, `offset=1` without `limit` included (I5).
+Settled with the user after the second refinement review: off-shard `.svg` files are listed by `list_svg` (default-language listing only) and linted by `specmgr lint`, and a not-adopted off-shard file is a lint failure with the `adopt_svg` pointer rather than a layout violation (E1, option one of the review); `parse_svg` failures are `AssertionError` subclasses instead of a `_CAUGHT_EXCEPTIONS` extension (E3); undecodable bytes are decoded with `surrogateescape` and rejected by the pre-check (D1); `adopt_svg` takes CWD-relative or absolute paths, keeps an existing `<uuid>-<slug>.svg` basename, moves a valid-block off-shard file unchanged without bumping `updated`, never moves between languages, and returns `AdoptSvgResult` with `previous_path` (G3, I3); every phase ends with the full local gate on 3.11/3.12/3.13 plus the 3.13 drift checks, and GitHub CI runs only on the pull request opened after Phase 180 (G5, changed from the proposed draft pull request); `xml:base` is rejected, not evaluated (I1); `update` rejects every `offset`/`limit` for `svg`, `offset=1` without `limit` included (I5).
 
 #### 2026-11-26 18:32:28.587+01:00 - Refinement defaults confirmed
 
