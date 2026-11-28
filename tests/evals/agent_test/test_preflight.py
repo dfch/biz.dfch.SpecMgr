@@ -1,0 +1,227 @@
+# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""`agent_test.preflight` tests (run-order step 1, Task 200.110).
+
+Docker, git and ssh are the `FakeHost`; the token file is a fake file in a
+temporary directory.
+"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from agent_test import preflight
+from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunConfig
+
+from .conftest import FAKE_SHA, FakeHost, write_token_file
+
+_IMAGES = {DEFAULT_CLAUDE_IMAGE: "sha256:aaa", DEFAULT_PLANTUML_IMAGE: "sha256:bbb"}
+_FAKE_TOKEN = "fake-token-value-0000"
+
+
+class _PreflightCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="agent-test-preflight-")
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        self.token_file = write_token_file(self.tmp, content=_FAKE_TOKEN)
+
+    def _config(self, **overrides: object) -> RunConfig:
+        values: dict[str, object] = {
+            "ref": "dev",
+            "token_file": self.token_file,
+            "skip_opencode": True,
+            "repo_root": self.tmp,
+            "work_root": self.tmp / "work",
+        }
+        values.update(overrides)
+        return RunConfig(**values)
+
+    def _host(self, **overrides: object) -> FakeHost:
+        values: dict[str, object] = {"images": _IMAGES, "refs": {"dev": FAKE_SHA}, "ssh_hosts": {"farm"}}
+        values.update(overrides)
+        return FakeHost(**values)
+
+
+class TestRunPreflight(_PreflightCase):
+    def test_all_checks_hold_is_ok_and_records_the_facts(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(), host)
+
+        self.assertEqual(result.problems, [])
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data["commit_sha"], FAKE_SHA)
+        self.assertEqual(result.data["docker_rootless"], True)
+        self.assertEqual(result.data["images"], _IMAGES)
+        self.assertEqual(result.data["token_file_mode"], "600")
+        self.assertTrue(result.to_json()["ok"])
+
+    def test_rootful_docker_is_a_problem(self) -> None:
+        result = preflight.run_preflight(self._config(), self._host(rootless=False))
+
+        self.assertFalse(result.ok)
+        self.assertIn("not rootless", result.problems[0])
+
+    def test_missing_docker_is_a_problem_and_images_are_not_probed(self) -> None:
+        host = self._host(docker_available=False)
+
+        result = preflight.run_preflight(self._config(), host)
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("docker is not available", result.problems[0])
+        self.assertEqual(len(host.commands("docker")), 1)
+
+    def test_missing_images_are_named(self) -> None:
+        result = preflight.run_preflight(self._config(), self._host(images={}))
+
+        self.assertEqual(len(result.problems), 2)
+        self.assertTrue(any(DEFAULT_PLANTUML_IMAGE in problem for problem in result.problems))
+        self.assertTrue(any(DEFAULT_CLAUDE_IMAGE in problem for problem in result.problems))
+
+    def test_build_image_does_not_require_the_claude_image(self) -> None:
+        host = self._host(images={DEFAULT_PLANTUML_IMAGE: "sha256:bbb"})
+
+        result = preflight.run_preflight(self._config(build_image=True), host)
+
+        self.assertEqual(result.problems, [])
+
+    def test_unresolvable_ref_is_a_problem(self) -> None:
+        result = preflight.run_preflight(self._config(ref="no-such-ref"), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("'no-such-ref'", result.problems[0])
+        self.assertIsNone(result.data["commit_sha"])
+
+    def test_ref_that_looks_like_an_option_never_reaches_git(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(ref="--upload-pack=x"), host)
+
+        self.assertFalse(result.ok)
+        self.assertEqual(host.commands("git"), [])
+
+    def test_ref_is_resolved_to_a_commit_in_the_configured_repository(self) -> None:
+        host = self._host()
+
+        preflight.run_preflight(self._config(), host)
+
+        self.assertEqual(host.commands("git"), [["git", "rev-parse", "--verify", "--quiet", "dev^{commit}"]])
+
+    def test_every_problem_is_reported_in_one_run(self) -> None:
+        self.token_file.chmod(0o644)
+        host = self._host(rootless=False, refs={})
+
+        result = preflight.run_preflight(self._config(), host)
+
+        self.assertEqual(len(result.problems), 3)
+
+
+class TestTokenFile(_PreflightCase):
+    def test_missing_token_file_is_a_problem(self) -> None:
+        result = preflight.run_preflight(self._config(token_file=self.tmp / "absent"), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("token file not found", result.problems[0])
+
+    def test_wrong_mode_is_a_problem(self) -> None:
+        for mode in (0o644, 0o640, 0o400, 0o700):
+            with self.subTest(mode=oct(mode)):
+                self.token_file.chmod(mode)
+
+                result = preflight.run_preflight(self._config(), self._host())
+
+                self.assertEqual(len(result.problems), 1)
+                self.assertIn("expected 600", result.problems[0])
+
+    def test_empty_token_file_is_a_problem(self) -> None:
+        self.token_file.write_text("", encoding="utf-8")
+
+        result = preflight.run_preflight(self._config(), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("empty", result.problems[0])
+
+    def test_directory_is_not_a_token_file(self) -> None:
+        result = preflight.run_preflight(self._config(token_file=self.tmp), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("not a regular file", result.problems[0])
+
+    def test_token_content_is_never_read(self) -> None:
+        self.token_file.chmod(0o644)
+
+        with (
+            mock.patch.object(Path, "read_text", side_effect=AssertionError("read")),
+            mock.patch.object(Path, "read_bytes", side_effect=AssertionError("read")),
+            mock.patch.object(Path, "open", side_effect=AssertionError("read")),
+            mock.patch("builtins.open", side_effect=AssertionError("read")),
+        ):
+            result = preflight.run_preflight(self._config(), self._host())
+
+        self.assertNotIn(_FAKE_TOKEN, json.dumps(result.to_json()))
+
+
+class TestOcHost(_PreflightCase):
+    def test_skip_opencode_makes_no_ssh_call(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=True, oc_host="unreachable"), host)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(host.commands("ssh"), [])
+        self.assertIsNone(result.data["oc_host"])
+
+    def test_reachable_host_is_ok(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="farm"), host)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(len(host.commands("ssh")), 1)
+        self.assertEqual(result.data["oc_host"], "farm")
+
+    def test_unreachable_host_is_a_problem(self) -> None:
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="elsewhere"), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("not reachable", result.problems[0])
+
+    def test_missing_host_is_a_problem_without_an_ssh_call(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host=None), host)
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertEqual(host.commands("ssh"), [])
+
+    def test_host_that_looks_like_an_option_never_reaches_ssh(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="-oProxyCommand=x"), host)
+
+        self.assertFalse(result.ok)
+        self.assertEqual(host.commands("ssh"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

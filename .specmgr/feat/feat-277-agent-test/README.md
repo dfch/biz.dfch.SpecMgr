@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: progress
 type: feat
-updated: '2026-11-28T16:15:58.743+01:00'
+updated: '2026-11-28T16:24:12.000+01:00'
 version: 1.0.0
 ---
 
@@ -167,9 +167,9 @@ OpenCode part (spike, Phase 250): on the oc-farm host over ssh (`--oc-host`, an 
 
 #### Phase 200: Harness skeleton
 
-- [ ] Task 200.100: Create `evals/agent-test/` per Design Notes "Harness layout" (launcher `run.py`, package `agent_test/`, `README.md`, `plans/fixtures/`, `results/`, and `work/` with an `evals/agent-test/work/` entry in `.gitignore`) and the test package `tests/evals/agent_test/` with its own `__init__.py` and `conftest.py`; add the static tests of ACC-002 (no `pyproject.toml` entry names the harness, nothing under `src/` imports it, `specmgr --help` has no new command).
-- [ ] Task 200.110: Implement the option parsing (`--ref`, `--area`, `--out`, `--token-file`, `--oc-host`, `--skip-opencode`, `--build-image`), the config values with defaults (limits, image tags, allowlist) and the preflight of run-order step 1, with Docker and ssh behind small wrappers that the unit tests replace (ACC-001).
-- [ ] Task 200.120: Define the agent driver interface (one call: plan text or slash command, working directory, MCP config, transcript path; returns the parsed result event) and a stub driver that replays a canned transcript, and a pipeline skeleton that the stub can run end to end with every later stage as a replaceable step (ACC-012).
+- [x] Task 200.100: Create `evals/agent-test/` per Design Notes "Harness layout" (launcher `run.py`, package `agent_test/`, `README.md`, `plans/fixtures/`, `results/`, and `work/` with an `evals/agent-test/work/` entry in `.gitignore`) and the test package `tests/evals/agent_test/` with its own `__init__.py` and `conftest.py`; add the static tests of ACC-002 (no `pyproject.toml` entry names the harness, nothing under `src/` imports it, `specmgr --help` has no new command).
+- [x] Task 200.110: Implement the option parsing (`--ref`, `--area`, `--out`, `--token-file`, `--oc-host`, `--skip-opencode`, `--build-image`), the config values with defaults (limits, image tags, allowlist) and the preflight of run-order step 1, with Docker and ssh behind small wrappers that the unit tests replace (ACC-001).
+- [x] Task 200.120: Define the agent driver interface (one call: plan text or slash command, working directory, MCP config, transcript path; returns the parsed result event) and a stub driver that replays a canned transcript, and a pipeline skeleton that the stub can run end to end with every later stage as a replaceable step (ACC-012).
 
 #### Phase 210: Claude Code container and runner
 
@@ -221,7 +221,7 @@ OpenCode part (spike, Phase 250): on the oc-farm host over ssh (`--oc-host`, an 
 
 ### Current Status
 
-**As of 2026-11-28**: The Phase 100 spike is done and the plan is rewritten from its results (see Updates). Implementation starts with Phase 200 (harness skeleton). Phase 250 (OpenCode check) waits for the merge of oc-farm's pull request.
+**As of 2026-11-28**: Phase 200 (harness skeleton) is done: `evals/agent-test/` has the launcher, the option parsing, the host preflight, the agent driver interface with a stub driver, and the pipeline of replaceable stages, with unit tests in `tests/evals/agent_test/`. Every stage of Phases 210 to 250 is a named placeholder, so a run ends `incomplete` or `fail`, never `pass`. Next is Phase 210 (Claude Code container and runner). Phase 250 (OpenCode check) waits for the merge of oc-farm's pull request.
 
 ### Blockers
 
@@ -230,6 +230,16 @@ OpenCode part (spike, Phase 250): on the oc-farm host over ssh (`--oc-host`, an 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 15:24:12.000Z - Phase 200 done: harness skeleton (Tasks 200.100 to 200.120)
+
+Task 200.100: `evals/agent-test/` exists with the launcher `run.py`, the package `agent_test/`, a short `README.md`, `plans/fixtures/` and `results/` (each with a `.gitkeep`), and the `.gitignore` entry `evals/agent-test/work/`; the `work/` directory itself is created by a run. The test package `tests/evals/agent_test/` has its own `__init__.py` and `conftest.py`. The static ACC-002 tests are in `test_static_acc002.py`: no harness name in `pyproject.toml`, no import of `agent_test` and no `evals/agent-test` path under `src/` (an AST scan), no command with `agent` in its name on the Typer app, and no harness name in `specmgr --help`.
+
+Task 200.110: `agent_test/cli.py` parses `--ref`, `--area`, `--out`, `--token-file`, `--oc-host`, `--skip-opencode` and `--build-image`; `agent_test/config.py` holds the defaults (limits, image tags, allowlist) and the `RunConfig`; `agent_test/host.py` is the one boundary to Docker, git and ssh (a `Host` class with `run`, `docker`, `git`, `ssh`; argument vectors only, no shell), which the tests replace with a `FakeHost`; `agent_test/preflight.py` checks the Docker mode, the images, the token file, `--ref` and, unless `--skip-opencode` is given, the oc-farm host over ssh. The token file is checked with `stat` only (exists, regular file, mode exactly 600, not empty); a test proves that its content is never read. A ref or host name that starts with `-` is refused before git or ssh is called. All checks run, so one preflight names every problem.
+
+Task 200.120: `agent_test/driver.py` defines the interface `AgentDriver.run(AgentCall) -> AgentResult` (`AgentCall`: `prompt`, `cwd`, `mcp_config`, `transcript_path`; `AgentResult`: `is_error`, `subtype`, `num_turns`, `duration_ms`, `usage`, `result_text`, `raw`), the shared `parse_result_event`, the `StubDriver` that replays a canned transcript, and the `UnavailableDriver` that the command line uses until Task 210.130 and that fails every call. `agent_test/pipeline.py` runs an ordered list of `Stage(name, run, always)` entries: `preflight`, `prepare_run`, `build_image`, `start_environment`, `discover_surface`, `load_plans`, `seed_call`, `resolve_seed_ids`, `area_calls`, `checks`, `teardown`, `opencode_check`, `report`. Real today: `preflight`, `prepare_run` (the two directories only), `seed_call` and `area_calls` (they drive the context's driver). The others are placeholders that name the task that fills them in; `replace_stage` swaps one.
+
+Gate: `ruff format --check`, `ruff check` and `vulture` green; `pytest -n auto tests/evals` 334 passed; the full suite green; `specmgr docs` regenerated (test files 508 to 514); `specmgr lint` of this plan green. Not done here, by scope: no Docker, ssh or Claude call was made by the harness; a real run was not started.
 
 #### 2026-11-28 15:15:58.000Z - Plan rewritten from the spike results (Task 100.150)
 
@@ -300,6 +310,10 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 15:24:12.000Z - Phase 200 defaults the plan left open (owner to confirm)
+
+Made while implementing Phase 200, as defaults the owner has not confirmed: (1) `--ref` is required; the harness has no default ref. (2) `--oc-host` missing without `--skip-opencode` is a usage error (exit code 2), not a preflight failure; an unreachable host is a preflight failure. (3) The limits default to memory `8g`, 4 CPUs and 4096 pids; the plan names limits as config values but gives no numbers. (4) The image tags default to `specmgr-agent-test:local` (the Claude Code image, built in Task 210.100) and `plantuml/plantuml-server:tomcat` (the tag of the spike). (5) The preflight requires both images to be present locally and does not pull; with `--build-image` the Claude Code image need not exist. (6) The oc-farm host check is ssh reachability only (`ssh -o BatchMode=yes <host> -- true`); checks of oc-farm itself belong to Phase 250. (7) The run id is a UTC stamp (`yyyyMMddTHHmmssZ`); an existing run directory fails the run. (8) The verdict has a third value, `incomplete`, for a run in which a placeholder stage ran; the exit code is then 1, so the skeleton can never report a pass. This value goes away when the last placeholder is replaced. (9) The stub driver selects a canned transcript by the file name of the call's transcript path (`<call name>.ndjson`), so the driver call keeps exactly the four values the plan names. Feature-scoped, so recorded here and not as a DEC.
 
 #### 2026-11-28 15:15:58.000Z - Scope after the spike: core plus OpenCode check; three follow-ups
 

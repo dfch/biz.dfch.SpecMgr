@@ -1,0 +1,160 @@
+# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""The harness command line (REQ-014, Task 200.110).
+
+    uv run --frozen python evals/agent-test/run.py --ref <commit> [options]
+
+Options:
+
+- ``--ref`` -- the commit or branch under test (required; it must resolve
+  in the local repository).
+- ``--area`` -- run only the seed area and this one area.
+- ``--out`` -- the directory of the run record (default:
+  ``evals/agent-test/results/``).
+- ``--token-file`` -- the raw Claude token file, mode 600 (default:
+  ``~/.config/specmgr-agent-test/claude-token``).
+- ``--oc-host`` -- the ssh host name or alias of the oc-farm host; required
+  unless ``--skip-opencode`` is given (there is no default host).
+- ``--skip-opencode`` -- skip the OpenCode part.
+- ``--build-image`` -- build the Claude Code image before the run.
+
+Exit codes:
+
+- ``0`` -- the run passed.
+- ``1`` -- the run failed, or it is incomplete (a stage is still a
+  placeholder, so nothing was proven).
+- ``2`` -- a usage error (argparse, or ``--oc-host`` missing without
+  ``--skip-opencode``).
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import sys
+import time
+from pathlib import Path
+
+from . import pipeline
+from .config import DEFAULT_OUT_DIR, DEFAULT_TOKEN_FILE, RunConfig
+from .driver import AgentDriver, UnavailableDriver
+from .host import Host
+
+#: The run id format (a UTC stamp).
+RUN_ID_FORMAT: str = "%Y%m%dT%H%M%SZ"
+
+EXIT_PASS: int = 0
+EXIT_FAIL: int = 1
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Build the argument parser.
+
+    Returns:
+        The parser of the harness options.
+    """
+    result = argparse.ArgumentParser(
+        prog="agent-test", description="Pre-release agent acceptance test of specmgr in a container (feat-277)."
+    )
+    result.add_argument("--ref", required=True, help="the commit or branch under test")
+    result.add_argument("--area", default=None, help="run only the seed area and this area")
+    result.add_argument("--out", default=str(DEFAULT_OUT_DIR), help="the directory of the run record")
+    result.add_argument("--token-file", default=str(DEFAULT_TOKEN_FILE), help="the raw Claude token file (mode 600)")
+    result.add_argument("--oc-host", default=None, help="the ssh host name or alias of the oc-farm host")
+    result.add_argument("--skip-opencode", action="store_true", help="skip the OpenCode part")
+    result.add_argument("--build-image", action="store_true", help="build the Claude Code image before the run")
+    return result
+
+
+def build_config(argv: list[str] | None = None) -> RunConfig:
+    """Parse the options into the run configuration.
+
+    Args:
+        argv: The argument list (defaults to `sys.argv[1:]`).
+
+    Returns:
+        The run configuration, with every default filled in.
+
+    Raises:
+        SystemExit: A usage error (exit code 2).
+    """
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not args.skip_opencode and not args.oc_host:
+        parser.error("--oc-host <ssh-host> is required unless --skip-opencode is given")
+    if args.area is not None and not args.area.strip():
+        parser.error("--area needs a non-empty area name")
+    result = RunConfig(
+        ref=args.ref,
+        token_file=Path(args.token_file).expanduser(),
+        out_dir=Path(args.out).expanduser(),
+        area=args.area,
+        oc_host=None if args.skip_opencode else args.oc_host,
+        skip_opencode=args.skip_opencode,
+        build_image=args.build_image,
+    )
+    return result
+
+
+def new_run_id() -> str:
+    """Return a fresh run id (a UTC stamp)."""
+    result = time.strftime(RUN_ID_FORMAT, time.gmtime())
+    return result
+
+
+def main(
+    argv: list[str] | None = None,
+    *,
+    host: Host | None = None,
+    driver: AgentDriver | None = None,
+    stages: list[pipeline.Stage] | None = None,
+    work_root: Path | None = None,
+) -> int:
+    """The CLI entry point.
+
+    Args:
+        argv: The argument list (defaults to `sys.argv[1:]`).
+        host: The host tools (default: the real ones).
+        driver: The agent driver (default: the not-yet-available Claude
+            Code driver, which fails the run).
+        stages: The pipeline stages (default: `pipeline.default_stages()`).
+        work_root: The root of the run and results directories (default:
+            `evals/agent-test/work/`).
+
+    Returns:
+        The process exit code (see the module docstring).
+    """
+    config = build_config(argv)
+    if work_root is not None:
+        config = dataclasses.replace(config, work_root=work_root)
+    context = pipeline.RunContext(
+        config=config,
+        host=host if host is not None else Host(),
+        driver=driver if driver is not None else UnavailableDriver(),
+        run_id=new_run_id(),
+    )
+    outcome = pipeline.run_pipeline(context, stages if stages is not None else pipeline.default_stages())
+    print(f"verdict: {outcome.verdict} (run {context.run_id}, ref {config.ref})")
+    if outcome.verdict == pipeline.VERDICT_INCOMPLETE:
+        print("the run is incomplete: at least one stage is still a placeholder, so nothing was proven")
+    result = EXIT_PASS if outcome.verdict == pipeline.VERDICT_PASS else EXIT_FAIL
+    return result
+
+
+if __name__ == "__main__":
+    sys.exit(main())

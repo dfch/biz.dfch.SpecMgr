@@ -1,0 +1,174 @@
+# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""`agent_test.cli` tests: the options, the defaults and the exit codes (Task 200.110)."""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import tempfile
+import unittest
+from pathlib import Path
+
+from agent_test import cli, config, pipeline
+from agent_test.driver import StubDriver
+
+from .conftest import FAKE_SHA, FIXTURES_DIR, HARNESS_ROOT, FakeHost, write_token_file
+
+
+def _usage_exit_code(argv: list[str]) -> int:
+    result = 0
+    with contextlib.redirect_stderr(io.StringIO()):
+        try:
+            cli.build_config(argv)
+        except SystemExit as exc:
+            result = int(exc.code)
+    return result
+
+
+class TestBuildConfig(unittest.TestCase):
+    def test_defaults(self) -> None:
+        result = cli.build_config(["--ref", "dev", "--skip-opencode"])
+
+        self.assertEqual(result.ref, "dev")
+        self.assertIsNone(result.area)
+        self.assertIsNone(result.oc_host)
+        self.assertTrue(result.skip_opencode)
+        self.assertFalse(result.build_image)
+        self.assertEqual(result.out_dir, HARNESS_ROOT / "results")
+        self.assertEqual(result.token_file, Path.home() / ".config" / "specmgr-agent-test" / "claude-token")
+        self.assertEqual(result.work_root, HARNESS_ROOT / "work")
+        self.assertEqual(result.repo_root, HARNESS_ROOT.parents[1])
+        self.assertEqual(result.egress_allowlist, ("api.anthropic.com", "pypi.org", "files.pythonhosted.org"))
+        self.assertEqual(result.egress_port, 443)
+        self.assertEqual(result.claude_image, config.DEFAULT_CLAUDE_IMAGE)
+        self.assertEqual(result.plantuml_image, config.DEFAULT_PLANTUML_IMAGE)
+        self.assertEqual(
+            (result.memory_limit, result.cpu_limit, result.pids_limit),
+            (config.DEFAULT_MEMORY_LIMIT, config.DEFAULT_CPU_LIMIT, config.DEFAULT_PIDS_LIMIT),
+        )
+
+    def test_every_option(self) -> None:
+        result = cli.build_config(
+            [
+                "--ref",
+                "abc123",
+                "--area",
+                "dec",
+                "--out",
+                "/tmp/out",
+                "--token-file",
+                "/tmp/token",
+                "--oc-host",
+                "farm",
+                "--build-image",
+            ]
+        )
+
+        self.assertEqual(result.ref, "abc123")
+        self.assertEqual(result.area, "dec")
+        self.assertEqual(result.out_dir, Path("/tmp/out"))
+        self.assertEqual(result.token_file, Path("/tmp/token"))
+        self.assertEqual(result.oc_host, "farm")
+        self.assertFalse(result.skip_opencode)
+        self.assertTrue(result.build_image)
+
+    def test_skip_opencode_drops_the_oc_host(self) -> None:
+        result = cli.build_config(["--ref", "dev", "--oc-host", "farm", "--skip-opencode"])
+
+        self.assertIsNone(result.oc_host)
+
+    def test_run_and_results_directories_are_siblings(self) -> None:
+        sut = cli.build_config(["--ref", "dev", "--skip-opencode"])
+
+        self.assertEqual(sut.run_dir("r1"), HARNESS_ROOT / "work" / "r1")
+        self.assertEqual(sut.results_dir("r1"), HARNESS_ROOT / "work" / "r1.results")
+
+    def test_missing_ref_is_a_usage_error(self) -> None:
+        self.assertEqual(_usage_exit_code(["--skip-opencode"]), 2)
+
+    def test_missing_oc_host_without_skip_is_a_usage_error(self) -> None:
+        self.assertEqual(_usage_exit_code(["--ref", "dev"]), 2)
+
+    def test_empty_area_is_a_usage_error(self) -> None:
+        self.assertEqual(_usage_exit_code(["--ref", "dev", "--skip-opencode", "--area", " "]), 2)
+
+    def test_unknown_option_is_a_usage_error(self) -> None:
+        self.assertEqual(_usage_exit_code(["--ref", "dev", "--skip-opencode", "--no-such-option"]), 2)
+
+
+class TestMain(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory(prefix="agent-test-cli-")
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        self.token_file = write_token_file(self.tmp)
+        self.host = FakeHost(
+            images={config.DEFAULT_CLAUDE_IMAGE: "sha256:aaa", config.DEFAULT_PLANTUML_IMAGE: "sha256:bbb"},
+            refs={"dev": FAKE_SHA},
+        )
+        self.argv = ["--ref", "dev", "--skip-opencode", "--token-file", str(self.token_file)]
+
+    def _main(self, **kwargs: object) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            result = cli.main(self.argv, host=self.host, work_root=self.tmp / "work", **kwargs)
+        return result, out.getvalue()
+
+    def test_stub_run_of_the_skeleton_is_incomplete_and_exits_1(self) -> None:
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson"))
+
+        self.assertEqual(result, 1)
+        self.assertIn("verdict: incomplete", output)
+        self.assertIn("[seed_call] ok", output)
+
+    def test_default_driver_fails_the_run(self) -> None:
+        result, output = self._main()
+
+        self.assertEqual(result, 1)
+        self.assertIn("verdict: fail", output)
+        self.assertIn("Task 210.130", output)
+
+    def test_failed_preflight_exits_1_and_names_the_problem(self) -> None:
+        self.token_file.chmod(0o644)
+
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson"))
+
+        self.assertEqual(result, 1)
+        self.assertIn("[preflight] failed", output)
+        self.assertIn("expected 600", output)
+
+    def test_passing_stages_exit_0(self) -> None:
+        def ok(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            return pipeline.StageOutcome(pipeline.STATUS_OK)
+
+        result, output = self._main(stages=[pipeline.Stage("only", ok)])
+
+        self.assertEqual(result, 0)
+        self.assertIn("verdict: pass", output)
+
+    def test_run_directories_are_created_under_the_given_work_root(self) -> None:
+        self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson"))
+
+        result = sorted(path.name.split(".", 1)[1:] for path in (self.tmp / "work").iterdir())
+
+        self.assertEqual(result, [[], ["results"]])
+
+
+if __name__ == "__main__":
+    unittest.main()
