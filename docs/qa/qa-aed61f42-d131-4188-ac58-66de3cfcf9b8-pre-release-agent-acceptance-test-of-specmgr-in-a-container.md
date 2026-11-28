@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
-status: active
+status: done
 type: qa
-updated: '2026-11-27T17:26:23.000+01:00'
+updated: '2026-11-28T16:16:14.214+01:00'
 version: 1.0.0
 ---
 
@@ -90,6 +90,8 @@ Both. The Claude Code part installs the bundle's files into an empty setup direc
 
 Revised 2026-11-27: the first answer (2026-11-26) was "Also run OpenCode in the container, with a free model, to check that the specmgr tools, resources, and the installed commands and skills are available to an OpenCode agent." The maintainer added the sha256 check of the installed files and the rule for prompts after the plan review of feat-277-agent-test.
 
+Revised 2026-11-28 (Phase 100 spike): OpenCode does show MCP prompts, as commands named `<server>:<prompt>`, so prompts are part of the OpenCode existence check. OpenCode has no API that lists tools, so tool existence is shown by the connected MCP entry and the resources and prompts it serves. The check uses no model at all.
+
 > **1.0060**: How is a pass/fail verdict decided: by the agent's own judgment, by deterministic checks after the run (files on disk, `specmgr lint`, expected outputs), or both?
 
 Both: the agent reports a per-function result, and deterministic post-run checks (coverage of the registered surface, files on disk, `specmgr lint`) confirm it.
@@ -103,6 +105,8 @@ All three are in scope: the `similarity` extra with the fastembed model, a real 
 > **1.0080**: Should the agent compare against the previous released version (e.g. detect a removed or renamed tool, changed result shape) and report it as a breaking change?
 
 Yes, as advisory: the run compares the registered surface with the last PyPI release and lists removed or renamed tools, resources, prompts, and CLI commands in the report. A difference does not fail the run.
+
+Revised 2026-11-28: moved out of feat-277 to a follow-up feature (its Task 400.110).
 
 > **1.0090**: Which free model does the OpenCode part use (e.g. an OpenCode-hosted free model, or the local vLLM model on sys0), and what is the minimum check: tools/resources listed, or one command and one skill actually invoked?
 
@@ -164,6 +168,8 @@ A script in this repository, started by hand with the commit/branch to test: `uv
 
 Revised 2026-11-27: the first answer (2026-11-26) was a `specmgr` CLI command. The maintainer replaced it with the repository-only script, because the command would ship in every wheel and needed the workarounds in 7.0030.
 
+Revised 2026-11-28: the start command is `uv run --frozen python evals/agent-test/run.py`; without `--frozen` a start could rewrite `uv.lock`.
+
 > **4.0020**: Should progress be visible during the run (streamed agent output), or only the final report?
 
 <!-- Elicited 2026-11-26 in the seventh interview round. -->
@@ -177,6 +183,8 @@ Live progress: the agent's progress is streamed to the terminal while it runs, i
 <!-- Elicited 2026-11-26 in the sixth interview round. -->
 
 Scripted plus exploratory: first a fixed, step-by-step test plan in the repository (expected result per step), which the agent executes and records; deterministic checks verify it afterwards. Then an exploratory pass in which the agent designs its own tests from the registered surface; its findings are advisory.
+
+Revised 2026-11-28: the exploratory pass moved out of feat-277 to a follow-up feature (its Task 400.100); feat-277 has the scripted pass only.
 
 > **5.0020**: Must each run start from an empty, isolated specmgr data directory (`SPECMGR_DOCS_DIR`, `SPECMGR_FEAT_DIR`), so that the repository's own `docs/` and `.specmgr/` are never read or changed?
 
@@ -198,11 +206,15 @@ Yes. The run record (report, verdicts, environment) is committed; the full trans
 
 As oc-farm REQ-010: a `chmod 600` env file on the host, outside the repository, passed with `--env-file`. The token is never a command-line argument and never baked into an image.
 
+Revised 2026-11-28 (Phase 100 spike): the host holds a raw token file (the token only, mode 600, outside the repository); the harness writes a temporary mode-600 env file with `CLAUDE_CODE_OAUTH_TOKEN`, passes it with `--env-file` and deletes it once the container has started. A run fails if `ANTHROPIC_API_KEY` is set in the container.
+
 > **6.0020**: Which network access does the container get — only the Anthropic API, plus PyPI for `uv` dependency resolution, plus the fastembed model download? Should egress be restricted (as in feat-196's optional restricted mode)?
 
 Egress of the Claude Code container is restricted to an allowlist: the Anthropic API, PyPI (`pypi.org` and `files.pythonhosted.org`, for `uv` resolution and the release diff), and the PlantUML server if one is used. The fastembed model is downloaded when the image is built, so no model host is on the allowlist. GitHub is not on it, because the harness clones the commit on the host from the local repository; `sys0` is not on it, because only the OpenCode part uses the vLLM endpoint. The container also gets the oc-farm REQ-023 hardening: `--cap-drop ALL`, `--security-opt no-new-privileges`, and memory/CPU/pids limits. The oc-farm instance keeps oc-farm's own egress and hardening; the harness records them and does not change them.
 
 Revised 2026-11-27: the first answer (2026-11-26) put GitHub (clone) and the `sys0` vLLM endpoint on the allowlist and applied it to every test container. The maintainer moved the clone to the host and scoped the allowlist to the Claude Code container after the plan review of feat-277-agent-test. Revised again 2026-11-27 after the second plan review: the fastembed model host was removed (the model is in the image) and the PyPI hosts were named.
+
+Revised 2026-11-28 (Phase 100 spike): the mechanism is an `--internal` Docker network with an allowlisting proxy sidecar (`api.anthropic.com`, `pypi.org`, `files.pythonhosted.org`, port 443). The PlantUML server is a second sidecar on the internal network, and the fastembed model is in the image, so neither needs an allowlist entry.
 
 > **6.0030**: Is the agent allowed to run with all permissions inside the container (e.g. `--dangerously-skip-permissions`), given that the container is the isolation boundary?
 
@@ -255,6 +267,8 @@ Out of scope.
 Yes. No GitHub push token and no PyPI/TestPyPI token are in any test container; the harness clones the commit on the host with `git clone --no-local` from the local repository, a read-only source, so the Claude Code container needs no repository access and nothing is pushed. The only secret in the Claude Code container is the Claude token; the harness passes no secret into the oc-farm instance.
 
 Revised 2026-11-27: the first answer (2026-11-26) said the clone uses a read-only or public URL; the plan review of feat-277-agent-test moved the clone to the host.
+
+Revised 2026-11-28: the harness passes no secret into the oc-farm instance; that instance's own environment is oc-farm's scope and is recorded by variable name only.
 
 ## More Information
 
