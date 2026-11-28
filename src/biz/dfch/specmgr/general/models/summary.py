@@ -57,8 +57,8 @@ class DocSummary(BaseModel):
     ref:
         The document's extensionless base name (e.g.
         ``"<uuid>-a-title"``), deliberately *not* a filename or path --
-        pass it to the matching domain's ``get_<domain>`` tool alongside
-        (or instead of) ``id``. Named ``ref`` rather than ``filename`` for
+        it is not an input of any tool: the matching domain's
+        ``get_<domain>`` tool takes the document's ``id``. Named ``ref`` rather than ``filename`` for
         that reason, even though ``path`` (below) does now expose the real
         filesystem path directly for a caller that wants it (REQ-007,
         feat-81-83-validation Phase 3/4). Derived from the filename/folder

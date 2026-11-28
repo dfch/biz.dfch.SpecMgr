@@ -4,7 +4,7 @@ created: '2026-10-31T17:51:01.215+01:00'
 id: feat-245-shard-docs
 status: review
 type: feat
-updated: '2026-11-28T16:08:00.000+01:00'
+updated: '2026-11-28T16:54:57.000+01:00'
 version: 1.0.0
 ---
 
@@ -235,6 +235,10 @@ Key invariants and rationale:
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 15:54:57.000Z - Stale `ref` sentence removed from the summary docstrings
+
+Found while the README upgrade note was verified: the `ref` field documentation of `general/models/summary.py` and of the per-domain `summary.py` files still told the caller to pass `ref` to `get_<d>` "alongside (or instead of) `id`", but every `get_<d>` takes `id` only (the README and the CHANGELOG say so). The sentence is reworded in all fourteen files (`ref` is not a tool input; for `feat` it equals the `id`, the folder name) and `docs/api/` is regenerated; no behavior change. The README commit is a6cb7be6. Verified and committed by the orchestrator.
 
 #### 2026-11-28 15:08:00.000Z - README: upgrade note and lint text for the sharded layout
 
