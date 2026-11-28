@@ -157,6 +157,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `.python-version` now says `3.13` instead of the exact `3.13.13`
+  (feat-277-agent-test, GitHub issue #277): a container or host that
+  ships another 3.13 patch release (the oc-farm image has 3.13.5) can
+  run a checkout with `uv run --frozen` without a managed-Python
+  download. The CI drift checks keep their explicit `--python 3.13.13`.
+
 - The `specmgr harness-bundle` generator and its install protocol, refined
   by the feat-167-mcp-lifecycle-commands-2 Phase 170 fix phase (review
   cycle 3, GitHub issue #167): the feat-numbering skill
