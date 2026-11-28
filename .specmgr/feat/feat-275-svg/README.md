@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: planning
 type: feat
-updated: '2026-11-27T18:18:06.587+01:00'
+updated: '2026-11-28T07:38:12.190+01:00'
 version: 1.0.0
 ---
 
@@ -230,6 +230,38 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 
 ### Task List
 
+#### Phase 050: Spike setup and corpus (spike; needs no feat-245 merge and changes nothing in `src/` or `tests/`)
+
+- [x] Task 050.100: List the SVG tools on this host (editors, optimizers, XML tools, local Docker images); read-only, installs and pulls nothing. Script: `bin/050-100-00-tool-inventory.sh`.
+- [x] Task 050.110: Write the synthetic corpus, one file per input form the plan argues about (plain, prefixed root, self-closing root, BOM, CRLF, DOCTYPE, title and `desc` variants, editor-style metadata, draw.io-style `foreignObject`, embedded image, CSS), to `bin/work/corpus-synthetic/`. Script: `bin/050-110-00-make-synthetic-corpus.py`.
+- [x] Task 050.120: Collect the real SVG files that exist on this host (every SVG tracked in the repository, three PlantUML renders from the local Docker image with `--network none`) to `bin/work/corpus-local/`. Script: `bin/050-120-00-collect-local-corpus.sh`.
+- [x] Task 050.125: Generate real SVG exports with the two tool chains the project itself uses: Structurizr exports `bin/data/workspace.dsl` to PlantUML sources in the C4-PlantUML and the Structurizr-PlantUML dialect, and PlantUML renders those and the hand-written sources of `bin/data/puml/` (sequence, class, activity, state, use case, component, C4 by hand, links), to `bin/work/corpus-generated/`; both containers run from local images with `--network none`. Script: `bin/050-125-00-generate-c4-plantuml-corpus.sh`. This is the real-file corpus of the spike (owner decision 2026-11-28).
+- [ ] Task 050.130: (**owner**, optional since the 2026-11-28 decision) Supply exports of other tools (Inkscape, draw.io, Illustrator, Mermaid) in `bin/corpus/user/<tool>/` (ignored by git) and re-run the scripts. Runbook: `bin/050-130-00-user-corpus-runbook.md`. Not needed for the decisions of Task 090.110: the project generates its images with Structurizr and PlantUML (Task 050.125).
+
+#### Phase 060: Embedding format survival (spike questions Q1 and Q2)
+
+- [x] Task 060.100: Embed the canonical block (and a root `title` where none exists) into every corpus file, to `bin/work/embedded/`; a file the prototype rejects is listed with the reason. Script: `bin/060-100-00-embed-block.py`.
+- [x] Task 060.110: Send the embedded files through every rewriter that needs no person: `xmllint --format`, `xmllint --nocdata`, `xmllint --c14n`, Python ElementTree, Python minidom; with `--net` (approved by the owner, 2026-11-28) also `scour` (two modes) and `svgo`; with `INKSCAPE_IMAGE` (or a local `inkscape`) the two Inkscape command-line exports (not run: no Inkscape on this host, and not needed since the 2026-11-28 decision). Script: `bin/060-110-00-roundtrip-rewriters.py`.
+- [ ] Task 060.120: (**owner**, optional since the 2026-11-28 decision) Open the three named embedded files in each editor in use, change one shape, and save a copy to `bin/corpus/user-roundtrip/<tool>/`. Runbook: `bin/060-120-00-gui-roundtrip-runbook.md`. Informative only: a file an editor damages is imported again with `adopt_svg`, so the design does not depend on what an editor keeps.
+- [x] Task 060.130: Classify per tool what happened to the block: kept as CDATA, kept as escaped text, YAML changed, moved, duplicated, dropped; root `title` kept or lost. Script: `bin/060-130-00-classify-survival.py`. Answers Q1 (does the format survive a save) and Q2 (does reading the block by its XML meaning recover the frontmatter in every surviving form).
+
+#### Phase 070: Body model and round trip (spike questions Q3, Q4, Q6 and Q7)
+
+- [x] Task 070.100: Census of the input forms per corpus (DOCTYPE, non-UTF-8, BOM, CRLF, prefixed root, self-closing root, root `title` missing / empty / with child markup, `foreignObject`, size). Script: `bin/070-100-00-census.py`. Answers Q6 (which rejected forms occur in real files) and Q7 (how often a root `title` is missing).
+- [x] Task 070.110: Check the three round-trip properties that would replace the byte-level splice rules (REQ-003, REQ-004, REQ-010) over every corpus, embedded and rewritten file: P1 `split(compose(B, Y)) == (Y, B)`; P2 one write normalizes a rewritten or moved block and is then stable; P3 a write changes nothing but the block (canonical XML compared). Script: `bin/070-110-00-roundtrip-property.py`. Answers Q3.
+- [x] Task 070.120: Simulate the generic tools on the body model (document = block + body, body = file without the block): raw read, `set_status`, `edit` of the root `title`, `update` with a new body, line windows, and the re-adopt of every rewritten file (block kept, escaped or dropped; any block in the incoming file is discarded and the stored frontmatter is written). Script: `bin/070-120-00-body-model-ops.py`. Answers Q4 (do the generic-tool contracts hold without svg-only exceptions).
+
+#### Phase 080: Security allowlist (spike question Q5)
+
+- [x] Task 080.100: Write the attack samples, one attack per file, covering every rule (a) to (f) of REQ-013, to `bin/work/attacks/`. Script: `bin/080-100-00-make-attack-samples.py`.
+- [x] Task 080.110: Run the draft closed allowlist (`bin/data/allowlist.json`, checker in `bin/svgspike.py`) over the attack samples (every one must be rejected) and over every benign corpus file (every rejection is listed by rule and element: a gap in the list, or a real file specmgr would refuse). Script: `bin/080-110-00-check-allowlist.py`. Answers Q5. The two rejected benign files (SMIL `animate`, an embedded font in CSS) are synthetic; whether to accept them is point (5) of Task 090.110.
+
+#### Phase 090: Spike result and plan decision
+
+- [x] Task 090.100: Collect the newest result of every spike script into one summary per question Q1 to Q7 (facts only). Script: `bin/090-100-00-summary.py`, output `bin/results/090-100-summary-<UTC>.md`.
+- [ ] Task 090.110: (**owner**) Decide, from the summary, each open design point and record it in Decisions Made: (1) read the block by its XML meaning instead of requiring CDATA (REQ-003); (2) the round-trip property instead of byte-level splice rules (REQ-004, REQ-010); (3) the body model for the generic tools (REQ-018, REQ-020, REQ-021); (4) `adopt_svg` as "create from a path" without the drop zone, and with the `id` of an existing document as "import again" (the stored frontmatter is kept when the document still parses, otherwise a fresh block with that `id` is written; any block in the incoming file is discarded) (REQ-016, REQ-017, REQ-021); (5) a closed allowlist instead of the REQ-013 blocklist, including the `foreignObject` and SMIL answers; (6) rejecting the unsupported input forms that the census shows to be rare; (7) the root `title` from the content or a parameter, without the four-step procedure (REQ-007); (8) the v1 scope (language variants, `set_svg_title`).
+- [ ] Task 090.120: Rewrite the Requirements, Acceptance Criteria, Design Notes and Phases 100 and later to the decisions of Task 090.110, then run one `feat-refiner` review with the instruction that the Design Notes are not normative.
+
 #### Phase 100: Decision record and pure library
 
 - [ ] Task 100.100: Write the DEC "Embed specmgr frontmatter in an SVG metadata element; svg as the first non-markdown domain" (embedding format, block rules and line endings, title procedure, security model, no new dependency, text splice, files read and written exactly like the markdown domains' documents, the sharded layout plus the `docs/svg/` drop zone (files outside the shards are layout violations for `specmgr lint`, never parsed, never listed by `list_svg`; the generic listing and relocation of misplaced files is issue #278), `adopt_svg` and the recorded dispatch-only exception `set_svg_title` against DEC 36905d5b-8057-4294-8665-c7eed5534db0, the options considered: metadata+CDATA, XML comment, namespaced XML attributes).
@@ -316,6 +348,8 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 
 ### Current Status
 
+**As of 2026-11-28**: the spike (Phases 050 to 090, scripts in `bin/`) has run on 60 files, 20 of them real exports generated with Structurizr and PlantUML; every automated task is done and the results are in `bin/results/`. Open: the owner decisions of Task 090.110, then the rewrite of the Requirements (Task 090.120). The owner tasks 050.130 and 060.120 are optional. The text below describes the plan as it stood before the spike.
+
 **As of 2026-11-27**: plan drafted, decisions D1 to D4 settled, and eleven refinement reviews applied (the first: 3 errors, 9 gaps, 6 discrepancies, 7 improvements; the second: 3 errors, 8 gaps, 4 discrepancies, 5 improvements; the third and fourth together, after de-duplication: 5 errors, 12 gaps, 8 discrepancies, 10 improvements). The defaults of the first two reviews are confirmed; the defaults of the third and fourth reviews are confirmed as well, with the drop-zone model replacing the off-shard scan (see Decisions Made). A fifth review (3 errors, 2 gaps, 3 discrepancies, 5 improvements, mostly from the drop-zone rewrite) is applied and its defaults are confirmed, with `adopt_svg` limited to the drop zone (see Decisions Made). A sixth review (2 errors, 4 gaps, 4 discrepancies, 7 improvements) is applied and its proposed defaults are confirmed unchanged (see Decisions Made). A seventh review (2 errors, 3 gaps, 2 discrepancies, 4 improvements) is applied, and its follow-up discussion led to the alignment decision: `svg` behaves like the markdown domains unless the SVG format forces a difference (see Decisions Made); that alignment pass is applied. An eighth review (2 errors, 4 gaps, 3 discrepancies, 4 improvements) is applied. A ninth review (1 error, 5 gaps, 7 discrepancies, 6 improvements) is applied and its two open points are settled (see Decisions Made). A tenth review (2 errors, 4 gaps, 1 discrepancy, 5 improvements) is applied; its three proposed defaults are confirmed unchanged (see Decisions Made). An eleventh review (1 error, 6 gaps, 3 discrepancies, 5 improvements) is applied; its four proposed defaults await confirmation (see Updates). Implementation waits for feat-245 (PR #266) to be merged to `dev` and this branch to be rebased onto it.
 
 ### Blockers
@@ -325,6 +359,14 @@ The `specmgr-svg` skill covers every other `svg` task (`create_svg`, `set_svg_ti
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 07:38:12.186+01:00 - Spike run on generated C4 and PlantUML exports
+
+The spike ran end to end on 60 files: 26 synthetic, 14 local and 20 generated by the new Task 050.125 (4 Structurizr views in the C4-PlantUML dialect, 8 in the Structurizr-PlantUML dialect, 8 hand-written PlantUML diagrams; Structurizr 2026.10.26 and PlantUML 1.2026.6 from local images, `--network none`). Results (`bin/results/`, summary `090-100-summary-<UTC>.md`): Q1 and Q2, eight rewriters over the 55 embedded files: `xmllint --format`, minidom and `scour` (both modes) keep the block as CDATA; `xmllint --nocdata`, `xmllint --c14n` and ElementTree keep it as escaped text with the YAML text identical; `svgo` with its default configuration removes the `metadata` element in all 55 files (the root `title` stays); no tool changed the YAML text or moved the block, and a reader of the XML meaning recovers the frontmatter in all 385 kept blocks. Q3: P1 holds for 56 of 56 accepted bodies, P2 and P3 for 440 of 440 files with a block (330 of them normalized by one write); the 55 `svgo` outputs have no block and are the re-adopt case. Q4: every body-model operation holds on the 55 embedded files, and the re-adopt restores the stored frontmatter in 440 of 440 rewritten files, the 55 block-less ones included. Q5: the draft allowlist rejects 37 of 37 attack samples and accepts all 20 generated and all 14 local files; it rejects 2 of 24 parseable synthetic files (SMIL `animate`, an embedded font). Q6: no generated or local file has a DOCTYPE, a prefixed root, a self-closing root, a BOM or CRLF; all are under 64 KiB. Q7: all 20 generated files and 13 of 14 local files have no root `title`, so the `title` parameter is the normal case, not the exception. Not run: the Inkscape command line and the two owner tasks (050.130, 060.120), which the decision below makes optional. Found on the way: this host runs rootless Docker, so the containers run without `-u` (`DOCKER_USER_OPT` for a rootful daemon). Open: the owner decisions of Task 090.110, then the rewrite of Task 090.120.
+
+#### 2026-11-28 07:15:36.645+01:00 - Spike prepared (Phases 050 to 090)
+
+After eleven refinement reviews without a clean result, a spike is added in front of Phase 100 (Phases 050 to 090): it measures on files what the reviews could only argue about, before the Requirements are rewritten. One script per task lies in `bin/` (the biz.dfch.LlmOps convention: `<phase>-<task>-<seq>-<name>`, results in `bin/results/`, a final `RESULT:` line); the shared prototype is `bin/svgspike.py` (standard library only; `locate` with expat byte offsets, `split`, `compose`, `check_security`), the draft allowlist is `bin/data/allowlist.json`; `bin/work/` and the owner's files under `bin/corpus/` are ignored by git. The spike touches nothing in `src/` or `tests/` and does not depend on the feat-245 merge. Every script ran once on the files available on this host (26 synthetic, 14 local: 11 repository files and 3 PlantUML renders; no editor export yet): `xmllint --format` and minidom keep the CDATA section, `xmllint --nocdata`, `xmllint --c14n` and ElementTree replace it by escaped text with the YAML text unchanged (so the CDATA-only rule of REQ-003 would reject a file that three of five rewriters produce, while a reader of the XML meaning recovers all 175); the round-trip properties P1 to P3 hold for all 36 accepted bodies and 210 files with a block; the body-model operations hold on all 35 embedded files; the draft allowlist rejects all 37 attack samples and 2 of 38 benign files (an `animate` element and an embedded font, both synthetic); 13 of the 14 local files have no root `title`. One implementation fact found on the way: expat reports an empty-element tag at the byte after the tag and an end tag at its `</`, so an element's end is taken from its own start tag. Not measured yet, and the reason Tasks 050.130 and 060.120 are owner tasks: Inkscape, draw.io and Illustrator are not installed here, so nothing is known yet about what an editor's save does to the block; `scour` and `svgo` have not run (they need the network, `--net`).
 
 #### 2026-11-27 18:18:06.587+01:00 - Eleventh refinement findings applied
 
@@ -349,6 +391,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 07:38:12.186+01:00 - Spike corpus, damaged files and network use
+
+Settled with the user: (1) the real-file corpus of the spike is what the project itself produces: SVG generated with Structurizr (C4) and PlantUML, generated by the agent (Task 050.125), not editor exports supplied by the owner. (2) If an editor such as Inkscape damages or removes the specmgr block, the user imports the file again with `adopt_svg`; the design therefore does not have to guarantee that the block survives an editor's save, and the editor tasks 050.130 and 060.120 (and the Inkscape fixture of Task 100.105 with its stop-and-reopen rule) are no longer preconditions. Consequence for the rewrite (Task 090.110 point 4): `adopt_svg` needs the import-again case, an existing document's `id` together with a path, so that a re-imported file keeps its `id` and its references. (3) The rewriter script may use the network to fetch `scour` and `svgo` (`--net`).
 
 #### 2026-11-27 18:05:44.534+01:00 - Tenth refinement defaults confirmed
 

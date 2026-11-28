@@ -1,0 +1,17 @@
+@startuml
+title Write path
+start
+:read file;
+if (pre-check passes?) then (yes)
+  :split block and body;
+  :compose new block;
+  if (result validates?) then (yes)
+    :write to disk;
+  else (no)
+    :return ValidateResult;
+  endif
+else (no)
+  :return ValidateResult;
+endif
+stop
+@enduml
