@@ -63,8 +63,8 @@ class FeatSummary(DocSummary):
     ref:
         The document's extensionless base name, deliberately *not* a
         filename or path (mirrors
-        :class:`~biz.dfch.specmgr.dec.models.v1.summary.DecSummary`); pass
-        it to ``get_feat`` alongside (or instead of) ``id``. Named ``ref``
+        :class:`~biz.dfch.specmgr.dec.models.v1.summary.DecSummary`); for a
+        feature it equals the ``id`` (the folder name) that ``get_feat`` takes. Named ``ref``
         rather than ``filename`` for that reason, even though ``path``
         (below) does now expose the real filesystem path directly.
     path:
