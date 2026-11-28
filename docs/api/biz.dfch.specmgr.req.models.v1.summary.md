@@ -25,9 +25,9 @@ status:
     The requirement's ``frontmatter.status`` value, verbatim.
 ref:
     The document's extensionless base name (e.g.
-    ``"req-<uuid>-a-title"``), deliberately *not* a filename or path --
-    callers must not read this off disk themselves, only pass it to
-    ``get_req`` alongside (or instead of) ``id``. Named ``ref`` rather
+    ``"<uuid>-a-title"``), deliberately *not* a filename or path --
+    callers must not read this off disk themselves, and it is not a tool
+    input: ``get_req`` takes the document's ``id``. Named ``ref`` rather
     than ``filename`` precisely to avoid inviting direct filesystem access.
 
 **Methods:**
