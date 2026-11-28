@@ -4,7 +4,7 @@ created: '2026-11-22T15:43:46.858+01:00'
 id: feat-248-249-stale-docs
 status: review
 type: feat
-updated: '2026-11-27T07:26:56.933+01:00'
+updated: '2026-11-28T18:06:09.630+01:00'
 version: 1.0.0
 ---
 
@@ -167,11 +167,15 @@ DEC 9080b37c and DEC b8c9bfea parse cleanly with the worktree code (`specmgr lin
 
 ### Current Status
 
-**As of 2026-11-27**: Phases 100-130 committed (`22a84b33`, `232512e1`, `fd41f554`, `142db7c3`); `origin/dev` (`48c5d3e5`) merged into the branch as `01d1722e`. Phase 140 (review cycle 2, Tasks 140.100-140.170) is committed as `157ee016`; the status was set to `review` by `e16ac6ca` and flipped to `progress` for Phase 150 by `3bf66334`. Phase 150 (review cycle 3, Tasks 150.100-150.120) is committed as `bfd55db5`; the status was set to `review` by `397009b9` and then to `done` by `34beb57b`, which pre-empted the SOP 1e6d965c closeout (see the Decisions Made entry for Task 160.170). Phase 160 (review cycle 4, Tasks 160.100-160.190) was planned in `87b3aea8` (status `done` -> `review`); the status was set to `progress` by `d48b94fa`, the phase was committed as `d783da23`, and the status was set to `review` by `1f6f6db7`. Phase 170 (review cycle 5, Tasks 170.100-170.190) was planned in `2d2d7869`; the status was set to `progress` by `3d521d93`, the phase was committed as `0d839c71`, and the status was set to `review` by `5b7b2708`; its gate results are recorded in the Phase 170 Updates entry. Phase 180 (review cycle 6, Tasks 180.100-180.190) was planned in `75b9878c`, and the status was set to `progress` by `816f2b03`; its implementation and gate results are recorded in the "Phase 180 implemented" Updates entry, and its own commit and status-move commit are cited by the next plan edit (see the Decisions Made entry "The next plan edit closes a phase's progress record"). PR #271 is open against `dev` and not merged (`gh pr view 271` on 2026-11-27: `state` OPEN, not a draft, `mergeable` MERGEABLE, `mergedAt` null). The same preamble contradiction in `req/data/req_update_instructions.md` remains tracked as GitHub issue #273.
+**As of 2026-11-28**: Phases 100-130 committed (`22a84b33`, `232512e1`, `fd41f554`, `142db7c3`); `origin/dev` (`48c5d3e5`) merged into the branch as `01d1722e`. Phase 140 (review cycle 2, Tasks 140.100-140.170) is committed as `157ee016`; the status was set to `review` by `e16ac6ca` and flipped to `progress` for Phase 150 by `3bf66334`. Phase 150 (review cycle 3, Tasks 150.100-150.120) is committed as `bfd55db5`; the status was set to `review` by `397009b9` and then to `done` by `34beb57b`, which pre-empted the SOP 1e6d965c closeout (see the Decisions Made entry for Task 160.170). Phase 160 (review cycle 4, Tasks 160.100-160.190) was planned in `87b3aea8` (status `done` -> `review`); the status was set to `progress` by `d48b94fa`, the phase was committed as `d783da23`, and the status was set to `review` by `1f6f6db7`. Phase 170 (review cycle 5, Tasks 170.100-170.190) was planned in `2d2d7869`; the status was set to `progress` by `3d521d93`, the phase was committed as `0d839c71`, and the status was set to `review` by `5b7b2708`; its gate results are recorded in the Phase 170 Updates entry. Phase 180 (review cycle 6, Tasks 180.100-180.190) was planned in `75b9878c`, and the status was set to `progress` by `816f2b03`; the phase was committed as `04a404c0`, and the status was set to `review` by `cd5c42de`; its gate results are recorded in the "Phase 180 implemented" Updates entry. `origin/dev` (`b34f373b`, the feat-245 uuid-prefix storage sharding, on top of `9365f156`) was merged into the branch as `eca200d6`; its gate results are recorded in the "Merge of `origin/dev` (`b34f373b`)" Updates entry. On the branch the plan stays at `review`; `done` is set only in the SOP 1e6d965c closeout on `dev`. PR #271 is open against `dev` and not merged (`gh pr view 271` on 2026-11-28: `state` OPEN, not a draft, `mergeable` MERGEABLE, `mergedAt` null). The same preamble contradiction in `req/data/req_update_instructions.md` remains tracked as GitHub issue #273.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28T17:05:30.000Z - Merge of `origin/dev` (`b34f373b`) and Phase 180 record closed
+
+`origin/dev` moved to `b34f373b` (feat-245, uuid-prefix storage sharding, PR #266, on top of `9365f156`, PR #268), and PR #271 reported `mergeable` CONFLICTING. The merge `eca200d6` had one conflict: the test-file count in `docs/GENERATED.md` (branch 509, `dev` 511). It was resolved by regenerating `uv run --frozen specmgr docs` (count 512: the `dev` test files plus this feature's `tests/test_no_namespace_packages.py`). The regeneration also refreshed `docs/api/biz.dfch.specmgr.req.models.v1.summary.md` and `docs/api/biz.dfch.specmgr.gol.models.v1.summary.md`: both sides changed the `ref` docstring of the summary models, the source merged cleanly, and the textual merge of the generated pages did not match the merged source. A grep of the feature's net diff against `origin/dev` finds no reference to the pre-sharding `docs/<type>/<type>-<uuid>-...` file names. Gate after the merge: `uv run --frozen ruff format --check`, `uv run --frozen ruff check`, and `uv run --frozen vulture src/ whitelist.py --min-confidence 60` (each rc 0); `specmgr mcp-docs`, `specmgr harness-bundle`, and `specmgr schema` give no diff; full `uv run --frozen pytest -n auto -q` -> **6308 passed, 18 skipped, 0 failed**, plus 11810 subtests passed, in 420.52s. This plan edit also closes the Phase 180 progress record (`04a404c0`, `cd5c42de`) under the Decisions Made rule "The next plan edit closes a phase's progress record". `gh pr view 271` on 2026-11-28: `state` OPEN, not a draft, `mergeable` MERGEABLE, `mergedAt` null. Status stays `review`.
 
 #### 2026-11-27T06:22:06.000Z - Phase 180 implemented (review cycle 6)
 
@@ -317,6 +321,9 @@ Both issues are small, independent doc-surface fixes from the same feat-173 retr
 - `5b7b2708` -- status `review` after Phase 170.
 - `75b9878c` -- Phase 180 planned (review cycle 6).
 - `816f2b03` -- status `progress` for Phase 180.
+- `04a404c0` -- Phase 180 review fixes (review cycle 6).
+- `cd5c42de` -- status `review` after Phase 180.
+- `eca200d6` -- merge of `origin/dev` (`b34f373b`) into the branch; `docs/GENERATED.md` resolved by regenerating `specmgr docs`.
 - PR #271 -- this feature into `dev`.
 - Issue #273 -- follow-up for the `req` update-prompt preamble.
 
