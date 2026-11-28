@@ -43,6 +43,9 @@ from .conftest import FIXTURES_DIR, FakeHost
 _PASS = FIXTURES_DIR / "stub-pass.ndjson"
 _ERROR = FIXTURES_DIR / "stub-error.ndjson"
 _NO_RESULT = FIXTURES_DIR / "stub-no-result.ndjson"
+# A real (trimmed) transcript of an MCP prompt whose `prompts/get` failed on the
+# server: the result event says `is_error: false` with 0 turns.
+_PROMPT_FAILED = FIXTURES_DIR / "real-prompt-failed.ndjson"
 
 
 class TestParseResultEvent(unittest.TestCase):
@@ -75,6 +78,27 @@ class TestParseResultEvent(unittest.TestCase):
             result = parse_result_event(transcript)
 
         self.assertTrue(result.is_error)
+
+    def test_failed_slash_command_is_an_error_although_the_result_says_no_error(self) -> None:
+        result = parse_result_event(_PROMPT_FAILED)
+
+        self.assertTrue(result.is_error)
+        self.assertEqual(result.num_turns, 0)
+        self.assertEqual(result.result_text, "ProtocolError: Internal server error")
+        self.assertIs(result.raw["is_error"], False)
+
+    def test_successful_slash_command_outcome_is_no_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            transcript = Path(tmp) / "t.ndjson"
+            transcript.write_text(
+                '{"type": "assistant", "local_command_outcome": {"kind": "success"}}\n'
+                '{"type": "result", "is_error": false, "num_turns": 3}\n',
+                encoding="utf-8",
+            )
+
+            result = parse_result_event(transcript)
+
+        self.assertFalse(result.is_error)
 
     def test_last_result_event_wins(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

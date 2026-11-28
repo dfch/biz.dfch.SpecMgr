@@ -6,9 +6,10 @@ The files are test data. Do not correct them.
 | File | Purpose |
 | --- | --- |
 | `req-valid.md` | A complete REQ file with frontmatter that parses (CLI `req-parse`, `lint`). |
-| `req-broken.md` | The same REQ without its mandatory `## Level` section: it does not parse. |
+| `req-broken.md` | The same REQ without its mandatory `## Level` section: it does not parse (`req-parse`, `lint`, and the target of the `repair` prompt, which copies it into the data directory and deletes it after the repair). |
 | `non-canonical.md` | Markdown that `mdformat` changes (setext headings, `*` bullets, a list numbered `1.` three times, blank lines). |
 | `broken.puml` | A PlantUML source without `@enduml` and with an arrow that has no target. |
+| `valid.puml` | A small valid sequence diagram: the text of the `plantuml` area's `validate_plantuml` and `plantuml_encode` steps, encoded by the `cli` area's `plantuml-encode` step (the same expected encoding). |
 | `parse-failure/<d>/...` | One broken document per whole-body domain for the parse-failure steps. |
 
 ## The parse-failure fixtures

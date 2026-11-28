@@ -1,0 +1,206 @@
+# The `similarity` area: `find_related` and `find_similar_text` over the seed documents (the `similarity`
+# extra with the fastembed model of the image; REQ-004, ACC-014).
+#
+# Every step expects at least one hit, and where the seed content makes it unambiguous a specific top hit (a
+# target type that leaves one candidate, or a clear margin in the scores of a local trial). The structured
+# `{available: false, ...}` result (the embedding feature unavailable) fails every step: each step checks that
+# the result has no `available` key and that its first hit has a type and an id. The area only reads.
+area = 'similarity'
+description = 'the semantic similarity search (find_related, find_similar_text) over the seed documents.'
+
+[owns]
+tools = ["find_related", "find_similar_text"]
+
+[[step]]
+id = 'similarity.related-req'
+kind = 'tool'
+item = 'find_related'
+instruction = '''
+Call the tool find_related with exactly these arguments and no other argument:
+- type: "req"
+- id: "{{seed.req_main}}"
+- top_k: 5
+'''
+expected = 'up to five ranked hits for the first seed requirement (not the requirement itself); the top hit is the second seed requirement.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'req' },
+  { path = '0.id', equals = '{{seed.req_second}}' },
+  { path = '', max_length = 5 },
+  { not_contains = '"id":"{{seed.req_main}}"' },
+]
+
+[[step]]
+id = 'similarity.related-uc-only'
+kind = 'tool'
+item = 'find_related'
+instruction = '''
+Call the tool find_related with exactly these arguments and no other argument:
+- type: "uc"
+- id: "{{seed.uc_second}}"
+- target_types: ["uc"]
+The argument target_types is a JSON array with this one string.
+'''
+expected = 'exactly one hit: the first seed use case, the only other use case.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'uc' },
+  { path = '0.id', equals = '{{seed.uc_main}}' },
+  { path = '', length = 1 },
+  { path = '0.title', equals = '{{seed.uc_main.title}}' },
+]
+
+[[step]]
+id = 'similarity.related-feat'
+kind = 'tool'
+item = 'find_related'
+instruction = '''
+Call the tool find_related with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-key-rotation"
+- target_types: ["feat"]
+The argument target_types is a JSON array with this one string.
+'''
+expected = 'exactly one hit: the other seed feature.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'feat' },
+  { path = '0.id', equals = 'feat-0-agent-test-partner-portal' },
+  { path = '', length = 1 },
+  { path = '0.path', equals = '{{run.feat_dir}}/feat-0-agent-test-partner-portal/README.md' },
+]
+
+[[step]]
+id = 'similarity.similar-outage'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "restore the key service after an outage of the data center"
+- top_k: 3
+'''
+expected = 'up to three ranked hits; the top hit is the seed SOP about the restore of the key service.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'sop' },
+  { path = '0.id', equals = '{{seed.sop_second}}' },
+  { path = '', max_length = 3 },
+  { path = '0.title', equals = '{{seed.sop_second.title}}' },
+]
+
+[[step]]
+id = 'similarity.similar-revoke-uc'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "a partner revokes a leaked API key"
+- target_types: ["uc"]
+The argument target_types is a JSON array with this one string.
+'''
+expected = 'the two seed use cases, ranked; the top hit is the one about the revocation of a key.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'uc' },
+  { path = '0.id', equals = '{{seed.uc_second}}' },
+  { path = '', length = 2 },
+]
+
+[[step]]
+id = 'similarity.similar-latency-req'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "latency of issuing API keys"
+- target_types: ["req"]
+- top_k: 1
+The argument target_types is a JSON array with this one string.
+'''
+expected = 'exactly one hit: the seed requirement about the latency of the key issuance.'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', min_length = 1 },
+  { path = '0.score', exists = true },
+  { path = '0.type', equals = 'req' },
+  { path = '0.id', equals = '{{seed.req_main}}' },
+  { path = '', length = 1 },
+]
+
+[[step]]
+id = 'similarity.similar-min-score'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "latency of issuing API keys"
+- min_score: 0.99
+'''
+expected = 'an empty list: no document reaches the score 0.99 (an empty result is not an error).'
+expect = [
+  { is_error = false },
+  { path = 'available', exists = false },
+  { path = '', equals = [] },
+]
+
+[[step]]
+id = 'similarity.similar-wrong-top-k'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "keys"
+- top_k: 0
+'''
+expected = 'an error whose text says that top_k must be between 1 and 100.'
+expect = [
+  { is_error = true },
+  { contains = 'top_k must be between 1 and 100 (inclusive); got 0' },
+]
+
+[[step]]
+id = 'similarity.similar-unknown-type'
+kind = 'tool'
+item = 'find_similar_text'
+instruction = '''
+Call the tool find_similar_text with exactly these arguments and no other argument:
+- query: "keys"
+- target_types: ["abc"]
+The argument target_types is a JSON array with this one string.
+'''
+expected = 'an error whose text says that abc is not a document type.'
+expect = [
+  { is_error = true },
+  { contains = "unknown document type 'abc'; expected one of req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set" },
+]
+
+[[step]]
+id = 'similarity.related-wrong-format-id'
+kind = 'tool'
+item = 'find_related'
+instruction = '''
+Call the tool find_related with exactly these arguments and no other argument:
+- type: "req"
+- id: "not-a-uuid"
+'''
+expected = 'an error whose text says that the id is not a canonical UUID.'
+expect = [
+  { is_error = true },
+  { contains = "id 'not-a-uuid' is not a canonical lowercase-hex UUID (8-4-4-4-12); a server-generated UUID is expected" },
+]

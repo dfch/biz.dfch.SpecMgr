@@ -8,20 +8,15 @@ Development-only and repository-only: not part of the wheel, not named in
 `pyproject.toml`, never imported from `src/`. Standard library only (plus the
 packages `uv sync --all-extras` installs).
 
-**Status: discovery, plan format and coverage (Phase 220).** A run clones the
+**Status: the plan content is complete (Phase 230).** A run clones the
 commit, starts the hardened environment, reads the registered surface (MCP and
 CLI), loads the plan files, runs the seed call, reads the seed ids, runs one
-agent call per area, matches every step to the transcript, checks it and
-computes the coverage. The deterministic checks, the report and the OpenCode
-part are still placeholder stages, so a run ends `incomplete` or `fail` (exit
-code 1), never `pass`.
-
-**Only two small plans exist yet** (`seed` with one DEC document, and a
-handful of `dec` steps); the real plan content is Phase 230. The ownership
-check is ON by default, so a run fails at `load_plans` for every registered
-item that no plan owns (about 210 today). Until the plans are complete, give
-`--no-enforce-ownership`: the unowned items are then only listed (in
-`plans.json` and `coverage.json`).
+agent call per area (one per prompt step in the `prompts` area), matches every
+step to the transcript, checks it and computes the coverage. The shipped plans
+own every registered item (216 at the commit of Phase 230), so a full run needs
+no `--no-enforce-ownership`. The deterministic checks, the report and the
+OpenCode part are still placeholder stages (Phase 240 and 250), so a run ends
+`incomplete` or `fail` (exit code 1), never `pass`.
 
 ## Layout
 
@@ -320,7 +315,11 @@ entry, each time with the config that has only that entry. With one entry the
 agent call is named `<area>`; with several, `<area>.<entry>`. The `transports`
 area is `servers = ["specmgr-sse", "specmgr-http"]`; every other area keeps
 the default. A step is matched only to a call through the entry of its agent
-call, and `coverage.json` records the entry of every exercising call.
+call, and `coverage.json` records the entry of every exercising call. Through a
+network entry Claude Code names the tools `mcp__specmgr-sse__<tool>` and
+`mcp__specmgr-http__<tool>` and reads a resource with `server` set to the
+entry (verified for real in Phase 230); the matcher strips that prefix like the
+stdio one.
 
 ### Prompt steps
 
@@ -333,9 +332,30 @@ A plan with prompt steps has prompt steps only, and each step is its own
 preamble and no report instruction). The step's actual value is the call's
 result event: `is_error` and the agent's final text. A prompt counts as
 covered by the invocation the runner sent, when that call's result has
-`is_error` false. How Claude Code splits `arguments` into the prompt's
-declared arguments (quoting of a value with spaces) was not verified in Phase
-220; `surface.json` lists every prompt's arguments and which are required.
+`is_error` false.
+
+How Claude Code maps `arguments` onto the prompt's declared arguments
+(verified for real in Phase 230, Claude Code 2.1.326; `surface.json` lists
+every prompt's arguments):
+
+- the text is split at white space, and the words fill the declared
+  arguments in order, one word each;
+- quotation marks are NOT interpreted: `"a b" c` gives the first argument
+  `"a` and the second `b"`, so a value with spaces cannot be passed;
+- the words after the last declared argument are not passed to the server,
+  but the model sees the whole text after the command as written (Claude Code
+  gives it to the model together with the expanded prompt).
+
+So a prompt step gives each argument value as a single word (an id, a type,
+a language, a hyphenated word for a free-text argument such as `topic`), and
+then, in plain text, the answers to the questions the prompt's flow asks: a
+headless call has no person, and the `question` tool (`AskUserQuestion`) is
+not among the tools of a `claude -p` call. A prompt whose `prompts/get` fails
+on the server (for example a value of the wrong shape) is not run: Claude Code
+writes a synthetic message with the error text ("ProtocolError: Internal
+server error") and ends with a `result` event that says `is_error: false` and
+0 turns. The driver reads the failed slash-command outcome of that message
+(`local_command_outcome.kind` is `failed`) and makes the call an error.
 
 ### What the agent gets
 
@@ -384,12 +404,12 @@ counts.
 
 ## The shipped plans
 
-`plans/index.toml` lists the areas in run order. The plans that exist today:
-`seed` and one plan per whole-body domain (`req`, `uc`, `tsk`, `qa`, `prb`,
-`gol`, `rsk`, `dec`, `sop`, `feat`, `vcr`, `sysrs`, `txt`, `set`). The other
-areas of the feature plan (`i18n`, `references-diagrams`, `general`,
-`similarity`, `plantuml`, `resources`, `cli`, `transports`, `harness`,
-`prompts`) do not exist yet, so a run still needs `--no-enforce-ownership`.
+`plans/index.toml` lists the areas in run order: `seed`, one plan per
+whole-body domain (`req`, `uc`, `tsk`, `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`,
+`feat`, `vcr`, `sysrs`, `txt`, `set`), then the cross-cutting areas `i18n`,
+`references-diagrams`, `general`, `similarity`, `plantuml`, `resources`,
+`transports`, `cli`, `harness`, and `prompts` last. Together they own every
+registered item exactly once (see "The cross-cutting areas").
 
 ### The seed set
 
@@ -477,8 +497,41 @@ check the byte-identity of DEC 9080b37c: `get_<d>` and the `list_<d>` row must
 both equal the same text. When a parser message changes, these steps fail and
 the text in the plan must be updated.
 
-The other fixtures are for the `cli` and `plantuml` areas: `req-valid.md`,
-`req-broken.md`, `non-canonical.md`, `broken.puml`.
+The other fixtures are for the cross-cutting areas: `req-valid.md`,
+`req-broken.md` (also the target of the `repair` prompt), `non-canonical.md`,
+`broken.puml`, `valid.puml`.
+
+### The cross-cutting areas
+
+Each plan's header comment says what it does and why. In short:
+
+| Area | Owns | Steps |
+| --- | --- | --- |
+| `i18n` | `list_languages`, `check_translation_drift` | the German (`de`) variant of the seed document `<d>_main` for each of the 13 language-aware domains (`create_<d>` with `language` and the EN id, the whole German text in the step, fixed-text headings from the shipped `de` table), `get_<d>` and `list_<d>` with `language`, the English listing unchanged, the language tools (a clean drift result, and drift after an `edit` with `language`), `update`, `set_status` and `set_classification` with `language`, the guard errors, `feat` always English, and the 13 variants deleted again (a `find` proves that none is left) |
+| `references-diagrams` | `list_references`, `get_reference_diagram`, `get_reference_diagram_all`, the three uc diagram tools | the references, the unresolved REQ reference, paging, the diagrams (depth, the red cycle edges, the unresolved node, `reverse`, `include_feat`, `title`, the guards), the exact uc diagrams, and the `ParseFailureResult` of the diagram tools with the broken uc fixture |
+| `general` | `update`, `edit`, `set_status`, `set_classification`, `delete`, `validate`, `mdformat` | the generic tools on an own text document (created and deleted): every mode and guard of `update` and `edit`, the no-op status change, the clearing classification, `validate` with `full`, and `mdformat` on copies of fixtures |
+| `similarity` | `find_related`, `find_similar_text` | hits over the seed documents with a pinned top hit; every step checks that the result has no `available` key, so the `{available: false}` result fails it |
+| `plantuml` | `validate_plantuml`, `plantuml_encode`, the uc PlantUML template and example tools, the `specmgr://uc/plantuml*` resources | the real backend (`checked_by` `url`, `source_state` `ok`), a diagram the backend rejects, the broken fixture, the pinned encoding |
+| `resources` | the other cross-cutting resources and the template `specmgr://i18n/headings/{language}` | `specmgr://config` (every base directory in the run directory, similarity on, the url PlantUML source), the knowledge resources, the template for `de` and its errors |
+| `transports` | nothing | a few read-only steps once through `specmgr-sse` and once through `specmgr-http` |
+| `cli` | the 15 CLI commands | every command in `{{run.cli_checkout}}` with the expected result of the feature plan's Design Notes "CLI area"; each command ends with `2>&1`, so the output keeps its order and the `EXIT=` line stays last |
+| `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is a Phase 240 check) |
+| `prompts` | the 37 prompts | one call per prompt (see "Prompt steps"); a `create_<d>` prompt creates a document with a given title, the later prompts of that domain find it by the title, and the last one deletes it; the feature prompts work on the feature `feat-0-agent-prompt-greeting`, which `compact_history` deletes; `repair` copies a broken REQ in, repairs and deletes it; `translate_artifact` writes and deletes the German variant of a seed decision; every step expects the final line `RESULT: <id> ...` |
+
+Leftover items, assigned in Phase 230: `specmgr://reference-graph`,
+`specmgr://i18n` and the heading-table template belong to `resources` (the
+`i18n` area reads the template too); `specmgr://config` belongs to `resources`
+(the `plantuml` area reads it for the ACC-014 proof).
+
+Rules that the cross-cutting areas add to those of the seed set: an area that
+creates a document deletes it, and an area that copies a file removes it with
+`rm`. A document that the `prompts` area leaves behind after a failed call
+breaks no listing check, because `prompts` runs last; the checks of Phase 240
+find it.
+
+The plantuml and similarity expectations need the run's environment (the
+PlantUML sidecar, the fastembed model of the image); a local trial without them
+shows `checked_by` `structure` and `{available: false}`.
 
 ## What a run starts
 
@@ -510,7 +563,10 @@ when `docker run` returned. It is never an argument and never in the image.
 `tests/evals/agent_test/` (its `conftest.py` puts this directory on
 `sys.path`). No test needs Docker, ssh, the network or a Claude token. `test_shipped_plans.py` loads the
 shipped plans and fixtures with the real loader: the seed set, the ownership
-of the domain plans against a recorded surface, the required steps, the status
-steps against the state machines of `src/`, the fixtures with their fixed ids,
-and the `seed`, `dec` and `feat` plans against trimmed transcripts of a real
-run.
+of all plans against a recorded surface (every item owned exactly once, with
+ownership enforced), the required steps of the domain plans and the required
+step kinds of each cross-cutting area, the status steps against the state
+machines of `src/`, the fixtures with their fixed ids, and the `seed`, `dec`
+and `feat` plans against trimmed transcripts of a real run.
+`test_driver.py` reads a trimmed real transcript of a failed MCP prompt
+(`fixtures/real-prompt-failed.ndjson`).

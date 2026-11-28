@@ -1,0 +1,223 @@
+# The `resources` area: the cross-cutting resources of `general/resources/` and the resource template
+# `specmgr://i18n/headings/{language}`.
+#
+# `specmgr://config` must report every base directory inside the run directory (ACC-006), the similarity
+# extra installed and enabled, and the url PlantUML source (ACC-014); `specmgr://version` the version keys; the
+# knowledge resources their headings; the template the German table, and an error for `en` (canonical, no
+# table), for `fr` (no table) and for `DE` (wrong shape). The template errors reach the client without the
+# server's message text (the MCP SDK replaces it with "Error creating resource from template <uri>"; DEC
+# 80305c52 restores the text for tools only), so those steps check the error and the URI only. `specmgr://harness-bundle`
+# belongs to the `harness` area. The area only reads.
+area = 'resources'
+description = 'the cross-cutting resources (configuration, version, the knowledge resources) and the heading-table resource template.'
+
+[owns]
+resources = [
+  "specmgr://config",
+  "specmgr://version",
+  "specmgr://ears",
+  "specmgr://iso25010",
+  "specmgr://iso29148",
+  "specmgr://dtais",
+  "specmgr://rasci",
+  "specmgr://reference-graph",
+  "specmgr://i18n",
+]
+resource_templates = ["specmgr://i18n/headings/{language}"]
+
+[[step]]
+id = 'resources.config'
+kind = 'resource'
+item = 'specmgr://config'
+instruction = 'Read the MCP resource specmgr://config from the server "{{server}}".'
+expected = 'the configuration: every base directory inside the run directory, the similarity extra installed and enabled, the url PlantUML source, the default diagram title limit 40.'
+expect = [
+  { is_error = false },
+  { path = 'domains.req.base_dir', equals = '{{run.docs_dir}}/req' },
+  { path = 'domains.uc.base_dir', equals = '{{run.docs_dir}}/uc' },
+  { path = 'domains.tsk.base_dir', equals = '{{run.docs_dir}}/tsk' },
+  { path = 'domains.qa.base_dir', equals = '{{run.docs_dir}}/qa' },
+  { path = 'domains.prb.base_dir', equals = '{{run.docs_dir}}/prb' },
+  { path = 'domains.gol.base_dir', equals = '{{run.docs_dir}}/gol' },
+  { path = 'domains.rsk.base_dir', equals = '{{run.docs_dir}}/rsk' },
+  { path = 'domains.dec.base_dir', equals = '{{run.docs_dir}}/dec' },
+  { path = 'domains.sop.base_dir', equals = '{{run.docs_dir}}/sop' },
+  { path = 'domains.feat.base_dir', equals = '{{run.feat_dir}}' },
+  { path = 'domains.vcr.base_dir', equals = '{{run.docs_dir}}/vcr' },
+  { path = 'domains.sysrs.base_dir', equals = '{{run.docs_dir}}/sysrs' },
+  { path = 'domains.txt.base_dir', equals = '{{run.docs_dir}}/txt' },
+  { path = 'domains.set.base_dir', equals = '{{run.docs_dir}}/set' },
+  { path = 'domains', length = 14 },
+  { path = 'domains.feat.env_var', equals = 'SPECMGR_FEAT_DIR' },
+  { path = 'domains.req.env_var_set', equals = true },
+  { path = 'similarity.extra_installed', equals = true },
+  { path = 'similarity.disabled', equals = false },
+  { path = 'similarity.model_name', equals = 'BAAI/bge-small-en-v1.5' },
+  { path = 'similarity.cache_dir', equals = '/opt/fastembed-cache' },
+  { path = 'plantuml.selected', equals = 'url' },
+  { path = 'diagram.resolved', equals = 40 },
+  { path = 'diagram.set', equals = false },
+  { path = 'feat_warmup_disabled', equals = false },
+]
+
+[[step]]
+id = 'resources.version'
+kind = 'resource'
+item = 'specmgr://version'
+instruction = 'Read the MCP resource specmgr://version from the server "{{server}}".'
+expected = 'a JSON object with the specmgr version and the installed fastembed version.'
+expect = [
+  { is_error = false },
+  { path = 'specmgr', regex = '^\d+\.\d+\.\d+' },
+  { path = 'fastembed', regex = '^\d+\.\d+' },
+  { path = '', length = 2 },
+]
+
+[[step]]
+id = 'resources.ears'
+kind = 'resource'
+item = 'specmgr://ears'
+instruction = 'Read the MCP resource specmgr://ears from the server "{{server}}".'
+expected = 'the markdown guide of the EARS requirement templates.'
+expect = [
+  { is_error = false },
+  { regex = '^# ' },
+  { contains = 'EARS' },
+  { contains = 'the <system name> shall' },
+]
+
+[[step]]
+id = 'resources.iso25010'
+kind = 'resource'
+item = 'specmgr://iso25010'
+instruction = 'Read the MCP resource specmgr://iso25010 from the server "{{server}}".'
+expected = 'the markdown list of the nine ISO/IEC 25010:2023 characteristics and their descriptions.'
+expect = [
+  { is_error = false },
+  { regex = "^# ISO 25010:2023 Product Quality Model\n" },
+  { contains = "\n- Functional Suitability\n" },
+  { contains = "\n- Safety\n" },
+  { contains = "\n## Maintainability\n" },
+]
+
+[[step]]
+id = 'resources.iso29148'
+kind = 'resource'
+item = 'specmgr://iso29148'
+instruction = 'Read the MCP resource specmgr://iso29148 from the server "{{server}}".'
+expected = 'the markdown description of the four requirement specifications BRS, StRS, SyRS and SRS.'
+expect = [
+  { is_error = false },
+  { regex = "^# ISO/IEC/IEEE 29148:2018 Requirement Specifications\n" },
+  { contains = '(`BRS`)' },
+  { contains = '(`StRS`)' },
+  { contains = '(`SyRS`)' },
+  { contains = '(`SRS`)' },
+]
+
+[[step]]
+id = 'resources.dtais'
+kind = 'resource'
+item = 'specmgr://dtais'
+instruction = 'Read the MCP resource specmgr://dtais from the server "{{server}}".'
+expected = 'the markdown list of the five DTAIS verification methods.'
+expect = [
+  { is_error = false },
+  { regex = "^# DTAIS Verification Methods\n" },
+  { contains = '- `Demonstration` -- ' },
+  { contains = '- `Test` -- ' },
+  { contains = '- `Analysis` -- ' },
+  { contains = '- `Inspection` -- ' },
+  { contains = '- `Special` -- ' },
+]
+
+[[step]]
+id = 'resources.rasci'
+kind = 'resource'
+item = 'specmgr://rasci'
+instruction = 'Read the MCP resource specmgr://rasci from the server "{{server}}".'
+expected = 'the markdown description of the five RASCI roles.'
+expect = [
+  { is_error = false },
+  { regex = "^# RASCI Responsibility Assignment\n" },
+  { contains = '## The five roles' },
+  { contains = '- **Responsible** -- ' },
+  { contains = '- **Accountable** -- ' },
+]
+
+[[step]]
+id = 'resources.reference-graph'
+kind = 'resource'
+item = 'specmgr://reference-graph'
+instruction = 'Read the MCP resource specmgr://reference-graph from the server "{{server}}".'
+expected = 'the markdown rulebook of the reference-graph diagram.'
+expect = [
+  { is_error = false },
+  { regex = "^# Reference Graph Diagram Rulebook\n" },
+  { contains = 'get_reference_diagram_all' },
+  { contains = 'UNRESOLVED' },
+]
+
+[[step]]
+id = 'resources.i18n'
+kind = 'resource'
+item = 'specmgr://i18n'
+instruction = 'Read the MCP resource specmgr://i18n from the server "{{server}}".'
+expected = 'the markdown guide of the language variants.'
+expect = [
+  { is_error = false },
+  { regex = '^# Multi-Language Artifact Variants \(i18n\)\n' },
+  { contains = '**Out of scope, permanently:** `feat`' },
+  { contains = '`specmgr://i18n/headings/{language}`' },
+]
+
+[[step]]
+id = 'resources.headings-de'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/de'
+instruction = 'Read the MCP resource specmgr://i18n/headings/de from the server "{{server}}".'
+expected = 'the German heading table as a JSON object (German heading to English heading).'
+expect = [
+  { is_error = false },
+  { path = 'Quelle', equals = 'Source' },
+  { path = 'Ziele', equals = 'Goals' },
+  { path = 'Abdeckung', equals = 'Coverage' },
+  { path = '', min_length = 100 },
+]
+
+[[step]]
+id = 'resources.headings-en'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/en'
+instruction = 'Read the MCP resource specmgr://i18n/headings/en from the server "{{server}}".'
+expected = 'an error (English is the canonical form and has no table); the client gets only the generic text of the MCP SDK that names the URI.'
+expect = [
+  { is_error = true },
+  { contains = 'specmgr://i18n/headings/en' },
+]
+
+[[step]]
+id = 'resources.headings-fr'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/fr'
+instruction = 'Read the MCP resource specmgr://i18n/headings/fr from the server "{{server}}".'
+expected = 'an error (the language has no packaged table); the client gets only the generic text of the MCP SDK that names the URI.'
+expect = [
+  { is_error = true },
+  { contains = 'specmgr://i18n/headings/fr' },
+]
+
+[[step]]
+id = 'resources.headings-de-upper'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/DE'
+instruction = 'Read the MCP resource specmgr://i18n/headings/DE from the server "{{server}}".'
+expected = 'an error (the language is not a lowercase two-letter code); the client gets only the generic text of the MCP SDK that names the URI.'
+expect = [
+  { is_error = true },
+  { contains = 'specmgr://i18n/headings/DE' },
+]

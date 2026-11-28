@@ -500,3 +500,413 @@ class TestShippedPlansAgainstTheRealTranscripts(unittest.TestCase):
             for step in plan_set.plan(area).steps:
                 with self.subTest(step.id):
                     self.assertTrue(any(item.operator != expressions.OP_IS_ERROR for item in step.expect))
+
+
+#: The areas of Tasks 230.120 to 230.140, in run order after the 14 domains (`prompts` last).
+CROSS_CUTTING_AREAS: tuple[str, ...] = (
+    "i18n",
+    "references-diagrams",
+    "general",
+    "similarity",
+    "plantuml",
+    "resources",
+    "transports",
+    "cli",
+    "harness",
+    "prompts",
+)
+
+#: The 13 language-aware domains (every whole-body domain except `feat`).
+LANGUAGE_DOMAINS: tuple[str, ...] = tuple(domain for domain in DOMAINS if domain != "feat")
+
+#: The tools that only read: the `transports` area may call nothing else.
+READ_ONLY_TOOLS: frozenset[str] = frozenset({"get_dec", "list_req", "list_references", "validate"})
+
+#: The single-word arguments of each prompt step (the declared arguments the slash command fills).
+_WORD = re.compile(r"\S+")
+
+
+def _argument(step: plans.Step, name: str) -> str:
+    """Return the value of one `- name: value` line of a tool step's instruction."""
+    line = next(line for line in step.instruction.splitlines() if line.startswith(f"- {name}: "))
+    result = line.split(": ", 1)[1]
+    return result
+
+
+class TestCrossCuttingIndex(_PlansCase):
+    def test_the_cross_cutting_areas_follow_the_domains_and_prompts_is_last(self) -> None:
+        self.assertEqual(self.plan_set.areas, ("seed", *DOMAINS, *CROSS_CUTTING_AREAS))
+        self.assertEqual(self.plan_set.areas[-1], "prompts")
+
+    def test_only_transports_runs_against_the_network_entries(self) -> None:
+        for area in CROSS_CUTTING_AREAS:
+            with self.subTest(area):
+                expected = ("specmgr-sse", "specmgr-http") if area == "transports" else ("specmgr",)
+                self.assertEqual(self.plan_set.plan(area).servers, expected)
+
+
+class TestFullOwnership(_PlansCase):
+    def test_the_shipped_plans_own_every_recorded_item_exactly_once_with_ownership_enforced(self) -> None:
+        result = plans.check_ownership(self.plan_set, self.surface, enforce=True)
+        owners = self.plan_set.owners()
+        registered = (
+            {(surface.KIND_TOOL, item) for item in self.surface.tools}
+            | {(surface.KIND_RESOURCE, item) for item in self.surface.resources}
+            | {(surface.KIND_RESOURCE_TEMPLATE, item) for item in self.surface.resource_templates}
+            | {(surface.KIND_PROMPT, prompt.name) for prompt in self.surface.prompts}
+            | {(surface.KIND_CLI, item) for item in self.surface.cli_commands}
+        )
+
+        self.assertEqual(result.problems, [])
+        self.assertEqual({kind: items for kind, items in result.unowned.items() if items}, {})
+        self.assertEqual(set(owners), registered)
+        self.assertEqual(len(registered), 216)
+
+    def test_each_cross_cutting_area_owns_what_the_design_notes_assign_to_it(self) -> None:
+        owners = self.plan_set.owners()
+        by_area: dict[str, set[str]] = {}
+        for (_, item), area in owners.items():
+            by_area.setdefault(area, set()).add(item)
+        expected = {
+            "i18n": {"list_languages", "check_translation_drift"},
+            "references-diagrams": {
+                "list_references",
+                "get_reference_diagram",
+                "get_reference_diagram_all",
+                "get_uc_diagram",
+                "get_uc_sequence_skeleton",
+                "get_use_case_package_diagram",
+            },
+            "general": {*GENERIC_TOOLS, "mdformat"},
+            "similarity": {"find_related", "find_similar_text"},
+            "plantuml": {
+                "validate_plantuml",
+                "plantuml_encode",
+                "get_uc_plantuml_template",
+                "get_uc_plantuml_example",
+                "specmgr://uc/plantuml",
+                "specmgr://uc/plantuml-template",
+                "specmgr://uc/plantuml-example",
+            },
+            "harness": {"specmgr://harness-bundle"},
+            "cli": set(self.surface.cli_commands),
+            "prompts": {prompt.name for prompt in self.surface.prompts},
+        }
+        for area, items in expected.items():
+            with self.subTest(area):
+                self.assertEqual(by_area.get(area, set()), items)
+        with self.subTest("resources"):
+            others = {
+                "specmgr://harness-bundle",
+                *(item for item in expected["plantuml"] if item.startswith("specmgr://")),
+            }
+            cross_cutting = {
+                uri for uri in self.surface.resources if not any(uri.startswith(f"specmgr://{d}/") for d in DOMAINS)
+            }
+            self.assertEqual(by_area["resources"], (cross_cutting - others) | set(self.surface.resource_templates))
+        with self.subTest("transports"):
+            self.assertNotIn("transports", by_area)
+
+    def test_every_item_a_cross_cutting_area_owns_is_exercised_by_its_own_plan(self) -> None:
+        for area in CROSS_CUTTING_AREAS:
+            plan = self.plan_set.plan(area)
+            exercised = {step.item for step in plan.steps}
+            for kind, items in plan.owns.items():
+                for item in items:
+                    with self.subTest(area=area, kind=kind, item=item):
+                        self.assertIn(item, exercised)
+
+    def test_every_step_of_a_cross_cutting_area_checks_more_than_the_error_flag(self) -> None:
+        for area in CROSS_CUTTING_AREAS:
+            for step in self.plan_set.plan(area).steps:
+                with self.subTest(step.id):
+                    self.assertTrue(any(item.operator != expressions.OP_IS_ERROR for item in step.expect))
+
+
+class TestI18nPlan(_PlansCase):
+    def test_each_language_aware_domain_gets_a_variant_that_is_read_listed_and_deleted(self) -> None:
+        steps = self.steps("i18n")
+        for domain in LANGUAGE_DOMAINS:
+            with self.subTest(domain):
+                create, get, listed, english, deleted = (
+                    steps[f"{name}-{domain}"] for name in ("create", "get", "list-de", "list-en", "delete")
+                )
+                self.assertEqual(create.item, f"create_{domain}")
+                self.assertEqual(_argument(create, "language"), '"de"')
+                self.assertEqual(_argument(create, "id"), f'"{{{{seed.{domain}_main}}}}"')
+                self.assertEqual(_operand(create, "equals", "id"), f"{{{{seed.{domain}_main}}}}")
+                self.assertEqual((get.item, _argument(get, "language")), (f"get_{domain}", '"de"'))
+                self.assertEqual((listed.item, _argument(listed, "language")), (f"list_{domain}", '"de"'))
+                self.assertEqual(_operand(listed, "equals", "total"), 1)
+                self.assertEqual(english.item, f"list_{domain}")
+                self.assertEqual(_operand(english, "equals", "total"), 2)
+                self.assertEqual((deleted.item, _argument(deleted, "language")), ("delete", '"de"'))
+
+    def test_the_variants_use_the_shipped_german_heading_table(self) -> None:
+        table = json.loads(
+            (Path(__file__).resolve().parents[3] / "src/biz/dfch/specmgr/general/data/headings/de.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        steps = self.steps("i18n")
+        for domain in LANGUAGE_DOMAINS:
+            with self.subTest(domain):
+                headings = re.findall(r"^#{2,6} (.+)$", steps[f"create-{domain}"].instruction, re.MULTILINE)
+                translated = [heading for heading in headings if heading in table]
+                self.assertGreaterEqual(len(translated), 1)
+                self.assertNotIn("Updates", headings)
+
+    def test_the_language_tools_drift_cases_a_mutation_with_language_and_the_feat_rejection(self) -> None:
+        steps = self.steps("i18n")
+
+        self.assertIs(_operand(steps["drift-clean"], "equals", "in_sync"), True)
+        self.assertIs(_operand(steps["drift-missing"], "equals", "in_sync"), False)
+        self.assertEqual(_operand(steps["languages"], "equals", "languages"), ["en", "de"])
+        self.assertEqual(_operand(steps["languages-after"], "equals", "languages"), ["en"])
+        for name in ("edit-de", "update-de", "status-de", "classification-de"):
+            with self.subTest(name):
+                self.assertEqual(_argument(steps[name], "language"), '"de"')
+                self.assertIn(steps[name].item, MUTATION_TOOLS)
+        for name in ("feat-languages", "feat-drift", "feat-status"):
+            with self.subTest(name):
+                self.assertTrue(steps[name].expects_error)
+                self.assertIn("feat documents are always English", _operand(steps[name], "contains"))
+        self.assertEqual(steps["no-variant-left"].kind, "shell")
+
+    def test_no_i18n_step_changes_an_english_seed_document(self) -> None:
+        for step in self.plan_set.plan("i18n").steps:
+            if step.item in MUTATION_TOOLS:
+                with self.subTest(step.id):
+                    self.assertIn("- language: ", step.instruction)
+
+
+class TestReferencesDiagramsPlan(_PlansCase):
+    def test_the_diagram_cases_and_the_broken_fixture_are_covered(self) -> None:
+        steps = self.steps("references-diagrams")
+
+        def contained(name: str) -> str:
+            return " ".join(str(item.value) for item in steps[name].expect if item.operator == expressions.OP_CONTAINS)
+
+        self.assertEqual(contained("diagram-cycle").count("-[#red]->"), 2)
+        self.assertIn("<<UNRESOLVED>>", contained("diagram-unresolved"))
+        self.assertEqual(_argument(steps["diagram-reverse"], "reverse"), "true")
+        self.assertEqual(_argument(steps["diagram-no-feat"], "include_feat"), "false")
+        self.assertTrue(steps["diagram-wrong-depth"].expects_error)
+        self.assertEqual(_operand(steps["broken-uc-diagram"], "equals", "id"), BROKEN_IDS["uc"])
+        self.assertEqual(_operand(steps["broken-reference-diagram"], "equals", "id"), BROKEN_IDS["uc"])
+        self.assertIn(BROKEN_IDS["uc"], steps["broken-cp"].command)
+        self.assertTrue(steps["broken-rm"].command.startswith("rm {{run."))
+        self.assertEqual(_operand(steps["broken-list-after"], "equals", "total"), 2)
+
+
+class TestGeneralPlan(_PlansCase):
+    def test_the_generic_tools_work_on_an_own_document_that_is_deleted_again(self) -> None:
+        steps = self.steps("general")
+        for step in steps.values():
+            if step.item in MUTATION_TOOLS:
+                with self.subTest(step.id):
+                    self.assertNotIn("seed.", _argument(step, "id"))
+        self.assertEqual(steps["create"].item, "create_txt")
+        self.assertEqual(steps["delete"].item, "delete")
+        self.assertEqual(_operand(steps["list-after"], "equals", "total"), 2)
+        self.assertIs(_operand(steps["update-whole-body"], "is_null", "snippet"), True)
+        self.assertIs(_operand(steps["mdformat-changed"], "equals", ""), True)
+        self.assertIs(_operand(steps["mdformat-unchanged"], "equals", ""), False)
+        self.assertTrue(steps["format-rm"].command.startswith("rm {{run.dir}}/"))
+
+
+class TestSimilarityPlan(_PlansCase):
+    def test_an_unavailable_result_fails_every_step_and_the_hit_steps_name_a_top_hit(self) -> None:
+        steps = self.plan_set.plan("similarity").steps
+        hits = 0
+        for step in steps:
+            if step.expects_error:
+                continue
+            with self.subTest(step.id):
+                self.assertIs(_operand(step, "exists", "available"), False)
+                if step.id != "similarity.similar-min-score":
+                    hits += 1
+                    self.assertGreaterEqual(_operand(step, "min_length", ""), 1)
+                    self.assertTrue(_operand(step, "equals", "0.id"))
+        self.assertGreaterEqual(hits, 6)
+        self.assertEqual({step.item for step in steps}, {"find_related", "find_similar_text"})
+
+
+class TestPlantumlPlan(_PlansCase):
+    def test_the_valid_diagram_needs_the_real_backend_and_its_encoding_matches_the_cli_area(self) -> None:
+        steps = self.steps("plantuml")
+        cli = self.steps("cli")
+        text = (FIXTURES_SOURCE_DIR / "valid.puml").read_text(encoding="utf-8")
+
+        self.assertEqual(_operand(steps["validate-valid"], "equals", "checked_by"), "url")
+        self.assertEqual(_operand(steps["validate-valid"], "equals", "source_state"), "ok")
+        self.assertEqual(_operand(steps["validate-backend-invalid"], "equals", "checked_by"), "url")
+        self.assertIs(_operand(steps["validate-backend-invalid"], "equals", "valid"), False)
+        self.assertTrue(check_structure(text).ok)
+        self.assertIn(text.rstrip("\n"), steps["encode"].instruction)
+        encoding = _operand(steps["encode"], "equals", "")
+        self.assertIn("{{run.fixtures}}/valid.puml", cli["plantuml-encode"].command)
+        self.assertEqual(_operand(cli["plantuml-encode"], "regex"), f"^{encoding}\\s*$")
+
+
+class TestResourcesPlan(_PlansCase):
+    def test_the_config_puts_every_base_directory_inside_the_run_directory(self) -> None:
+        step = self.steps("resources")["config"]
+        for domain in DOMAINS:
+            with self.subTest(domain):
+                base = _operand(step, "equals", f"domains.{domain}.base_dir")
+                self.assertTrue(base.startswith(("{{run.docs_dir}}/", "{{run.feat_dir}}")), base)
+        self.assertEqual(_operand(step, "equals", "plantuml.selected"), "url")
+        self.assertIs(_operand(step, "equals", "similarity.disabled"), False)
+
+    def test_the_template_is_read_with_concrete_uris(self) -> None:
+        steps = [
+            step for step in self.plan_set.plan("resources").steps if step.item == "specmgr://i18n/headings/{language}"
+        ]
+
+        self.assertEqual(
+            [step.uri for step in steps], [f"specmgr://i18n/headings/{lang}" for lang in ("de", "en", "fr", "DE")]
+        )
+        self.assertEqual([step.expects_error for step in steps], [False, True, True, True])
+
+
+class TestTransportsPlan(_PlansCase):
+    def test_transports_owns_nothing_and_only_reads(self) -> None:
+        plan = self.plan_set.plan("transports")
+
+        self.assertEqual({kind: items for kind, items in plan.owns.items() if items}, {})
+        self.assertEqual({step.kind for step in plan.steps}, {"tool", "resource"})
+        self.assertLessEqual({step.item for step in plan.steps if step.kind == "tool"}, READ_ONLY_TOOLS)
+        self.assertTrue(any(step.expects_error for step in plan.steps))
+
+    def test_one_call_per_network_entry(self) -> None:
+        seed_values = json.loads((FIXTURES_DIR / "shipped-seed-ids.json").read_text(encoding="utf-8"))
+        calls = plans.build_calls(self.plan_set.plan("transports"), seed_values)
+
+        self.assertEqual(
+            [(call.name, call.server) for call in calls],
+            [
+                ("transports.specmgr-sse", "specmgr-sse"),
+                ("transports.specmgr-http", "specmgr-http"),
+            ],
+        )
+
+
+class TestCliPlan(_PlansCase):
+    def test_every_cli_command_runs_in_the_cli_checkout_with_outputs_under_the_run_directory(self) -> None:
+        steps = [step for step in self.plan_set.plan("cli").steps if step.kind == "cli"]
+
+        self.assertEqual({step.item for step in steps}, set(self.surface.cli_commands))
+        for step in steps:
+            with self.subTest(step.id):
+                self.assertIn("uv run --frozen --directory {{run.cli_checkout}} specmgr ", step.command)
+                self.assertNotIn("{{run.checkout}}", step.command)
+                self.assertTrue(plans.runs_cli_item(step.command, step.item))
+                self.assertTrue(any(item.operator == expressions.OP_EXIT_CODE for item in step.expect))
+                for out in re.findall(r"--out (\S+)", step.command):
+                    self.assertTrue(out.startswith("{{run.diagrams}}/"), out)
+
+    def test_the_documented_expected_results(self) -> None:
+        steps = self.steps("cli")
+
+        self.assertEqual(_operand(steps["coverage-badge"], "exit_code"), 1)
+        self.assertEqual(_operand(steps["lint-path-broken"], "exit_code"), 1)
+        contained = [
+            item.value for item in steps["lint-path-broken"].expect if item.operator == expressions.OP_CONTAINS
+        ]
+        self.assertIn(f"repair via: /repair tsk {BROKEN_IDS['tsk']}", contained)
+        self.assertEqual(_operand(steps["lint-unrecognized"], "exit_code"), 2)
+        self.assertIn("--check", steps["diagram-uc-check"].command)
+        self.assertIn("--check", steps["diagram-refs-check"].command)
+        self.assertIn("--dry-run", steps["mdformat-dry-run"].command)
+        for name in ("docs-status", "mcp-docs-status", "schema-status", "harness-bundle-status", "final-status"):
+            with self.subTest(name):
+                self.assertEqual(steps[name].command, "git -C {{run.cli_checkout}} status --porcelain")
+        self.assertIn("timeout", steps["mcp"].command)
+        self.assertIn("initialize", steps["mcp"].command)
+
+
+class TestHarnessPlan(_PlansCase):
+    def test_the_bundle_is_installed_into_the_given_setup_root(self) -> None:
+        steps = self.steps("harness")
+        bundle = json.loads(
+            (
+                Path(__file__).resolve().parents[3] / "src/biz/dfch/specmgr/general/data/general_harness_bundle.json"
+            ).read_text(encoding="utf-8")
+        )
+
+        self.assertEqual(steps["bundle-install"].item, "specmgr://harness-bundle")
+        self.assertIn("{{run.harness_setup}}", steps["bundle-install"].instruction)
+        self.assertIn("there is nobody to ask", steps["bundle-install"].instruction)
+        listed = _operand(steps["installed-files"], "regex")
+        for entry in bundle["files"]:
+            with self.subTest(entry["path"]):
+                self.assertIn(re.escape(f"./{entry['path']}"), listed)
+
+
+class TestPromptsPlan(_PlansCase):
+    def test_one_step_per_registered_prompt_with_its_declared_arguments_as_single_words(self) -> None:
+        plan = self.plan_set.plan("prompts")
+        declared = {prompt.name: prompt for prompt in self.surface.prompts}
+
+        self.assertTrue(plan.is_prompt_plan)
+        self.assertEqual(sorted(step.item for step in plan.steps), sorted(declared))
+        for step in plan.steps:
+            with self.subTest(step.id):
+                words = _WORD.findall(step.arguments or "")
+                self.assertGreaterEqual(len(words), len(declared[step.item].required) + 1)
+                self.assertNotIn('"', " ".join(words[: len(declared[step.item].arguments)]))
+                self.assertIn("RESULT: ", step.arguments)
+                self.assertTrue(
+                    any(item.operator == expressions.OP_REGEX and "RESULT: " in str(item.value) for item in step.expect)
+                )
+
+    def test_every_document_a_prompt_creates_is_deleted_by_a_later_prompt_step(self) -> None:
+        steps = self.steps("prompts")
+        order = list(steps)
+        for name in order:
+            if name.startswith("create_") and name != "create_feat":
+                domain = {"create_task": "tsk", "create_risk": "rsk"}.get(name, name.removeprefix("create_"))
+                update = {"tsk": "update_task", "rsk": "update_risk"}.get(domain, f"update_{domain}")
+                with self.subTest(name):
+                    self.assertLess(order.index(name), order.index(update))
+                    self.assertIn(f"delete it with the tool delete (type {domain}", steps[update].arguments)
+        self.assertIn("delete the feature with the tool delete", steps["compact_history"].arguments)
+        self.assertIn("delete the repaired requirement", steps["repair"].arguments)
+        self.assertIn("delete the variant", steps["translate_artifact"].arguments)
+
+    def test_the_code_oriented_prompts_work_on_the_dedicated_feature_and_the_scratch_repository(self) -> None:
+        steps = self.steps("prompts")
+        for name in ("implement_feat", "review_feat", "refine_feat"):
+            with self.subTest(name):
+                self.assertTrue(steps[name].arguments.startswith("feat-0-agent-prompt-greeting "))
+                self.assertIn("{{run.agent_cwd}}", steps[name].arguments)
+        self.assertTrue(steps["implement_task"].arguments.startswith("by-title "))
+        for step in self.plan_set.plan("prompts").steps:
+            with self.subTest(step.id):
+                self.assertNotIn(
+                    "{{seed.", (step.arguments or "").split(" ", 1)[0] if step.item.startswith("update") else ""
+                )
+
+
+class TestNewFixtures(unittest.TestCase):
+    def test_the_valid_plantuml_source_passes_the_structure_check(self) -> None:
+        result = check_structure((FIXTURES_SOURCE_DIR / "valid.puml").read_text(encoding="utf-8"))
+
+        self.assertTrue(result.ok, result.errors)
+
+    def test_every_fixture_a_cross_cutting_step_names_exists(self) -> None:
+        plan_set = plans.load_plan_set(PLANS_DIR)
+        named = set()
+        for area in CROSS_CUTTING_AREAS:
+            for step in plan_set.plan(area).steps:
+                text = " ".join(filter(None, (step.instruction, step.command, step.arguments)))
+                named.update(re.findall(r"\{\{run\.fixtures\}\}/(\S+?\.(?:md|puml))", text))
+
+        self.assertGreaterEqual(len(named), 6)
+        for name in sorted(named):
+            with self.subTest(name):
+                self.assertTrue((FIXTURES_SOURCE_DIR / name).is_file())
+
+    def test_the_failed_prompt_transcript_fixture_exists(self) -> None:
+        self.assertTrue((FIXTURES_DIR / "real-prompt-failed.ndjson").is_file())

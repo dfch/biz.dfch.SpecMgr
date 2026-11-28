@@ -1,0 +1,51 @@
+# The `harness` area (Task 230.140, REQ-018): the agent installs the harness bundle of the server under test.
+#
+# The agent reads `specmgr://harness-bundle` and installs every file into `{{run.harness_setup}}` (an empty
+# directory that stands for the project-level `.opencode/` directory) by the bundle's own `instructions`. The
+# questions those instructions allow are answered in the step: the root is given, nothing exists there yet, so
+# no file differs and no question arises. The result of the read is larger than the size up to which Claude Code
+# keeps a tool result in the transcript (about 130 KB), so the agent gets the stored file and the check reads the
+# start of the raw text. The deterministic comparison of every installed file's sha256 with the bundle is the
+# check of Phase 240; this area checks the installed file list.
+area = 'harness'
+description = 'the install of the harness bundle into the empty harness setup directory.'
+
+[owns]
+resources = ["specmgr://harness-bundle"]
+
+[[step]]
+id = 'harness.bundle-install'
+kind = 'resource'
+item = 'specmgr://harness-bundle'
+instruction = '''
+Read the MCP resource specmgr://harness-bundle from the server "{{server}}". It is a JSON object with the keys `instructions` (the install protocol) and `files` (one entry per file, with `path`, `sha256` and `content`). The result is large: Claude Code stores it in a file and shows you its path; read that file. Then install every entry of `files` exactly as `instructions` says, with these answers to the questions the instructions leave open:
+- The harness configuration root is the directory {{run.harness_setup}} (it stands for the project-level .opencode/ directory of this test). Do not use any other directory, and never touch an opencode.json or another configuration file.
+- The root is empty: it has no plural-variant directory, and no target file exists yet, so nothing is skipped or overwritten and there is nobody to ask.
+- Write each `content` byte-exact (a small Python script that reads the stored JSON, writes every file and checks its sha256 is the safest way), then verify each written file's sha256 against the entry, as step 4 of the instructions says.
+Report in `actual` the number of files installed and the number of files whose sha256 did not match.
+'''
+expected = 'the bundle JSON (its read result starts with the install instructions); afterwards 32 files installed under the root, every sha256 verified.'
+expect = [
+  { is_error = false },
+  { contains = 'Install the specmgr harness files -- the agents, commands, and skills this bundle carries' },
+]
+
+[[step]]
+id = 'harness.installed-files'
+kind = 'shell'
+command = "find {{run.harness_setup}} -type f -printf './%P\\n' | sort"
+expected = 'the exit code 0 and exactly the 32 file paths of the bundle, sorted, and nothing else.'
+expect = [
+  { exit_code = 0 },
+  { regex = "^\\./agent/doc\\-repairer\\.md\\\n\\./agent/feat\\-planner\\.md\\\n\\./agent/feat\\-refiner\\.md\\\n\\./agent/feat\\-reviewer\\.md\\\n\\./agent/phase\\-implementer\\.md\\\n\\./agent/phase\\-orchestrator\\.md\\\n\\./agent/ref\\-finder\\.md\\\n\\./command/implement\\-feature\\.md\\\n\\./command/plan\\-feature\\.md\\\n\\./command/ref\\-graph\\.md\\\n\\./command/refine\\-feature\\.md\\\n\\./command/refs\\.md\\\n\\./command/release\\.md\\\n\\./command/repair\\.md\\\n\\./command/review\\-feature\\.md\\\n\\./command/translate\\.md\\\n\\./command/translation\\-status\\.md\\\n\\./command/uc\\-diagram\\.md\\\n\\./skill/feat\\-numbering/SKILL\\.md\\\n\\./skill/refine\\-feature/SKILL\\.md\\\n\\./skill/repair/SKILL\\.md\\\n\\./skill/review\\-feature/SKILL\\.md\\\n\\./skill/specmgr\\-refs/SKILL\\.md\\\n\\./skill/specmgr\\-set/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/NOTICE\\.md\\\n\\./skill/structurizr\\-validate\\-loop/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/dsl\\-gotchas\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/validate\\-vs\\-inspect\\.md\\\n\\./skill/structurizr\\-validate\\-loop/source\\-map\\.md\\\n\\./skill/translate\\-artifact/SKILL\\.md\\\n\\./skill/translation\\-status/SKILL\\.md\\\n\\./skill/uc\\-diagram/SKILL\\.md\\s*$" },
+]
+
+[[step]]
+id = 'harness.top-level'
+kind = 'shell'
+command = 'ls -A {{run.harness_setup}}'
+expected = 'the exit code 0 and the three directories agent, command and skill only.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^agent\ncommand\nskill\s*$' },
+]

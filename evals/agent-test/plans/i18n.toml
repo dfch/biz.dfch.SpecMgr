@@ -1,0 +1,2387 @@
+# The `i18n` area: language variants of the 13 language-aware domains (feat-197-i18n, DEC 38efdb66).
+#
+# For each of the 13 domains the area creates the German (`de`) variant of the seed document `<d>_main`
+# with `create_<d>(language="de", id=<the EN id>)`: the whole text of the variant is in the step; its
+# fixed-text headings are translated with the shipped `de` heading table (read first through the
+# resource template `specmgr://i18n/headings/de`; `txt` translates only `## Updates`, the headings of its
+# opaque body stay as they are), its title is German, the prose stays English. Then, per domain, the
+# variant is read with `get_<d>(language="de")` (the parsed model has the canonical keys) and listed with
+# `list_<d>(language="de")`, and the English listing is checked to still show the two seed documents only.
+# Then `list_languages`, `check_translation_drift` (clean, and with drift after an `edit` with `language`),
+# the other generic tools with `language`, the guard errors (a wrong language shape, a language without a
+# table, a variant without its EN source, an existing variant, `feat` is always English), and at the end the
+# 13 variants are deleted with `delete(language="de")`, so no variant is left (a `find` proves it).
+# The seed documents themselves are never changed: a variant is its own file under `docs/<d>/de/`.
+area = 'i18n'
+description = 'the language variants (de) of the 13 language-aware domains, the language tools, and the feat rejection.'
+
+[owns]
+tools = ["list_languages", "check_translation_drift"]
+
+[[step]]
+id = 'i18n.headings-de'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/de'
+instruction = 'Read the MCP resource specmgr://i18n/headings/de from the server "{{server}}".'
+expected = 'the German heading table as a JSON object that maps each German heading to its English heading.'
+expect = [
+  { is_error = false },
+  { path = 'Quelle', equals = 'Source' },
+  { path = 'Aktualisierungen', equals = 'Updates' },
+  { path = 'Kontext und Problembeschreibung', equals = 'Context and Problem Statement' },
+]
+
+[[step]]
+id = 'i18n.create-req'
+kind = 'tool'
+item = 'create_req'
+instruction = '''
+Call the tool create_req with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.req_main}}"
+<<<BEGIN CONTENT
+# Latenz der Ausgabe von API-Schlüsseln
+
+When a partner requests a key, the system shall issue the key in less than two seconds.
+
+## Beschreibung
+
+The requirement belongs to the partner portal of the agent test.
+
+## Merkmale
+
+1. Performance Efficiency
+
+## Stufe
+
+SyRS
+
+## Priorität
+
+20
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The partner onboarding interview of the agent test.
+
+## Zugehörige Artefakte
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+## Weitere Informationen
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type req, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.req_main}}' },
+  { path = 'type', equals = 'req' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-uc'
+kind = 'tool'
+item = 'create_uc'
+instruction = '''
+Call the tool create_uc with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.uc_main}}"
+<<<BEGIN CONTENT
+# Partner registriert einen API-Schlüssel
+
+## Merkmalsinformationen
+
+### Ziel im Kontext
+
+The partner engineer wants a new key so that the partner system can call the interface.
+
+### Umfang
+
+The partner portal.
+
+### Stufe
+
+User Goal
+
+### Voraussetzungen
+
+- The partner has an account in the portal.
+
+### Erfolgreiche Endbedingung
+
+- The partner sees the result in the portal.
+
+### Fehlgeschlagene Endbedingung
+
+- The portal shows an error message.
+
+### Primärer Akteur
+
+Partner Engineer
+
+### Sekundäre Akteure
+
+- Key Service
+
+### Auslöser
+
+The partner engineer opens the key page of the portal.
+
+## Haupterfolgsszenario
+
+1. The partner engineer opens the key page.
+2. The portal shows the keys of the partner.
+3. The partner engineer sends the request.
+4. The key service does the request.
+5. The portal shows the result.
+
+## Erweiterungen
+
+### Extension 4a. The key service is not available
+
+1. The portal shows an error message.
+2. The use case ends.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type uc, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.uc_main}}' },
+  { path = 'type', equals = 'uc' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-tsk'
+kind = 'tool'
+item = 'create_tsk'
+instruction = '''
+Call the tool create_tsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.tsk_main}}"
+<<<BEGIN CONTENT
+# Das Release des Partnerportals vorbereiten
+
+- [ ] Check the latency against REQ {{seed.req_main}}: API key issuance latency
+- [ ] Read DEC {{seed.dec_main}}: Use an API gateway for key issuance
+- [ ] Write the release notes
+
+## Kürzliche Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The task list was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type tsk, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.tsk_main}}' },
+  { path = 'type', equals = 'tsk' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-qa'
+kind = 'tool'
+item = 'create_qa'
+instruction = '''
+Call the tool create_qa with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.qa_main}}"
+<<<BEGIN CONTENT
+# Interview zur Einarbeitung der Partner
+
+## Allgemein
+
+### Einleitung
+
+The product owner of the partner portal was interviewed for the agent test.
+
+### Rohe Anforderungen
+
+No raw requirements existed before the interview.
+
+## Erfassungskontext
+
+> **0.0010**: Who uses the partner portal?
+
+Engineers of the partner companies use the portal.
+
+## Funktionale Eignung
+
+> **1.0010**: What is the most important function?
+
+The partner must get a key without help.
+
+## Leistungseffizienz
+
+> **2.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Kompatibilität
+
+> **3.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Interaktionsfähigkeit
+
+> **4.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Zuverlässigkeit
+
+> **5.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Sicherheitsfähigkeit
+
+> **6.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Wartbarkeit
+
+> **7.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Flexibilität
+
+> **8.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Sicherheit
+
+> **9.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Weitere Informationen
+
+This interview is related to these documents.
+
+- PRB {{seed.prb_main}}: Partner onboarding takes too long
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type qa, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.qa_main}}' },
+  { path = 'type', equals = 'qa' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-prb'
+kind = 'tool'
+item = 'create_prb'
+instruction = '''
+Call the tool create_prb with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.prb_main}}"
+<<<BEGIN CONTENT
+# Die Einarbeitung der Partner dauert zu lange
+
+The manual onboarding is causing a delay of five days, for new partners because the steps are done by hand.
+
+## Ist-Zustand
+
+### Zusammenfassung
+
+New partners wait for several days before they can use the interface.
+
+### Was ist das Problem?
+
+The steps of the onboarding are done by hand.
+
+## Lücke
+
+The onboarding takes five days, and the target is one day.
+
+## Auswirkung
+
+Partners start late, and revenue is lost.
+
+## Soll-Zustand
+
+A new partner can use the interface on the day of the registration.
+
+## Referenzen
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+## Weitere Informationen
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type prb, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.prb_main}}' },
+  { path = 'type', equals = 'prb' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-gol'
+kind = 'tool'
+item = 'create_gol'
+instruction = '''
+Call the tool create_gol with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.gol_main}}"
+<<<BEGIN CONTENT
+# Die Einarbeitungszeit der Partner verkürzen
+
+The company shall reduce the onboarding time of a new partner to one day.
+
+## Beschreibung
+
+The goal belongs to the partner portal of the agent test.
+
+## Priorität
+
+10
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The management board of the agent test.
+
+## Weitere Informationen
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type gol, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.gol_main}}' },
+  { path = 'type', equals = 'gol' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-rsk'
+kind = 'tool'
+item = 'create_rsk'
+instruction = '''
+Call the tool create_rsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.rsk_main}}"
+<<<BEGIN CONTENT
+# Leck eines API-Schlüssels eines Partners
+
+## Ursache
+
+A partner stores a key in a public source repository.
+
+## Auslöser
+
+An engineer publishes a configuration file by mistake.
+
+## Folge
+
+A third party can call the interface in the name of the partner.
+
+## Umfang
+
+- The partner portal
+
+## Initiale Bewertung
+
+### Probability 3
+
+### Impact 4
+
+## Strategie
+
+reduce
+
+## Minderung
+
+Keys are rotated every ninety days.
+
+## Residuale Bewertung
+
+### Probability 2
+
+### Impact 3
+
+## Betreuer
+
+The security officer.
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The security review of the agent test.
+
+## Weitere Informationen
+
+This risk is related to these documents.
+
+- REQ {{seed.req_main}}: API key issuance latency
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type rsk, the status open.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.rsk_main}}' },
+  { path = 'type', equals = 'rsk' },
+  { path = 'status', equals = 'open' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-dec'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.dec_main}}"
+<<<BEGIN CONTENT
+# Ein API-Gateway für die Schlüsselausgabe verwenden
+
+## Kontext und Problembeschreibung
+
+The partner portal needs one place that issues and revokes keys.
+
+## Entscheidungstreiber
+
+The solution must be simple to operate.
+
+## Betrachtete Optionen
+
+A gateway product and an own service were weighed.
+
+## Entscheidungsergebnis
+
+A gateway product is used, because it issues and revokes keys out of the box.
+
+### Folgen
+
+The team must operate one more component.
+
+### Bestätigung
+
+The first release of the portal confirms the decision.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The lead engineer.
+
+### Durchführend
+
+- The platform team
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The architecture meeting of the agent test.
+
+## Zugehörige Artefakte
+
+### Anforderungen
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type dec, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.dec_main}}' },
+  { path = 'type', equals = 'dec' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-sop'
+kind = 'tool'
+item = 'create_sop'
+instruction = '''
+Call the tool create_sop with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.sop_main}}"
+<<<BEGIN CONTENT
+# Einen geleakten API-Schlüssel eines Partners rotieren
+
+## Zweck
+
+This procedure makes a leaked key useless and gives the partner a new key.
+
+## Umfang
+
+This procedure covers the keys of the partner portal.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The security officer.
+
+### Durchführend
+
+- The engineer on duty
+
+## Ablauf
+
+### Step 1: Revoke the key
+
+Revoke the key in the key service.
+
+### Step 2: Issue a new key
+
+Issue a new key and send it to the partner.
+
+## Zugehörige Artefakte
+
+### Entscheidungen
+
+- DEC {{seed.dec_main}}: Use an API gateway for key issuance
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The procedure was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type sop, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.sop_main}}' },
+  { path = 'type', equals = 'sop' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-vcr'
+kind = 'tool'
+item = 'create_vcr'
+instruction = '''
+Call the tool create_vcr with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.vcr_main}}"
+<<<BEGIN CONTENT
+# Verifizierung der Latenz der Ausgabe von API-Schlüsseln
+
+## Verifiziert
+
+REQ {{seed.req_main}}: API key issuance latency
+
+The latency of the key issuance is measured in the test environment.
+
+## Abdeckung
+
+partial
+
+## Akzeptanzkriterien
+
+### AC-001 (Test): The result is correct
+
+The result is measured in the test environment.
+
+#### Testschritte
+
+1. Send one hundred requests.
+2. Compare each result with the expected result.
+
+### AC-002 (Analysis): The design supports the result
+
+The design documents are examined.
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The record was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type vcr, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.vcr_main}}' },
+  { path = 'type', equals = 'vcr' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-sysrs'
+kind = 'tool'
+item = 'create_sysrs'
+instruction = '''
+Call the tool create_sysrs with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.sysrs_main}}"
+<<<BEGIN CONTENT
+# System Requirements Specification: Partnerportal
+
+## Systemzweck
+
+The system lets partners manage their keys themselves.
+
+## Systemumfang
+
+The system covers the key page and the key service.
+
+## Geschäftskontext und Ziele
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+  This document is part of the specification.
+
+### Problembeschreibung
+
+- PRB {{seed.prb_main}}: Partner onboarding takes too long
+
+  This document is part of the specification.
+
+## Stakeholder-Bedarfe und Erfassung
+
+- QA {{seed.qa_main}}: Partner onboarding interview
+
+  This document is part of the specification.
+
+## Betriebliches Konzept und Szenarien
+
+- UC {{seed.uc_main}}: Partner registers an API key
+
+  This document is part of the specification.
+
+## Entscheidungen
+
+- DEC {{seed.dec_main}}: Use an API gateway for key issuance
+
+  This document is part of the specification.
+
+## Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+  This document is part of the specification.
+
+## Systemübersicht
+
+### Systemkontext
+
+The system has an interface to the gateway.
+
+### Systemfunktionen
+
+The system issues and revokes keys.
+
+## Anforderungen
+
+### Leistungseffizienz
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+  This document is part of the specification.
+
+## Verifizierung
+
+- VCR {{seed.vcr_main}}: Verification of the API key issuance latency
+
+  This document is part of the specification.
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The specification was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type sysrs, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.sysrs_main}}' },
+  { path = 'type', equals = 'sysrs' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-txt'
+kind = 'tool'
+item = 'create_txt'
+instruction = '''
+Call the tool create_txt with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.txt_main}}"
+<<<BEGIN CONTENT
+# Notizen zum Kickoff-Meeting des Partnerportals
+
+The team met to start the work on the partner portal.
+
+## Topics
+
+- The schedule of the release
+- The open questions
+
+REQ {{seed.req_main}}: API key issuance latency
+
+QA {{seed.qa_main}}: Partner onboarding interview
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type txt, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.txt_main}}' },
+  { path = 'type', equals = 'txt' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.create-set'
+kind = 'tool'
+item = 'create_set'
+instruction = '''
+Call the tool create_set with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.set_main}}"
+<<<BEGIN CONTENT
+# Basislinie des Partnerportals
+
+## Beschreibung
+
+This set holds one document of each kind of the partner portal.
+
+## Elemente
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+- PRB {{seed.prb_main}}: Partner onboarding takes too long
+
+- QA {{seed.qa_main}}: Partner onboarding interview
+
+- UC {{seed.uc_main}}: Partner registers an API key
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+- DEC {{seed.dec_main}}: Use an API gateway for key issuance
+
+- VCR {{seed.vcr_main}}: Verification of the API key issuance latency
+
+- SYSRS {{seed.sysrs_main}}: System Requirements Specification: Partner Portal
+
+- TXT {{seed.txt_main}}: Partner portal kickoff meeting notes
+
+- FEAT feat-0-agent-test-partner-portal: Partner portal key self-service
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type set, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.set_main}}' },
+  { path = 'type', equals = 'set' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.get-req'
+kind = 'tool'
+item = 'get_req'
+instruction = '''
+Call the tool get_req with exactly these arguments and no other argument:
+- id: "{{seed.req_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.req_main}}' },
+  { path = 'frontmatter.type', equals = 'req' },
+  { path = 'body.text', equals = 'Latenz der Ausgabe von API-Schlüsseln' },
+]
+
+[[step]]
+id = 'i18n.list-de-req'
+kind = 'tool'
+item = 'list_req'
+instruction = '''
+Call the tool list_req with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.req_main}}' },
+  { path = 'results.0.title', equals = 'Latenz der Ausgabe von API-Schlüsseln' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/req/de/req-{{seed.req_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-req'
+kind = 'tool'
+item = 'list_req'
+instruction = 'Call the tool list_req without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.req_main.title}}"' },
+  { not_contains = 'Latenz der Ausgabe von API-Schlüsseln' },
+  { not_contains = '/req/de/' },
+]
+
+[[step]]
+id = 'i18n.get-uc'
+kind = 'tool'
+item = 'get_uc'
+instruction = '''
+Call the tool get_uc with exactly these arguments and no other argument:
+- id: "{{seed.uc_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.uc_main}}' },
+  { path = 'frontmatter.type', equals = 'uc' },
+  { path = 'body.text', equals = 'Partner registriert einen API-Schlüssel' },
+]
+
+[[step]]
+id = 'i18n.list-de-uc'
+kind = 'tool'
+item = 'list_uc'
+instruction = '''
+Call the tool list_uc with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.uc_main}}' },
+  { path = 'results.0.title', equals = 'Partner registriert einen API-Schlüssel' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/uc/de/uc-{{seed.uc_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-uc'
+kind = 'tool'
+item = 'list_uc'
+instruction = 'Call the tool list_uc without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.uc_main.title}}"' },
+  { not_contains = 'Partner registriert einen API-Schlüssel' },
+  { not_contains = '/uc/de/' },
+]
+
+[[step]]
+id = 'i18n.get-tsk'
+kind = 'tool'
+item = 'get_tsk'
+instruction = '''
+Call the tool get_tsk with exactly these arguments and no other argument:
+- id: "{{seed.tsk_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.tsk_main}}' },
+  { path = 'frontmatter.type', equals = 'tsk' },
+  { path = 'body.text', equals = 'Das Release des Partnerportals vorbereiten' },
+]
+
+[[step]]
+id = 'i18n.list-de-tsk'
+kind = 'tool'
+item = 'list_tsk'
+instruction = '''
+Call the tool list_tsk with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.tsk_main}}' },
+  { path = 'results.0.title', equals = 'Das Release des Partnerportals vorbereiten' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/tsk/de/tsk-{{seed.tsk_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-tsk'
+kind = 'tool'
+item = 'list_tsk'
+instruction = 'Call the tool list_tsk without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.tsk_main.title}}"' },
+  { not_contains = 'Das Release des Partnerportals vorbereiten' },
+  { not_contains = '/tsk/de/' },
+]
+
+[[step]]
+id = 'i18n.get-qa'
+kind = 'tool'
+item = 'get_qa'
+instruction = '''
+Call the tool get_qa with exactly these arguments and no other argument:
+- id: "{{seed.qa_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.qa_main}}' },
+  { path = 'frontmatter.type', equals = 'qa' },
+  { path = 'body.text', equals = 'Interview zur Einarbeitung der Partner' },
+]
+
+[[step]]
+id = 'i18n.list-de-qa'
+kind = 'tool'
+item = 'list_qa'
+instruction = '''
+Call the tool list_qa with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.qa_main}}' },
+  { path = 'results.0.title', equals = 'Interview zur Einarbeitung der Partner' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/qa/de/qa-{{seed.qa_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-qa'
+kind = 'tool'
+item = 'list_qa'
+instruction = 'Call the tool list_qa without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.qa_main.title}}"' },
+  { not_contains = 'Interview zur Einarbeitung der Partner' },
+  { not_contains = '/qa/de/' },
+]
+
+[[step]]
+id = 'i18n.get-prb'
+kind = 'tool'
+item = 'get_prb'
+instruction = '''
+Call the tool get_prb with exactly these arguments and no other argument:
+- id: "{{seed.prb_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.prb_main}}' },
+  { path = 'frontmatter.type', equals = 'prb' },
+  { path = 'body.text', equals = 'Die Einarbeitung der Partner dauert zu lange' },
+]
+
+[[step]]
+id = 'i18n.list-de-prb'
+kind = 'tool'
+item = 'list_prb'
+instruction = '''
+Call the tool list_prb with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.prb_main}}' },
+  { path = 'results.0.title', equals = 'Die Einarbeitung der Partner dauert zu lange' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/prb/de/prb-{{seed.prb_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-prb'
+kind = 'tool'
+item = 'list_prb'
+instruction = 'Call the tool list_prb without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.prb_main.title}}"' },
+  { not_contains = 'Die Einarbeitung der Partner dauert zu lange' },
+  { not_contains = '/prb/de/' },
+]
+
+[[step]]
+id = 'i18n.get-gol'
+kind = 'tool'
+item = 'get_gol'
+instruction = '''
+Call the tool get_gol with exactly these arguments and no other argument:
+- id: "{{seed.gol_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.gol_main}}' },
+  { path = 'frontmatter.type', equals = 'gol' },
+  { path = 'body.text', equals = 'Die Einarbeitungszeit der Partner verkürzen' },
+]
+
+[[step]]
+id = 'i18n.list-de-gol'
+kind = 'tool'
+item = 'list_gol'
+instruction = '''
+Call the tool list_gol with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.gol_main}}' },
+  { path = 'results.0.title', equals = 'Die Einarbeitungszeit der Partner verkürzen' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/gol/de/gol-{{seed.gol_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-gol'
+kind = 'tool'
+item = 'list_gol'
+instruction = 'Call the tool list_gol without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.gol_main.title}}"' },
+  { not_contains = 'Die Einarbeitungszeit der Partner verkürzen' },
+  { not_contains = '/gol/de/' },
+]
+
+[[step]]
+id = 'i18n.get-rsk'
+kind = 'tool'
+item = 'get_rsk'
+instruction = '''
+Call the tool get_rsk with exactly these arguments and no other argument:
+- id: "{{seed.rsk_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.rsk_main}}' },
+  { path = 'frontmatter.type', equals = 'rsk' },
+  { path = 'body.text', equals = 'Leck eines API-Schlüssels eines Partners' },
+]
+
+[[step]]
+id = 'i18n.list-de-rsk'
+kind = 'tool'
+item = 'list_rsk'
+instruction = '''
+Call the tool list_rsk with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.rsk_main}}' },
+  { path = 'results.0.title', equals = 'Leck eines API-Schlüssels eines Partners' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/rsk/de/rsk-{{seed.rsk_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-rsk'
+kind = 'tool'
+item = 'list_rsk'
+instruction = 'Call the tool list_rsk without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.rsk_main.title}}"' },
+  { not_contains = 'Leck eines API-Schlüssels eines Partners' },
+  { not_contains = '/rsk/de/' },
+]
+
+[[step]]
+id = 'i18n.get-dec'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "{{seed.dec_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.dec_main}}' },
+  { path = 'frontmatter.type', equals = 'dec' },
+  { path = 'body.text', equals = 'Ein API-Gateway für die Schlüsselausgabe verwenden' },
+]
+
+[[step]]
+id = 'i18n.list-de-dec'
+kind = 'tool'
+item = 'list_dec'
+instruction = '''
+Call the tool list_dec with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.dec_main}}' },
+  { path = 'results.0.title', equals = 'Ein API-Gateway für die Schlüsselausgabe verwenden' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-dec'
+kind = 'tool'
+item = 'list_dec'
+instruction = 'Call the tool list_dec without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.dec_main.title}}"' },
+  { not_contains = 'Ein API-Gateway für die Schlüsselausgabe verwenden' },
+  { not_contains = '/dec/de/' },
+]
+
+[[step]]
+id = 'i18n.get-sop'
+kind = 'tool'
+item = 'get_sop'
+instruction = '''
+Call the tool get_sop with exactly these arguments and no other argument:
+- id: "{{seed.sop_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.sop_main}}' },
+  { path = 'frontmatter.type', equals = 'sop' },
+  { path = 'body.text', equals = 'Einen geleakten API-Schlüssel eines Partners rotieren' },
+]
+
+[[step]]
+id = 'i18n.list-de-sop'
+kind = 'tool'
+item = 'list_sop'
+instruction = '''
+Call the tool list_sop with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.sop_main}}' },
+  { path = 'results.0.title', equals = 'Einen geleakten API-Schlüssel eines Partners rotieren' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/sop/de/sop-{{seed.sop_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-sop'
+kind = 'tool'
+item = 'list_sop'
+instruction = 'Call the tool list_sop without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.sop_main.title}}"' },
+  { not_contains = 'Einen geleakten API-Schlüssel eines Partners rotieren' },
+  { not_contains = '/sop/de/' },
+]
+
+[[step]]
+id = 'i18n.get-vcr'
+kind = 'tool'
+item = 'get_vcr'
+instruction = '''
+Call the tool get_vcr with exactly these arguments and no other argument:
+- id: "{{seed.vcr_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.vcr_main}}' },
+  { path = 'frontmatter.type', equals = 'vcr' },
+  { path = 'body.text', equals = 'Verifizierung der Latenz der Ausgabe von API-Schlüsseln' },
+]
+
+[[step]]
+id = 'i18n.list-de-vcr'
+kind = 'tool'
+item = 'list_vcr'
+instruction = '''
+Call the tool list_vcr with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.vcr_main}}' },
+  { path = 'results.0.title', equals = 'Verifizierung der Latenz der Ausgabe von API-Schlüsseln' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/vcr/de/vcr-{{seed.vcr_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-vcr'
+kind = 'tool'
+item = 'list_vcr'
+instruction = 'Call the tool list_vcr without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.vcr_main.title}}"' },
+  { not_contains = 'Verifizierung der Latenz der Ausgabe von API-Schlüsseln' },
+  { not_contains = '/vcr/de/' },
+]
+
+[[step]]
+id = 'i18n.get-sysrs'
+kind = 'tool'
+item = 'get_sysrs'
+instruction = '''
+Call the tool get_sysrs with exactly these arguments and no other argument:
+- id: "{{seed.sysrs_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.sysrs_main}}' },
+  { path = 'frontmatter.type', equals = 'sysrs' },
+  { path = 'body.text', equals = 'System Requirements Specification: Partnerportal' },
+]
+
+[[step]]
+id = 'i18n.list-de-sysrs'
+kind = 'tool'
+item = 'list_sysrs'
+instruction = '''
+Call the tool list_sysrs with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.sysrs_main}}' },
+  { path = 'results.0.title', equals = 'System Requirements Specification: Partnerportal' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/sysrs/de/sysrs-{{seed.sysrs_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-sysrs'
+kind = 'tool'
+item = 'list_sysrs'
+instruction = 'Call the tool list_sysrs without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.sysrs_main.title}}"' },
+  { not_contains = 'System Requirements Specification: Partnerportal' },
+  { not_contains = '/sysrs/de/' },
+]
+
+[[step]]
+id = 'i18n.get-txt'
+kind = 'tool'
+item = 'get_txt'
+instruction = '''
+Call the tool get_txt with exactly these arguments and no other argument:
+- id: "{{seed.txt_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.txt_main}}' },
+  { path = 'frontmatter.type', equals = 'txt' },
+  { path = 'body.text', equals = 'Notizen zum Kickoff-Meeting des Partnerportals' },
+]
+
+[[step]]
+id = 'i18n.list-de-txt'
+kind = 'tool'
+item = 'list_txt'
+instruction = '''
+Call the tool list_txt with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.txt_main}}' },
+  { path = 'results.0.title', equals = 'Notizen zum Kickoff-Meeting des Partnerportals' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/txt/de/txt-{{seed.txt_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-txt'
+kind = 'tool'
+item = 'list_txt'
+instruction = 'Call the tool list_txt without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.txt_main.title}}"' },
+  { not_contains = 'Notizen zum Kickoff-Meeting des Partnerportals' },
+  { not_contains = '/txt/de/' },
+]
+
+[[step]]
+id = 'i18n.get-set'
+kind = 'tool'
+item = 'get_set'
+instruction = '''
+Call the tool get_set with exactly these arguments and no other argument:
+- id: "{{seed.set_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.set_main}}' },
+  { path = 'frontmatter.type', equals = 'set' },
+  { path = 'body.text', equals = 'Basislinie des Partnerportals' },
+]
+
+[[step]]
+id = 'i18n.list-de-set'
+kind = 'tool'
+item = 'list_set'
+instruction = '''
+Call the tool list_set with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.set_main}}' },
+  { path = 'results.0.title', equals = 'Basislinie des Partnerportals' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/set/de/set-{{seed.set_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-set'
+kind = 'tool'
+item = 'list_set'
+instruction = 'Call the tool list_set without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.set_main.title}}"' },
+  { not_contains = 'Basislinie des Partnerportals' },
+  { not_contains = '/set/de/' },
+]
+
+[[step]]
+id = 'i18n.languages'
+kind = 'tool'
+item = 'list_languages'
+instruction = '''
+Call the tool list_languages with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+'''
+expected = 'the languages of the seed decision: en first, then de, both parseable.'
+expect = [
+  { is_error = false },
+  { path = 'languages', equals = ['en', 'de'] },
+  { path = 'entries', length = 2 },
+  { path = 'entries.0.path', equals = '{{seed.dec_main.path}}' },
+  { path = 'entries.1.language', equals = 'de' },
+  { path = 'entries.1.path', contains = '{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-' },
+  { path = 'entries.1.parseable', equals = true },
+  { path = 'entries.1.error', is_null = true },
+]
+
+[[step]]
+id = 'i18n.languages-en-only'
+kind = 'tool'
+item = 'list_languages'
+instruction = '''
+Call the tool list_languages with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_second}}"
+'''
+expected = 'the languages of the second seed decision: en only.'
+expect = [
+  { is_error = false },
+  { path = 'languages', equals = ['en'] },
+  { path = 'entries', length = 1 },
+]
+
+[[step]]
+id = 'i18n.drift-clean'
+kind = 'tool'
+item = 'check_translation_drift'
+instruction = '''
+Call the tool check_translation_drift with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- language: "de"
+'''
+expected = 'the drift result of the fresh variant: in sync, no structural finding, not stale.'
+expect = [
+  { is_error = false },
+  { path = 'in_sync', equals = true },
+  { path = 'structural', length = 0 },
+  { path = 'stale', equals = false },
+  { path = 'staleness_error', is_null = true },
+  { path = 'source_path', equals = '{{seed.dec_main.path}}' },
+  { path = 'variant_path', contains = '/dec/de/' },
+]
+
+[[step]]
+id = 'i18n.get-raw-de'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "{{seed.dec_main}}"
+- language: "de"
+- raw: true
+- numbered: true
+- limit: 3
+'''
+expected = 'the first three lines of the German file as it is on disk, numbered: the German title and the German heading.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "1: # Ein API-Gateway für die Schlüsselausgabe verwenden\n2: \n3: ## Kontext und Problembeschreibung\n" },
+]
+
+[[step]]
+id = 'i18n.edit-de'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+- language: "de"
+- old_str: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- new_str: "## Quelle"
+<<<BEGIN CONTENT
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German goal variant after the edit (the Tags section is removed from the variant only).'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.gol_main}}' },
+  { path = 'type', equals = 'gol' },
+]
+
+[[step]]
+id = 'i18n.drift-missing'
+kind = 'tool'
+item = 'check_translation_drift'
+instruction = '''
+Call the tool check_translation_drift with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+- language: "de"
+'''
+expected = 'the drift result of the edited variant: not in sync, one finding of the kind missing for the section Tags.'
+expect = [
+  { is_error = false },
+  { path = 'in_sync', equals = false },
+  { path = 'structural', length = 1 },
+  { path = 'structural.0.kind', equals = 'missing' },
+  { path = 'structural.0.heading', equals = 'Tags' },
+  { path = 'structural.0.message', equals = "section 'Tags' of the source is missing in the variant" },
+  { path = 'stale', equals = false },
+]
+
+[[step]]
+id = 'i18n.update-de'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- language: "de"
+- content: "# Ein API-Gateway für die Schlüsselausgabe nutzen"
+- offset: 1
+- limit: 1
+'''
+expected = 'the frontmatter of the variant and the snippet of the changed title line.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.dec_main}}' },
+  { path = 'snippet', equals = "- 1: # Ein API-Gateway für die Schlüsselausgabe verwenden\n+ 1: # Ein API-Gateway für die Schlüsselausgabe nutzen\n  2: \n  3: ## Kontext und Problembeschreibung\n" },
+]
+
+[[step]]
+id = 'i18n.status-de'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- language: "de"
+- status: "proposed"
+'''
+expected = 'the frontmatter of the variant with the status proposed.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.dec_main}}' },
+  { path = 'status', equals = 'proposed' },
+]
+
+[[step]]
+id = 'i18n.classification-de'
+kind = 'tool'
+item = 'set_classification'
+instruction = '''
+Call the tool set_classification with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- language: "de"
+- classification: "intern"
+'''
+expected = 'the frontmatter of the variant with the classification intern.'
+expect = [
+  { is_error = false },
+  { path = 'classification', equals = 'intern' },
+  { path = 'status', equals = 'proposed' },
+]
+
+[[step]]
+id = 'i18n.list-de-after'
+kind = 'tool'
+item = 'list_dec'
+instruction = '''
+Call the tool list_dec with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing: one row with the new title and the status proposed.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results.0.title', equals = 'Ein API-Gateway für die Schlüsselausgabe nutzen' },
+  { path = 'results.0.status', equals = 'proposed' },
+]
+
+[[step]]
+id = 'i18n.get-en-unchanged'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "{{seed.dec_main}}"
+'''
+expected = 'the English seed decision, unchanged: the status draft, no classification, the English title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.status', equals = 'draft' },
+  { path = 'frontmatter.classification', is_null = true },
+  { path = 'body.text', equals = '{{seed.dec_main.title}}' },
+]
+
+[[step]]
+id = 'i18n.create-existing'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.dec_main}}"
+<<<BEGIN CONTENT
+# Ein API-Gateway für die Schlüsselausgabe verwenden
+
+## Kontext und Problembeschreibung
+
+The partner portal needs one place that issues and revokes keys.
+
+## Entscheidungstreiber
+
+The solution must be simple to operate.
+
+## Betrachtete Optionen
+
+A gateway product and an own service were weighed.
+
+## Entscheidungsergebnis
+
+A gateway product is used, because it issues and revokes keys out of the box.
+
+### Folgen
+
+The team must operate one more component.
+
+### Bestätigung
+
+The first release of the portal confirms the decision.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The lead engineer.
+
+### Durchführend
+
+- The platform team
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The architecture meeting of the agent test.
+
+## Zugehörige Artefakte
+
+### Anforderungen
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that the German variant already exists; nothing is changed.'
+expect = [
+  { is_error = true },
+  { contains = "the 'de' variant of decision '{{seed.dec_main}}' already exists at {{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-" },
+  { contains = "use the generic `update`/`edit` tools with language='de' to change it" },
+]
+
+[[step]]
+id = 'i18n.create-no-source'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "00000000-0000-4000-8000-000000000000"
+<<<BEGIN CONTENT
+# Ein API-Gateway für die Schlüsselausgabe verwenden
+
+## Kontext und Problembeschreibung
+
+The partner portal needs one place that issues and revokes keys.
+
+## Entscheidungstreiber
+
+The solution must be simple to operate.
+
+## Betrachtete Optionen
+
+A gateway product and an own service were weighed.
+
+## Entscheidungsergebnis
+
+A gateway product is used, because it issues and revokes keys out of the box.
+
+### Folgen
+
+The team must operate one more component.
+
+### Bestätigung
+
+The first release of the portal confirms the decision.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The lead engineer.
+
+### Durchführend
+
+- The platform team
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The architecture meeting of the agent test.
+
+## Zugehörige Artefakte
+
+### Anforderungen
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that no English source with this id exists.'
+expect = [
+  { is_error = true },
+  { contains = "cannot create the 'de' variant of decision '00000000-0000-4000-8000-000000000000': no (parseable) 'en' source document with this id exists." },
+]
+
+[[step]]
+id = 'i18n.create-no-id'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+<<<BEGIN CONTENT
+# Ein API-Gateway für die Schlüsselausgabe verwenden
+
+## Kontext und Problembeschreibung
+
+The partner portal needs one place that issues and revokes keys.
+
+## Entscheidungstreiber
+
+The solution must be simple to operate.
+
+## Betrachtete Optionen
+
+A gateway product and an own service were weighed.
+
+## Entscheidungsergebnis
+
+A gateway product is used, because it issues and revokes keys out of the box.
+
+### Folgen
+
+The team must operate one more component.
+
+### Bestätigung
+
+The first release of the portal confirms the decision.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The lead engineer.
+
+### Durchführend
+
+- The platform team
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The architecture meeting of the agent test.
+
+## Zugehörige Artefakte
+
+### Anforderungen
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that a variant needs the id of its English source.'
+expect = [
+  { is_error = true },
+  { contains = "id is required to create a 'de' variant: pass the shared id of the existing EN source document" },
+]
+
+[[step]]
+id = 'i18n.create-no-table'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "fr"
+- id: "{{seed.dec_main}}"
+<<<BEGIN CONTENT
+# Ein API-Gateway für die Schlüsselausgabe verwenden
+
+## Kontext und Problembeschreibung
+
+The partner portal needs one place that issues and revokes keys.
+
+## Entscheidungstreiber
+
+The solution must be simple to operate.
+
+## Betrachtete Optionen
+
+A gateway product and an own service were weighed.
+
+## Entscheidungsergebnis
+
+A gateway product is used, because it issues and revokes keys out of the box.
+
+### Folgen
+
+The team must operate one more component.
+
+### Bestätigung
+
+The first release of the portal confirms the decision.
+
+## Rollen und Verantwortlichkeiten
+
+### Endverantwortlich
+
+The lead engineer.
+
+### Durchführend
+
+- The platform team
+
+## Schlagwörter
+
+- agent-test
+
+## Quelle
+
+The architecture meeting of the agent test.
+
+## Zugehörige Artefakte
+
+### Anforderungen
+
+- REQ {{seed.req_main}}: API key issuance latency
+
+### Ziele
+
+- GOL {{seed.gol_main}}: Reduce the partner onboarding time
+
+### Risiken
+
+- RSK {{seed.rsk_main}}: Leak of a partner API key
+
+## Aktualisierungen
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that there is no heading table for the language fr.'
+expect = [
+  { is_error = true },
+  { contains = "no heading-mapping table for language 'fr' (no packaged file at general/data/headings/fr.json)" },
+]
+
+[[step]]
+id = 'i18n.get-wrong-language'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "{{seed.dec_main}}"
+- language: "DE"
+'''
+expected = 'an error whose text says that the language is not a lowercase two-letter code.'
+expect = [
+  { is_error = true },
+  { contains = "language 'DE' is not a valid ISO 639-1-shaped lowercase two-letter code" },
+]
+
+[[step]]
+id = 'i18n.drift-no-variant'
+kind = 'tool'
+item = 'check_translation_drift'
+instruction = '''
+Call the tool check_translation_drift with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_second}}"
+- language: "de"
+'''
+expected = 'an error whose text says that the German variant of the second seed decision does not exist.'
+expect = [
+  { is_error = true },
+  { contains = "the variant document ('de') of dec '{{seed.dec_second}}' does not exist" },
+]
+
+[[step]]
+id = 'i18n.feat-languages'
+kind = 'tool'
+item = 'list_languages'
+instruction = '''
+Call the tool list_languages with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+'''
+expected = 'an error whose text says that feat documents are always English.'
+expect = [
+  { is_error = true },
+  { contains = "type 'feat' does not support language variants: feat documents are always English (they have no language variants)" },
+]
+
+[[step]]
+id = 'i18n.feat-drift'
+kind = 'tool'
+item = 'check_translation_drift'
+instruction = '''
+Call the tool check_translation_drift with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+- language: "de"
+'''
+expected = 'an error whose text says that feat documents are always English.'
+expect = [
+  { is_error = true },
+  { contains = "type 'feat' does not support language variants: feat documents are always English (they have no language variants)" },
+]
+
+[[step]]
+id = 'i18n.feat-status'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+- language: "de"
+- status: "progress"
+'''
+expected = 'an error whose text says that the language de is not supported for feat; the seed feature is not changed.'
+expect = [
+  { is_error = true },
+  { contains = "language 'de' is not supported for type 'feat': feat documents are always English (they have no language variants); omit `language` or pass 'en'" },
+]
+
+[[step]]
+id = 'i18n.delete-req'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "req"
+- id: "{{seed.req_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/req/de/req-{{seed.req_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-uc'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "uc"
+- id: "{{seed.uc_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/uc/de/uc-{{seed.uc_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-tsk'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "tsk"
+- id: "{{seed.tsk_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/tsk/de/tsk-{{seed.tsk_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-qa'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "qa"
+- id: "{{seed.qa_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/qa/de/qa-{{seed.qa_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-prb'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "prb"
+- id: "{{seed.prb_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/prb/de/prb-{{seed.prb_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-gol'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/gol/de/gol-{{seed.gol_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-rsk'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "rsk"
+- id: "{{seed.rsk_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/rsk/de/rsk-{{seed.rsk_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-dec'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-sop'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "sop"
+- id: "{{seed.sop_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/sop/de/sop-{{seed.sop_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-vcr'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "vcr"
+- id: "{{seed.vcr_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/vcr/de/vcr-{{seed.vcr_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-sysrs'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "sysrs"
+- id: "{{seed.sysrs_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/sysrs/de/sysrs-{{seed.sysrs_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-txt'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "txt"
+- id: "{{seed.txt_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/txt/de/txt-{{seed.txt_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.delete-set'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "set"
+- id: "{{seed.set_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/set/de/set-{{seed.set_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
+id = 'i18n.languages-after'
+kind = 'tool'
+item = 'list_languages'
+instruction = '''
+Call the tool list_languages with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+'''
+expected = 'the languages of the seed decision after the deletes: en only.'
+expect = [
+  { is_error = false },
+  { path = 'languages', equals = ['en'] },
+  { path = 'entries', length = 1 },
+]
+
+[[step]]
+id = 'i18n.list-de-empty'
+kind = 'tool'
+item = 'list_gol'
+instruction = '''
+Call the tool list_gol with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German goal listing, empty.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 0 },
+  { path = 'results', length = 0 },
+]
+
+[[step]]
+id = 'i18n.no-variant-left'
+kind = 'shell'
+command = "find {{run.docs_dir}} -path '*/de/*' -name '*.md'"
+expected = 'the exit code 0 and no output: no variant file is left.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]

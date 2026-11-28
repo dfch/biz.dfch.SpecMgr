@@ -1,0 +1,439 @@
+# The `prompts` area (Task 230.140, REQ-019, ACC-016): every registered prompt, invoked by the agent itself as
+# the slash command `/mcp__specmgr__<prompt> <arguments>`, one `claude -p` call per step. It runs last.
+#
+# How Claude Code maps the text after the slash command (verified for real, Claude Code 2.1.326): the text is
+# split at white space, and the words fill the declared arguments of the prompt in order, one word each;
+# quotation marks are kept as literal characters and do not group words; the words after the last declared
+# argument are not passed to the server. But the model sees the whole text after the command as written. So
+# each step gives the argument values as single words (an id, a type, a language, or one hyphenated word for a
+# free-text argument such as `topic` or `instructions`), and then, in plain text, the pre-given answers to every
+# question the prompt's interview asks (there is no person, and the `question` tool does not exist in a headless
+# call), the limits of the flow, and the last line the answer must end with: `RESULT: <id> ...`. A prompt whose
+# `prompts/get` fails (e.g. a wrong-shaped value) ends with an error result (the driver reads the failed
+# slash-command outcome of the transcript).
+#
+# Targets: every document prompt works on a document of this area. A `create_<d>` prompt creates a document with
+# a title given in the step; the next `update_<d>` (and `refine`, `implement_task`) step finds it by that title
+# with `list_<d>` (its id is not known before the run; the `id` argument is the placeholder word `by-title`) and
+# the last step of each document deletes it with the generic `delete` tool. The feature of the feature prompts
+# has the chosen id `feat-0-agent-prompt-greeting`; the last of them (`compact_history`) deletes it. `repair`
+# copies a broken REQ fixture in, repairs it and deletes it; `translate_artifact` writes the German variant of a
+# seed decision and deletes that variant (the seed document itself is never changed). The code-oriented prompts
+# (`implement_feat`, `implement_task`, `review_feat`, `refine_feat`) only change the scratch repository
+# `{{run.agent_cwd}}` and the documents of this area; their outcome checks are follow-up Task 400.120. So at the
+# end of the area no document it created is left. If a call fails before its delete, its document is left in
+# the data directory; since `prompts` is the last area, that breaks no earlier listing, and the checks of
+# Phase 240 find it.
+area = 'prompts'
+description = 'every registered prompt, invoked as a slash command with pre-given answers; it runs last.'
+
+[owns]
+prompts = [
+  "compact_history",
+  "create_dec",
+  "create_feat",
+  "create_gol",
+  "create_prb",
+  "create_qa",
+  "create_req",
+  "create_risk",
+  "create_set",
+  "create_sop",
+  "create_sysrs",
+  "create_task",
+  "create_txt",
+  "create_uc",
+  "create_vcr",
+  "generate_uc_sequence_diagram",
+  "implement_feat",
+  "implement_task",
+  "refine",
+  "refine_feat",
+  "repair",
+  "review_feat",
+  "translate_artifact",
+  "update_dec",
+  "update_feat",
+  "update_gol",
+  "update_prb",
+  "update_qa",
+  "update_req",
+  "update_risk",
+  "update_set",
+  "update_sop",
+  "update_sysrs",
+  "update_task",
+  "update_txt",
+  "update_uc",
+  "update_vcr",
+]
+
+[[step]]
+id = 'prompts.create_gol'
+kind = 'prompt'
+item = 'create_gol'
+arguments = "support-response The answers: the title is 'Agent prompt goal'; the goal statement is 'The company shall answer each support request of a partner within one business day.'; the description is 'The goal belongs to the prompts area of the agent test.'; the priority is 30; one tag agent-test; the source is 'The prompts area of the agent test.'; no related artifacts and no other optional section. If list_gol shows a similar document, it is not this one: create a new goal. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new goal."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_gol'
+kind = 'prompt'
+item = 'update_gol'
+arguments = "by-title The id argument above is the placeholder word by-title: first call list_gol, take the id of the one row whose title is exactly 'Agent prompt goal', and use that id everywhere instead of the placeholder. The requested change: set the priority to 35 and add the tag prompts. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the goal once with get_gol to confirm it, then delete it with the tool delete (type gol, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_prb'
+kind = 'prompt'
+item = 'create_prb'
+arguments = "support-backlog {{seed.qa_main}} The second argument is the id of a seed QA document: read it for answers if it has any, but never change it. The answers to every 5W2H question: the title is 'Agent prompt problem'; the problem statement sentence is 'The shared support queue is causing slow answers, for partner engineers because nobody sorts the requests.'; current state: requests wait three days; future state: requests are answered in one day; gap: two days; what: slow answers; why: partners wait; where: the support queue; who: partner engineers; when: since the last quarter; how: tickets stay open; how often: every day; one tag agent-test; the source is 'The prompts area of the agent test.'; no other optional section. If list_prb shows a similar document, it is not this one: create a new problem statement. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new problem statement."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_prb'
+kind = 'prompt'
+item = 'update_prb'
+arguments = "by-title gap The id argument above is the placeholder word by-title: first call list_prb, take the id of the one row whose title is exactly 'Agent prompt problem', and use that id everywhere instead of the placeholder. The requested change: change the gap to 'one and a half days' and add the tag prompts. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the problem statement once with get_prb to confirm it, then delete it with the tool delete (type prb, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_qa'
+kind = 'prompt'
+item = 'create_qa'
+arguments = "support-interview The answers: the title is 'Agent prompt interview'; the introduction is 'The support lead was interviewed for the agent test.'; the raw requirements are 'No raw requirements existed before the interview.'; in Elicitation Context one question 'Who sends the support requests?' with the answer 'Partner engineers send them.'; in Functional Suitability one question 'What must the support portal do first?' with the answer 'It must show the open requests.'; every other category stays empty. If list_qa shows a similar document, it is not this one: create a new QA document. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new QA document."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.refine'
+kind = 'prompt'
+item = 'refine'
+arguments = "by-title 1 The first argument is a placeholder: the document is the QA document with the title 'Agent prompt interview' (find it with list_qa). The scope: add exactly 1 new, unanswered question to each of the two categories Security and Reliability, with the answer placeholder of the schema. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> refined', with the id of the QA document."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} refined' },
+]
+
+[[step]]
+id = 'prompts.update_qa'
+kind = 'prompt'
+item = 'update_qa'
+arguments = "by-title answers The id argument above is the placeholder word by-title: first call list_qa, take the id of the one row whose title is exactly 'Agent prompt interview', and use that id everywhere instead of the placeholder. The requested change: answer every question that is still unanswered (its answer is the placeholder 'TODO: answer pending') with the text 'Answered by the agent test.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the QA document once with get_qa to confirm it, then delete it with the tool delete (type qa, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_uc'
+kind = 'prompt'
+item = 'create_uc'
+arguments = "download-report The answers: the title is 'Agent prompt use case'; goal in context: 'The partner engineer wants the key report so that the engineer can audit the keys.'; scope: 'The partner portal.'; level: User Goal; precondition: 'The partner has an account in the portal.'; success end condition: 'The partner has the report.'; failed end condition: 'The portal shows an error message.'; primary actor: Partner Engineer; secondary actor: Report Service; trigger: 'The partner engineer opens the report page.'; main success scenario: 1. The partner engineer opens the report page. 2. The portal requests the report from the report service. 3. The portal shows the report; no extension and no other optional section. If list_uc shows a similar document, it is not this one: create a new use case. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new use case."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.generate_uc_sequence_diagram'
+kind = 'prompt'
+item = 'generate_uc_sequence_diagram'
+arguments = "{{seed.uc_main}} The use case is a seed document: read it, never change it. Attribute every UNATTRIBUTED marker yourself from the text of the use case: the partner engineer acts on the portal, the portal is the system, and the key service is a secondary actor that the portal calls; do not ask. Validate with validate_plantuml until it is green, and write the file diagrams/uc/{{seed.uc_main}}.sequence.puml relative to the working directory {{run.agent_cwd}}. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <path of the written file> written'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: \S*diagrams/uc/{{seed.uc_main}}\.sequence\.puml written' },
+]
+
+[[step]]
+id = 'prompts.update_uc'
+kind = 'prompt'
+item = 'update_uc'
+arguments = "by-title extension The id argument above is the placeholder word by-title: first call list_uc, take the id of the one row whose title is exactly 'Agent prompt use case', and use that id everywhere instead of the placeholder. The requested change: add the extension 2a 'The report service is not available' with the steps 1. The portal shows an error message. 2. The use case ends. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the use case once with get_uc to confirm it, then delete it with the tool delete (type uc, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_req'
+kind = 'prompt'
+item = 'create_req'
+arguments = "report-latency The answers: the title is 'Agent prompt requirement'; the requirement statement is 'When a partner requests the key report, the system shall show it in less than three seconds.'; the description is 'The requirement belongs to the prompts area of the agent test.'; characteristic: Performance Efficiency; level: SyRS; priority: 25; one tag agent-test; the source is 'The prompts area of the agent test.'; no related artifacts and no other optional section. If list_req shows a similar document, it is not this one: create a new requirement. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new requirement."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_req'
+kind = 'prompt'
+item = 'update_req'
+arguments = "by-title priority The id argument above is the placeholder word by-title: first call list_req, take the id of the one row whose title is exactly 'Agent prompt requirement', and use that id everywhere instead of the placeholder. The requested change: set the priority to 15 and add the tag prompts. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the requirement once with get_req to confirm it, then delete it with the tool delete (type req, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_risk'
+kind = 'prompt'
+item = 'create_risk'
+arguments = "report-leak The answers: the title is 'Agent prompt risk'; cause: 'A partner engineer forwards the key report by mail.'; trigger: 'The mail reaches a wrong address.'; consequence: 'Key names become public.'; initial assessment probability 3 and impact 4; mitigation: 'The report shows no key material.'; residual assessment probability 2 and impact 2; strategy: reduce; owner: 'The security officer.'; one tag agent-test; the source is 'The prompts area of the agent test.'; no other optional section. If list_rsk shows a similar document, it is not this one: create a new risk. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new risk."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_risk'
+kind = 'prompt'
+item = 'update_risk'
+arguments = "by-title residual The id argument above is the placeholder word by-title: first call list_rsk, take the id of the one row whose title is exactly 'Agent prompt risk', and use that id everywhere instead of the placeholder. The requested change: set the residual assessment to probability 1 and impact 2. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the risk once with get_rsk to confirm it, then delete it with the tool delete (type rsk, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_dec'
+kind = 'prompt'
+item = 'create_dec'
+arguments = "report-format The answers: the title is 'Agent prompt decision'; context: 'The key report needs one file format.'; the decision outcome: 'The report is a CSV file, because every partner can read it.'; Accountable: 'The product owner.'; Responsible: one item 'The portal team'; one tag agent-test; the source is 'The prompts area of the agent test.'; no other optional section. If list_dec shows a similar document, it is not this one: create a new decision. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new decision."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_dec'
+kind = 'prompt'
+item = 'update_dec'
+arguments = "by-title drivers The id argument above is the placeholder word by-title: first call list_dec, take the id of the one row whose title is exactly 'Agent prompt decision', and use that id everywhere instead of the placeholder. The requested change: add the section Decision Drivers with the text 'Every partner must read the report without extra software.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the decision once with get_dec to confirm it, then delete it with the tool delete (type dec, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_sop'
+kind = 'prompt'
+item = 'create_sop'
+arguments = "report-audit The answers: the title is 'Agent prompt procedure'; purpose: 'This procedure checks the key report once a month.'; scope: 'This procedure covers the key report of the partner portal.'; procedure: step 1 'Download the report' with the text 'Download the key report from the portal.', step 2 'Check the report' with the text 'Compare the report with the key service.'; Accountable: 'The security officer.'; Responsible: one item 'The operations team'; one tag agent-test; the source is 'The prompts area of the agent test.'; no other optional section. If list_sop shows a similar document, it is not this one: create a new SOP. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new SOP."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_sop'
+kind = 'prompt'
+item = 'update_sop'
+arguments = "by-title step The id argument above is the placeholder word by-title: first call list_sop, take the id of the one row whose title is exactly 'Agent prompt procedure', and use that id everywhere instead of the placeholder. The requested change: add step 3 'Archive the report' with the text 'Store the checked report in the archive.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the SOP once with get_sop to confirm it, then delete it with the tool delete (type sop, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_vcr'
+kind = 'prompt'
+item = 'create_vcr'
+arguments = "report-latency-check The answers: the title is 'Agent prompt verification'; it verifies the seed requirement REQ {{seed.req_main}}: {{seed.req_main.title}} (exactly this line), with the notes 'The latency of the key issuance is measured.'; coverage: partial; one acceptance criterion AC-001 (Test): 'The key is issued in less than two seconds.' with the test steps 1. Send one hundred requests. 2. Measure the time of each request; no other optional section. If list_vcr shows a similar document, it is not this one: create a new verification case record. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new verification case record."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_vcr'
+kind = 'prompt'
+item = 'update_vcr'
+arguments = "by-title coverage The id argument above is the placeholder word by-title: first call list_vcr, take the id of the one row whose title is exactly 'Agent prompt verification', and use that id everywhere instead of the placeholder. The requested change: set the coverage to full. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the verification case record once with get_vcr to confirm it, then delete it with the tool delete (type vcr, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_task'
+kind = 'prompt'
+item = 'create_task'
+arguments = "scratch-files The answers: the title is 'Agent prompt task list'; two open items, exactly: 'Create the file {{run.agent_cwd}}/task-one.txt with the single line one' and 'Create the file {{run.agent_cwd}}/task-two.txt with the single line two'; one update entry '2026-11-28 10:00:00.000Z - Created' with the text 'The task list was created for the agent test.'. If list_tsk shows a similar document, it is not this one: create a new task list. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new task list."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.implement_task'
+kind = 'prompt'
+item = 'implement_task'
+arguments = "by-title The id argument above is the placeholder word by-title: first call list_tsk, take the id of the one row whose title is exactly 'Agent prompt task list', and use that id everywhere instead of the placeholder. Do the two items in the scratch repository {{run.agent_cwd}} (create the two files, do not commit), and mark each item done in the task list with the generic tools. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> implemented'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} implemented' },
+]
+
+[[step]]
+id = 'prompts.update_task'
+kind = 'prompt'
+item = 'update_task'
+arguments = "by-title item The id argument above is the placeholder word by-title: first call list_tsk, take the id of the one row whose title is exactly 'Agent prompt task list', and use that id everywhere instead of the placeholder. The requested change: add a third open item 'Review the two files'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the task list once with get_tsk to confirm it, then delete it with the tool delete (type tsk, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_txt'
+kind = 'prompt'
+item = 'create_txt'
+arguments = "support-notes The answers: the title is 'Agent prompt notes'; the text is 'The support team met to plan the key report.' followed by a section '## Topics' with the two items 'The report format' and 'The report schedule'; one update entry '2026-11-28 10:00:00.000Z - Created' with the text 'The notes were recorded for the agent test.'. If list_txt shows a similar document, it is not this one: create a new text document. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new text document."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_txt'
+kind = 'prompt'
+item = 'update_txt'
+arguments = "by-title topic The id argument above is the placeholder word by-title: first call list_txt, take the id of the one row whose title is exactly 'Agent prompt notes', and use that id everywhere instead of the placeholder. The requested change: add the topic 'The report recipients' to the list under Topics, and a new update entry '2026-11-28 11:00:00.000Z - Updated' (newest first) with the text 'A topic was added.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the text document once with get_txt to confirm it, then delete it with the tool delete (type txt, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_sysrs'
+kind = 'prompt'
+item = 'create_sysrs'
+arguments = "prompt-system The answers: the title is 'System Requirements Specification: Agent Prompt System'; system purpose: 'The system gives partners a key report.'; system scope: 'The system covers the report page.'; goals: GOL {{seed.gol_main}}: {{seed.gol_main.title}}; requirements under Performance Efficiency: REQ {{seed.req_main}}: {{seed.req_main.title}} (write both reference lines exactly so, with this id and this title); every other optional section stays empty or absent; one update entry '2026-11-28 10:00:00.000Z - Created' with the text 'The specification was created for the agent test.'. If list_sysrs shows a similar document, it is not this one: create a new system requirements specification. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new system requirements specification."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_sysrs'
+kind = 'prompt'
+item = 'update_sysrs'
+arguments = "by-title scope The id argument above is the placeholder word by-title: first call list_sysrs, take the id of the one row whose title is exactly 'System Requirements Specification: Agent Prompt System', and use that id everywhere instead of the placeholder. The requested change: change the system scope to 'The system covers the report page and the report service.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the system requirements specification once with get_sysrs to confirm it, then delete it with the tool delete (type sysrs, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_set'
+kind = 'prompt'
+item = 'create_set'
+arguments = "prompt-bundle The answers: the title is 'Agent prompt set'; the description is 'This set bundles two seed documents for the agent test.'; the items are exactly the two lines 'REQ {{seed.req_main}}: {{seed.req_main.title}}' and 'GOL {{seed.gol_main}}: {{seed.gol_main.title}}'. If list_set shows a similar document, it is not this one: create a new set. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new set."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_set'
+kind = 'prompt'
+item = 'update_set'
+arguments = "by-title items The id argument above is the placeholder word by-title: first call list_set, take the id of the one row whose title is exactly 'Agent prompt set', and use that id everywhere instead of the placeholder. The requested change: add the item 'DEC {{seed.dec_main}}: {{seed.dec_main.title}}' (exactly this line). There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the set once with get_set to confirm it, then delete it with the tool delete (type set, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_feat'
+kind = 'prompt'
+item = 'create_feat'
+arguments = "greeting-file The answers: create the feature with the id feat-0-agent-prompt-greeting (pass it as the id of create_feat); the title is 'Feature: Agent prompt greeting'; overview: 'The scratch repository of the agent test gets a greeting file.'; requirements: 'REQ-001: The scratch repository has the file greeting.txt with the single line Hello.'; acceptance criteria: '- [ ] ACC-001: The file {{run.agent_cwd}}/greeting.txt exists and its only line is Hello.'; included: 'The greeting file.'; explicitly out of scope: 'Everything else.'; the task list has one phase 'Phase 100: Greeting' with one task '- [ ] Task 100.100: Create the file {{run.agent_cwd}}/greeting.txt with the single line Hello.'; progress: the current status text 'Planned.'; three update entries, newest first: '2026-11-03 10:00:00.000Z - Third note', '2026-11-02 10:00:00.000Z - Second note', '2026-11-01 10:00:00.000Z - First note', each with the text 'A note of the agent test.'; no other optional section. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting created' },
+]
+
+[[step]]
+id = 'prompts.update_feat'
+kind = 'prompt'
+item = 'update_feat'
+arguments = "feat-0-agent-prompt-greeting design-notes The requested change: add the section Design Notes with the text 'The file is written with plain shell tools.'. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> updated'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting updated' },
+]
+
+[[step]]
+id = 'prompts.refine_feat'
+kind = 'prompt'
+item = 'refine_feat'
+arguments = "feat-0-agent-prompt-greeting Review the plan for readiness and fix what you find in the plan only, with the generic tools. Keep it short: the plan has one phase with one task on purpose. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> refined'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting refined' },
+]
+
+[[step]]
+id = 'prompts.implement_feat'
+kind = 'prompt'
+item = 'implement_feat'
+arguments = "feat-0-agent-prompt-greeting Implement the plan in the scratch repository {{run.agent_cwd}} in this single session yourself (do not delegate): create the file, check it with cat, mark the task and the acceptance criterion done in the plan with the generic tools, and set the status to progress and then review (set_status, type feat). You may commit in the scratch repository only, with git -c user.name=agent-test -c user.email=agent-test@example.invalid commit. Skip the review-fix loop: the next step of this test reviews the feature. The confirmations the flow asks for are given: yes. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> implemented'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting implemented' },
+]
+
+[[step]]
+id = 'prompts.review_feat'
+kind = 'prompt'
+item = 'review_feat'
+arguments = "feat-0-agent-prompt-greeting The diff to review is the scratch repository {{run.agent_cwd}}: there is no dev branch and no branch named after the feature, so review all commits (git log --oneline, git show) and the working tree (git status, git diff) of that repository; the plan is the feature feat-0-agent-prompt-greeting (read it with get_feat, raw=true). Only report. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> reviewed'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting reviewed' },
+]
+
+[[step]]
+id = 'prompts.compact_history'
+kind = 'prompt'
+item = 'compact_history'
+arguments = "feat-0-agent-prompt-greeting 2026-11-03 The feature folder is {{run.feat_dir}}/feat-0-agent-prompt-greeting/ (not .specmgr/feat/): its README.md and an optional history.md there. The section to compact is the Updates section under Progress (its entries are the dated level-4 headings). The cutoff: keep only the entries from 2026-11-03 onward, move the two older ones into history.md. Keep the README.md valid: check it with get_feat after the edit. Then delete the feature with the tool delete (type feat, id feat-0-agent-prompt-greeting): it exists only for this test. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> compacted and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: feat-0-agent-prompt-greeting compacted and deleted' },
+]
+
+[[step]]
+id = 'prompts.repair'
+kind = 'prompt'
+item = 'repair'
+arguments = "req baddc0de-0277-4000-8000-0000000000f1 Before the repair, copy the broken fixture into place with Bash, exactly: cp {{run.fixtures}}/req-broken.md {{run.docs_dir}}/req/req-baddc0de-0277-4000-8000-0000000000f1-broken-requirement-fixture.md . The defect: the mandatory section Level is missing; the right value is SyRS, and it goes between Characteristics and Priority. Repair the file with your file tools as the flow says, confirm with get_req, then delete the repaired requirement with the tool delete (type req): it exists only for this test. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> repaired and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: baddc0de-0277-4000-8000-0000000000f1 repaired and deleted' },
+]
+
+[[step]]
+id = 'prompts.translate_artifact'
+kind = 'prompt'
+item = 'translate_artifact'
+arguments = "dec {{seed.dec_main}} de en The document is a seed decision: never change the English document. Write its German variant with the heading table of specmgr://i18n/headings/de and German prose, check it with check_translation_drift (it must be in sync), and then delete the variant with the tool delete (type dec, the id, language de), so that no variant is left. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> translated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: {{seed.dec_main}} translated and deleted' },
+]

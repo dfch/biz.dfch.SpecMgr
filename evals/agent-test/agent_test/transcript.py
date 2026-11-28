@@ -92,6 +92,10 @@ MAX_ACTUAL_TEXT_CHARS: int = 2000
 
 _MCP_TOOL_NAME = re.compile(r"mcp__(.+?)__(.+)")
 _EXIT_LINE = re.compile(r"EXIT=(\d+)")
+#: The note Claude Code appends to a Bash result after a command that changed
+#: the directory (`cd ...`): it comes after the command's own output, so after
+#: the `EXIT=<n>` line too (seen for real in Phase 230).
+_CWD_RESET_LINE = re.compile(r"Shell cwd was reset to .+")
 
 
 @dataclass(frozen=True)
@@ -260,10 +264,13 @@ def split_exit(text: str) -> tuple[str, int | None]:
 
     Returns:
         `(output, exit code)` when the last non-empty line is
-        `EXIT=<n>`, else `(text, None)`.
+        `EXIT=<n>`, else `(text, None)`. A trailing note of Claude Code
+        that the shell's directory was reset is not part of the output.
     """
     assert isinstance(text, str), type(text)
     lines = text.rstrip().splitlines()
+    while lines and _CWD_RESET_LINE.fullmatch(lines[-1].strip()):
+        lines = lines[:-1]
     match = _EXIT_LINE.fullmatch(lines[-1].strip()) if lines else None
     if match is None:
         return text, None

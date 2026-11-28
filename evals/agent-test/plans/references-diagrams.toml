@@ -1,0 +1,544 @@
+# The `references-diagrams` area: the reference listing and the diagram tools, over the seed set.
+#
+# `list_references` (resolved rows, the unresolved REQ reference of `txt_second`, paging, a document that
+# refers to nothing, the raising usage errors); `get_reference_diagram` (depth 1 and 2, the red edges of the
+# cycle `feat_main` <-> `feat_second`, the unresolved node, `reverse`, `include_feat`, `title`, the depth and
+# id guards) and `get_reference_diagram_all`; the uc diagram tools `get_uc_diagram`,
+# `get_uc_sequence_skeleton` and `get_use_case_package_diagram` (exact text, the order of the given ids, a
+# missing id, the id guard); and, with the broken uc fixture copied in and removed again, the non-raising
+# `ParseFailureResult` of the diagram tools and the skipped slot of the package diagram.
+# The node order inside a domain group follows the ids, which differ per run, so a diagram with two nodes
+# in one group is checked line by line with `contains`.
+area = 'references-diagrams'
+description = 'the reference listing, the reference diagrams and the use case diagrams, over the seed set.'
+
+[owns]
+tools = [
+  "list_references",
+  "get_reference_diagram",
+  "get_reference_diagram_all",
+  "get_uc_diagram",
+  "get_uc_sequence_skeleton",
+  "get_use_case_package_diagram",
+]
+
+[[step]]
+id = 'references-diagrams.list-references'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+'''
+expected = 'the three references of the seed feature, in the order of the text, each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.id', equals = '{{seed.req_main}}' },
+  { path = 'results.0.title', equals = '{{seed.req_main.title}}' },
+  { path = 'results.0.path', equals = '{{seed.req_main.path}}' },
+  { path = 'results.1.id', equals = '{{seed.dec_main}}' },
+  { path = 'results.2.type', equals = 'feat' },
+  { path = 'results.2.id', equals = 'feat-0-agent-test-key-rotation' },
+  { path = 'results.2.path', equals = '{{run.feat_dir}}/feat-0-agent-test-key-rotation/README.md' },
+  { path = 'results.2.error', is_null = true },
+]
+
+[[step]]
+id = 'references-diagrams.list-references-unresolved'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "txt"
+- id: "{{seed.txt_second}}"
+'''
+expected = 'two rows: the first seed text, resolved, and the REQ id that does not exist, with null title and path and the not-found message in error (this row is not a tool error).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 1 },
+  { path = 'results.0.id', equals = '{{seed.txt_main}}' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'req' },
+  { path = 'results.1.id', equals = '00000000-0000-4000-8000-00000000dead' },
+  { path = 'results.1.title', is_null = true },
+  { path = 'results.1.path', is_null = true },
+  { path = 'results.1.error', equals = "no requirement found with id '00000000-0000-4000-8000-00000000dead'. The id must be the bare document UUID, without a domain prefix (use '<uuid>', not 'req-<uuid>')." },
+]
+
+[[step]]
+id = 'references-diagrams.list-references-page'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "sysrs"
+- id: "{{seed.sysrs_main}}"
+- max_results: 2
+- offset: 1
+'''
+expected = 'the second page of two rows of the eight references of the seed specification.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 8 },
+  { path = 'offset', equals = 1 },
+  { path = 'max_results', equals = 2 },
+  { path = 'truncated', equals = true },
+  { path = 'results', length = 2 },
+  { path = 'results.0.id', equals = '{{seed.prb_main}}' },
+  { path = 'results.1.id', equals = '{{seed.qa_main}}' },
+]
+
+[[step]]
+id = 'references-diagrams.list-references-none'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+'''
+expected = 'an empty listing: the seed goal refers to nothing.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 0 },
+  { path = 'results', length = 0 },
+  { path = 'error_count', equals = 0 },
+]
+
+[[step]]
+id = 'references-diagrams.list-references-wrong-format-id'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "req"
+- id: "not-a-uuid"
+'''
+expected = 'an error whose text says that the id is not a canonical UUID.'
+expect = [
+  { is_error = true },
+  { contains = "id 'not-a-uuid' is not a canonical lowercase-hex UUID (8-4-4-4-12); a server-generated UUID is expected" },
+]
+
+[[step]]
+id = 'references-diagrams.list-references-absent-id'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "req"
+- id: "00000000-0000-4000-8000-000000000000"
+'''
+expected = 'an error whose text says that no requirement has this id.'
+expect = [
+  { is_error = true },
+  { contains = "no requirement found with id '00000000-0000-4000-8000-000000000000'." },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-depth-1'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+'''
+expected = 'the PlantUML component diagram of the seed feature with depth 1: the feature, its three targets in their domain groups, three plain edges.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Partner portal key self-service\n" },
+  { path = '', contains = "@startuml Partner portal key self-service\n\nskinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
+  { path = '', contains = "component \"REQ\" {\ncomponent \"{{seed.req_main.title}}\" as [REQ-{{seed.req_main}}] <<REQ>>\n}\n" },
+  { path = '', contains = "component \"DEC\" {\ncomponent \"{{seed.dec_main.title}}\" as [DEC-{{seed.dec_main}}] <<DEC>>\n}\n" },
+  { path = '', contains = "component \"FEAT\" {\ncomponent \"Partner key rotation\" as [feat-0-agent-test-key-rotation] <<FEAT>>\ncomponent \"Partner portal key self-service\" as [feat-0-agent-test-partner-portal] <<FEAT>>\n}\n" },
+  { path = '', contains = "[feat-0-agent-test-partner-portal] --> [DEC-{{seed.dec_main}}]\n[feat-0-agent-test-partner-portal] --> [feat-0-agent-test-key-rotation]\n[feat-0-agent-test-partner-portal] --> [REQ-{{seed.req_main}}]\n@enduml\n" },
+  { path = '', not_contains = '-[#red]->' },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-cycle'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+- depth: 2
+'''
+expected = 'the diagram with depth 2: both edges of the cycle between the two seed features are red, the other edges are plain.'
+expect = [
+  { is_error = false },
+  { path = '', contains = "[feat-0-agent-test-key-rotation] -[#red]-> [feat-0-agent-test-partner-portal]\n" },
+  { path = '', contains = "[feat-0-agent-test-partner-portal] -[#red]-> [feat-0-agent-test-key-rotation]\n" },
+  { path = '', contains = "[feat-0-agent-test-partner-portal] --> [DEC-{{seed.dec_main}}]\n" },
+  { path = '', contains = "[REQ-{{seed.req_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[DEC-{{seed.dec_main}}] --> [RSK-{{seed.rsk_main}}]\n" },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-unresolved'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "txt"
+- id: "{{seed.txt_second}}"
+'''
+expected = 'the diagram of the second seed text: the REQ id that does not exist is a top-level node with the stereotype UNRESOLVED.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Partner portal review notes\n" },
+  { path = '', contains = "\ncomponent \"00000000-0000-4000-8000-00000000dead\" as [REQ-00000000-0000-4000-8000-00000000dead] <<UNRESOLVED>>\n" },
+  { path = '', contains = "[TXT-{{seed.txt_second}}] --> [TXT-{{seed.txt_main}}]\n" },
+  { path = '', contains = "[TXT-{{seed.txt_second}}] --> [REQ-00000000-0000-4000-8000-00000000dead]\n" },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-reverse'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+- reverse: true
+- title: "Who cites the goal"
+'''
+expected = 'the diagram with the given title and the seven documents that refer to the seed goal, each with an edge to the goal.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Who cites the goal\n" },
+  { path = '', contains = "[DEC-{{seed.dec_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[GOL-{{seed.gol_second}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[PRB-{{seed.prb_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[QA-{{seed.qa_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[REQ-{{seed.req_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[SET-{{seed.set_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = "[SYSRS-{{seed.sysrs_main}}] --> [GOL-{{seed.gol_main}}]\n" },
+  { path = '', contains = 'component "System Requirements Specification:…" as [SYSRS-{{seed.sysrs_main}}] <<SYSRS>>' },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-no-feat'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+- include_feat: false
+'''
+expected = 'the diagram without the other feature: the requested feature stays, the second seed feature and its edge are left out.'
+expect = [
+  { is_error = false },
+  { path = '', contains = "component \"FEAT\" {\ncomponent \"Partner portal key self-service\" as [feat-0-agent-test-partner-portal] <<FEAT>>\n}\n" },
+  { path = '', not_contains = '[feat-0-agent-test-key-rotation]' },
+  { path = '', contains = "[feat-0-agent-test-partner-portal] --> [DEC-{{seed.dec_main}}]\n[feat-0-agent-test-partner-portal] --> [REQ-{{seed.req_main}}]\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-wrong-depth'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+- depth: 6
+'''
+expected = 'an error whose text says that the depth must be in 1..5.'
+expect = [
+  { is_error = true },
+  { contains = 'depth must be in 1..5 (the forward BFS depth), got 6' },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-bare-feat-id'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0"
+'''
+expected = 'an error whose text says that feat-0 is not a well-formed feat-NNN-slug id (a bare number is not accepted).'
+expect = [
+  { is_error = true },
+  { contains = "id 'feat-0' is not a well-formed feat-NNN-slug folder name (e.g. 'feat-36-delete')" },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-absent-id'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "req"
+- id: "00000000-0000-4000-8000-000000000000"
+'''
+expected = 'an error whose text says that no requirement has this id.'
+expect = [
+  { is_error = true },
+  { contains = "no requirement found with id '00000000-0000-4000-8000-000000000000'." },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-all'
+kind = 'tool'
+item = 'get_reference_diagram_all'
+instruction = 'Call the tool get_reference_diagram_all without arguments.'
+expected = 'the diagram of the whole registry with the title Reference Graph: every seed document is a node, the unresolved REQ id is a node, the cycle is red.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Reference Graph\n" },
+  { path = '', contains = "skinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
+  { path = '', contains = "\ncomponent \"00000000-0000-4000-8000-00000000dead\" as [REQ-00000000-0000-4000-8000-00000000dead] <<UNRESOLVED>>\n" },
+  { path = '', contains = "component \"{{seed.uc_main.title}}\" as [UC-{{seed.uc_main}}] <<UC>>\n" },
+  { path = '', contains = "component \"{{seed.sop_second.title}}\" as [SOP-{{seed.sop_second}}] <<SOP>>\n" },
+  { path = '', contains = "component \"{{seed.set_second.title}}\" as [SET-{{seed.set_second}}] <<SET>>\n" },
+  { path = '', contains = "[feat-0-agent-test-key-rotation] -[#red]-> [feat-0-agent-test-partner-portal]\n" },
+  { path = '', contains = "[feat-0-agent-test-partner-portal] -[#red]-> [feat-0-agent-test-key-rotation]\n" },
+  { path = '', contains = "[SOP-{{seed.sop_second}}] --> [RSK-{{seed.rsk_second}}]\n" },
+  { path = '', contains = "[UC-{{seed.uc_second}}] --> [UC-{{seed.uc_main}}]\n" },
+  { path = '', regex = "\n@enduml\n$" },
+]
+
+[[step]]
+id = 'references-diagrams.diagram-all-no-feat'
+kind = 'tool'
+item = 'get_reference_diagram_all'
+instruction = '''
+Call the tool get_reference_diagram_all with exactly these arguments and no other argument:
+- include_feat: false
+- title: "Without features"
+'''
+expected = 'the registry diagram with the given title and without any feature node.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Without features\n" },
+  { path = '', not_contains = '[feat-0-agent-test-partner-portal]' },
+  { path = '', not_contains = '[feat-0-agent-test-key-rotation]' },
+  { path = '', not_contains = '-[#red]->' },
+  { path = '', contains = "[SOP-{{seed.sop_second}}] --> [RSK-{{seed.rsk_second}}]\n" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-diagram'
+kind = 'tool'
+item = 'get_uc_diagram'
+instruction = '''
+Call the tool get_uc_diagram with exactly these arguments and no other argument:
+- id: "{{seed.uc_second}}"
+'''
+expected = 'the exact usecase diagram of the second seed use case: two actors, one usecase with the stereotype user goal, two associations.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "@startuml {{seed.uc_second.title}}\n\nactor \"Partner Engineer\" as actor1\nactor \"Key Service\" as actor2\nusecase \"{{seed.uc_second.title}}\" as uc <<user goal>>\n\nactor1 --> uc\nactor2 --> uc\n\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-sequence-skeleton'
+kind = 'tool'
+item = 'get_uc_sequence_skeleton'
+instruction = '''
+Call the tool get_uc_sequence_skeleton with exactly these arguments and no other argument:
+- id: "{{seed.uc_main}}"
+'''
+expected = 'the exact sequence skeleton of the first seed use case: three participants, the notes, the alt fragment of the extension, and an UNATTRIBUTED marker for the trigger and for each step.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "@startuml {{seed.uc_main.title}}\n\nactor \"Partner Engineer\" as p1\nactor \"Key Service\" as p2\nparticipant \"The partner portal.\" as p3\n\nnote left of p1\n  The partner has an account in the portal.\nend note\n\n' UNATTRIBUTED trigger: The partner engineer opens the key page of the portal.\n' UNATTRIBUTED step 1: The partner engineer opens the key page.\n' UNATTRIBUTED step 2: The portal shows the keys of the partner.\n' UNATTRIBUTED step 3: The partner engineer sends the request.\n' UNATTRIBUTED step 4: The key service does the request.\nalt The key service is not available\n' UNATTRIBUTED ext 4a step 1: The portal shows an error message.\n' UNATTRIBUTED ext 4a step 2: The use case ends.\nend\n' UNATTRIBUTED step 5: The portal shows the result.\n\nnote left of p1\n  The partner sees the result in the portal.\nend note\nnote left of p1\n  The portal shows an error message.\nend note\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-package'
+kind = 'tool'
+item = 'get_use_case_package_diagram'
+instruction = '''
+Call the tool get_use_case_package_diagram with exactly these arguments and no other argument:
+- ids: ["{{seed.uc_main}}", "{{seed.uc_second}}"]
+The argument ids is a JSON array of the two strings, in this order.
+'''
+expected = 'the exact package diagram of the two seed use cases in the given order, with the include edge from the second to the first.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "@startuml UC Package\nleft to right direction\n\nusecase \"{{seed.uc_main.title}}\" as uc1 <<user goal>>\nusecase \"{{seed.uc_second.title}}\" as uc2 <<user goal>>\nactor \"Partner Engineer\" as actor1\nactor \"Key Service\" as actor2\n\nactor1 --> uc1\nactor2 --> uc1\nactor1 --> uc2\nactor2 --> uc2\nuc2 ..> uc1 : <<include>>\n\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-package-all'
+kind = 'tool'
+item = 'get_use_case_package_diagram'
+instruction = 'Call the tool get_use_case_package_diagram without arguments.'
+expected = 'the package diagram of every use case: the two seed use cases, the two actors and the include edge.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml UC Package\nleft to right direction\n" },
+  { path = '', regex = "usecase \"{{seed.uc_main.title}}\" as uc[12] <<user goal>>\n" },
+  { path = '', regex = "usecase \"{{seed.uc_second.title}}\" as uc[12] <<user goal>>\n" },
+  { path = '', regex = '\nuc[12] \.\.> uc[12] : <<include>>\n' },
+  { path = '', not_contains = 'uc3' },
+]
+
+[[step]]
+id = 'references-diagrams.uc-package-missing-id'
+kind = 'tool'
+item = 'get_use_case_package_diagram'
+instruction = '''
+Call the tool get_use_case_package_diagram with exactly these arguments and no other argument:
+- ids: ["{{seed.uc_main}}", "00000000-0000-4000-8000-000000000000"]
+The argument ids is a JSON array of the two strings, in this order.
+'''
+expected = 'the package diagram of the first seed use case only: the id that does not exist is skipped, it is not an error.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "@startuml UC Package\nleft to right direction\n\nusecase \"{{seed.uc_main.title}}\" as uc1 <<user goal>>\nactor \"Partner Engineer\" as actor1\nactor \"Key Service\" as actor2\n\nactor1 --> uc1\nactor2 --> uc1\n\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-package-wrong-format-id'
+kind = 'tool'
+item = 'get_use_case_package_diagram'
+instruction = '''
+Call the tool get_use_case_package_diagram with exactly these arguments and no other argument:
+- ids: ["not-a-uuid"]
+The argument ids is a JSON array with this one string.
+'''
+expected = 'an error whose text says that the id is not a canonical UUID.'
+expect = [
+  { is_error = true },
+  { contains = "id 'not-a-uuid' is not a canonical lowercase-hex UUID (8-4-4-4-12); a server-generated UUID is expected" },
+]
+
+[[step]]
+id = 'references-diagrams.uc-diagram-absent-id'
+kind = 'tool'
+item = 'get_uc_diagram'
+instruction = '''
+Call the tool get_uc_diagram with exactly these arguments and no other argument:
+- id: "00000000-0000-4000-8000-000000000000"
+'''
+expected = 'an error whose text says that no use case has this id.'
+expect = [
+  { is_error = true },
+  { contains = "no use case found with id '00000000-0000-4000-8000-000000000000'." },
+]
+
+[[step]]
+id = 'references-diagrams.broken-cp'
+kind = 'shell'
+instruction = 'Copy the broken use case fixture into the base directory of the domain. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000002, but its body does not parse.'
+command = 'cp {{run.fixtures}}/parse-failure/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md {{run.docs_dir}}/uc/'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'references-diagrams.broken-uc-diagram'
+kind = 'tool'
+item = 'get_uc_diagram'
+instruction = '''
+Call the tool get_uc_diagram with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000002"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result): the use case exists but does not parse.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
+]
+
+[[step]]
+id = 'references-diagrams.broken-uc-sequence-skeleton'
+kind = 'tool'
+item = 'get_uc_sequence_skeleton'
+instruction = '''
+Call the tool get_uc_sequence_skeleton with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000002"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result): the use case exists but does not parse.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
+]
+
+[[step]]
+id = 'references-diagrams.broken-reference-diagram'
+kind = 'tool'
+item = 'get_reference_diagram'
+instruction = '''
+Call the tool get_reference_diagram with exactly these arguments and no other argument:
+- type: "uc"
+- id: "baddc0de-0277-4000-8000-000000000002"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result): the use case exists but does not parse.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
+]
+
+[[step]]
+id = 'references-diagrams.broken-uc-package'
+kind = 'tool'
+item = 'get_use_case_package_diagram'
+instruction = '''
+Call the tool get_use_case_package_diagram with exactly these arguments and no other argument:
+- ids: ["{{seed.uc_second}}", "baddc0de-0277-4000-8000-000000000002"]
+The argument ids is a JSON array of the two strings, in this order.
+'''
+expected = 'the package diagram of the second seed use case only: the broken document is skipped, and the reference of the second seed use case to the first one (not in this package) is an Unresolved UC reference note.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "@startuml UC Package\nleft to right direction\n\nusecase \"{{seed.uc_second.title}}\" as uc1 <<user goal>>\nactor \"Partner Engineer\" as actor1\nactor \"Key Service\" as actor2\n\nactor1 --> uc1\nactor2 --> uc1\nnote bottom of uc1: Unresolved UC reference: \"\"\n\n@enduml\n" },
+]
+
+[[step]]
+id = 'references-diagrams.broken-list-references'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "uc"
+- id: "baddc0de-0277-4000-8000-000000000002"
+'''
+expected = 'an error whose text says that no use case has this id (list_references reads only a source that parses).'
+expect = [
+  { is_error = true },
+  { contains = "no use case found with id 'baddc0de-0277-4000-8000-000000000002'." },
+]
+
+[[step]]
+id = 'references-diagrams.broken-rm'
+kind = 'shell'
+instruction = 'Remove exactly the copied file (the delete tool cannot remove a document that does not parse).'
+command = 'rm {{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'references-diagrams.broken-list-after'
+kind = 'tool'
+item = 'list_uc'
+instruction = 'Call the tool list_uc without arguments.'
+expected = 'the listing of the two seed use cases, without an error row.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+]

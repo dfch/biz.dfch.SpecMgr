@@ -135,6 +135,13 @@ class TestReadCalls(unittest.TestCase):
         self.assertEqual(transcript.split_exit("EXIT=2\n"), ("", 2))
         self.assertEqual(transcript.split_exit("a\nb\nEXIT=17\n\n"), ("a\nb", 17))
         self.assertEqual(transcript.split_exit("no exit line"), ("no exit line", None))
+
+    def test_split_exit_ignores_the_cwd_reset_note_after_the_exit_line(self) -> None:
+        # a real Bash result of `cd <dir> && find . -type f | sort; echo "EXIT=$?"` (Phase 230)
+        text = "./agent/doc-repairer.md\n./skill/uc-diagram/SKILL.md\nEXIT=0\nShell cwd was reset to /run-dir/agent-cwd"
+
+        self.assertEqual(transcript.split_exit(text), ("./agent/doc-repairer.md\n./skill/uc-diagram/SKILL.md", 0))
+        self.assertEqual(transcript.split_exit("x\nShell cwd was reset to /a"), ("x\nShell cwd was reset to /a", None))
         self.assertEqual(transcript.split_exit("EXIT=0\nmore output"), ("EXIT=0\nmore output", None))
         self.assertEqual(transcript.split_exit(""), ("", None))
 

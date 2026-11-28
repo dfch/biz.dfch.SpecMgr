@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import stat
 import tempfile
+import re
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -215,6 +216,15 @@ class TestDockerfile(unittest.TestCase):
         self.assertIn("/usr/local/bin/claude", instructions)
         self.assertIn("/opt/fastembed-cache", instructions)
         self.assertIn("BAAI/bge-small-en-v1.5", instructions)
+
+    def test_python_is_pinned_to_the_patch_version_of_the_ci_docs_check(self) -> None:
+        text = environment.DOCKERFILE.read_text(encoding="utf-8")
+        workflow = (environment.DOCKERFILE.parents[3] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        pinned = re.search(r"--python (3\.13\.\d+) specmgr docs", workflow)
+
+        self.assertIsNotNone(pinned)
+        assert pinned is not None
+        self.assertIn(f"\nFROM python:{pinned.group(1)}-slim\n", text)
 
 
 class TestTokenEnvFile(_EnvironmentCase):

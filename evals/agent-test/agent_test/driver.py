@@ -75,6 +75,13 @@ EVENT_TYPE_RESULT: str = "result"
 EVENT_TYPE_SYSTEM: str = "system"
 EVENT_TYPE_ASSISTANT: str = "assistant"
 EVENT_SUBTYPE_INIT: str = "init"
+#: The field of the synthetic `assistant` event that Claude Code writes for a
+#: slash command it ran itself (an MCP prompt), and the outcome of a failed one.
+#: A failed MCP prompt (the server's `prompts/get` raised) ends with a `result`
+#: event with `is_error: false` and 0 turns, whose text is the error
+#: ("ProtocolError: Internal server error"); this outcome is the only sign.
+FIELD_LOCAL_COMMAND_OUTCOME: str = "local_command_outcome"
+LOCAL_COMMAND_FAILED: str = "failed"
 BLOCK_TYPE_TOOL_USE: str = "tool_use"
 BLOCK_TYPE_TEXT: str = "text"
 
@@ -209,6 +216,13 @@ def _is_init(event: dict[str, object]) -> bool:
     return result
 
 
+def _is_failed_local_command(event: dict[str, object]) -> bool:
+    """Return True for the synthetic event of a slash command that failed."""
+    outcome = event.get(FIELD_LOCAL_COMMAND_OUTCOME)
+    result = isinstance(outcome, dict) and outcome.get("kind") == LOCAL_COMMAND_FAILED
+    return result
+
+
 def _mcp_server_status(event: dict[str, object]) -> dict[str, str]:
     """Return the status per MCP server entry of an `init` event."""
     result: dict[str, str] = {}
@@ -225,7 +239,10 @@ def parse_result_event(transcript_path: Path) -> AgentResult:
 
     Lines that are not a JSON object are ignored; the last `result` event
     wins. The agent version and the MCP server status come from the first
-    `system`/`init` event, when the transcript has one.
+    `system`/`init` event, when the transcript has one. A slash command that
+    Claude Code reports as failed (`local_command_outcome.kind` is
+    `failed`, e.g. an MCP prompt whose `prompts/get` raised) makes the
+    call an error, although its `result` event says `is_error: false`.
 
     Args:
         transcript_path: The transcript file, one JSON event per line.
@@ -240,11 +257,14 @@ def parse_result_event(transcript_path: Path) -> AgentResult:
     assert isinstance(transcript_path, Path), type(transcript_path)
     event: dict[str, object] | None = None
     init: dict[str, object] | None = None
+    failed_command = False
     for candidate in read_events(transcript_path):
         if candidate.get("type") == EVENT_TYPE_RESULT:
             event = candidate
         elif init is None and _is_init(candidate):
             init = candidate
+        elif _is_failed_local_command(candidate):
+            failed_command = True
     if event is None:
         raise RuntimeError(f"no result event in transcript {transcript_path}")
     usage = event.get("usage")
@@ -254,7 +274,7 @@ def parse_result_event(transcript_path: Path) -> AgentResult:
     version = init.get("claude_code_version") if init is not None else None
     result = AgentResult(
         # a result event without an explicit `is_error: false` is a failure
-        is_error=event.get("is_error") is not False,
+        is_error=event.get("is_error") is not False or failed_command,
         subtype=str(event.get("subtype") or ""),
         num_turns=num_turns if isinstance(num_turns, int) else 0,
         duration_ms=duration_ms if isinstance(duration_ms, int) else 0,
