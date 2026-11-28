@@ -1,0 +1,71 @@
+# The seed area: it runs first and creates the documents the later areas use.
+# Phase 220 ships the minimum that proves the machinery (one DEC document);
+# Task 230.100 writes the full seed set.
+area = "seed"
+description = "create the seed documents that the later areas use."
+
+[[document]]
+name = "dec_main"
+type = "dec"
+title = "Use PostgreSQL as the agent-test database"
+
+[[step]]
+id = "seed.dec_main"
+kind = "tool"
+item = "create_dec"
+instruction = '''
+Call the tool create_dec with exactly the markdown below as the argument `content` (everything after this line, up to and including the line "The decision was recorded."), and no other argument:
+
+# Use PostgreSQL as the agent-test database
+
+## Context and Problem Statement
+
+The agent test needs one relational database for its sample data.
+
+## Decision Drivers
+
+The database must be free to use and well known.
+
+## Considered Options
+
+PostgreSQL and SQLite were weighed.
+
+## Decision Outcome
+
+PostgreSQL is used, because the team already operates it.
+
+### Consequences
+
+The test environment needs a PostgreSQL instance.
+
+### Confirmation
+
+The first test run against PostgreSQL confirms the decision.
+
+## Roles and Responsibilities
+
+### Accountable
+
+The lead engineer.
+
+### Responsible
+
+- The platform team
+
+## Source
+
+The agent-test planning meeting.
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+'''
+expected = "the frontmatter of the new document, with an id and the status draft."
+expect = [
+  { is_error = false },
+  { path = "id", exists = true },
+  { path = "type", equals = "dec" },
+  { path = "status", equals = "draft" },
+]

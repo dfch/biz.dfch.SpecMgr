@@ -27,15 +27,25 @@ What is real: `preflight`, `prepare_run` (the run directory with the two
 clones, the fixtures and the scratch repository), `build_image`,
 `start_environment` (network, sidecars, the Claude Code container,
 `uv sync`, the variable rules, the two network-transport servers, the
-MCP configs), `seed_call` and `area_calls` (they drive whatever
-`AgentDriver` the context holds) and `teardown`. Every other stage is a
-named placeholder that does nothing and reports `placeholder`.
+MCP configs), `discover_surface` (the registered MCP surface and the CLI
+help walk), `load_plans` (the plan files, the ownership check, the seed
+call), `seed_call`, `resolve_seed_ids` (the seed ids through the runner's
+own MCP client, then the area calls with every placeholder filled in),
+`area_calls`, `coverage` (the steps matched to the transcripts and
+checked, and the coverage of the surface) and `teardown`. `checks`,
+`opencode_check` and `report` are named placeholders that do nothing and
+report `placeholder`.
+
+Every result a stage produces is written to the results directory as
+soon as it is known (`surface.json`, `plans.json`, `prompts/<call>.txt`,
+`seed-ids.json`, `steps.json`, `coverage.json`), never to the mounted
+run directory.
 
 The verdict is honest about that: a run with a failed stage is `fail`, a
 run in which a placeholder stage ran is `incomplete`, and only a run with
 neither is `pass`. A stage fails by raising `RuntimeError`/`OSError` or by
 returning a `failed` outcome; after a failure only the stages marked
-`always` (teardown, report) still run. Any other exception type is a
+`always` (coverage, teardown, report) still run. Any other exception type is a
 harness bug, and a `KeyboardInterrupt` is the owner stopping the run: in
 both cases the `always` stages still run, so the containers, the network
 and the token env file are removed, and then the exception propagates.
@@ -43,12 +53,13 @@ and the token env file are removed, and then the exception propagates.
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import environment, preflight, workspace
+from . import coverage, environment, mcpclient, plans, preflight, seeds, surface, transcript, workspace
 from .config import RunConfig
 from .driver import AgentCall, AgentDriver, AgentResult
 from .host import Host
@@ -71,6 +82,7 @@ STAGE_LOAD_PLANS: str = "load_plans"
 STAGE_SEED_CALL: str = "seed_call"
 STAGE_RESOLVE_SEED_IDS: str = "resolve_seed_ids"
 STAGE_AREA_CALLS: str = "area_calls"
+STAGE_COVERAGE: str = "coverage"
 STAGE_CHECKS: str = "checks"
 STAGE_TEARDOWN: str = "teardown"
 STAGE_OPENCODE_CHECK: str = "opencode_check"
@@ -85,9 +97,30 @@ STATE_AGENT_RESULTS: str = "agent_results"
 STATE_WORKSPACE: str = "workspace"
 STATE_IMAGE_IDS: str = "image_ids"
 STATE_ENVIRONMENT: str = "environment"
+STATE_SURFACE: str = "surface"
+STATE_PLANS: str = "plans"
+STATE_OWNERSHIP: str = "ownership"
+STATE_CALL_SPECS: str = "call_specs"
+STATE_SEED_VALUES: str = "seed_values"
+STATE_STEP_RESULTS: str = "step_results"
+STATE_COVERAGE: str = "coverage"
 
 #: The name of the seed area (it always runs first).
-AREA_SEED: str = "seed"
+AREA_SEED: str = plans.AREA_SEED
+
+#: The result files of the stages of this module, inside the results directory.
+SURFACE_FILE_NAME: str = "surface.json"
+PLANS_FILE_NAME: str = "plans.json"
+SEED_IDS_FILE_NAME: str = "seed-ids.json"
+STEPS_FILE_NAME: str = "steps.json"
+COVERAGE_FILE_NAME: str = "coverage.json"
+PROMPTS_DIR_NAME: str = "prompts"
+PROMPT_SUFFIX: str = ".txt"
+
+#: The most item names and the most characters of a list in a stage's
+#: one-line detail (the result file has all).
+MAX_DETAIL_ITEMS: int = 10
+MAX_DETAIL_CHARS: int = 600
 
 #: The agent's working directory inside the run directory.
 AGENT_CWD_NAME: str = workspace.AGENT_CWD_NAME
@@ -101,9 +134,6 @@ TRANSCRIPT_SUFFIX: str = ".ndjson"
 #: The stdio MCP config file a call uses unless its plan names another
 #: (written by the `start_environment` stage).
 DEFAULT_MCP_CONFIG_NAME: str = environment.mcp_config_path(Path(), environment.MCP_ENTRY_STDIO).name
-
-#: The seed prompt until the plan loader exists (Task 220.110).
-PLACEHOLDER_SEED_PROMPT: str = "PLACEHOLDER: the seed area plan is not loaded yet (Task 220.110)."
 
 
 @dataclass(frozen=True)
@@ -307,12 +337,153 @@ def stage_teardown(context: RunContext) -> StageOutcome:
     return result
 
 
-def stage_load_plans(context: RunContext) -> StageOutcome:
-    """Prepare the planned calls; a placeholder seed call until Task 220.110."""
+def write_result(context: RunContext, name: str, document: object) -> Path:
+    """Write one result document into the results directory, as JSON.
+
+    Args:
+        context: The run context.
+        name: The file name inside the results directory.
+        document: The JSON document.
+
+    Returns:
+        The written file.
+
+    Raises:
+        OSError: The file cannot be written.
+    """
     assert isinstance(context, RunContext), type(context)
-    context.state[STATE_SEED_CALL] = PlannedCall(name=AREA_SEED, prompt=PLACEHOLDER_SEED_PROMPT)
+    assert isinstance(name, str) and name.strip(), name
+    result = context.results_dir / name
+    result.parent.mkdir(parents=True, exist_ok=True)
+    result.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return result
+
+
+def _named(items: list[str]) -> str:
+    """Return item names for a one-line detail, shortened after `MAX_DETAIL_ITEMS`."""
+    shown = ", ".join(items[:MAX_DETAIL_ITEMS])
+    result = shown if len(items) <= MAX_DETAIL_ITEMS else f"{shown} and {len(items) - MAX_DETAIL_ITEMS} more"
+    return result
+
+
+def _client(context: RunContext) -> mcpclient.ContainerClient:
+    """Return the runner's MCP client for the run's Claude Code container."""
+    result = mcpclient.ContainerClient(context.host, environment.resource_names(context.run_id).claude)
+    return result
+
+
+def stage_discover_surface(context: RunContext) -> StageOutcome:
+    """Read the registered surface of the commit under test (run-order step 3).
+
+    The MCP surface through the runner's own client and the CLI surface
+    from the help walk, both inside the Claude Code container. The
+    surface is written to `surface.json`.
+    """
+    assert isinstance(context, RunContext), type(context)
+    found = surface.discover_surface(context.host, environment.resource_names(context.run_id).claude)
+    context.state[STATE_SURFACE] = found
+    write_result(context, SURFACE_FILE_NAME, found.to_json())
+    counts = found.counts()
+    result = StageOutcome(
+        STATUS_OK,
+        f"{counts[surface.KIND_TOOL]} tools, {counts[surface.KIND_RESOURCE]} resources, "
+        f"{counts[surface.KIND_RESOURCE_TEMPLATE]} resource templates, {counts[surface.KIND_PROMPT]} prompts, "
+        f"{counts[surface.KIND_CLI]} CLI commands",
+    )
+    return result
+
+
+def _planned(context: RunContext, spec: plans.CallSpec) -> PlannedCall:
+    """Turn one call of the plans into a planned call, and keep its prompt as a result."""
+    specs = context.state.setdefault(STATE_CALL_SPECS, {})
+    assert isinstance(specs, dict), type(specs)
+    if spec.name in specs:
+        raise RuntimeError(f"two agent calls have the name {spec.name}")
+    specs[spec.name] = spec
+    prompt_file = context.results_dir / PROMPTS_DIR_NAME / f"{spec.name}{PROMPT_SUFFIX}"
+    prompt_file.parent.mkdir(parents=True, exist_ok=True)
+    prompt_file.write_text(spec.prompt, encoding="utf-8")
+    result = PlannedCall(
+        name=spec.name, prompt=spec.prompt, mcp_config=environment.mcp_config_path(context.run_dir, spec.server)
+    )
+    return result
+
+
+def stage_load_plans(context: RunContext) -> StageOutcome:
+    """Load the plan files, check the ownership and plan the seed call.
+
+    The ownership check needs the plans and the surface, so it runs here,
+    after the discovery and before the first agent call: an owned or
+    exercised item that is not registered always fails the stage, and a
+    registered item that no plan owns fails it while
+    `RunConfig.enforce_ownership` is True. The outcome is written to
+    `plans.json`.
+    """
+    assert isinstance(context, RunContext), type(context)
+    found = context.state.get(STATE_SURFACE)
+    if not isinstance(found, surface.Surface):
+        raise RuntimeError("no surface was discovered (the discover_surface stage must run first)")
+    config = context.config
+    plan_set = plans.load_plan_set(config.plans_dir)
+    selected = plan_set.selected(config.area)
+    ownership = plans.check_ownership(plan_set, found, enforce=config.enforce_ownership)
+    context.state[STATE_PLANS] = plan_set
+    context.state[STATE_OWNERSHIP] = ownership
+    write_result(
+        context,
+        PLANS_FILE_NAME,
+        {
+            "areas": list(plan_set.areas),
+            "selected": [plan.area for plan in selected],
+            "steps": {plan.area: [step.id for step in plan.steps] for plan in plan_set.plans},
+            "owns": {plan.area: {kind: list(items) for kind, items in plan.owns.items()} for plan in plan_set.plans},
+            "ownership": {
+                "enforced": config.enforce_ownership,
+                "problems": ownership.problems,
+                "unowned": ownership.unowned,
+            },
+        },
+    )
+    if ownership.problems:
+        detail = "; ".join(ownership.problems)
+        if MAX_DETAIL_CHARS < len(detail):
+            detail = f"{detail[:MAX_DETAIL_CHARS]}... ({PLANS_FILE_NAME} has the whole list)"
+        result = StageOutcome(STATUS_FAILED, detail)
+        return result
+    context.state[STATE_SEED_CALL] = _planned(context, plans.build_calls(plan_set.seed)[0])
     context.state[STATE_AREA_CALLS] = []
-    result = StageOutcome(STATUS_PLACEHOLDER, "not implemented yet (Task 220.110)")
+    detail = f"{len(plan_set.plans)} plans, {sum(len(plan.steps) for plan in plan_set.plans)} steps"
+    if config.area is not None:
+        detail = f"{detail}; --area {config.area}"
+    if ownership.unowned_count:
+        detail = f"{detail}; {ownership.unowned_count} registered items have no owner (ownership not enforced)"
+    result = StageOutcome(STATUS_OK, detail)
+    return result
+
+
+def stage_resolve_seed_ids(context: RunContext) -> StageOutcome:
+    """Read the seed ids and plan the area calls (run-order step 5).
+
+    The runner reads `list_<type>` through its own MCP client, finds each
+    declared seed document by its title, fills the placeholders of the
+    selected plans and plans one agent call per area (and server entry),
+    or one per prompt step. The values are written to `seed-ids.json`.
+    """
+    assert isinstance(context, RunContext), type(context)
+    plan_set = context.state.get(STATE_PLANS)
+    if not isinstance(plan_set, plans.PlanSet):
+        raise RuntimeError("no plans were loaded (the load_plans stage must run first)")
+    values = seeds.resolve_seed_values(_client(context), plan_set.seed.documents)
+    context.state[STATE_SEED_VALUES] = values
+    write_result(context, SEED_IDS_FILE_NAME, values)
+    planned: list[PlannedCall] = []
+    for plan in plan_set.selected(context.config.area):
+        if plan.area != AREA_SEED:
+            planned.extend(_planned(context, spec) for spec in plans.build_calls(plan, values))
+    context.state[STATE_AREA_CALLS] = planned
+    result = StageOutcome(
+        STATUS_OK, f"{len(plan_set.seed.documents)} seed documents resolved, {len(planned)} area calls planned"
+    )
     return result
 
 
@@ -367,8 +538,10 @@ def stage_area_calls(context: RunContext) -> StageOutcome:
     """
     assert isinstance(context, RunContext), type(context)
     planned_calls = context.state.get(STATE_AREA_CALLS)
-    if not isinstance(planned_calls, list) or not planned_calls:
-        result = StageOutcome(STATUS_PLACEHOLDER, "no area call is planned yet (Tasks 220.110, 230.110)")
+    if not isinstance(planned_calls, list):
+        raise RuntimeError("no area calls were planned (the resolve_seed_ids stage must set them)")
+    if not planned_calls:
+        result = StageOutcome(STATUS_SKIPPED, "no area call is planned (only the seed area runs)")
         return result
     failed: list[str] = []
     for planned in planned_calls:
@@ -380,6 +553,87 @@ def stage_area_calls(context: RunContext) -> StageOutcome:
         result = StageOutcome(STATUS_FAILED, f"calls ended with an error: {', '.join(failed)}")
         return result
     result = StageOutcome(STATUS_OK, f"{len(planned_calls)} calls")
+    return result
+
+
+def collect_evidence(context: RunContext) -> list[coverage.CallEvidence]:
+    """Read what every agent call of the scripted pass left behind.
+
+    For each planned call whose transcript exists: its tool calls, its
+    steps matched to those calls and checked (a slash-command call: its
+    one step checked against the result event), and its result event.
+
+    Raises:
+        OSError: A transcript cannot be read.
+    """
+    assert isinstance(context, RunContext), type(context)
+    specs = context.state.get(STATE_CALL_SPECS)
+    agent_results = context.state.get(STATE_AGENT_RESULTS)
+    result: list[coverage.CallEvidence] = []
+    for spec in specs.values() if isinstance(specs, dict) else []:
+        assert isinstance(spec, plans.CallSpec), type(spec)
+        path = context.results_dir / TRANSCRIPTS_DIR_NAME / f"{spec.name}{TRANSCRIPT_SUFFIX}"
+        if not path.is_file():
+            continue
+        agent_result = agent_results.get(spec.name) if isinstance(agent_results, dict) else None
+        assert agent_result is None or isinstance(agent_result, AgentResult), type(agent_result)
+        calls = transcript.read_calls(path)
+        if spec.prompt_item is not None:
+            steps = [transcript.check_prompt_step(spec.name, spec.steps[0], spec.server, agent_result)]
+        else:
+            report = transcript.parse_agent_report(agent_result.result_text) if agent_result is not None else {}
+            steps = transcript.match_steps(spec.name, spec.steps, calls, spec.server, report)
+        result.append(coverage.CallEvidence(spec, tuple(calls), tuple(steps), agent_result))
+    return result
+
+
+def stage_coverage(context: RunContext) -> StageOutcome:
+    """Match the steps to the transcripts and check the coverage (REQ-003).
+
+    Writes `steps.json` (one entry per step of every call that ran:
+    expected, actual from the transcript, the outcome per expression and
+    the agent's own report) and `coverage.json` (covered and missing
+    items per kind, with where each was exercised). The stage fails when
+    the coverage check fails; whether a step's check passed is weighed by
+    the `checks` stage (Phase 240), not here. Under `--area` the coverage
+    is limited to the items that area owns. The stage also runs after a
+    failed agent call, over the calls that did run; it is skipped when no
+    agent call ran at all.
+    """
+    assert isinstance(context, RunContext), type(context)
+    found = context.state.get(STATE_SURFACE)
+    plan_set = context.state.get(STATE_PLANS)
+    if not isinstance(found, surface.Surface) or not isinstance(plan_set, plans.PlanSet):
+        result = StageOutcome(STATUS_SKIPPED, "no surface or no plans (an earlier stage failed)")
+        return result
+    evidence = collect_evidence(context)
+    if not evidence:
+        result = StageOutcome(STATUS_SKIPPED, "no agent call ran")
+        return result
+    step_results = [step for call in evidence for step in call.steps]
+    context.state[STATE_STEP_RESULTS] = step_results
+    write_result(context, STEPS_FILE_NAME, [step.to_json() for step in step_results])
+    for call in evidence:
+        matched = sum(step.status == transcript.STATUS_MATCHED for step in call.steps)
+        passed = sum(step.check_ok for step in call.steps)
+        context.progress(
+            f"[{STAGE_COVERAGE}] {call.spec.name}: {matched} of {len(call.steps)} steps matched, {passed} checks ok"
+        )
+    computed = coverage.compute_coverage(
+        found, plan_set, evidence, area=context.config.area, enforce_ownership=context.config.enforce_ownership
+    )
+    context.state[STATE_COVERAGE] = computed
+    write_result(context, COVERAGE_FILE_NAME, computed.to_json())
+    detail = f"{len(computed.covered())} of {len(computed.items)} items covered (scope: {computed.scope})"
+    failing = computed.failing()
+    if failing:
+        names = _named([f"{item.kind} {item.item}" for item in failing])
+        result = StageOutcome(STATUS_FAILED, f"{detail}; never exercised: {names}")
+        return result
+    tolerated = len(computed.missing())
+    if tolerated:
+        detail = f"{detail}; {tolerated} missing items have no owner (ownership not enforced)"
+    result = StageOutcome(STATUS_OK, detail)
     return result
 
 
@@ -404,11 +658,12 @@ def default_stages() -> list[Stage]:
         Stage(STAGE_PREPARE_RUN, stage_prepare_run),
         Stage(STAGE_BUILD_IMAGE, stage_build_image),
         Stage(STAGE_START_ENVIRONMENT, stage_start_environment),
-        Stage(STAGE_DISCOVER_SURFACE, _placeholder("Task 220.100")),
+        Stage(STAGE_DISCOVER_SURFACE, stage_discover_surface),
         Stage(STAGE_LOAD_PLANS, stage_load_plans),
         Stage(STAGE_SEED_CALL, stage_seed_call),
-        Stage(STAGE_RESOLVE_SEED_IDS, _placeholder("Task 220.110")),
+        Stage(STAGE_RESOLVE_SEED_IDS, stage_resolve_seed_ids),
         Stage(STAGE_AREA_CALLS, stage_area_calls),
+        Stage(STAGE_COVERAGE, stage_coverage, always=True),
         Stage(STAGE_CHECKS, _placeholder("Tasks 240.100, 240.110")),
         Stage(STAGE_TEARDOWN, stage_teardown, always=True),
         Stage(STAGE_OPENCODE_CHECK, stage_opencode_check),

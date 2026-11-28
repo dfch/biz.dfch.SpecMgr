@@ -1,0 +1,84 @@
+# The `dec` area. Phase 220 ships a handful of steps that prove the machinery
+# (a tool call, a seed-id placeholder, an expected error, a resource read, a
+# CLI command); Task 230.110 writes the full lifecycle plan.
+area = "dec"
+description = "the decision (dec) domain, on the seed decision."
+
+# `create_dec` is owned here and exercised by the seed call: an item counts as covered
+# wherever the scripted pass exercised it.
+[owns]
+tools = ["create_dec", "get_dec", "list_dec", "get_dec_template"]
+resources = ["specmgr://dec/template"]
+cli = ["version"]
+
+[[step]]
+id = "dec.template"
+kind = "tool"
+item = "get_dec_template"
+instruction = "Call the tool get_dec_template without arguments."
+expected = "the markdown template of a decision."
+expect = [
+  { is_error = false },
+  { contains = "## Context and Problem Statement" },
+]
+
+[[step]]
+id = "dec.get"
+kind = "tool"
+item = "get_dec"
+instruction = 'Call the tool get_dec with id "{{seed.dec_main}}" and no other argument.'
+expected = 'the parsed document with the id {{seed.dec_main}} and the status draft.'
+expect = [
+  { is_error = false },
+  { path = "frontmatter.id", equals = "{{seed.dec_main}}" },
+  { path = "frontmatter.status", equals = "draft" },
+  { path = "frontmatter.classification", is_null = true },
+]
+
+[[step]]
+id = "dec.list"
+kind = "tool"
+item = "list_dec"
+instruction = "Call the tool list_dec without arguments."
+expected = "a listing with exactly one row, the seed decision, and error_count 0."
+expect = [
+  { is_error = false },
+  { path = "total", equals = 1 },
+  { path = "results", length = 1 },
+  { path = "results.0.id", equals = "{{seed.dec_main}}" },
+  { path = "results.0.title", equals = "{{seed.dec_main.title}}" },
+  { path = "error_count", equals = 0 },
+]
+
+[[step]]
+id = "dec.get-invalid-id"
+kind = "tool"
+item = "get_dec"
+instruction = 'Call the tool get_dec with id "not-a-uuid".'
+expected = "an error whose text says that the id is not a canonical UUID."
+expect = [
+  { is_error = true },
+  { regex = "id 'not-a-uuid' is not a canonical lowercase-hex UUID" },
+]
+
+[[step]]
+id = "dec.resource-template"
+kind = "resource"
+item = "specmgr://dec/template"
+instruction = 'Read the MCP resource specmgr://dec/template from the server "{{server}}".'
+expected = "the markdown template of a decision."
+expect = [
+  { is_error = false },
+  { contains = "## Decision Outcome" },
+]
+
+[[step]]
+id = "dec.cli-version"
+kind = "cli"
+item = "version"
+command = "uv run --frozen --directory {{run.cli_checkout}} specmgr version"
+expected = "the version number, and the exit code 0."
+expect = [
+  { exit_code = 0 },
+  { regex = '\d+\.\d+\.\d+' },
+]

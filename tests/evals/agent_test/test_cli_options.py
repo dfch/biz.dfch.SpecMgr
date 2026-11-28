@@ -29,7 +29,7 @@ from unittest import mock
 from agent_test import cli, config, environment, pipeline
 from agent_test.driver import StubDriver
 
-from .conftest import FAKE_SHA, FIXTURES_DIR, HARNESS_ROOT, FakeHost, write_token_file
+from .conftest import FAKE_SHA, FakeHost, FIXTURES_DIR, HARNESS_ROOT, stub_transcripts, write_plans, write_token_file
 
 
 def _usage_exit_code(argv: list[str]) -> int:
@@ -57,12 +57,19 @@ class TestBuildConfig(unittest.TestCase):
         self.assertEqual(result.repo_root, HARNESS_ROOT.parents[1])
         self.assertEqual(result.egress_allowlist, ("api.anthropic.com", "pypi.org", "files.pythonhosted.org"))
         self.assertEqual(result.egress_port, 443)
+        self.assertEqual(result.plans_dir, HARNESS_ROOT / "plans")
+        self.assertTrue(result.enforce_ownership)
         self.assertEqual(result.claude_image, config.DEFAULT_CLAUDE_IMAGE)
         self.assertEqual(result.plantuml_image, config.DEFAULT_PLANTUML_IMAGE)
         self.assertEqual(
             (result.memory_limit, result.cpu_limit, result.pids_limit),
             (config.DEFAULT_MEMORY_LIMIT, config.DEFAULT_CPU_LIMIT, config.DEFAULT_PIDS_LIMIT),
         )
+
+    def test_no_enforce_ownership_switches_the_setting_off(self) -> None:
+        result = cli.build_config(["--ref", "dev", "--skip-opencode", "--no-enforce-ownership"])
+
+        self.assertFalse(result.enforce_ownership)
 
     def test_every_option(self) -> None:
         result = cli.build_config(
@@ -132,15 +139,64 @@ class TestMain(unittest.TestCase):
     def _main(self, **kwargs: object) -> tuple[int, str]:
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            result = cli.main(self.argv, host=self.host, work_root=self.tmp / "work", **kwargs)
+            result = cli.main(
+                self.argv,
+                host=self.host,
+                work_root=self.tmp / "work",
+                plans_dir=write_plans(self.tmp / "plans"),
+                **kwargs,
+            )
         return result, out.getvalue()
 
     def test_stub_run_of_the_skeleton_is_incomplete_and_exits_1(self) -> None:
-        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson"))
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
 
         self.assertEqual(result, 1)
         self.assertIn("verdict: incomplete", output)
         self.assertIn("[seed_call] ok", output)
+        self.assertIn("[coverage] ok: 8 of 8 items covered (scope: all)", output)
+
+    def test_unowned_items_fail_the_run_by_default_before_any_agent_call(self) -> None:
+        self.host.surface_answer["tools"] = ["create_dec", "get_dec", "list_dec", "delete"]
+        driver = StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts())
+
+        result, output = self._main(driver=driver)
+
+        self.assertEqual(result, 1)
+        self.assertIn("[load_plans] failed: no plan owns the tool(s): delete", output)
+        self.assertEqual(driver.calls, [])
+
+    def test_no_enforce_ownership_lists_the_unowned_items_and_runs(self) -> None:
+        self.host.surface_answer["tools"] = ["create_dec", "get_dec", "list_dec", "delete"]
+        self.argv.append("--no-enforce-ownership")
+        driver = StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts())
+
+        result, output = self._main(driver=driver)
+
+        self.assertEqual(result, 1)
+        self.assertIn("1 registered items have no owner (ownership not enforced)", output)
+        self.assertIn("[coverage] ok: 8 of 9 items covered (scope: all); 1 missing items have no owner", output)
+        self.assertEqual(len(driver.calls), 3)
+
+    def test_area_runs_the_seed_area_and_that_area_only(self) -> None:
+        self.argv += ["--area", "dec"]
+        driver = StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts())
+
+        result, output = self._main(driver=driver)
+
+        self.assertEqual(result, 1)
+        self.assertEqual([call.transcript_path.name for call in driver.calls], ["seed.ndjson", "dec.ndjson"])
+        self.assertIn("[coverage] ok: 6 of 6 items covered (scope: dec)", output)
+
+    def test_an_unknown_area_fails_before_any_agent_call(self) -> None:
+        self.argv += ["--area", "nope"]
+        driver = StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts())
+
+        result, output = self._main(driver=driver)
+
+        self.assertEqual(result, 1)
+        self.assertIn("[load_plans] failed: PlanError: no plan for the area 'nope'", output)
+        self.assertEqual(driver.calls, [])
 
     def test_default_driver_is_claude_code_in_the_run_container(self) -> None:
         result, output = self._main()

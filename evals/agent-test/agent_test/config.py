@@ -70,8 +70,11 @@ RESULTS_DIR_SUFFIX: str = ".results"
 #: The Dockerfile of the Claude Code image; its directory is the build context.
 DOCKERFILE: Path = HARNESS_ROOT / "docker" / "Dockerfile"
 
+#: The plan files (`index.toml` and one TOML file per area).
+PLANS_DIR: Path = HARNESS_ROOT / "plans"
+
 #: The fixtures the run copies into `<run>/fixtures/`.
-FIXTURES_SOURCE_DIR: Path = HARNESS_ROOT / "plans" / "fixtures"
+FIXTURES_SOURCE_DIR: Path = PLANS_DIR / "fixtures"
 
 #: The egress proxy script, mounted read-only into the proxy sidecar.
 EGRESS_PROXY_SCRIPT: Path = Path(__file__).resolve().parent / "egress_proxy.py"
@@ -134,6 +137,12 @@ class RunConfig:
         egress_allowlist: The hosts the egress proxy allows.
         egress_port: The only port the egress proxy allows.
         fixtures_dir: The plan fixtures copied into the run directory.
+        plans_dir: The directory of the plan files.
+        enforce_ownership: True (the default) when a registered item that
+            no plan owns fails the run before the first agent call, and a
+            missing item without an owner fails the coverage check. False
+            only lists such items (`--no-enforce-ownership`, for a run
+            while the plans are still being written).
         secret_dir: The directory of the temporary token env file, or None
             for the default (`$XDG_RUNTIME_DIR`, else the system temporary
             directory); it must not be inside the run directory.
@@ -156,6 +165,8 @@ class RunConfig:
     egress_allowlist: tuple[str, ...] = DEFAULT_EGRESS_ALLOWLIST
     egress_port: int = DEFAULT_EGRESS_PORT
     fixtures_dir: Path = FIXTURES_SOURCE_DIR
+    plans_dir: Path = PLANS_DIR
+    enforce_ownership: bool = True
     secret_dir: Path | None = None
 
     def run_dir(self, run_id: str) -> Path:

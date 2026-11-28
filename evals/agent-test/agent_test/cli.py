@@ -33,6 +33,10 @@ Options:
 - ``--skip-opencode`` -- skip the OpenCode part.
 - ``--build-image`` -- build the Claude Code image before the run
   (``docker/Dockerfile``, tag ``specmgr-agent-test:local``).
+- ``--no-enforce-ownership`` -- do not fail the run for a registered item
+  that no plan file owns (the ownership check and the coverage check then
+  only list such items). The enforcement is ON by default; this option is
+  for a run while the plan files are still being written.
 
 Exit codes:
 
@@ -79,6 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
     result.add_argument("--oc-host", default=None, help="the ssh host name or alias of the oc-farm host")
     result.add_argument("--skip-opencode", action="store_true", help="skip the OpenCode part")
     result.add_argument("--build-image", action="store_true", help="build the Claude Code image before the run")
+    result.add_argument(
+        "--no-enforce-ownership",
+        action="store_true",
+        help="only list the registered items that no plan file owns, instead of failing the run for them",
+    )
     return result
 
 
@@ -108,6 +117,7 @@ def build_config(argv: list[str] | None = None) -> RunConfig:
         oc_host=None if args.skip_opencode else args.oc_host,
         skip_opencode=args.skip_opencode,
         build_image=args.build_image,
+        enforce_ownership=not args.no_enforce_ownership,
     )
     return result
 
@@ -125,6 +135,7 @@ def main(
     driver: AgentDriver | None = None,
     stages: list[pipeline.Stage] | None = None,
     work_root: Path | None = None,
+    plans_dir: Path | None = None,
 ) -> int:
     """The CLI entry point.
 
@@ -136,6 +147,8 @@ def main(
         stages: The pipeline stages (default: `pipeline.default_stages()`).
         work_root: The root of the run and results directories (default:
             `evals/agent-test/work/`).
+        plans_dir: The directory of the plan files (default:
+            `evals/agent-test/plans/`).
 
     Returns:
         The process exit code (see the module docstring).
@@ -143,6 +156,8 @@ def main(
     config = build_config(argv)
     if work_root is not None:
         config = dataclasses.replace(config, work_root=work_root)
+    if plans_dir is not None:
+        config = dataclasses.replace(config, plans_dir=plans_dir)
     run_id = new_run_id()
     host = host if host is not None else Host()
     if driver is None:
