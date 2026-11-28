@@ -202,7 +202,10 @@ class _TempDocsMixin(unittest.TestCase):
         assert created.id is not None
         variant = spec.fn("create")(spec.de_body(), language="de", id=created.id)
         assert not isinstance(variant, ValidateResult), variant
-        en_file = next(spec.base_dir().rglob("*.md"))
+        # Select the EN file BY THE ID JUST CREATED, never "the first file the directory lists": a test
+        # may seed the same domain more than once (and remove a variant in between), and the listing
+        # order of a directory is filesystem-dependent -- next(rglob(...)) then picks another document.
+        (en_file,) = [path for path in spec.base_dir().rglob("*.md") if path.name.startswith(f"{created.id}-")]
         de_file = spec.base_dir("de") / en_file.relative_to(spec.base_dir())
         return created.id, en_file, de_file
 
