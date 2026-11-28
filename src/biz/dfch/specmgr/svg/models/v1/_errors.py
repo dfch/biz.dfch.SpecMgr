@@ -1,0 +1,138 @@
+# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""The failure exceptions of the ``svg`` parser (feat-275-svg Phase 100).
+
+The shared failure channels (``_CAUGHT_EXCEPTIONS`` in ``general/models/validate_result.py``, the
+``DocCache`` failure caching, the ``list_<d>`` failed rows) catch ``AssertionError``,
+``pydantic.ValidationError`` and ``yaml.YAMLError``. They are not changed for ``svg``. Instead,
+every failure of the ``svg`` parser that is not a frontmatter error is raised as a subclass of one
+:class:`SvgParseError`, which is an ``AssertionError``.
+
+``DocCache`` re-raises a cached failure as a fresh exception built with ``type(exc)(*exc.args)``.
+Every class here is therefore constructible from its message alone: no class adds an
+``__init__`` parameter, and no class keeps state outside ``args``. :class:`SvgSyntaxError`
+carries the expat error only through ``__cause__`` and copies the line and the column into its
+message.
+
+Every message has the same shape, built by :func:`describe`: what was found, where (a 1-based
+file line, when one is known), and the fix.
+"""
+
+from __future__ import annotations
+
+from xml.parsers import expat
+
+__all__ = [
+    "SvgBlockError",
+    "SvgNotAdoptedError",
+    "SvgParseError",
+    "SvgPrecheckError",
+    "SvgRootError",
+    "SvgSecurityError",
+    "SvgSyntaxError",
+    "SvgTitleError",
+    "describe",
+    "syntax_error",
+]
+
+#: The first file line; line references are 1-based.
+_FIRST_LINE = 1
+
+
+class SvgParseError(AssertionError):
+    """An ``svg`` file or body is not accepted; the message names the cause and the fix."""
+
+
+class SvgPrecheckError(SvgParseError):
+    """The text is not in the accepted input form: its encoding, a DOCTYPE or an entity, or its size."""
+
+
+class SvgSyntaxError(SvgParseError):
+    """The text is not well-formed XML; the expat error is the ``__cause__``."""
+
+
+class SvgRootError(SvgParseError):
+    """The root element is not an unprefixed ``svg`` element with content in the SVG namespace."""
+
+
+class SvgBlockError(SvgParseError):
+    """The specmgr block is present but not accepted (count, element, content, size)."""
+
+
+class SvgNotAdoptedError(SvgParseError):
+    """The file has no specmgr block: it is an SVG file, but not a specmgr document yet."""
+
+
+class SvgSecurityError(SvgParseError):
+    """The content is not within the closed security allowlist."""
+
+
+class SvgTitleError(SvgParseError):
+    """The root ``title`` element is missing, empty, or present where none may be."""
+
+
+def describe(cause: str, fix: str, *, line: int | None = None) -> str:
+    """Build one failure message: the cause, the file line when known, and the fix.
+
+    Parameters
+    ----------
+    cause:
+        What was found, as one clause without a final full stop.
+    fix:
+        What the author does about it, as one clause without a final full stop.
+    line:
+        The 1-based file line the cause is on, or ``None`` when no single line applies.
+
+    Returns
+    -------
+    str
+        ``"svg: {cause} (file line {line}); fix: {fix}"``, without the line part when ``line`` is
+        ``None``.
+    """
+    assert isinstance(cause, str) and cause.strip(), cause
+    assert isinstance(fix, str) and fix.strip(), fix
+    assert line is None or (isinstance(line, int) and line >= _FIRST_LINE), line
+
+    where = "" if line is None else f" (file line {line})"
+    result = f"svg: {cause}{where}; fix: {fix}"
+    return result
+
+
+def syntax_error(error: expat.ExpatError) -> SvgSyntaxError:
+    """Build the :class:`SvgSyntaxError` for an expat error (raise it ``from`` that error).
+
+    The expat error itself is not kept on the result: its text, line and column are copied into
+    the message, so the result is rebuilt unchanged by ``type(exc)(*exc.args)``.
+
+    Parameters
+    ----------
+    error:
+        The error ``xml.parsers.expat`` raised for text that is not well-formed XML.
+
+    Returns
+    -------
+    SvgSyntaxError
+        The failure to raise.
+    """
+    assert isinstance(error, expat.ExpatError), type(error)
+
+    reason = expat.ErrorString(error.code)
+    cause = f"the text is not well-formed XML: {reason}, at column {error.offset + 1}"
+    fix = "export the image again, or repair the file; a truncated file ends before the closing `</svg>`"
+    result = SvgSyntaxError(describe(cause, fix, line=error.lineno))
+    return result

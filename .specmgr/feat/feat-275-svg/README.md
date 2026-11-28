@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: planning
 type: feat
-updated: '2026-11-28T17:54:54.651+01:00'
+updated: '2026-11-28T18:57:19.509+01:00'
 version: 1.0.0
 ---
 
@@ -175,7 +175,7 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - DEC ece4554b-725c-4f76-bc04-5d2b760363d2: the domain-first package layout the `svg/` package follows (REQ-001).
 - DEC b399f1ce-ed42-4929-b01c-7a57d18e8014: the non-raising `InvalidStatusResult` of `set_status` (Task 140.100).
 - DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73: the local pre-commit gate behind the per-phase full local gate (REQ-021).
-- The new DEC of Task 100.100 (embedding format, body model, first non-markdown domain): its id is added here once it exists.
+- DEC 917cd16a-6509-4428-b196-a3f250b379ca: the new DEC of Task 100.100 (embedding format, body model, first non-markdown domain).
 - DEC bfd76370-b59b-4d65-b550-a969f6c93c9d: content-hash-validated per-domain read cache.
 - DEC 750842b2-aca4-4649-ba0c-855ec8e1f505: embedding-based similarity search.
 - DEC 23a14195-339c-48af-99d2-97c9964041ae: ISO 8601 for all dates and times.
@@ -225,16 +225,16 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 #### Phase 100: Decision record and pure library
 
-- [ ] Task 100.100: Write the DEC "Embed specmgr frontmatter in an SVG metadata element; svg as the first non-markdown domain": the block and the body model, reading by XML meaning and the one canonical written form, the round-trip properties, the closed security allowlist (no `foreignObject`, no animation), `adopt_svg` as create-from-a-path with the import-again case, no drop zone and no guarantee that the block survives another tool, the standard library only, and the options considered (metadata with CDATA, XML comment, namespaced attributes, a sidecar file) (REQ-003 to REQ-005, REQ-010, REQ-013).
-- [ ] Task 100.110: `svg/models/v1/frontmatter.py`: `SvgFrontmatter` (`type: Literal["svg"]`, closed status set, `_STATUS_TRANSITIONS` table with the import-time invariants, the `]]>` value check) (REQ-006, REQ-007).
-- [ ] Task 100.120: `svg/models/v1/_precheck.py`: the raw-text pre-check on `str` (byte order mark, the `encoding` declaration, the DOCTYPE/ENTITY scan of the whole text, the file size measured as encoded bytes) (REQ-009).
-- [ ] Task 100.130: `svg/models/v1/_block.py`: a port of the spike prototype's `locate`, `split`, `compose` and `insert_title` (Design Notes "Locating by byte span"): the root form checks (unprefixed, with content), the block by namespace and `id`, its rejections and its size limit, the frontmatter text by XML meaning, the canonical block, the root `title` text (REQ-003, REQ-004, REQ-005, REQ-008, REQ-009).
-- [ ] Task 100.140: `svg/models/v1/_security.py` and the packaged `svg/data/svg_allowlist.json`: the REQ-010 profile over one expat pass, names by namespace URI and local name, the `href` and CSS `url()` classification, the control-character and network-path rules (REQ-010).
-- [ ] Task 100.160: `svg/models/v1/_text.py`: the REQ-017 text set (root `title` + root `desc`, whitespace-normalized) (REQ-017).
-- [ ] Task 100.170: `svg/models/v1/parser.py` + `document.py`: `parse_svg(text)` returning `SvgDocument` (frontmatter, title, desc, text set; the body is not part of the model, so `get_svg(raw=False)`, the schema and `DocCache` never hold it, and a raw read splits the file text again; like every markdown parser it never sees the file name and has no `language` parameter), the `SvgParseError(AssertionError)` hierarchy of the Design Notes "Failure exceptions" (`SvgNotAdoptedError` for the missing block, `SvgSyntaxError` carrying the expat error through `__cause__`; every subclass constructible from its message arguments alone), actionable messages in the `models/md/_errors` style with frontmatter error lines offset to the file line (REQ-004, REQ-006, REQ-008, REQ-016).
-- [ ] Task 100.175: Test fixtures: `tests/fixtures/svg/corpus/` (the spike's Structurizr and PlantUML exports and one file per accepted input form, copied in, with a `README.md` naming the tool versions and how they were generated) and `tests/fixtures/svg/attacks/` (one file per attack); no test reads the feature folder (ACC-002, ACC-006).
-- [ ] Task 100.180: Unit tests for 100.110 to 100.170: ACC-002 (both properties, the rewritten-block variants), ACC-003, ACC-005 (the parse part, the parser-not-called pin), ACC-006, a pin that every `parse_svg` failure is an `AssertionError`, `pydantic.ValidationError` or `yaml.YAMLError`, and a pin that every `SvgParseError` subclass survives `type(exc)(*exc.args)` with the same message.
-- [ ] Task 100.190: Temporary `whitelist.py` entries for the not-yet-called library symbols; regenerate docs (`docs/api/`, and `docs/GENERATED.md` for the new test files); CHANGELOG `[Unreleased]` line for the phase; full local gate green, the result recorded in Progress (REQ-021, ACC-019).
+- [x] Task 100.100: Write the DEC "Embed specmgr frontmatter in an SVG metadata element; svg as the first non-markdown domain": the block and the body model, reading by XML meaning and the one canonical written form, the round-trip properties, the closed security allowlist (no `foreignObject`, no animation), `adopt_svg` as create-from-a-path with the import-again case, no drop zone and no guarantee that the block survives another tool, the standard library only, and the options considered (metadata with CDATA, XML comment, namespaced attributes, a sidecar file) (REQ-003 to REQ-005, REQ-010, REQ-013).
+- [x] Task 100.110: `svg/models/v1/frontmatter.py`: `SvgFrontmatter` (`type: Literal["svg"]`, closed status set, `_STATUS_TRANSITIONS` table with the import-time invariants, the `]]>` value check) (REQ-006, REQ-007).
+- [x] Task 100.120: `svg/models/v1/_precheck.py`: the raw-text pre-check on `str` (byte order mark, the `encoding` declaration, the DOCTYPE/ENTITY scan of the whole text, the file size measured as encoded bytes) (REQ-009).
+- [x] Task 100.130: `svg/models/v1/_block.py`: a port of the spike prototype's `locate`, `split`, `compose` and `insert_title` (Design Notes "Locating by byte span"): the root form checks (unprefixed, with content), the block by namespace and `id`, its rejections and its size limit, the frontmatter text by XML meaning, the canonical block, the root `title` text (REQ-003, REQ-004, REQ-005, REQ-008, REQ-009).
+- [x] Task 100.140: `svg/models/v1/_security.py` and the packaged `svg/data/svg_allowlist.json`: the REQ-010 profile over one expat pass, names by namespace URI and local name, the `href` and CSS `url()` classification, the control-character and network-path rules (REQ-010).
+- [x] Task 100.160: `svg/models/v1/_text.py`: the REQ-017 text set (root `title` + root `desc`, whitespace-normalized) (REQ-017).
+- [x] Task 100.170: `svg/models/v1/parser.py` + `document.py`: `parse_svg(text)` returning `SvgDocument` (frontmatter, title, desc, text set; the body is not part of the model, so `get_svg(raw=False)`, the schema and `DocCache` never hold it, and a raw read splits the file text again; like every markdown parser it never sees the file name and has no `language` parameter), the `SvgParseError(AssertionError)` hierarchy of the Design Notes "Failure exceptions" (`SvgNotAdoptedError` for the missing block, `SvgSyntaxError` carrying the expat error through `__cause__`; every subclass constructible from its message arguments alone), actionable messages in the `models/md/_errors` style with frontmatter error lines offset to the file line (REQ-004, REQ-006, REQ-008, REQ-016).
+- [x] Task 100.175: Test fixtures: `tests/fixtures/svg/corpus/` (the spike's Structurizr and PlantUML exports and one file per accepted input form, copied in, with a `README.md` naming the tool versions and how they were generated) and `tests/fixtures/svg/attacks/` (one file per attack); no test reads the feature folder (ACC-002, ACC-006).
+- [x] Task 100.180: Unit tests for 100.110 to 100.170: ACC-002 (both properties, the rewritten-block variants), ACC-003, ACC-005 (the parse part, the parser-not-called pin), ACC-006, a pin that every `parse_svg` failure is an `AssertionError`, `pydantic.ValidationError` or `yaml.YAMLError`, and a pin that every `SvgParseError` subclass survives `type(exc)(*exc.args)` with the same message.
+- [x] Task 100.190: Temporary `whitelist.py` entries for the not-yet-called library symbols; regenerate docs (`docs/api/`, and `docs/GENERATED.md` for the new test files); CHANGELOG `[Unreleased]` line for the phase; full local gate green, the result recorded in Progress (REQ-021, ACC-019).
 
 #### Phase 110: Shared prerequisites (behavior-preserving)
 
@@ -307,7 +307,7 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 ### Current Status
 
-**As of 2026-11-28**: the spike is done (Phases 050 to 090), its eight design points are decided, and the plan is rewritten to them: 22 requirements and 20 acceptance criteria. One `feat-refiner` review of the rewritten plan found no errors; all its findings are applied and its two owner decisions are settled. The plan has no open decision. feat-245 is merged (PR #266) and this branch is rebased onto `dev` b34f373b; the post-rebase re-check is done and recorded (Updates). Next: Phase 100. Eleven refinement reviews were applied to the plan before the spike; their entries below and in `history.md` describe that earlier plan.
+**As of 2026-11-28**: Phase 100 is implemented and its full local gate is green; it is not committed yet (the orchestrator commits after its review). The DEC of Task 100.100 is DEC 917cd16a-6509-4428-b196-a3f250b379ca (status `draft`). The pure library is in `src/biz/dfch/specmgr/svg/models/v1/`, with the packaged `svg/data/svg_allowlist.json`; no tool, resource or prompt is registered and `svg` is not in the registry. Next: Phase 110. Before Phase 100: the spike (Phases 050 to 090) settled the eight design points, the plan was rewritten to them (22 requirements, 20 acceptance criteria), one `feat-refiner` review found no errors, feat-245 was merged (PR #266) and this branch was rebased onto `dev` b34f373b. Eleven refinement reviews were applied to the plan before the spike; their entries below and in `history.md` describe that earlier plan.
 
 ### Blockers
 
@@ -316,6 +316,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 18:57:19.509+01:00 - Phase 100 implemented, full local gate green
+
+Tasks 100.100 to 100.190 are done; nothing is committed (the working tree is left for the orchestrator's review). (1) DEC 917cd16a-6509-4428-b196-a3f250b379ca, created with this worktree's own `create_dec` (the live MCP server runs code from before feat-245), `specmgr lint` green, status `draft`. (2) The library: `_errors.py` (the `SvgParseError(AssertionError)` hierarchy), `frontmatter.py`, `_precheck.py`, `_block.py`, `_security.py`, `_text.py`, `document.py`, `parser.py`, and `svg/data/svg_allowlist.json`; standard library plus the shared frontmatter parser. (3) Fixtures: `tests/fixtures/svg/corpus/` holds the 20 real Structurizr and PlantUML exports of Task 050.125 (copied unchanged, Structurizr 2026.10.26, PlantUML 1.2026.6) and 16 hand-written input forms; `tests/fixtures/svg/attacks/` holds 53 attack samples (the 37 of the spike, 2 files the spike had in its synthetic corpus, 14 new hand-written ones). (4) Tests: 6 test files, 150 tests, for ACC-002, ACC-003, the parse part of ACC-005 (with the parser-not-called pin), ACC-006 without the rules-resource pin (Task 120.160), and the two exception pins. (5) `whitelist.py`: one temporary entry (`text_set`, removed in Phase 120); the library functions need none because each is in its module's `__all__`; the expat handler attributes and the two `SvgFrontmatter` validators are permanent framework entries. Gate (REQ-021), on the uncommitted tree on top of e067ee2d: `ruff format --check` and `ruff check` green; `vulture` green; `pytest -n auto` on 3.11: 6455 passed, 18 skipped; on 3.12: 6455 passed, 18 skipped; on 3.13: 6455 passed, 18 skipped (baseline 6305 plus the 150 new tests); on 3.13 `specmgr docs`, `specmgr mcp-docs`, `specmgr schema` and `specmgr harness-bundle` each change nothing; `pre-commit run --all-files`: every hook passed (the coverage badge is unchanged). One earlier 3.11 run, on a tree before the last test additions, had 1 failure in `tests/general/tools/test_i18n_en_only_consumers.py` (`FileExistsError` on `gol/de/00`): that test creates a shard directory without `exist_ok` and fails when the random id of its fixture starts with `00` (1 run in 256); it is not related to this phase and is not changed here.
 
 #### 2026-11-28 17:54:54.651+01:00 - Rebased onto dev, post-rebase re-check
 
@@ -368,6 +372,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 18:57:19.509+01:00 - Implementation choices of Phase 100
+
+Chosen by the implementer where the requirements leave room; each is pinned by a test and open to the owner's correction. (1) Order of the checks in `parse_svg`, the first failure wins: pre-check, XML and root form, security profile, block, frontmatter, root `title`. A block-less file with a `script` element is therefore reported as a security failure, and a block-less file without a root `title` (every generated export) as not adopted. (2) Sizes: the block is measured with the line break that is removed with it, so the body and the block together are exactly the file, and a file whose two parts are at their limits passes the pre-check limit of both together. (3) `SvgFrontmatter.id` is mandatory (REQ-006 says the `id` is a canonical UUID; the shared base makes it optional); `created` and `updated` stay optional as in the base. (4) The exception classes are in their own module `_errors.py` (the pre-check, block and security modules raise them, and `parser.py` imports those modules); `parser.py` exports them again. `SvgSyntaxError` wraps `xml.parsers.expat.ExpatError`, because the code uses expat directly, not ElementTree. (5) `svg_allowlist.json` holds four lists: the SVG elements, the rejected URL-loading attributes, the link schemes of `a`, and the raster types of `image`; the code reads all four from it, so the rulebook pin of ACC-006 can compare all of them. (6) REQ-010 read literally where the spike prototype was narrower: the rejected attributes apply in every namespace, and `@import` and `url()` are checked in every attribute value. (7) The frontmatter line references are file lines: the block text is handed to the shared `parse_frontmatter` behind as many line breaks as there are file lines before it.
 
 #### 2026-11-28 08:22:28.887+01:00 - Twelfth refinement points settled
 

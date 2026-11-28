@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The pure library of the new `svg` document type (an SVG image that
+  carries the specmgr frontmatter inside the SVG itself; the first
+  non-markdown domain, DEC 917cd16a-6509-4428-b196-a3f250b379ca), under
+  `svg/models/v1/`: `SvgFrontmatter` (status `draft`/`review`/`final`, its
+  state machine table, a mandatory canonical-UUID `id`, no value with
+  `]]>`), the raw-text pre-check (UTF-8 only, no `<!DOCTYPE`/`<!ENTITY`,
+  4 MiB for the body and 64 KiB for the block), the block operations
+  `locate`/`split`/`compose`/`insert_title` (the block is the one SVG
+  `metadata` element with `id="specmgr"`, read by its XML meaning and
+  written in one canonical form as the first child of the root), the
+  closed security allowlist with the packaged
+  `svg/data/svg_allowlist.json` (no `script`, no `foreignObject`, no
+  animation element, no event-handler or URL-loading attribute, `href` and
+  CSS `url()` only as a `#fragment`), the text set (root `title` and root
+  `desc`), and `parse_svg(text)` returning `SvgDocument`. Every failure is
+  an `SvgParseError` (an `AssertionError`), a `pydantic.ValidationError`
+  or a `yaml.YAMLError`, with a message that names the cause and the fix.
+  Standard library only (`xml.parsers.expat`). No tool, resource or prompt
+  is registered yet and `svg` is not in the domain registry; the fixtures
+  are `tests/fixtures/svg/corpus/` (20 Structurizr and PlantUML exports,
+  16 input forms) and `tests/fixtures/svg/attacks/` (53 attack samples)
+  (feat-275-svg Phase 100, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

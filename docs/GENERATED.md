@@ -442,6 +442,20 @@ First-line docstrings from each module, organized by domain:
 - `sop/tools/list_sop.py` — ``@mcp.tool()`` wrapper: list_sop (Task 2.2).
 - `sop/tools/parse_sop.py` — ``@mcp.tool()`` wrapper: parse_sop (Task 2.2).
 
+**svg/**
+
+- `svg/__init__.py` — SVG (``svg``) domain -- an SVG image that carries the specmgr frontmatter inside the SVG itself.
+- `svg/models/__init__.py` — SVG (``svg``) models -- the versioned schema and parser of ``svg`` documents.
+- `svg/models/v1/__init__.py` — SVG (``svg``) models v1 -- the frontmatter model, the document model and the parser.
+- `svg/models/v1/_block.py` — The specmgr block and the body of an ``svg`` file (feat-275-svg Phase 100, REQ-003 to REQ-005, REQ-008, REQ-009).
+- `svg/models/v1/_errors.py` — The failure exceptions of the ``svg`` parser (feat-275-svg Phase 100).
+- `svg/models/v1/_precheck.py` — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
+- `svg/models/v1/_security.py` — The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
+- `svg/models/v1/_text.py` — The text set of an ``svg`` document (feat-275-svg Phase 100, REQ-017).
+- `svg/models/v1/document.py` — Pydantic model for a parsed ``svg`` document (feat-275-svg Phase 100).
+- `svg/models/v1/frontmatter.py` — SVG (``svg``) frontmatter, narrowing the generic ``MarkdownFrontmatter`` (REQ-006, REQ-007).
+- `svg/models/v1/parser.py` — Parse the text of an ``svg`` file into an :class:`SvgDocument` (feat-275-svg Phase 100).
+
 **sysrs/**
 
 - `sysrs/__init__.py` — System Requirements Specification (SYSRS) domain -- an aggregator document type that
@@ -628,4 +642,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 511
+**Test files**: 517

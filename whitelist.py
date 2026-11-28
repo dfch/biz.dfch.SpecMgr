@@ -96,6 +96,10 @@ _.validate_level
 _.validate_status
 _.validate_step_references_resolve_and_are_unique
 _.validate_steps_numbered_contiguously
+# `SvgFrontmatter`'s own validators (feat-275-svg Phase 100): the mandatory canonical-UUID `id`
+# check and the `]]>` value check of the specmgr block.
+_._validate_id
+_._reject_cdata_end
 
 # --- Pydantic `model_config = ConfigDict(...)` class attribute -------------------
 # Read by Pydantic's metaclass, never accessed directly from our code.
@@ -472,3 +476,21 @@ staleness_error
 # sees used in `src/` and need no entry.
 from_status
 to_status
+
+# --- feat-275-svg (Phase 100) ---------------------------------------------
+# `xml.parsers.expat` handler attributes: `svg/models/v1/_block.py` and
+# `_security.py` assign their callbacks to the parser object, and expat's C
+# code calls them during `Parse` -- vulture sees an attribute that is written
+# and never read. Genuine framework false positives, not temporary.
+_.StartElementHandler
+_.EndElementHandler
+_.CharacterDataHandler
+_.CommentHandler
+_.ProcessingInstructionHandler
+# feat-275 Phase 100, removed in Phase 120: `SvgDocument.text_set` is set by
+# keyword in `parse_svg` (vulture's constructor-kwarg suppression does not
+# count that as use) and has no reader in `src/` until the `svg` tools exist.
+# The other library symbols of the phase (`split`, `compose`, `insert_title`,
+# `check_security`, ...) need no entry: each is named in its module's
+# `__all__`, which vulture counts as use.
+text_set
