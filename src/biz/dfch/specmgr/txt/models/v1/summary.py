@@ -48,9 +48,9 @@ class TxtSummary(DocSummary):
         The free-form text document's ``frontmatter.status`` value, verbatim.
     ref:
         The document's extensionless base name (e.g.
-        ``"txt-<uuid>-a-title"``), deliberately *not* a filename or path --
-        callers must not read this off disk themselves, only pass it to
-        ``get_txt`` alongside (or instead of) ``id``. Named ``ref`` rather
+        ``"<uuid>-a-title"``), deliberately *not* a filename or path --
+        callers must not read this off disk themselves, and it is not a tool
+        input: ``get_txt`` takes the document's ``id``. Named ``ref`` rather
         than ``filename`` precisely to avoid inviting direct filesystem
         access (mirrors
         :class:`~biz.dfch.specmgr.vcr.models.v1.summary.VcrSummary`).
