@@ -23,17 +23,22 @@ stages in the run order of the plan's Design Notes, and a later phase
 swaps a placeholder for its implementation with `replace_stage` without
 touching the runner or any other stage.
 
-What is real in Phase 200: `preflight`, `prepare_run` (the two run
-directories only), `seed_call` and `area_calls` (they drive whatever
-`AgentDriver` the context holds). Every other stage is a named
-placeholder that does nothing and reports `placeholder`.
+What is real: `preflight`, `prepare_run` (the run directory with the two
+clones, the fixtures and the scratch repository), `build_image`,
+`start_environment` (network, sidecars, the Claude Code container,
+`uv sync`, the variable rules, the two network-transport servers, the
+MCP configs), `seed_call` and `area_calls` (they drive whatever
+`AgentDriver` the context holds) and `teardown`. Every other stage is a
+named placeholder that does nothing and reports `placeholder`.
 
 The verdict is honest about that: a run with a failed stage is `fail`, a
 run in which a placeholder stage ran is `incomplete`, and only a run with
 neither is `pass`. A stage fails by raising `RuntimeError`/`OSError` or by
 returning a `failed` outcome; after a failure only the stages marked
 `always` (teardown, report) still run. Any other exception type is a
-harness bug: the `always` stages still run, then it propagates.
+harness bug, and a `KeyboardInterrupt` is the owner stopping the run: in
+both cases the `always` stages still run, so the containers, the network
+and the token env file are removed, and then the exception propagates.
 """
 
 from __future__ import annotations
@@ -43,7 +48,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import preflight
+from . import environment, preflight, workspace
 from .config import RunConfig
 from .driver import AgentCall, AgentDriver, AgentResult
 from .host import Host
@@ -77,22 +82,25 @@ STATE_COMMIT_SHA: str = "commit_sha"
 STATE_SEED_CALL: str = "seed_call"
 STATE_AREA_CALLS: str = "area_calls"
 STATE_AGENT_RESULTS: str = "agent_results"
+STATE_WORKSPACE: str = "workspace"
+STATE_IMAGE_IDS: str = "image_ids"
+STATE_ENVIRONMENT: str = "environment"
 
 #: The name of the seed area (it always runs first).
 AREA_SEED: str = "seed"
 
 #: The agent's working directory inside the run directory.
-AGENT_CWD_NAME: str = "agent-cwd"
+AGENT_CWD_NAME: str = workspace.AGENT_CWD_NAME
 
 #: The directory of the transcripts inside the results directory.
-TRANSCRIPTS_DIR_NAME: str = "transcripts"
+TRANSCRIPTS_DIR_NAME: str = workspace.TRANSCRIPTS_DIR_NAME
 
 #: The suffix of a transcript file (`<call name>.ndjson`).
 TRANSCRIPT_SUFFIX: str = ".ndjson"
 
 #: The stdio MCP config file a call uses unless its plan names another
-#: (written by Task 210.120).
-DEFAULT_MCP_CONFIG_NAME: str = "mcp-specmgr.json"
+#: (written by the `start_environment` stage).
+DEFAULT_MCP_CONFIG_NAME: str = environment.mcp_config_path(Path(), environment.MCP_ENTRY_STDIO).name
 
 #: The seed prompt until the plan loader exists (Task 220.110).
 PLACEHOLDER_SEED_PROMPT: str = "PLACEHOLDER: the seed area plan is not loaded yet (Task 220.110)."
@@ -230,28 +238,72 @@ def stage_preflight(context: RunContext) -> StageOutcome:
 
 
 def stage_prepare_run(context: RunContext) -> StageOutcome:
-    """Create the run directory and its sibling results directory.
+    """Create and fill the run directory and its sibling results directory.
 
-    Only the directories the call stages need exist after this stage; the
-    clones, the fixtures and the scratch repository are Task 210.120. An
+    Run-order step 1, host side: the directories, the two clones of the
+    commit under test, the fixtures copy and the scratch repository. An
     existing run directory is an error (a run never reuses one).
     """
     assert isinstance(context, RunContext), type(context)
-    context.run_dir.mkdir(parents=True, exist_ok=False)
-    context.results_dir.mkdir(parents=True, exist_ok=False)
-    (context.run_dir / AGENT_CWD_NAME).mkdir()
-    (context.results_dir / TRANSCRIPTS_DIR_NAME).mkdir()
-    result = StageOutcome(STATUS_OK, str(context.run_dir))
+    commit_sha = context.state.get(STATE_COMMIT_SHA)
+    if not isinstance(commit_sha, str) or not commit_sha:
+        raise RuntimeError("no commit to clone (the preflight stage must resolve --ref first)")
+    context.state[STATE_WORKSPACE] = workspace.prepare_workspace(
+        context.host, context.config, context.run_id, commit_sha
+    )
+    result = StageOutcome(STATUS_OK, f"{context.run_dir} at {commit_sha}")
     return result
 
 
 def stage_build_image(context: RunContext) -> StageOutcome:
-    """Build the Claude Code image when `--build-image` is given (Task 210.100)."""
+    """Build the Claude Code image when `--build-image` is given, record the image ids."""
     assert isinstance(context, RunContext), type(context)
-    if not context.config.build_image:
-        result = StageOutcome(STATUS_SKIPPED, "--build-image not given")
+    config = context.config
+    image_ids: dict[str, str | None] = {}
+    context.state[STATE_IMAGE_IDS] = image_ids
+    image_ids[config.plantuml_image] = environment.image_id(context.host, config.plantuml_image)
+    if not config.build_image:
+        image_ids[config.claude_image] = environment.image_id(context.host, config.claude_image)
+        result = StageOutcome(STATUS_SKIPPED, f"--build-image not given; {image_ids[config.claude_image]}")
         return result
-    result = StageOutcome(STATUS_PLACEHOLDER, "not implemented yet (Task 210.100)")
+    context.progress(f"[{STAGE_BUILD_IMAGE}] docker build of {config.claude_image} (this can take minutes)")
+    image_ids[config.claude_image] = environment.build_image(context.host, config)
+    result = StageOutcome(STATUS_OK, f"{config.claude_image} {image_ids[config.claude_image]}")
+    return result
+
+
+def stage_start_environment(context: RunContext) -> StageOutcome:
+    """Bring the Docker environment up (run-order steps 1 and 2, container side).
+
+    The `Environment` is put into the state before the first Docker
+    object is created, so the teardown stage removes whatever exists
+    after a failure at any step.
+    """
+    assert isinstance(context, RunContext), type(context)
+    live = environment.Environment(names=environment.resource_names(context.run_id), run_id=context.run_id)
+    context.state[STATE_ENVIRONMENT] = live
+    image_ids = context.state.get(STATE_IMAGE_IDS)
+    if isinstance(image_ids, dict):
+        live.image_ids = dict(image_ids)
+    environment.start_environment(context.host, context.config, live, context.run_dir)
+    result = StageOutcome(
+        STATUS_OK, f"{live.names.claude} up, {len(live.variables)} variables checked, {len(live.mcp_configs)} configs"
+    )
+    return result
+
+
+def stage_teardown(context: RunContext) -> StageOutcome:
+    """Remove the run's containers, network and token env file (also after a failure)."""
+    assert isinstance(context, RunContext), type(context)
+    live = context.state.get(STATE_ENVIRONMENT)
+    if not isinstance(live, environment.Environment) or not live.started:
+        result = StageOutcome(STATUS_SKIPPED, "nothing was started")
+        return result
+    found = environment.teardown(context.host, live)
+    if found:
+        result = StageOutcome(STATUS_FAILED, "; ".join(found))
+        return result
+    result = StageOutcome(STATUS_OK, f"removed {live.names.prefix}-*")
     return result
 
 
@@ -351,14 +403,14 @@ def default_stages() -> list[Stage]:
         Stage(STAGE_PREFLIGHT, stage_preflight),
         Stage(STAGE_PREPARE_RUN, stage_prepare_run),
         Stage(STAGE_BUILD_IMAGE, stage_build_image),
-        Stage(STAGE_START_ENVIRONMENT, _placeholder("Tasks 210.110, 210.120")),
+        Stage(STAGE_START_ENVIRONMENT, stage_start_environment),
         Stage(STAGE_DISCOVER_SURFACE, _placeholder("Task 220.100")),
         Stage(STAGE_LOAD_PLANS, stage_load_plans),
         Stage(STAGE_SEED_CALL, stage_seed_call),
         Stage(STAGE_RESOLVE_SEED_IDS, _placeholder("Task 220.110")),
         Stage(STAGE_AREA_CALLS, stage_area_calls),
         Stage(STAGE_CHECKS, _placeholder("Tasks 240.100, 240.110")),
-        Stage(STAGE_TEARDOWN, _placeholder("Tasks 210.110, 210.120"), always=True),
+        Stage(STAGE_TEARDOWN, stage_teardown, always=True),
         Stage(STAGE_OPENCODE_CHECK, stage_opencode_check),
         Stage(STAGE_REPORT, _placeholder("Task 240.120"), always=True),
     ]
@@ -413,7 +465,7 @@ def run_pipeline(context: RunContext, stages: list[Stage]) -> PipelineResult:
     assert isinstance(stages, list) and stages, stages
     results: list[StageResult] = []
     failed_stage: str | None = None
-    unexpected: Exception | None = None
+    unexpected: BaseException | None = None
     for stage in stages:
         if failed_stage is not None and not stage.always:
             outcome = StageOutcome(STATUS_SKIPPED, f"not run: stage {failed_stage} failed")
@@ -425,6 +477,9 @@ def run_pipeline(context: RunContext, stages: list[Stage]) -> PipelineResult:
             outcome = stage.run(context)
         except (RuntimeError, OSError) as exc:
             outcome = StageOutcome(STATUS_FAILED, f"{type(exc).__name__}: {exc}")
+        except KeyboardInterrupt as exc:  # the owner stopped the run: tear down, then re-raise
+            outcome = StageOutcome(STATUS_FAILED, "interrupted")
+            unexpected = unexpected or exc
         except Exception as exc:  # noqa: BLE001 -- a harness bug: finish the `always` stages, then re-raise
             outcome = StageOutcome(STATUS_FAILED, f"harness bug: {type(exc).__name__}: {exc}")
             unexpected = unexpected or exc

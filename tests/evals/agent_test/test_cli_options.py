@@ -24,8 +24,9 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from agent_test import cli, config, pipeline
+from agent_test import cli, config, environment, pipeline
 from agent_test.driver import StubDriver
 
 from .conftest import FAKE_SHA, FIXTURES_DIR, HARNESS_ROOT, FakeHost, write_token_file
@@ -123,6 +124,10 @@ class TestMain(unittest.TestCase):
             refs={"dev": FAKE_SHA},
         )
         self.argv = ["--ref", "dev", "--skip-opencode", "--token-file", str(self.token_file)]
+        # the temporary token env file of a run must stay inside this test's directory
+        patcher = mock.patch.object(environment, "default_secret_dir", return_value=self.tmp)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _main(self, **kwargs: object) -> tuple[int, str]:
         out = io.StringIO()
@@ -137,12 +142,16 @@ class TestMain(unittest.TestCase):
         self.assertIn("verdict: incomplete", output)
         self.assertIn("[seed_call] ok", output)
 
-    def test_default_driver_fails_the_run(self) -> None:
+    def test_default_driver_is_claude_code_in_the_run_container(self) -> None:
         result, output = self._main()
 
         self.assertEqual(result, 1)
         self.assertIn("verdict: fail", output)
-        self.assertIn("Task 210.130", output)
+        self.assertIn("[seed_call] failed: RuntimeError: no result event", output)
+        exec_calls = [call for call in self.host.docker_calls("exec") if "claude" in call]
+        self.assertEqual(len(exec_calls), 1)
+        self.assertRegex(exec_calls[0][exec_calls[0].index("claude") - 1], r"^specmgr-agent-test-\d{8}T\d{6}Z-claude$")
+        self.assertEqual(self.host.docker_calls("rm")[0][-1], exec_calls[0][exec_calls[0].index("claude") - 1])
 
     def test_failed_preflight_exits_1_and_names_the_problem(self) -> None:
         self.token_file.chmod(0o644)

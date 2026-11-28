@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -100,6 +101,51 @@ class TestHostRun(unittest.TestCase):
             result = sut.run(["x"])
 
         self.assertEqual(result.returncode, RETURNCODE_NOT_RUN)
+
+
+class TestHostStream(unittest.TestCase):
+    """`stream` against a real, local child process (the Python interpreter)."""
+
+    def test_stream_hands_over_every_line_and_captures_stderr(self) -> None:
+        script = "import sys; print('one'); print('two', flush=True); sys.stderr.write('warn'); sys.exit(3)"
+        lines: list[str] = []
+        sut = Host()
+
+        result = sut.stream([sys.executable, "-c", script], lines.append)
+
+        self.assertEqual(lines, ["one", "two"])
+        self.assertEqual(result, CommandResult(3, "", "warn"))
+
+    def test_stream_reports_a_missing_program_as_not_run(self) -> None:
+        sut = Host()
+
+        result = sut.stream(["agent-test-no-such-program"], lambda line: None)
+
+        self.assertEqual(result.returncode, RETURNCODE_NOT_RUN)
+
+    def test_stream_kills_the_process_at_the_timeout(self) -> None:
+        script = "import time; print('started', flush=True); time.sleep(60)"
+        lines: list[str] = []
+        sut = Host()
+
+        result = sut.stream([sys.executable, "-c", script], lines.append, timeout=0.5)
+
+        self.assertEqual(lines, ["started"])
+        self.assertEqual(result.returncode, RETURNCODE_NOT_RUN)
+        self.assertIn("TimeoutExpired", result.stderr)
+
+    def test_stream_kills_the_process_when_the_callback_raises(self) -> None:
+        script = "import time; print('started', flush=True); time.sleep(60)"
+        sut = Host()
+
+        def on_line(line: str) -> None:
+            raise KeyboardInterrupt
+
+        with mock.patch.object(host_module.subprocess, "Popen", wraps=host_module.subprocess.Popen) as popen:
+            with self.assertRaises(KeyboardInterrupt):
+                sut.stream([sys.executable, "-c", script], on_line)
+
+        self.assertNotIn("shell", popen.call_args.kwargs)
 
 
 if __name__ == "__main__":

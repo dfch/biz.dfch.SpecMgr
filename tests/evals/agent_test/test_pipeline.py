@@ -23,13 +23,15 @@ the `FakeHost`, and the run lives in a temporary directory.
 
 from __future__ import annotations
 
+import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
 
 from agent_test import pipeline
 from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunConfig
-from agent_test.driver import StubDriver, UnavailableDriver
+from agent_test.driver import StubDriver
+from agent_test.host import CommandResult
 
 from .conftest import FAKE_SHA, FIXTURES_DIR, FakeHost, write_token_file
 
@@ -73,6 +75,8 @@ class _PipelineCase(unittest.TestCase):
             skip_opencode=True,
             repo_root=self.tmp,
             work_root=self.tmp / "work",
+            fixtures_dir=self.tmp / "no-fixtures",
+            secret_dir=self.tmp,
         )
         host_values: dict[str, object] = {
             "images": {DEFAULT_CLAUDE_IMAGE: "sha256:aaa", DEFAULT_PLANTUML_IMAGE: "sha256:bbb"},
@@ -126,6 +130,8 @@ class TestRunPipelineWithStub(_PipelineCase):
         self.assertEqual(statuses["prepare_run"], pipeline.STATUS_OK)
         self.assertEqual(statuses["seed_call"], pipeline.STATUS_OK)
         self.assertEqual(statuses["build_image"], pipeline.STATUS_SKIPPED)
+        self.assertEqual(statuses["start_environment"], pipeline.STATUS_OK)
+        self.assertEqual(statuses["teardown"], pipeline.STATUS_OK)
         self.assertEqual(statuses["opencode_check"], pipeline.STATUS_SKIPPED)
         self.assertNotIn(pipeline.STATUS_FAILED, statuses.values())
         self.assertEqual(sut.state[pipeline.STATE_COMMIT_SHA], FAKE_SHA)
@@ -140,7 +146,7 @@ class TestRunPipelineWithStub(_PipelineCase):
     def test_all_placeholders_replaced_gives_pass(self) -> None:
         sut = self._context(StubDriver(_PASS))
         stages = pipeline.default_stages()
-        for name in ("start_environment", "discover_surface", "resolve_seed_ids", "checks", "teardown", "report"):
+        for name in ("discover_surface", "resolve_seed_ids", "checks", "report"):
             stages = pipeline.replace_stage(stages, name, _ok)
 
         def load_plans(context: pipeline.RunContext) -> pipeline.StageOutcome:
@@ -187,7 +193,8 @@ class TestRunPipelineWithStub(_PipelineCase):
 
         pipeline.run_pipeline(sut, pipeline.default_stages())
 
-        self.assertEqual(len(self.lines), len(_EXPECTED_STAGE_ORDER))
+        stage_lines = [line for line in self.lines if "] ok" in line or "] skipped" in line or "] placeholder" in line]
+        self.assertEqual(len(stage_lines), len(_EXPECTED_STAGE_ORDER))
         self.assertTrue(self.lines[0].startswith("[preflight] ok"))
 
 
@@ -203,10 +210,11 @@ class TestRunPipelineFailures(_PipelineCase):
         self.assertEqual(statuses["preflight"], pipeline.STATUS_FAILED)
         self.assertEqual(statuses["prepare_run"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["seed_call"], pipeline.STATUS_SKIPPED)
-        self.assertEqual(statuses["teardown"], pipeline.STATUS_PLACEHOLDER)
+        self.assertEqual(statuses["teardown"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["report"], pipeline.STATUS_PLACEHOLDER)
         self.assertEqual(driver.calls, [])
         self.assertFalse(sut.run_dir.exists())
+        self.assertEqual(sut.host.docker_calls("rm"), [])
 
     def test_agent_error_fails_the_seed_call(self) -> None:
         sut = self._context(StubDriver(_ERROR))
@@ -223,14 +231,6 @@ class TestRunPipelineFailures(_PipelineCase):
         result = pipeline.run_pipeline(sut, pipeline.default_stages())
 
         self.assertEqual(self._statuses(result)["seed_call"], pipeline.STATUS_FAILED)
-
-    def test_unavailable_driver_fails_the_run(self) -> None:
-        sut = self._context(UnavailableDriver())
-
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
-
-        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
-        self.assertIn("Task 210.130", result.stages[6].outcome.detail)
 
     def test_every_area_call_runs_and_the_failed_ones_are_named(self) -> None:
         driver = StubDriver(_PASS, {"dec.ndjson": _ERROR})
@@ -279,6 +279,157 @@ class TestRunPipelineFailures(_PipelineCase):
             pipeline.run_pipeline(sut, stages)
 
         self.assertEqual(ran, ["teardown"])
+
+
+class TestEnvironmentStages(_PipelineCase):
+    """The Phase 210 stages against the `FakeHost` (no Docker)."""
+
+    _PREFIX = f"specmgr-agent-test-{_RUN_ID}"
+
+    def _secret_files(self) -> list[Path]:
+        return sorted(self.tmp.glob("specmgr-agent-test-*.env"))
+
+    def test_prepare_run_clones_the_resolved_commit(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        checkouts = [call for call in sut.host.commands("git") if call[1] == "checkout"]
+        self.assertEqual([call[-1] for call in checkouts], [FAKE_SHA, FAKE_SHA])
+        self.assertEqual(sut.state[pipeline.STATE_WORKSPACE]["commit_sha"], FAKE_SHA)
+        self.assertTrue((sut.run_dir / "data" / "docs").is_dir())
+
+    def test_prepare_run_without_a_resolved_commit_fails(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        result = pipeline.run_pipeline(sut, [pipeline.Stage("prepare_run", pipeline.stage_prepare_run)])
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        self.assertIn("no commit to clone", result.stages[0].outcome.detail)
+
+    def test_build_image_is_skipped_without_the_option_and_records_the_ids(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        self.assertEqual(self._statuses(result)["build_image"], pipeline.STATUS_SKIPPED)
+        self.assertEqual(sut.host.docker_calls("build"), [])
+        self.assertEqual(
+            sut.state[pipeline.STATE_IMAGE_IDS],
+            {DEFAULT_CLAUDE_IMAGE: "sha256:aaa", DEFAULT_PLANTUML_IMAGE: "sha256:bbb"},
+        )
+
+    def test_build_image_builds_with_the_option_and_records_the_new_id(self) -> None:
+        sut = self._context(StubDriver(_PASS), images={DEFAULT_PLANTUML_IMAGE: "sha256:bbb"})
+        sut.config = dataclasses.replace(sut.config, build_image=True)
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        self.assertEqual(self._statuses(result)["build_image"], pipeline.STATUS_OK)
+        self.assertEqual(len(sut.host.docker_calls("build")), 1)
+        self.assertEqual(sut.state[pipeline.STATE_IMAGE_IDS][DEFAULT_CLAUDE_IMAGE], "sha256:built")
+        self.assertEqual(sut.state[pipeline.STATE_ENVIRONMENT].image_ids[DEFAULT_CLAUDE_IMAGE], "sha256:built")
+
+    def test_start_environment_writes_the_config_the_seed_call_uses(self) -> None:
+        driver = StubDriver(_PASS)
+        sut = self._context(driver)
+
+        pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        self.assertTrue(driver.calls[0].mcp_config.is_file())
+        self.assertEqual(len(sut.state[pipeline.STATE_ENVIRONMENT].variables), len(sut.host.registry))
+
+    def test_teardown_runs_after_the_agent_calls_and_removes_the_run_objects(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        self.assertEqual(self._statuses(result)["teardown"], pipeline.STATUS_OK)
+        self.assertEqual(
+            [call[-1] for call in sut.host.docker_calls("rm")],
+            [f"{self._PREFIX}-claude", f"{self._PREFIX}-plantuml", f"{self._PREFIX}-proxy"],
+        )
+        self.assertEqual(sut.host.docker_calls("network", "rm"), [["network", "rm", f"{self._PREFIX}-net"]])
+        self.assertEqual(self._secret_files(), [])
+
+    def test_unknown_registry_variable_fails_the_run_before_any_agent_call_and_tears_down(self) -> None:
+        driver = StubDriver(_PASS)
+        sut = self._context(driver)
+        sut.host.registry.append({"name": "SPECMGR_BRAND_NEW", "default": None, "is_set": False, "value": None})
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        statuses = self._statuses(result)
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        self.assertEqual(statuses["start_environment"], pipeline.STATUS_FAILED)
+        self.assertIn("SPECMGR_BRAND_NEW", result.stages[3].outcome.detail)
+        self.assertEqual(statuses["seed_call"], pipeline.STATUS_SKIPPED)
+        self.assertEqual(driver.calls, [])
+        self.assertEqual(statuses["teardown"], pipeline.STATUS_OK)
+        self.assertEqual(len(sut.host.docker_calls("rm")), 3)
+
+    def test_failed_container_start_tears_down_and_leaves_no_env_file_and_no_token_in_the_output(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+        token = sut.config.token_file.read_text(encoding="utf-8").strip()
+
+        def override(argv: list[str]) -> CommandResult | None:
+            if argv[:2] == ["docker", "run"] and "--env-file" in argv:
+                return CommandResult(125, stderr=f"docker: bad env line {token}")
+            return None
+
+        sut.host.override = override
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        statuses = self._statuses(result)
+        self.assertEqual(statuses["start_environment"], pipeline.STATUS_FAILED)
+        self.assertEqual(statuses["teardown"], pipeline.STATUS_OK)
+        self.assertEqual(len(sut.host.docker_calls("rm")), 3)
+        self.assertEqual(self._secret_files(), [])
+        self.assertNotIn(token, "\n".join(self.lines))
+        self.assertNotIn(token, "\n".join(entry.outcome.detail for entry in result.stages))
+
+    def test_failed_agent_call_still_tears_down(self) -> None:
+        sut = self._context(StubDriver(_NO_RESULT))
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        statuses = self._statuses(result)
+        self.assertEqual(statuses["seed_call"], pipeline.STATUS_FAILED)
+        self.assertEqual(statuses["teardown"], pipeline.STATUS_OK)
+        self.assertEqual(len(sut.host.docker_calls("rm")), 3)
+
+    def test_teardown_that_leaves_an_object_fails_the_run(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+        sut.host.present = [f"{self._PREFIX}-net"]
+
+        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+
+        self.assertEqual(self._statuses(result)["teardown"], pipeline.STATUS_FAILED)
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+
+    def test_teardown_is_skipped_when_nothing_was_started(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        result = pipeline.run_pipeline(sut, [pipeline.Stage("teardown", pipeline.stage_teardown, always=True)])
+
+        self.assertEqual(result.stages[0].outcome.status, pipeline.STATUS_SKIPPED)
+        self.assertEqual(sut.host.calls, [])
+
+    def test_interrupt_runs_the_teardown_then_propagates(self) -> None:
+        sut = self._context(StubDriver(_PASS))
+
+        def interrupted(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            raise KeyboardInterrupt
+
+        stages = pipeline.replace_stage(pipeline.default_stages(), pipeline.STAGE_SEED_CALL, interrupted)
+
+        with self.assertRaises(KeyboardInterrupt):
+            pipeline.run_pipeline(sut, stages)
+
+        self.assertEqual(len(sut.host.docker_calls("rm")), 3)
+        self.assertIn("[seed_call] failed: interrupted", self.lines)
+        self.assertEqual(self._secret_files(), [])
 
 
 if __name__ == "__main__":

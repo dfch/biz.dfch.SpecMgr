@@ -31,7 +31,8 @@ Options:
 - ``--oc-host`` -- the ssh host name or alias of the oc-farm host; required
   unless ``--skip-opencode`` is given (there is no default host).
 - ``--skip-opencode`` -- skip the OpenCode part.
-- ``--build-image`` -- build the Claude Code image before the run.
+- ``--build-image`` -- build the Claude Code image before the run
+  (``docker/Dockerfile``, tag ``specmgr-agent-test:local``).
 
 Exit codes:
 
@@ -50,9 +51,9 @@ import sys
 import time
 from pathlib import Path
 
-from . import pipeline
+from . import environment, pipeline
 from .config import DEFAULT_OUT_DIR, DEFAULT_TOKEN_FILE, RunConfig
-from .driver import AgentDriver, UnavailableDriver
+from .driver import AgentDriver, ClaudeCodeDriver
 from .host import Host
 
 #: The run id format (a UTC stamp).
@@ -130,8 +131,8 @@ def main(
     Args:
         argv: The argument list (defaults to `sys.argv[1:]`).
         host: The host tools (default: the real ones).
-        driver: The agent driver (default: the not-yet-available Claude
-            Code driver, which fails the run).
+        driver: The agent driver (default: Claude Code in the run's
+            container).
         stages: The pipeline stages (default: `pipeline.default_stages()`).
         work_root: The root of the run and results directories (default:
             `evals/agent-test/work/`).
@@ -142,12 +143,11 @@ def main(
     config = build_config(argv)
     if work_root is not None:
         config = dataclasses.replace(config, work_root=work_root)
-    context = pipeline.RunContext(
-        config=config,
-        host=host if host is not None else Host(),
-        driver=driver if driver is not None else UnavailableDriver(),
-        run_id=new_run_id(),
-    )
+    run_id = new_run_id()
+    host = host if host is not None else Host()
+    if driver is None:
+        driver = ClaudeCodeDriver(host, environment.resource_names(run_id).claude, config.run_dir(run_id))
+    context = pipeline.RunContext(config=config, host=host, driver=driver, run_id=run_id)
     outcome = pipeline.run_pipeline(context, stages if stages is not None else pipeline.default_stages())
     print(f"verdict: {outcome.verdict} (run {context.run_id}, ref {config.ref})")
     if outcome.verdict == pipeline.VERDICT_INCOMPLETE:

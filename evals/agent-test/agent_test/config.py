@@ -67,6 +67,50 @@ DEFAULT_EGRESS_PORT: int = 443
 #: The suffix of a run's results directory, a sibling of its run directory.
 RESULTS_DIR_SUFFIX: str = ".results"
 
+#: The Dockerfile of the Claude Code image; its directory is the build context.
+DOCKERFILE: Path = HARNESS_ROOT / "docker" / "Dockerfile"
+
+#: The fixtures the run copies into `<run>/fixtures/`.
+FIXTURES_SOURCE_DIR: Path = HARNESS_ROOT / "plans" / "fixtures"
+
+#: The egress proxy script, mounted read-only into the proxy sidecar.
+EGRESS_PROXY_SCRIPT: Path = Path(__file__).resolve().parent / "egress_proxy.py"
+
+#: The prefix of every Docker object (container, network) the harness creates.
+RESOURCE_PREFIX: str = "specmgr-agent-test"
+
+#: Where the run directory is mounted in the Claude Code container.
+CONTAINER_RUN_DIR: str = "/run-dir"
+
+#: The home directory of the Claude Code container (writable for its root).
+CONTAINER_HOME: str = "/root"
+
+#: The Claude Code config directory in the container.
+CONTAINER_CLAUDE_CONFIG_DIR: str = "/root/.claude"
+
+#: The fastembed model cache of the image (read-only at run time).
+CONTAINER_FASTEMBED_CACHE: str = "/opt/fastembed-cache"
+
+#: Where the egress proxy script is mounted in the proxy sidecar.
+CONTAINER_PROXY_SCRIPT: str = "/opt/agent-test/egress_proxy.py"
+
+#: The network alias and the listen port of the egress proxy sidecar.
+PROXY_ALIAS: str = "proxy"
+PROXY_PORT: int = 8888
+
+#: The network alias and the port of the PlantUML sidecar.
+PLANTUML_ALIAS: str = "plantuml"
+PLANTUML_PORT: int = 8080
+
+#: The loopback address and the ports of the two network-transport servers
+#: started inside the Claude Code container.
+MCP_LOOPBACK_HOST: str = "127.0.0.1"
+MCP_SSE_PORT: int = 8765
+MCP_HTTP_PORT: int = 8766
+
+#: The Python version uv must use in the container (managed downloads are off).
+CONTAINER_UV_PYTHON: str = "3.13"
+
 
 @dataclass(frozen=True)
 class RunConfig:
@@ -89,6 +133,10 @@ class RunConfig:
         pids_limit: The pids limit of the Claude Code container.
         egress_allowlist: The hosts the egress proxy allows.
         egress_port: The only port the egress proxy allows.
+        fixtures_dir: The plan fixtures copied into the run directory.
+        secret_dir: The directory of the temporary token env file, or None
+            for the default (`$XDG_RUNTIME_DIR`, else the system temporary
+            directory); it must not be inside the run directory.
     """
 
     ref: str
@@ -107,6 +155,8 @@ class RunConfig:
     pids_limit: int = DEFAULT_PIDS_LIMIT
     egress_allowlist: tuple[str, ...] = DEFAULT_EGRESS_ALLOWLIST
     egress_port: int = DEFAULT_EGRESS_PORT
+    fixtures_dir: Path = FIXTURES_SOURCE_DIR
+    secret_dir: Path | None = None
 
     def run_dir(self, run_id: str) -> Path:
         """Return the run directory of one run (the container's only mount).
