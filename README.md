@@ -32,6 +32,7 @@ them as "extras" (see [Installation](#installation)).
 - [Installing the specmgr Harness Files](#installing-the-specmgr-harness-files)
 - [Usage](#usage)
 - [Referencing Artifacts](#referencing-artifacts)
+- [Upgrading to the Sharded Layout](#upgrading-to-the-sharded-layout)
 - [Multi-Language Artifacts](#multi-language-artifacts)
 - [Development](#development)
 - [Testing](#testing)
@@ -127,11 +128,23 @@ for the full list)._
 
 ```bash
 specmgr version
-specmgr lint [paths]... [--type T [--dir D]] [--all] [--skip-unrecognized]  # in-tree spec artifact parseability gate: full model-level parse of the paths (type inferred from the layout, --type overrides) or a --type/--all sweep (exit 0 parsed / 1 parse failure or missing mcp extra / 2 usage-or-resolution)
+specmgr lint [paths]... [--type T [--dir D]] [--all] [--skip-unrecognized]  # in-tree spec artifact parseability gate: full model-level parse of the paths (type inferred from the layout, --type overrides) or a --type/--all sweep (exit 0 every document parsed / 1 parse failure or missing mcp extra / 2 usage-or-resolution error or layout violation)
 ```
 
 `specmgr lint` requires the `mcp` extra, like `specmgr diagram` (the
 decoupling is tracked as issue #238).
+
+A document of a UUID whole-body domain (every whole-body domain except
+`feat`) that is not at `docs/<type>/<language>/<2-hex shard>/` is a layout
+violation: the file is not parsed, and the report names the correct path
+and a `mkdir -p … && git mv …` command that moves it there (see
+[Upgrading to the Sharded Layout](#upgrading-to-the-sharded-layout)).
+`--type T --dir D` accepts a domain directory (`docs/req`, all languages)
+or one language directory (`docs/req/en`); a `--dir` that does not exist
+is an error (exit 2). A docs root of another name that is explicitly
+configured with `SPECMGR_DOCS_DIR` is placement-checked like `docs/`. The
+full rule for where the placement check applies, and its known
+limitations, are in the `specmgr lint` entry of [AGENTS.md](AGENTS.md).
 
 ## UC → PlantUML Diagrams
 
@@ -239,7 +252,9 @@ a CI check.
 
 Every document type stores its `.md` files in a base directory on disk —
 the file is always the source of truth, re-read and re-parsed on every
-tool call, so hand-editing a file between calls is safe.
+tool call, so hand-editing a file between calls is safe. If you upgrade
+from a release that stored documents directly in `docs/<type>/`, see
+[Upgrading to the Sharded Layout](#upgrading-to-the-sharded-layout).
 
 - Requirements (REQ) and future document types: share one root directory,
   configurable via the `SPECMGR_DOCS_DIR` environment variable (default
@@ -645,6 +660,47 @@ reference-retrieval phrasings, routes single-document requests to the
 command, and codifies the graph, batch, and reverse workflows that
 `/refs` and `ref-finder` do not cover.
 
+## Upgrading to the Sharded Layout
+
+**Breaking change.** Every document of the UUID whole-body domains (every
+whole-body domain except `feat`: `req`, `uc`, `tsk`, `qa`, `prb`, `gol`,
+`rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt` and `set`) now lives at
+`docs/<type>/<language>/<id[:2]>/<uuid>-<slug>.md`. English documents are
+under `en/`, the shard directory is the first two characters of the
+document id, and new file names have no `<type>-` prefix. `feat` is
+unchanged (`.specmgr/feat/<id>/README.md`).
+
+A document that is still in the old flat location
+(`docs/<type>/<type>-<uuid>-<slug>.md`) is not listed by `list_<d>` and
+not found by id (`get_<d>`, `update`, and the other id-based tools) until
+you move it. There is no migration command and the old location is not
+read.
+
+To migrate, move each file into
+`docs/<type>/en/<first two characters of its id>/`. You may keep the old
+`<type>-` prefix in the file name: a document in its correct shard is
+found by the id in its frontmatter, whatever its file name. Only new
+documents are written without the prefix.
+
+`specmgr lint <path>` finds a misplaced file. It exits with code 2 and
+prints the correct path and a command that moves the file:
+
+```console
+$ specmgr lint docs/req/req-e4c46f85-3e38-496f-9a53-c8d8851e351c-maximum-engine-temperature.md
+✗ docs/req/req-e4c46f85-3e38-496f-9a53-c8d8851e351c-maximum-engine-temperature.md (req): layout violation: missing language directory; correct path: docs/req/en/e4/req-e4c46f85-3e38-496f-9a53-c8d8851e351c-maximum-engine-temperature.md
+  move it: mkdir -p docs/req/en/e4 && git mv docs/req/req-e4c46f85-3e38-496f-9a53-c8d8851e351c-maximum-engine-temperature.md docs/req/en/e4/req-e4c46f85-3e38-496f-9a53-c8d8851e351c-maximum-engine-temperature.md
+summary: linted=0 failed=0 skipped=0 layout=1
+```
+
+Two more things change with the layout:
+
+- The `ref` value of a `list_<d>` row is the file name without `.md`, so
+  it is now `<uuid>-<slug>` instead of `<type>-<uuid>-<slug>` (a moved file
+  that keeps its prefix keeps its old `ref`). `ref` is not an input of
+  `get_<d>`; use `id`.
+- The `specmgr://config` resource reports the `base_dir` of each of these
+  domains ending in `/en` (for example `<docs root>/req/en`).
+
 ## Multi-Language Artifacts
 
 The same artifact can exist in several languages. Every language —
@@ -655,7 +711,7 @@ each document lives in its own two-hex-digit shard subdirectory,
 first two hex digits of the id), under the **exact same file name** as its
 English source, with the **same `id`** and the identical frontmatter and
 body structure. The language lives in the file's location only — there is
-no `language` frontmatter field. It applies to the thirteen domains
+no `language` frontmatter field. It applies to the domains
 `req`, `uc`, `tsk`, `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`,
 `sysrs`, `txt` and `set`.
 

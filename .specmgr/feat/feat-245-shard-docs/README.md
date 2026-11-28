@@ -4,7 +4,7 @@ created: '2026-10-31T17:51:01.215+01:00'
 id: feat-245-shard-docs
 status: review
 type: feat
-updated: '2026-11-28T15:19:23.000+01:00'
+updated: '2026-11-28T16:08:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -230,11 +230,24 @@ Key invariants and rationale:
 
 ### Current Status
 
-**As of 2026-11-28 12:54Z**: Phases 100–220 are implemented. A second test-only correction after CI on f6d34898 (the shared i18n test seed selects the EN file by id, not by directory listing order) is in the worktree, to be committed by the orchestrator. Phase 210 is commit **a829c8f9** (CI green, pushed) and the Phase 220 plan is d849f0d0. Phase 220 (the code-review correction of Phase 210, CR10–CR17; every decision was settled by the user before the phase) is complete in the worktree and is committed by the orchestrator after verification. Lint: `--dir` on a sharded domain is classified by the documents it holds, and the reading as one language directory wins, so a stray directory nested in a letters-only shard no longer reclassifies a language directory (CR10); a `--dir` that does not exist or is not a directory is a usage error (CR11); the move instruction of a layout violation is `mkdir -p <target dir> && git mv <path> <target>` with shell-quoted paths (CR12). Write path: every `create_<d>` variant branch makes one call to the shared `new_variant_path`, which runs the variant-exists guard before it creates the shard directory (CR14), and an existing variant that fails to parse gets its own message with the repair pointer (CR15). One test no longer depends on `SPECMGR_DOCS_DIR` being unset (CR16); the inline comparison literals that Phases 200 to 220 added to `lint.py` are module-level constants (CR17). CR13 (a relative `SPECMGR_DOCS_DIR` is resolved against the working directory) is documented as known limitation (d), pinned. Full suite green: **6302 passed / 0 failed / 18 skipped / 11810 subtests** (6289 + 13 new tests), with and without `SPECMGR_DOCS_DIR=specdocs` exported; `specmgr lint --all` → linted=183 failed=0 skipped=0 layout=0. ACC-001–ACC-009 stay ticked. Phase 220 correction (2026-11-28 13:30Z): the git-using CR12 test is isolated from the commit-hook environment (a sanitized subprocess helper, a session-wide guard in `tests/conftest.py`, three new tests); full suite **6305 passed / 0 failed / 18 skipped / 11810 subtests**, in the normal environment and with `GIT_DIR`/`GIT_INDEX_FILE` pointed at a decoy repository. Status `review`. Next, as settled with the user: the orchestrator verifies with the tests, the smoke test and CI, then the merge; no further review.
+**As of 2026-11-28 15:08Z**: Phases 100–220 are implemented and committed; the branch `feat-245` is pushed. Phase 210 is commit **a829c8f9**, the Phase 220 plan is d849f0d0, Phase 220 (the code-review correction of Phase 210, CR10–CR17) is commit **f6d34898**, and its correction 2 (test-only: the shared i18n test seed selects the EN file by id, after the red CI run on f6d34898) is commit **e28bf6f4**. CI on e28bf6f4 is green (all eight checks, the 3.11, 3.12 and 3.13 builds and plantuml-parser included) and PR #266 is mergeable. After that, a documentation-only change was verified and committed by the orchestrator: the root `README.md` gets the section "Upgrading to the Sharded Layout" and the corrected `specmgr lint` text (see the newest Updates entry); no file in `src/` or `tests/` changed. Full suite with that change: **6305 passed / 0 failed / 18 skipped / 11810 subtests**. ACC-001–ACC-009 stay ticked. Status `review`. Next, as settled with the user: the merge once CI is green on the documentation commit; no further review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-28 15:08:00.000Z - README: upgrade note and lint text for the sharded layout
+
+**Why.** The pre-merge check found that the root `README.md` described the sharded layout (the "Environment Variables" storage bullet and the "Multi-Language Artifacts" section) but not what it means for a user who upgrades: documents in the old flat location are no longer read. The `specmgr lint` line in the command overview also gave exit code 2 as a usage or resolution error only, without the layout violation.
+
+**What was added (documentation only, `README.md`).**
+
+- A new section "Upgrading to the Sharded Layout", directly before "Multi-Language Artifacts" (the section that holds the full layout description), with an entry in the table of contents and a pointer from the introduction of "Environment Variables". It states the new path shape, that a document in the flat location is not listed and not found by id until it is moved, how to move it, that the old `<type>-` prefix may stay in the file name of a moved document (resolution is by the id in the content; the "Cut-over is about location, not name" design note), that new documents are written without the prefix, one real `specmgr lint` layout-violation output, the changed `ref` value, and the `base_dir` that `specmgr://config` reports.
+- The `specmgr lint` synopsis line names the layout violation under exit code 2, and a new paragraph below it describes the layout violation, the two `--dir` readings, the missing-`--dir` error and the configured docs root, and points to the `specmgr lint` entry of `AGENTS.md` for the anchoring rule and its known limitations (not repeated in the README).
+- "Multi-Language Artifacts": "the thirteen domains" is now "the domains" followed by the same list (`.specmgr/conventions.md`: no cardinal domain count in prose; this feature had changed that count from twelve to thirteen).
+- The `SPECMGR_DOCS_DIR` bullet of "Environment Variables" is unchanged.
+
+**Verification.** Every statement was checked against a scratch project outside the repository: `create_req` wrote `docs/req/en/<id[:2]>/<uuid>-<slug>.md`; the same file moved to `docs/req/req-<uuid>-<slug>.md` gave `list_req` total 0 and `get_req` `ReqNotFoundError`; moved into its shard with the prefixed name it was listed (`ref` = the file name without `.md`) and read by id, and `specmgr lint` passed it (exit 0); `specmgr lint` on the flat file exited 2 with the output shown in the README; `--type req --dir docs/req` and `--dir docs/req/en` each linted the one document; a `--dir` that does not exist exited 2; with `SPECMGR_DOCS_DIR` set to a `specdocs` directory a flat `specdocs/req/` file was a layout violation; `config_info()` reported `…/docs/<type>/en` for every domain except `feat`. Full suite: 6305 passed / 0 failed / 18 skipped / 11810 subtests.
 
 #### 2026-11-28 14:19:23.000Z - Phase 220 correction 2: test seeds select the EN file by id (CI, listing order)
 
