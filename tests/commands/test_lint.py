@@ -103,6 +103,8 @@ import importlib
 import importlib.util
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -128,6 +130,7 @@ from biz.dfch.specmgr.general.tools._domains import (
     whole_body_domain,
 )
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from tests import conftest
 
 runner = CliRunner()
 
@@ -759,7 +762,11 @@ class TestLintShardedPlacement(_LintTestBase):
             f"layout violation: missing language directory; correct path: docs/{self.DOC_TYPE}/en/{doc_id[:2]}/{file_name}",
             result.stdout,
         )
-        self.assertIn(f"\n  move it: git mv {path} {path.parent}/en/{doc_id[:2]}/{file_name}\n", result.stdout)
+        self.assertIn(
+            f"\n  move it: mkdir -p {path.parent}/en/{doc_id[:2]} && git mv {path} "
+            f"{path.parent}/en/{doc_id[:2]}/{file_name}\n",
+            result.stdout,
+        )
         self.assertNotIn("repair via:", result.stdout)
         self.assertIn("summary: linted=0 failed=0 skipped=0 layout=1", result.stdout)
 
@@ -917,6 +924,7 @@ class TestLintTypeAcceptanceRuntime(_LintTestBase):
 
     def test_every_all_domains_member_is_accepted(self):
         empty_dir = self.tmp / "empty"
+        empty_dir.mkdir()  # feat-245 Phase 220 (CR11): an EMPTY --dir, as documented -- a missing one is exit 2
         for doc_type in ALL_DOMAINS:
             with self.subTest(domain=doc_type):
                 result = self._invoke("--type", doc_type, "--dir", str(empty_dir))
@@ -2173,8 +2181,9 @@ class TestLintReviewCycle7(_LintTestBase):
         )
         self.assertEqual(
             lines[1],
-            f"  move it: git mv docs/gol/de/{name} docs/gol/en/de/{name} (the 'en' document), or: git mv "
-            f"docs/gol/de/{name} docs/gol/de/de/{name} (the 'de' variant)",
+            f"  move it: mkdir -p docs/gol/en/de && git mv docs/gol/de/{name} docs/gol/en/de/{name} (the 'en' "
+            f"document), or: mkdir -p docs/gol/de/de && git mv docs/gol/de/{name} docs/gol/de/de/{name} (the 'de' "
+            "variant)",
         )
         self.assertNotIn("repair via:", result.stdout)
         self.assertIn("summary: linted=0 failed=0 skipped=0 layout=1", result.stdout)
@@ -2198,7 +2207,11 @@ class TestLintReviewCycle7(_LintTestBase):
                 self.assertEqual(result.exit_code, 2, result.output)
                 lines = result.stdout.splitlines()
                 self.assertEqual(lines[0], f"✗ {rel} (gol): layout violation: {kind}; correct path: {correct}")
-                self.assertEqual(lines[1], f"  move it: git mv {rel} {correct}")
+                self.assertEqual(
+                    lines[1],
+                    f"  move it: mkdir -p {shlex.quote(str(Path(correct).parent))} && git mv {rel} "
+                    f"{shlex.quote(correct)}",
+                )
                 self.assertNotIn("repair via:", result.stdout)
 
     def test_cr7_the_move_target_follows_the_form_of_the_given_path(self):
@@ -2220,7 +2233,11 @@ class TestLintReviewCycle7(_LintTestBase):
                     "layout violation: missing shard directory; correct path: docs/req/en/<2-hex-shard>/foo.md",
                     result.stdout,
                 )
-                self.assertIn(f"\n  move it: git mv {given} {target}\n", result.stdout)
+                self.assertIn(
+                    f"\n  move it: mkdir -p {shlex.quote(str(Path(target).parent))} && git mv {given} "
+                    f"{shlex.quote(target)}\n",
+                    result.stdout,
+                )
 
     def test_cr7_a_parse_failure_keeps_the_repair_pointer(self):
         repo = self._repo()
@@ -2310,15 +2327,24 @@ class TestLintReviewCycle7(_LintTestBase):
                 self.assertIn("<lang>/<2-hex-shard>/<file>.md", result.output)
                 self.assertNotIn("summary:", result.stdout)
 
-    def test_dir_that_is_empty_or_missing_keeps_the_zero_document_summary(self):
+    def test_dir_that_is_empty_keeps_the_zero_document_summary_and_a_missing_one_is_a_usage_error(self):
+        """feat-245 Phase 220 (CR11): the missing-directory half of this Task 210.130 pin changed from the
+        0-document summary (exit 0) to the usage error (exit 2); the empty-directory half is unchanged."""
         empty = self.tmp / "empty"
         empty.mkdir()
-        for directory in (empty, self.tmp / "missing"):
-            with self.subTest(directory=directory.name):
-                result = self._dir_sweep("req", directory)
 
-                self.assertEqual(result.exit_code, 0, result.output)
-                self.assertIn("summary: linted=0 failed=0 skipped=0 layout=0", result.stdout)
+        result = self._dir_sweep("req", empty)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=0 failed=0 skipped=0 layout=0", result.stdout)
+
+        missing = self.tmp / "missing"
+
+        result = self._dir_sweep("req", missing)
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn(f"--dir {missing}: no such directory or not a directory", result.output)
+        self.assertNotIn("summary:", result.stdout)
 
     # --- CR6 (Task 210.140)
 
@@ -2346,7 +2372,9 @@ class TestLintReviewCycle7(_LintTestBase):
                     result.stdout,
                 )
                 self.assertIn(
-                    f"\n  move it: git mv specdocs/req/{name} specdocs/req/en/{doc_id[:2]}/{name}\n", result.stdout
+                    f"\n  move it: mkdir -p specdocs/req/en/{doc_id[:2]} && git mv specdocs/req/{name} "
+                    f"specdocs/req/en/{doc_id[:2]}/{name}\n",
+                    result.stdout,
                 )
                 self.assertIn("summary: linted=0 failed=0 skipped=0 layout=2", result.stdout)
 
@@ -2381,7 +2409,11 @@ class TestLintReviewCycle7(_LintTestBase):
         broken = dataclasses.replace(reg, domain_base_dir=_boom)
 
         self.assertIsNone(lint._configured_docs_root(broken, self.tmp))  # pylint: disable=protected-access
-        self.assertIsNone(lint._configured_docs_root(reg, self.tmp))  # pylint: disable=protected-access
+        # the default root is no anchor of its own: the variable is cleared for this assertion, so the test
+        # does not depend on the environment or a repo .env leaving it unset (feat-245 Phase 220, CR16)
+        env = {key: value for key, value in os.environ.items() if key != DOCS_DIR_ENV_VAR}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertIsNone(lint._configured_docs_root(reg, self.tmp))  # pylint: disable=protected-access
 
     # --- E1 (Task 210.150)
 
@@ -2420,6 +2452,334 @@ class TestLintReviewCycle7(_LintTestBase):
         # the limitation, as the behavior is today: no layout violation under the link
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("summary: linted=1 failed=0 skipped=0 layout=0", result.stdout)
+
+
+def _git_free_env() -> dict[str, str]:
+    """A copy of the environment without any ``GIT_*`` variable, plus a neutral git configuration.
+
+    Every git (or shell) subprocess of this module must run with this environment and a ``cwd`` inside
+    its own temporary repository. Inside a git hook (the pre-commit ``pytest`` hook of a real
+    ``git commit``) git exports ``GIT_DIR``/``GIT_INDEX_FILE`` (and friends) to the whole process tree;
+    with the inherited environment ``git init <tmp repo>`` and ``git -C <tmp repo> add .`` act on the
+    REAL repository (observed: ``core.bare = true`` in the shared config, every tracked file staged as
+    deleted). ``tests/conftest.py`` removes those variables session-wide as the second layer.
+    """
+    result = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+    result["GIT_CONFIG_GLOBAL"] = os.devnull
+    result["GIT_CONFIG_SYSTEM"] = os.devnull
+    return result
+
+
+def _run_isolated(command: list[str] | str, cwd: Path) -> subprocess.CompletedProcess[str]:
+    """Run ``command`` (an argv list, or one shell command line) in ``cwd`` with :func:`_git_free_env`."""
+    result = subprocess.run(
+        command,
+        shell=isinstance(command, str),
+        cwd=cwd,
+        env=_git_free_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result
+
+
+def _git_isolated(cwd: Path, *args: str) -> str:
+    """Run one git command in ``cwd`` through :func:`_run_isolated`; return its stdout (it must succeed)."""
+    completed = _run_isolated(["git", *args], cwd)
+    assert completed.returncode == 0, completed.stderr
+    result = completed.stdout
+    return result
+
+
+class TestLintCodeReviewPhase220(_LintTestBase):
+    """feat-245 Phase 220: the CLI-level regression pins of the code review of Phase 210 (CR10-CR13), each a
+    reproduction observed on a829c8f9."""
+
+    _DEADBEEF = "deadbeef-0000-4000-8000-000000000000"
+
+    def _put(self, path: Path, text: str) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def _dir_sweep(self, doc_type: str, directory: Path) -> Result:
+        # the configured docs root is elsewhere: --dir is classified by its own content
+        with mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: str(self.tmp / "elsewhere")}):
+            return self._invoke("--type", doc_type, "--dir", str(directory))
+
+    def _language_dir_with_a_healthy_and_a_broken_document(self) -> tuple[Path, Path, Path]:
+        language_dir = self.tmp / "docs" / "req" / "en"
+        healthy = self._put(language_dir / "ab" / "healthy.md", _healthy_whole_body_text("req"))
+        broken = self._put(language_dir / "ab" / "broken.md", _broken_req_text())
+        return language_dir, healthy, broken
+
+    # --- CR10 (Task 220.100)
+
+    def test_cr10_a_stray_directory_nested_in_a_letters_only_shard_does_not_reclassify_the_language_directory(self):
+        language_dir, _healthy, broken = self._language_dir_with_a_healthy_and_a_broken_document()
+        stray = self._put(language_dir / "de" / "ad" / "stray.md", _healthy_whole_body_text("req"))
+
+        result = self._dir_sweep("req", language_dir)
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn(f"✗ {broken} (req): ", result.stdout)
+        self.assertNotIn(str(stray), result.stdout)  # too deep: not a document of the sweep
+        self.assertIn("summary: linted=2 failed=1 skipped=0 layout=0", result.stdout)
+
+    def test_cr10_an_empty_directory_nested_in_a_shard_does_not_hide_the_documents(self):
+        language_dir, _healthy, broken = self._language_dir_with_a_healthy_and_a_broken_document()
+        (language_dir / "ab" / "cd").mkdir()
+
+        result = self._dir_sweep("req", language_dir)
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn(f"✗ {broken} (req): ", result.stdout)
+        self.assertIn("summary: linted=2 failed=1 skipped=0 layout=0", result.stdout)
+
+    def test_cr10_a_language_directory_whose_shards_are_all_letters_only_is_one_language_directory(self):
+        language_dir = self.tmp / "docs" / "req" / "en"
+        for shard in ("de", "ab", "fa"):
+            self._put(language_dir / shard / "x.md", _healthy_whole_body_text("req"))
+
+        result = self._dir_sweep("req", language_dir)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=3 failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_cr10_a_variant_language_directory_with_letters_only_shards_parses_with_its_own_table(self):
+        language_dir = self.tmp / "other" / "dec" / "de"
+        for shard in ("de", "ab"):
+            self._put(language_dir / shard / "x.md", _de_variant_text("dec"))
+        self._put(language_dir / "de" / "ad" / "stray.md", "not a document")
+
+        result = self._dir_sweep("dec", language_dir)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=2 failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_cr10_a_domain_directory_with_letters_only_language_and_shard_names_is_swept_in_every_language(self):
+        domain_dir = self.tmp / "docs" / "dec"
+        self._put(domain_dir / "en" / "de" / "x.md", _healthy_whole_body_text("dec"))
+        self._put(domain_dir / "de" / "ab" / "x.md", _de_variant_text("dec"))
+        (domain_dir / "de" / "ab" / "cd").mkdir()
+
+        result = self._dir_sweep("dec", domain_dir)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=2 failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_cr10_documents_in_both_readings_that_the_first_rule_cannot_settle_are_a_usage_error(self):
+        # ``de/stray.md`` reads as a document of the shard ``de`` (one language directory), ``en/ab/x.md`` as a
+        # document of the language ``en`` (a domain directory) -- and ``en`` is no shard name
+        domain_dir = self.tmp / "docs" / "req"
+        self._put(domain_dir / "en" / "ab" / "x.md", _healthy_whole_body_text("req"))
+        stray = self._put(domain_dir / "de" / "stray.md", _broken_req_text())
+
+        result = self._dir_sweep("req", domain_dir)
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn(f"--dir {domain_dir}: the directory holds documents in both readings", result.output)
+        self.assertIn(f"({stray}: one language directory)", result.output)
+        self.assertIn("(en: a domain directory)", result.output)
+        self.assertIn(f"{domain_dir}/<lang>/<2-hex-shard>/<file>.md", result.output)
+        self.assertIn(f"{domain_dir}/<2-hex-shard>/<file>.md", result.output)
+        self.assertNotIn("summary:", result.stdout)
+
+    # --- CR11 (Task 220.110)
+
+    def test_cr11_a_dir_that_is_not_a_directory_is_a_usage_error(self):
+        a_file = self._put(self.tmp / "docs" / "req" / "enn", "a file, not a directory")
+        for doc_type in ("req", FEAT):
+            for directory in (a_file, self.tmp / "docs" / "req" / "missing"):
+                with self.subTest(doc_type=doc_type, directory=directory.name):
+                    result = self._dir_sweep(doc_type, directory)
+
+                    self.assertEqual(result.exit_code, 2, result.output)
+                    self.assertIn(f"--dir {directory}: no such directory or not a directory", result.output)
+                    self.assertNotIn("summary:", result.stdout)
+
+    # --- CR12 (Task 220.120)
+
+    def _assert_the_printed_move_command_works(self, repo: Path) -> str:
+        """The CR12 flow in a fresh git repository ``repo``; returns the document's file name.
+
+        Every git command -- and the printed shell command line -- runs through ``_run_isolated``.
+        """
+        repo.mkdir()
+        _git_isolated(repo, "init", "--quiet", ".")
+        name = f"{self._DEADBEEF}-a title.md"
+        self._put(repo / "docs" / "req" / name, _healthy_whole_body_text("req"))
+        _git_isolated(repo, "add", ".")
+        self.enterContext(contextlib.chdir(repo))
+
+        result = self._invoke(f"docs/req/{name}")
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        lines = result.stdout.splitlines()
+        self.assertEqual(
+            lines[0],
+            f"✗ docs/req/{name} (req): layout violation: missing language directory; correct path: "
+            f"docs/req/en/de/{name}",
+        )
+        self.assertEqual(
+            lines[1],
+            f"  move it: mkdir -p docs/req/en/de && git mv 'docs/req/{name}' 'docs/req/en/de/{name}'",
+        )
+        self.assertFalse((repo / "docs" / "req" / "en").exists())  # the target directory is missing
+
+        moved = _run_isolated(lines[1].removeprefix("  move it: "), repo)
+
+        self.assertEqual(moved.returncode, 0, moved.stderr)
+        self.assertTrue((repo / "docs" / "req" / "en" / "de" / name).is_file())
+        self.assertFalse((repo / "docs" / "req" / name).exists())
+        relinted = self._invoke(f"docs/req/en/de/{name}")
+        self.assertEqual(relinted.exit_code, 0, relinted.output)
+        return name
+
+    def test_cr12_the_printed_move_command_creates_the_target_directory_and_quotes_its_paths(self):
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+
+        self._assert_the_printed_move_command_works(self.tmp / "my repo")
+
+    # --- the git isolation of the CR12 test (Phase 220 correction)
+
+    def test_the_git_free_env_carries_no_git_variable_of_a_hook(self):
+        polluted = {
+            "GIT_DIR": "/nonexistent/decoy/.git",
+            "GIT_INDEX_FILE": "/nonexistent/decoy/.git/index",
+            "GIT_WORK_TREE": "/nonexistent/decoy",
+            "GIT_PREFIX": "sub/",
+            "GIT_AUTHOR_NAME": "somebody",
+        }
+        with mock.patch.dict(os.environ, polluted):
+            env = _git_free_env()
+
+        self.assertNotIn("GIT_DIR", env)
+        self.assertNotIn("GIT_INDEX_FILE", env)
+        self.assertEqual(
+            {name: value for name, value in env.items() if name.startswith("GIT_")},
+            {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull},
+        )
+        self.assertEqual(env["PATH"], os.environ["PATH"])
+
+    def test_the_session_guard_removes_the_repository_variables_of_a_hook(self):
+        required = {
+            "GIT_DIR",
+            "GIT_INDEX_FILE",
+            "GIT_WORK_TREE",
+            "GIT_PREFIX",
+            "GIT_COMMON_DIR",
+            "GIT_OBJECT_DIRECTORY",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_NAMESPACE",
+        }
+        self.assertLessEqual(required, set(conftest.HOOK_GIT_VARIABLES))
+        # the import-time call already ran in this very process (main process or xdist worker)
+        self.assertEqual([name for name in conftest.HOOK_GIT_VARIABLES if name in os.environ], [])
+
+        with mock.patch.dict(os.environ, {name: "/nonexistent/decoy" for name in required}):
+            removed = conftest.drop_hook_git_environment()
+
+            self.assertEqual(set(removed), required)
+            self.assertEqual([name for name in required if name in os.environ], [])
+
+    def test_cr12_git_commands_never_reach_the_repository_a_hook_environment_points_at(self):
+        # The reproduction of the incident, against a throwaway DECOY only: GIT_DIR/GIT_INDEX_FILE point
+        # at a linked worktree of the decoy (the shape of this repository's own worktrees), exactly as a
+        # commit hook exports them. The decoy must stay byte-identical; the temp repo gets the changes.
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+        decoy = self.tmp / "decoy"
+        decoy_worktree = self.tmp / "decoy-worktree"
+        decoy.mkdir()
+        _git_isolated(decoy, "init", "--quiet", ".")
+        self._put(decoy / "tracked.txt", "tracked\n")
+        _git_isolated(decoy, "add", "tracked.txt")
+        _git_isolated(decoy, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "init")
+        _git_isolated(decoy, "worktree", "add", "--quiet", "-b", "decoy-branch", str(decoy_worktree))
+        git_dir = decoy / ".git" / "worktrees" / decoy_worktree.name
+        self.assertTrue((git_dir / "index").is_file())
+
+        def snapshot() -> dict[str, object]:
+            return {
+                "config": (decoy / ".git" / "config").read_bytes(),
+                "main index": (decoy / ".git" / "index").read_bytes(),
+                "worktree index": (git_dir / "index").read_bytes(),
+                "main entries": _git_isolated(decoy, "--no-optional-locks", "ls-files", "-s"),
+                "worktree entries": _git_isolated(decoy_worktree, "--no-optional-locks", "ls-files", "-s"),
+                "main status": _git_isolated(decoy, "--no-optional-locks", "status", "--porcelain"),
+                "worktree status": _git_isolated(decoy_worktree, "--no-optional-locks", "status", "--porcelain"),
+                "refs": _git_isolated(decoy, "for-each-ref"),
+            }
+
+        before = snapshot()
+        self.assertIn(b"bare = false", before["config"])
+        repo = self.tmp / "my repo"
+        hook_environment = {"GIT_DIR": str(git_dir), "GIT_INDEX_FILE": str(git_dir / "index")}
+        with mock.patch.dict(os.environ, hook_environment):
+            name = self._assert_the_printed_move_command_works(repo)
+            # the control: this environment does redirect an unsanitized git call to the decoy (read-only)
+            inherited = subprocess.run(
+                ["git", "rev-parse", "--absolute-git-dir"], cwd=repo, capture_output=True, text=True, check=True
+            )
+            isolated = _git_isolated(repo, "rev-parse", "--absolute-git-dir")
+
+        self.assertEqual(Path(inherited.stdout.strip()).resolve(), git_dir.resolve())
+        self.assertEqual(Path(isolated.strip()).resolve(), (repo / ".git").resolve())
+        self.assertEqual(snapshot(), before)
+        self.assertEqual(_git_isolated(repo, "ls-files", "-z"), f"docs/req/en/de/{name}\0")
+        self.assertNotIn("bare = true", (repo / ".git" / "config").read_text(encoding="utf-8"))
+
+    def test_cr12_the_placeholder_target_of_a_file_without_a_uuid_is_quoted(self):
+        repo = self.tmp / "repo"
+        (repo / ".git").mkdir(parents=True)
+        self._put(repo / "docs" / "req" / "en" / "foo.md", _healthy_whole_body_text("req"))
+        self.enterContext(contextlib.chdir(repo))
+
+        result = self._invoke("docs/req/en/foo.md")
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn(
+            "\n  move it: mkdir -p 'docs/req/en/<2-hex-shard>' && git mv docs/req/en/foo.md "
+            "'docs/req/en/<2-hex-shard>/foo.md'\n",
+            result.stdout,
+        )
+
+    # --- CR13, a documented limitation (Task 220.160)
+
+    def test_cr13_a_relative_docs_root_is_resolved_against_the_working_directory(self):
+        repo = self.tmp / "repo"
+        (repo / ".git").mkdir(parents=True)
+        (repo / "sub").mkdir()
+        name = f"{self._DEADBEEF}-x.md"
+        self._put(repo / "specdocs" / "req" / name, _healthy_whole_body_text("req"))
+        cases = (
+            # (working directory, SPECMGR_DOCS_DIR, the path as given, exit code, summary)
+            (repo, "specdocs", f"specdocs/req/{name}", 2, "linted=0 failed=0 skipped=0 layout=1"),
+            # the limitation, as the behavior is today: from another directory the relative root names
+            # ``sub/specdocs``, the anchor is absent, and the misplaced file is linted by its parent name
+            (repo / "sub", "specdocs", f"../specdocs/req/{name}", 0, "linted=1 failed=0 skipped=0 layout=0"),
+            # an absolute value has no such dependence
+            (
+                repo / "sub",
+                str(repo / "specdocs"),
+                f"../specdocs/req/{name}",
+                2,
+                "linted=0 failed=0 skipped=0 layout=1",
+            ),
+        )
+        for cwd, docs_dir, given, exit_code, summary in cases:
+            with (
+                self.subTest(cwd=cwd.name, docs_dir=docs_dir),
+                contextlib.chdir(cwd),
+                mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: docs_dir}),
+            ):
+                result = self._invoke(given)
+
+                self.assertEqual(result.exit_code, exit_code, result.output)
+                self.assertIn(f"summary: {summary}", result.stdout)
 
 
 class TestLintShardedShapeIsRootNameIndependent(_LintTestBase):

@@ -179,16 +179,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   digits is read: a file in any other directory (e.g. `en/zz/`) is as
   invisible as a flat one.
   The `specmgr lint` gate recognizes the sharded layout and fails with
-  exit 2 (naming the correct path, then the `git mv` command that moves
-  the file there; when a single directory is both a language code and
+  exit 2 (naming the correct path, then the `mkdir -p <target dir> &&
+  git mv <path> <correct path>` command that moves the file there, every
+  path shell-quoted; when a single directory is both a language code and
   the file's own uuid prefix, e.g. `docs/req/de/deadbeef-...-x.md`, both
   readings are named) on a file that misses the language
   dir, misses the shard dir, carries a non-hex shard, or sits deeper
   than one shard level; `specmgr lint --type T --dir D` classifies `D`
-  by its own content (a domain directory `D/<lang>/<shard>/` is swept in
-  every language, one language directory `D/<shard>/` in the language
-  its name gives) and exits 2 when `D` holds `.md` files but no document
-  in that layout; path mode also recognizes the sharded shape under
+  by the documents it holds (a directory that directly holds a shard
+  directory with a document, `D/<shard>/<file>.md`, is swept as one
+  language directory in the language its name gives, and that reading
+  wins; a directory with no such document and at least one language
+  directory that holds documents, `D/<lang>/<shard>/<file>.md`, is swept
+  as a domain directory in every such language) and exits 2 when `D`
+  does not exist or is not a directory, holds `.md` files but no document
+  in that layout, or holds documents in both readings; path mode also recognizes the sharded shape under
   a docs root of any name (`specdocs/req/en/ab/x.md`, the parse language
   taken from that position). The `docs` anchor (final rule, feat-245 Phase
   210) is a pure function of the resolved path, the resolved working
@@ -234,7 +239,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   directory; (c) with no repo at all, nothing marks where the project
   starts: a `docs`-named ancestor of the project can anchor, and from the
   directory directly above such an ancestor the anchor is rooted, so the
-  non-domain files below it, feature READMEs included, are skipped. Id
+  non-domain files below it, feature READMEs included, are skipped; (d) a
+  RELATIVE `SPECMGR_DOCS_DIR` is resolved against the working directory,
+  so the configured-root anchor applies only when lint runs from the
+  directory the relative value is meant for -- an absolute value has no
+  such dependence. A `create_<d>` call for a language variant that already
+  exists is rejected before any directory is created, and when the
+  existing variant fails to parse the error points to the repair flow
+  instead of the `update`/`edit` tools. Id
   resolution is shard-narrowed with a
   per-language full-listing fallback, and the 76 in-repo documents
   migrated in the same change (feat-245-shard-docs, GitHub issue #245).

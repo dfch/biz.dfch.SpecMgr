@@ -106,7 +106,11 @@ the size of the corpus (REQ-004):
   with no repo at all, nothing marks where the project starts: a
   ``docs``-named ancestor of the project can anchor, and from the directory
   directly above such an ancestor the anchor is rooted, so the non-domain
-  files below it, feature READMEs included, are skipped. ``--type``
+  files below it, feature READMEs included, are skipped; (d) a RELATIVE
+  ``SPECMGR_DOCS_DIR`` is resolved against the working directory, so the
+  configured-root anchor applies only when lint runs from the directory
+  the relative value is meant for -- an absolute value has no such
+  dependence. ``--type``
   overrides inference for the parse and always forces it (a
   ``docs/<non-domain>/`` file is linted, not skipped -- feat-245 Phase 210,
   CR1), but
@@ -133,19 +137,28 @@ the size of the corpus (REQ-004):
   for ``feat``, its registered base directory's folder-per-document
   listing (unchanged -- the single-language domain). The explicit
   ``--dir`` argument (valid with ``--type`` ONLY, and without explicit
-  paths) sweeps that directory instead (REQ-006). For a sharded domain
+  paths) sweeps that directory instead (REQ-006). It must be an existing
+  directory: a ``--dir`` that does not exist or is not a directory is a
+  usage error (exit 2; feat-245 Phase 220, CR11). For a sharded domain
   it is classified by its OWN content, independent of its name and of
-  the configured docs root (feat-245 Phase 210, CR4 + CR5): a directory
-  that holds language directories (shape-valid two-letter names that
-  hold two-hex shard directories) is swept as a DOMAIN directory, every
-  language, each file parsed with its language directory's code; a
-  directory that holds two-hex shard directories is swept as ONE
-  language directory, whose language is its own name when shape-valid
-  (``en`` = canonical), else canonical; a ``--dir`` that holds ``.md``
-  files at any depth but yields no document is a usage error (exit 2),
-  never a green ``linted=0``; an empty or missing ``--dir`` exits 0 with
-  a 0-document summary. For ``feat`` it is that directory's folder
-  listing. Each default-sweep item's parse language
+  the configured docs root, by the DOCUMENTS it holds (feat-245 Phase
+  210, CR4 + CR5; Phase 220, CR10): a directory that directly holds a
+  two-hex shard directory with a ``.md`` document (``<dir>/<2-hex>/
+  <file>.md``) is swept as ONE language directory, whose language is its
+  own name when shape-valid (``en`` = canonical), else canonical -- this
+  reading wins, so a stray directory nested in a letters-only shard
+  (``en/de/ad/``) never reclassifies the language directory, and a file
+  nested deeper than one shard level is not a document of the sweep; a
+  directory that holds no such document and at least one shape-valid
+  language directory that does (``<dir>/<lang>/<2-hex>/<file>.md``) is
+  swept as a DOMAIN directory, every such language, each file parsed
+  with its language directory's code; a ``--dir`` that holds a direct
+  sharded document beside a language directory with documents whose
+  name is no shard name (``en``), or that holds ``.md`` files at any
+  depth but no document of either reading, is a usage error (exit 2)
+  naming both readings, never a green ``linted=0``; an EMPTY ``--dir``
+  exits 0 with a 0-document summary. For ``feat`` it is that directory's
+  folder listing. Each default-sweep item's parse language
   is derived POSITION-RELATIVE to the domain's configured base
   directory (``language_for_doc_path`` over ``doc_domain_base_dir`` --
   root-name-independent, Phase 160, D9: the sweep behaves identically
@@ -192,8 +205,10 @@ Exit codes (pinned, REQ-008 -- the plantuml-check family):
   ``--skip-unrecognized``; ``--dir`` without ``--type``; ``--dir``
   combined with explicit paths; explicit paths combined with ``--all``;
   an unknown ``--type``; ``--all`` that discovers no document at all;
-  a ``--dir`` that holds ``.md`` files but no document in the sharded
-  layout; at least one LAYOUT VIOLATION (a file anchored under a registered
+  a ``--dir`` that does not exist or is not a directory; a ``--dir``
+  that holds ``.md`` files but no document in the sharded layout, or
+  documents in both readings (one language directory and a domain
+  directory); at least one LAYOUT VIOLATION (a file anchored under a registered
   UUID domain's ``docs`` directory that misses the sharded placement --
   feat-245 Phase 120, REQ-006's own exit-2 member; it outranks a parse
   failure in the same run, which is reported too).
@@ -203,9 +218,11 @@ Report: the layout violations first (one block each: the file named with
 is concrete, ``docs/<type>/<lang>/<shard>/<file>.md``, when the file
 name carries a canonical uuid, shape-level with the ``<2-hex-shard>``
 placeholder otherwise -- followed by the move instruction, ``move it:
-git mv <path> <correct path>``, the target in the form of the path as
-given; a misplaced file gets no ``/repair`` pointer, which could not find
-it. In the one AMBIGUOUS case -- exactly one directory between the domain
+mkdir -p <target dir> && git mv <path> <correct path>``, the target in the
+form of the path as given and every path shell-quoted (``git mv`` fails
+when the target directory is missing -- feat-245 Phase 220, CR12); a
+misplaced file gets no ``/repair`` pointer, which could not find it. In
+the one AMBIGUOUS case -- exactly one directory between the domain
 directory and the file, which is both a shape-valid language code and the
 file name's own uuid prefix (``docs/req/de/deadbeef-...-x.md``) -- both
 lines name both readings: an ``en`` document whose language directory is
@@ -229,6 +246,7 @@ violations (never parsed, never in ``linted``).
 from __future__ import annotations
 
 import re
+import shlex
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -302,6 +320,25 @@ _REPO_ROOT_MARKER = ".git"
 
 #: The directory name a docs anchor is made of.
 _DOCS_DIR_NAME = "docs"
+
+#: The parent-directory path segment: a path as given that carries it is
+#: resolved before a lexical walk over its segments (feat-245 Phase 220, CR17).
+_PARENT_SEGMENT = ".."
+
+#: The fewest path segments below an anchoring directory that anchor a
+#: file: its first directory and the file itself.
+_MIN_SEGMENTS_BELOW_ANCHOR = 2
+
+#: The fewest path segments from a ``docs`` segment on that anchor a file:
+#: ``docs``, its first directory and the file itself.
+_MIN_SEGMENTS_FROM_DOCS = 3
+
+#: The number of directories between the domain directory and the file in
+#: the one ambiguous misplacement (see :func:`_ambiguous_language`).
+_AMBIGUOUS_INNER_DEPTH = 1
+
+#: The glob of the markdown files directly inside one directory.
+_MD_GLOB = "*.md"
 
 
 @dataclass(frozen=True)
@@ -634,7 +671,7 @@ def _anchor_layout(parts: tuple[str, ...], index: int) -> tuple[str, tuple[str, 
         ``(first segment, inner directory segments)``.
     """
     assert isinstance(parts, tuple), type(parts)
-    assert 0 <= index <= len(parts) - 3, (index, parts)
+    assert 0 <= index <= len(parts) - _MIN_SEGMENTS_FROM_DOCS, (index, parts)
     result = (parts[index + 1], tuple(parts[index + 2 : -1]))
     return result
 
@@ -700,7 +737,7 @@ def _anchor_rule(resolved: Path, cwd: Path, git_roots: frozenset[Path], docs_roo
     anchoring: list[tuple[Path, tuple[str, ...]]] = []
     if docs_root is not None and resolved.is_relative_to(docs_root):
         parts = resolved.relative_to(docs_root).parts
-        if len(parts) >= 2:
+        if len(parts) >= _MIN_SEGMENTS_BELOW_ANCHOR:
             anchoring.append((docs_root, parts))
     candidates: list[Path] = []
     if resolved.is_relative_to(cwd) and (not repo_roots or any(cwd.is_relative_to(root) for root in repo_roots)):
@@ -708,7 +745,7 @@ def _anchor_rule(resolved: Path, cwd: Path, git_roots: frozenset[Path], docs_roo
     candidates.extend(root for root in repo_roots if root not in candidates)
     for candidate in candidates:
         parts = resolved.relative_to(candidate).parts
-        if len(parts) >= 3 and parts[0] == _DOCS_DIR_NAME:
+        if len(parts) >= _MIN_SEGMENTS_FROM_DOCS and parts[0] == _DOCS_DIR_NAME:
             anchoring.append((candidate / _DOCS_DIR_NAME, parts[1:]))
     unrooted: _Anchor | None = None
     for anchor_dir, parts in anchoring:
@@ -722,7 +759,7 @@ def _anchor_rule(resolved: Path, cwd: Path, git_roots: frozenset[Path], docs_roo
         result = unrooted
         return result
     parts = resolved.relative_to(repo_roots[0]).parts if repo_roots else resolved.parts
-    for index in range(len(parts) - 3, -1, -1):
+    for index in range(len(parts) - _MIN_SEGMENTS_FROM_DOCS, -1, -1):
         if parts[index] == _DOCS_DIR_NAME:
             result = _Anchor(layout=_anchor_layout(parts, index), rooted=False)
             return result
@@ -898,7 +935,7 @@ def _ambiguous_language(inner: tuple[str, ...], doc_id: str | None) -> str | Non
     assert isinstance(inner, tuple), type(inner)
     assert doc_id is None or isinstance(doc_id, str), type(doc_id)
     if (
-        len(inner) == 1
+        len(inner) == _AMBIGUOUS_INNER_DEPTH
         and doc_id is not None
         and _LANG_DIR_PATTERN.fullmatch(inner[0]) is not None
         and inner[0] == doc_id[:_SHARD_DIGITS]
@@ -995,7 +1032,7 @@ def _domain_dir(path: Path, inner: tuple[str, ...]) -> Path:
     assert isinstance(path, Path), type(path)
     assert isinstance(inner, tuple), type(inner)
     base = path
-    if ".." in path.parts or len(path.parts) < len(inner) + 2:
+    if _PARENT_SEGMENT in path.parts or len(path.parts) < len(inner) + _MIN_SEGMENTS_BELOW_ANCHOR:
         base = path.resolve()
     result = base.parents[len(inner)]
     return result
@@ -1053,12 +1090,36 @@ def _layout_violation(doc_type: str, path: Path, anchor: _Anchor, reg: _Registry
     return result
 
 
+def _move_command(path: Path, move_target: str) -> str:
+    """The shell command that moves a misplaced file to its correct path (feat-245 Phase 220, CR12).
+
+    ``mkdir -p <target dir> && git mv <path> <target>``: ``git mv`` fails
+    when the target directory does not exist, so the command creates it
+    first. Every path is shell-quoted (``shlex.quote``), so a path with a
+    space, or the ``<2-hex-shard>`` placeholder of a file name without a
+    uuid, cannot be misread by the shell.
+
+    Args:
+        path: The misplaced file's path (as given).
+        move_target: The target path, in the form of the path as given.
+
+    Returns:
+        The command line.
+    """
+    assert isinstance(path, Path), type(path)
+    assert isinstance(move_target, str), type(move_target)
+    assert move_target.strip()
+    target_dir = str(Path(move_target).parent)
+    result = f"mkdir -p {shlex.quote(target_dir)} && git mv {shlex.quote(str(path))} {shlex.quote(move_target)}"
+    return result
+
+
 def _layout_violation_lines(violation: _LayoutViolation) -> tuple[str, str]:
     """The two report lines of one layout violation (feat-245 REQ-006; Phase 210, CR3 + CR7).
 
     Line 1 names the defect and the correct path; line 2 is the move
-    instruction (``git mv``) -- a misplaced file is not repaired by
-    ``/repair``, which cannot find it. In the ambiguous case
+    instruction (:func:`_move_command`) -- a misplaced file is not repaired
+    by ``/repair``, which cannot find it. In the ambiguous case
     (:func:`_ambiguous_language`) both lines name both readings.
 
     Args:
@@ -1071,7 +1132,7 @@ def _layout_violation_lines(violation: _LayoutViolation) -> tuple[str, str]:
     head = f"✗ {violation.path} ({violation.doc_type}): layout violation: "
     if violation.variant_language is None:
         first = f"{head}{violation.kind}; correct path: {violation.correct_path}"
-        second = f"  move it: git mv {violation.path} {violation.move_target}"
+        second = f"  move it: {_move_command(violation.path, violation.move_target)}"
     else:
         language = violation.variant_language
         first = (
@@ -1079,9 +1140,10 @@ def _layout_violation_lines(violation: _LayoutViolation) -> tuple[str, str]:
             f"(a {language!r} variant); correct path: {violation.correct_path} (the {_DEFAULT_LANGUAGE!r} "
             f"document), or {violation.variant_correct_path} (the {language!r} variant)"
         )
+        assert violation.variant_move_target is not None, violation
         second = (
-            f"  move it: git mv {violation.path} {violation.move_target} (the {_DEFAULT_LANGUAGE!r} document), "
-            f"or: git mv {violation.path} {violation.variant_move_target} (the {language!r} variant)"
+            f"  move it: {_move_command(violation.path, violation.move_target)} (the {_DEFAULT_LANGUAGE!r} "
+            f"document), or: {_move_command(violation.path, violation.variant_move_target)} (the {language!r} variant)"
         )
     result = (first, second)
     return result
@@ -1233,75 +1295,113 @@ def _iter_paths_for(doc_type: str, base_dir: Path, reg: _RegistryBacked) -> Iter
     return result
 
 
-def _shard_dirs(directory: Path) -> list[Path]:
-    """The two-hex shard directories directly inside ``directory``, sorted by name (empty for a missing directory).
+@dataclass(frozen=True)
+class _DirSweep:
+    """The result of classifying one ``--dir`` argument of a sharded domain (feat-245 Phase 220, CR10).
 
-    Args:
-        directory: The directory to list.
-
-    Returns:
-        The subdirectories whose name is a shard name (:data:`_SHARD_DIR_PATTERN`).
+    Attributes:
+        items:
+            The documents of the sweep with their parse languages
+            (``None`` = the canonical parse). Empty for an empty
+            directory, and whenever ``error`` is set.
+        error:
+            The usage error (exit 2) when the directory's content cannot
+            be read as one language directory or as a domain directory;
+            ``None`` otherwise.
     """
-    assert isinstance(directory, Path), type(directory)
-    if not directory.is_dir():
-        result: list[Path] = []
-        return result
-    result = sorted(
-        entry for entry in directory.iterdir() if entry.is_dir() and _SHARD_DIR_PATTERN.fullmatch(entry.name)
-    )
-    return result
+
+    items: tuple[tuple[Path, str | None], ...]
+    error: str | None = None
 
 
-def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> list[tuple[Path, str | None]] | None:
-    """The ``--dir`` sweep of one sharded domain: ``(path, parse language)`` pairs (feat-245 Phase 210, CR4 + CR5).
+def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> _DirSweep:
+    """The ``--dir`` sweep of one sharded domain: ``(path, parse language)`` pairs (feat-245 Phase 220, CR10).
 
     ``--dir`` is classified by its OWN content, independent of its name
-    and of the configured docs root:
+    and of the configured docs root, by the DOCUMENTS it holds -- never by
+    directory names alone (a letters-only shard name such as ``de``,
+    ``ab`` or ``fa`` is a shape-valid language code too, so a stray
+    directory nested in such a shard must not reclassify the whole
+    directory):
 
-    * a directory that holds language directories (shape-valid two-letter
-      names that hold two-hex shard directories) is swept as a DOMAIN
-      directory: every language directory's sharded listing, each file
-      parsed with its language directory's code;
-    * else a directory that holds two-hex shard directories is swept as
-      ONE language directory, whose language is its own name when that is
-      a shape-valid language code (``en`` resolves to the canonical
-      parse), else canonical.
+    * a directory that directly holds a two-hex directory with a ``.md``
+      document (``<dir>/<2-hex>/<file>.md``) is ONE language directory, and
+      that reading wins: its sharded listing is swept, in the language its
+      own name gives when that is a shape-valid language code (``en``
+      resolves to the canonical parse), else canonical. A document nested
+      deeper (``<dir>/<2-hex>/<2-hex>/<file>.md``) is too deep and is not a
+      document of the sweep;
+    * a directory that holds no such document, and at least one
+      shape-valid language directory that does (``<dir>/<lang>/<2-hex>/
+      <file>.md``), is a DOMAIN directory: every such language directory's
+      sharded listing, each file parsed with its language directory's code;
+    * a usage error (exit 2) naming both readings otherwise: when a
+      direct sharded document exists beside a language directory with
+      documents whose name is NOT a shard name (``en``, ``fr`` -- it
+      cannot be a shard of the first reading, so the first rule cannot
+      settle it), or when neither kind of document exists but ``.md``
+      files do, at any depth.
 
     Args:
         doc_type: The sharded document type to enumerate (every
             whole-body domain except ``feat``).
-        directory: The ``--dir`` argument.
+        directory: The ``--dir`` argument (an existing directory; the
+            caller rejects every other value before).
         reg: The registry-backed names.
 
     Returns:
-        The documents with their parse languages (empty for an empty or
-        missing directory), or ``None`` when the directory holds ``.md``
-        files at some depth but yields no document (the caller's usage
-        error -- never a green ``linted=0``).
+        The classified sweep: its documents (none for an empty
+        directory), or its usage error -- never a green ``linted=0`` for
+        a directory that holds ``.md`` files.
     """
     assert isinstance(doc_type, str), type(doc_type)
     assert isinstance(directory, Path), type(directory)
+    assert directory.is_dir(), directory
     assert isinstance(reg, _RegistryBacked), type(reg)
-    language_dirs: list[Path] = []
-    if directory.is_dir():
-        language_dirs = sorted(
-            entry
-            for entry in directory.iterdir()
-            if entry.is_dir() and _LANG_DIR_PATTERN.fullmatch(entry.name) and _shard_dirs(entry)
-        )
-    found: list[tuple[Path, str | None]] = []
-    if language_dirs:
-        for language_dir in language_dirs:
-            for path in _iter_paths_for(doc_type, language_dir, reg):
-                found.append((path, language_dir.name))
-    elif _shard_dirs(directory):
+    # the documents of the language reading: <dir>/<2-hex>/<file>.md
+    direct = list(_iter_paths_for(doc_type, directory, reg))
+    # the documents of the domain reading: <dir>/<lang>/<2-hex>/<file>.md, per language directory
+    by_language: list[tuple[Path, list[Path]]] = []
+    for entry in sorted(directory.iterdir()):
+        if entry.is_dir() and _LANG_DIR_PATTERN.fullmatch(entry.name):
+            documents = list(_iter_paths_for(doc_type, entry, reg))
+            if documents:
+                by_language.append((entry, documents))
+    expected = (
+        f"expected a domain directory ({directory}/<lang>/<2-hex-shard>/<file>.md) or one language "
+        f"directory ({directory}/<2-hex-shard>/<file>.md)"
+    )
+    if direct:
+        # a language directory that cannot be a shard of the language reading contradicts that reading
+        contradicting = [
+            entry.name for entry, _documents in by_language if not _SHARD_DIR_PATTERN.fullmatch(entry.name)
+        ]
+        if contradicting:
+            result = _DirSweep(
+                items=(),
+                error=(
+                    f"--dir {directory}: the directory holds documents in both readings -- directly in a shard "
+                    f"directory ({direct[0]}: one language directory) and in a language directory "
+                    f"({', '.join(contradicting)}: a domain directory); {expected}"
+                ),
+            )
+            return result
         resolved_name = directory.resolve().name
         language = resolved_name if _LANG_DIR_PATTERN.fullmatch(resolved_name) else None
-        for path in _iter_paths_for(doc_type, directory, reg):
-            found.append((path, language))
-    result: list[tuple[Path, str | None]] | None = found
-    if not found and directory.is_dir() and next(directory.rglob("*.md"), None) is not None:
-        result = None
+        result = _DirSweep(items=tuple((path, language) for path in direct))
+        return result
+    if by_language:
+        result = _DirSweep(
+            items=tuple((path, entry.name) for entry, documents in by_language for path in documents),
+        )
+        return result
+    if next(directory.rglob(_MD_GLOB), None) is not None:
+        result = _DirSweep(
+            items=(),
+            error=f"--dir {directory}: the directory holds .md files but no document in the sharded layout; {expected}",
+        )
+        return result
+    result = _DirSweep(items=())
     return result
 
 
@@ -1555,7 +1655,7 @@ def lint(
         typer.Argument(
             help="Document paths to lint (path mode). Each path's type is inferred from its layout "
             "unless --type is given (which overrides the parse); a docs/<type>/ file missing the sharded "
-            "placement is a layout violation (exit 2, the correct path and the git mv command named); "
+            "placement is a layout violation (exit 2, the correct path and the move command named); "
             "docs/<non-domain>/ files are skipped and counted (linted when --type is given); other "
             "unrecognized layouts are a usage error unless --skip-unrecognized is given. A docs root "
             "configured with SPECMGR_DOCS_DIR is placement-checked like docs/, whatever its name."
@@ -1587,12 +1687,13 @@ def lint(
         Path | None,
         typer.Option(
             "--dir",
-            help="The directory to sweep instead of the default. For a sharded domain it is classified by "
-            "its own content: a domain directory (<dir>/<lang>/<2-hex-shard>/) is swept in every language, "
-            "one language directory (<dir>/<2-hex-shard>/) in the language its name gives (canonical when "
-            "the name is no language code); a directory that holds .md files but no document in that "
-            "layout is a usage error. feat keeps its folder listing. Valid only with --type and without "
-            "explicit paths: it applies to the --type sweep only.",
+            help="The directory to sweep instead of the default; it must exist. For a sharded domain it is "
+            "classified by the documents it holds: one language directory (<dir>/<2-hex-shard>/<file>.md) is "
+            "swept in the language its name gives (canonical when the name is no language code), a domain "
+            "directory (<dir>/<lang>/<2-hex-shard>/<file>.md) in every language; a directory that holds .md "
+            "files but no document in that layout, or documents in both readings, is a usage error. feat "
+            "keeps its folder listing. Valid only with --type and without explicit paths: it applies to the "
+            "--type sweep only.",
         ),
     ] = None,
     skip_unrecognized: Annotated[
@@ -1609,8 +1710,8 @@ def lint(
     parses only, never the listing/cache path) over the given paths
     (path mode), every document of ``--type T`` (type sweep), or every
     registered type (``--all``). Reports every layout violation (the
-    defect plus the correct path, then the ``git mv`` instruction --
-    feat-245 Phase 120; Phase 210) and every failing
+    defect plus the correct path, then the ``mkdir -p`` + ``git mv``
+    instruction -- feat-245 Phase 120; Phase 210; Phase 220) and every failing
     ``(path, error)`` pair with its repair pointer and one summary:
     ``summary: linted=N failed=N skipped=N layout=N``.
 
@@ -1653,6 +1754,12 @@ def lint(
     # never hand-listed; no Typer choices -- see the module docstring).
     if type is not None and type not in reg.all_domains:
         _fail_usage([f"unknown --type {type!r}; expected one of {', '.join(reg.all_domains)}"])
+
+    # --dir must be an existing directory (feat-245 Phase 220, CR11): a
+    # missing path or a file is a usage error, never a green linted=0
+    # (an existing EMPTY directory keeps the 0-document summary).
+    if dir is not None and not dir.is_dir():
+        _fail_usage([f"--dir {dir}: no such directory or not a directory"])
 
     # Path mode: resolve each explicit path (existence/readability is a
     # usage error; the layout inference runs on the path alone; a UTF-8
@@ -1736,20 +1843,14 @@ def lint(
         sweep_types = (type,)
     for doc_type in sweep_types:
         if dir is not None and doc_type != reg.feat:
-            # --dir on a sharded domain: classified by the directory's own
-            # content (a domain directory or ONE language directory --
-            # feat-245 Phase 210, CR4 + CR5)
-            dir_items = _dir_sweep_paths(doc_type, dir, reg)
-            if dir_items is None:
-                _fail_usage(
-                    [
-                        f"--dir {dir}: the directory holds .md files but no document in the sharded layout; "
-                        f"expected a domain directory ({dir}/<lang>/<2-hex-shard>/<file>.md) or one language "
-                        f"directory ({dir}/<2-hex-shard>/<file>.md)"
-                    ]
-                )
+            # --dir on a sharded domain: classified by the documents the
+            # directory holds (ONE language directory or a domain
+            # directory -- feat-245 Phase 210, CR4 + CR5; Phase 220, CR10)
+            dir_sweep = _dir_sweep_paths(doc_type, dir, reg)
+            if dir_sweep.error is not None:
+                _fail_usage([dir_sweep.error])
                 return
-            for path, language in dir_items:
+            for path, language in dir_sweep.items:
                 items.append(_WorkItem(path, doc_type, None, sweep=True, dir_sweep=True, language=language))
         elif dir is not None:
             # --dir on feat: exactly that one directory's folder listing

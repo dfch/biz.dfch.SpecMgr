@@ -54,6 +54,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import re
+import shutil
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -315,6 +316,55 @@ class TestVariantExistsGuardIsByIdAllDomains(_TempDocsMixin):
 
                 self.assertIn(f"already exists at {moved}", str(ctx.exception))
                 self.assertEqual(list(spec.base_dir("de").rglob("*.md")), [moved])
+
+    def test_an_unparseable_variant_gets_the_repair_pointer_not_the_update_advice(self):
+        """feat-245 Phase 220 (CR15): `update`/`edit` only return a `ParseFailureResult` for such a variant."""
+        for spec in SPECS:
+            with self.subTest(domain=spec.d):
+                spec.reset_cache()
+                doc_id, _en_file, de_file = self.seed(spec)
+                moved = self._move_to_another_shard(de_file)
+                moved.write_text("not a document\n", encoding="utf-8")
+
+                with self.assertRaises(FileExistsError) as ctx:
+                    spec.fn("create")(spec.de_body(), language="de", id=doc_id)
+
+                message = str(ctx.exception)
+                self.assertIn("the 'de' variant of ", message)
+                self.assertIn(f" {doc_id!r} already exists at {moved} but fails to parse; ", message)
+                self.assertIn(f"(`/repair {spec.d} {doc_id}`)", message)
+                self.assertIn("a second create is not needed", message)
+                self.assertNotIn("to change it", message)
+
+    def test_a_rejected_variant_create_leaves_no_empty_shard_directory(self):
+        """feat-245 Phase 220 (CR14): the guard runs before the shard directory is created."""
+        for spec in SPECS:
+            for unparseable in (False, True):
+                with self.subTest(domain=spec.d, unparseable=unparseable):
+                    # a clean language directory per subtest: the moved file of the previous subtest must not
+                    # sit in the shard directory this subtest's (random) id maps to
+                    shutil.rmtree(spec.base_dir("de"), ignore_errors=True)
+                    spec.reset_cache()
+                    doc_id, _en_file, de_file = self.seed(spec)
+                    own_shard_dir = de_file.parent
+                    moved = self._move_to_another_shard(de_file)
+                    own_shard_dir.rmdir()  # empty after the move: the id's own shard directory does not exist
+                    if unparseable:
+                        moved.write_text("not a document\n", encoding="utf-8")
+
+                    with self.assertRaises(FileExistsError):
+                        spec.fn("create")(spec.de_body(), language="de", id=doc_id)
+
+                    self.assertFalse(own_shard_dir.exists(), own_shard_dir)
+                    self.assertEqual(sorted(path.name for path in spec.base_dir("de").iterdir()), [moved.parent.name])
+
+    def test_a_first_variant_create_still_creates_its_shard_directory(self):
+        for spec in SPECS:
+            with self.subTest(domain=spec.d):
+                spec.reset_cache()
+                doc_id, _en_file, de_file = self.seed(spec)
+                self.assertEqual(de_file.parent, spec.base_dir("de") / doc_id[:2])
+                self.assertTrue(de_file.is_file(), de_file)
 
     def test_the_en_create_path_and_a_first_variant_create_are_unchanged(self):
         for spec in SPECS:

@@ -197,6 +197,7 @@ __all__ = [
     "iter_doc_paths_all_languages",
     "iter_language_dirs",
     "language_for_doc_path",
+    "new_variant_path",
     "sharded_doc_path",
     "sharded_variant_path",
     "shard_token",
@@ -536,9 +537,101 @@ def sharded_variant_path(base_dir: Path, source_path: Path, id_: str) -> Path:
     assert isinstance(id_, str), type(id_)
     assert id_.strip()
 
-    shard_dir = base_dir / shard_token(id_)
-    shard_dir.mkdir(parents=True, exist_ok=True)
-    result = shard_dir / source_path.name
+    result = _variant_target_path(base_dir, source_path, id_)
+    result.parent.mkdir(parents=True, exist_ok=True)
+    return result
+
+
+def _variant_target_path(base_dir: Path, source_path: Path, id_: str) -> Path:
+    """Return ``base_dir/{shard}/{source_path.name}`` WITHOUT creating any directory (feat-245 Phase 220, CR14).
+
+    The pure half of :func:`sharded_variant_path`: the variant-exists guard
+    of :func:`new_variant_path` runs against this path before any directory
+    is created, so a rejected create leaves no empty shard directory behind.
+
+    Parameters
+    ----------
+    base_dir:
+        The variant language's own base directory, e.g. ``docs/req/de``.
+    source_path:
+        The resolved path of the EN source document (its basename is reused).
+    id_:
+        The shared document id (the shard is derived from it).
+
+    Returns
+    -------
+    Path
+        ``base_dir / shard_token(id_) / source_path.name``.
+    """
+    assert isinstance(base_dir, Path), type(base_dir)
+    assert isinstance(source_path, Path), type(source_path)
+    assert isinstance(id_, str), type(id_)
+
+    result = base_dir / shard_token(id_) / source_path.name
+    return result
+
+
+def new_variant_path(
+    base_dir: Path,
+    source_path: Path,
+    id_: str,
+    language: str,
+    type_name: str,
+    label: str,
+    find_path_fn: Callable[[Path, str], Path],
+    read_fn: Callable[[Path], _DocT],
+) -> Path:
+    """Return the path a NEW language variant is written to: guard first, then create the shard directory.
+
+    The one call of every ``create_<d>`` tool's *variant* branch (feat-245
+    Phase 220, CR14). The order is the point: :func:`assert_variant_absent`
+    runs against the target path computed without creating a directory
+    (:func:`_variant_target_path`), and :func:`sharded_variant_path` creates
+    the shard directory only after the guard passed -- a rejected create
+    (the variant exists, in any shard) writes nothing and creates nothing.
+    Must be called under the variant's own per-language lock.
+
+    Parameters
+    ----------
+    base_dir:
+        The variant language's own base directory, e.g. ``docs/req/de``.
+    source_path:
+        The resolved path of the EN source document (its basename is reused).
+    id_:
+        The shared document id.
+    language:
+        The variant's language code (named in the error message).
+    type_name:
+        The domain's registered type name (named in the repair pointer of
+        the parse-failure message).
+    label:
+        The document noun of the error message (the domain name, or
+        ``decision`` for ``dec``).
+    find_path_fn:
+        The domain's ``find_<d>_path(base_dir, id_)``.
+    read_fn:
+        The domain's cache-backed ``read_<d>``.
+
+    Returns
+    -------
+    Path
+        ``base_dir / shard_token(id_) / source_path.name``; its shard
+        directory exists, the path itself is not created.
+
+    Raises
+    ------
+    FileExistsError
+        The variant already exists (see :func:`assert_variant_absent`); no
+        directory was created.
+    """
+    assert isinstance(base_dir, Path), type(base_dir)
+    assert isinstance(source_path, Path), type(source_path)
+    assert isinstance(id_, str), type(id_)
+    assert id_.strip()
+
+    target_path = _variant_target_path(base_dir, source_path, id_)
+    assert_variant_absent(base_dir, id_, language, type_name, label, target_path, find_path_fn, read_fn)
+    result = sharded_variant_path(base_dir, source_path, id_)
     return result
 
 
@@ -546,6 +639,7 @@ def assert_variant_absent(
     base_dir: Path,
     id_: str,
     language: str,
+    type_name: str,
     label: str,
     target_path: Path,
     find_path_fn: Callable[[Path, str], Path],
@@ -583,6 +677,9 @@ def assert_variant_absent(
         The shared document id.
     language:
         The variant's language code (named in the error message).
+    type_name:
+        The domain's registered type name (the ``/repair`` pointer of the
+        parse-failure message).
     label:
         The document noun of the error message (the domain name, or
         ``decision`` for ``dec``).
@@ -598,12 +695,18 @@ def assert_variant_absent(
     ------
     FileExistsError
         The variant already exists; the message names the path of the file
-        that exists.
+        that exists. For conditions 1 and 3 it points to the generic
+        ``update``/``edit`` tools; for condition 2 (the existing variant
+        fails to parse, so those tools would only return a
+        ``ParseFailureResult``) it says so and points to the repair flow
+        instead (feat-245 Phase 220, CR15).
     """
     assert isinstance(base_dir, Path), type(base_dir)
     assert isinstance(id_, str), type(id_)
     assert id_.strip()
     assert isinstance(language, str), type(language)
+    assert isinstance(type_name, str), type(type_name)
+    assert type_name.strip()
     assert isinstance(label, str), type(label)
     assert label.strip()
     assert isinstance(target_path, Path), type(target_path)
@@ -614,7 +717,11 @@ def assert_variant_absent(
     except LookupError:
         parse_failure = find_parse_failure(base_dir, id_, read_fn)
         if parse_failure is not None:
-            existing = parse_failure[0]
+            raise FileExistsError(
+                f"the {language!r} variant of {label} {id_!r} already exists at {parse_failure[0]} but fails to "
+                f"parse; repair that file with the repair flow (`/repair {type_name} {id_}`) -- a second create "
+                f"is not needed, and the generic `update`/`edit` tools cannot change a document that fails to parse"
+            ) from None
     if existing is None and target_path.exists():
         existing = target_path
     if existing is not None:

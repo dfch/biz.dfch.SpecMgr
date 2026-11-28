@@ -1756,7 +1756,8 @@ extras onto every consumer of the base library.
   docs-domain file (missing language dir, missing shard dir, non-hex
   shard, or deeper than one shard level) — a blocking layout violation
   (exit 2, naming the correct path, then the move instruction
-  `move it: git mv <path> <correct path>` instead of a `/repair` pointer;
+  `move it: mkdir -p <target dir> && git mv <path> <correct path>`, every
+  path shell-quoted, instead of a `/repair` pointer;
   both readings are named when a single directory is both a language code
   and the file's own uuid prefix, e.g. `docs/req/de/deadbeef-...-x.md`;
   the file is never parsed), plus one
@@ -1811,16 +1812,25 @@ extras onto every consumer of the base library.
   no repo at all, nothing marks where the project starts: a `docs`-named
   ancestor of the project can anchor, and from the directory directly above
   such an ancestor the anchor is rooted, so the non-domain files below it,
-  feature READMEs included, are skipped. A file under a non-domain
+  feature READMEs included, are skipped; (d) a RELATIVE `SPECMGR_DOCS_DIR` is
+  resolved against the working directory, so the configured-root anchor
+  applies only when lint runs from the directory the relative value is meant
+  for -- an absolute value has no such dependence. A file under a non-domain
   `docs/<dir>/` (e.g.
   `docs/archive/`, any depth) that is skipped is counted, exit 0. Path mode is
   used by the `specmgr-lint` pre-commit hook over
   the staged in-tree artifacts and by the CI pull-request step over the
   artifacts changed against the base branch), and the `--type T` sweep (from
-  `--dir` if given — for a sharded domain classified by its own content: a
-  domain directory (`<dir>/<lang>/<2-hex-shard>/`) is swept in every
-  language, one language directory (`<dir>/<2-hex-shard>/`) in the language
-  its name gives (canonical when the name is no language code) — else the
+  `--dir` if given, which must be an existing directory — for a sharded
+  domain classified by the documents it holds: a directory that directly
+  holds a shard directory with a document (`<dir>/<2-hex-shard>/<file>.md`)
+  is swept as one language directory, in the language its name gives
+  (canonical when the name is no language code), and that reading wins (a
+  stray directory nested in a letters-only shard such as `en/de/ad/` never
+  reclassifies it); a directory with no such document and at least one
+  language directory that holds documents
+  (`<dir>/<lang>/<2-hex-shard>/<file>.md`) is swept as a domain directory,
+  in every such language — else the
   domain-wide union of every language directory —
   EN + every variant language dir — for the sharded domains, the registered
   base directory for `feat`) and the `--all` sweep (the same per-type
@@ -1836,8 +1846,9 @@ extras onto every consumer of the base library.
   missing path, an unrecognized layout without `--skip-unrecognized`,
   `--dir` without `--type` or combined with explicit paths, paths combined
   with `--all`, an unknown `--type`, `--all` discovering nothing at all — no
-  document, a `--dir` that holds `.md` files but no document in the sharded
-  layout) or a docs-domain file violating the sharded layout (missing
+  document, a `--dir` that does not exist or is not a directory, a `--dir`
+  that holds `.md` files but no document in the sharded layout or documents
+  in both readings) or a docs-domain file violating the sharded layout (missing
   language dir, missing shard dir, non-hex shard, deeper than one shard
   level — reported as a layout violation naming the correct path). Accepted
   limitation: because the gate is change-scoped, a schema or parser change

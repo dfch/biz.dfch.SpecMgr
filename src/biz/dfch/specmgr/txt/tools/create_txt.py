@@ -55,7 +55,7 @@ import uuid
 
 from ...general.models import ValidateResult, ValidationErrorEntry
 from ...general.models.heading_table import resolve_heading_table
-from ...general.tools._doc_paths import assert_variant_absent, sharded_doc_path, sharded_variant_path, slugify
+from ...general.tools._doc_paths import new_variant_path, sharded_doc_path, slugify
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
@@ -293,8 +293,7 @@ def _create_txt_variant(id_: str, language: str, content: str) -> TxtFrontmatter
                 f"-- create the {DEFAULT_LANGUAGE!r} document first, and pass its id."
             ) from ex
         variant_base_dir = ensure_txt_base_dir(language)
-        path = sharded_variant_path(variant_base_dir, source_path, id_)
-        assert_variant_absent(variant_base_dir, id_, language, "txt", path, find_txt_path, read_txt)
+        path = new_variant_path(variant_base_dir, source_path, id_, language, "txt", "txt", find_txt_path, read_txt)
         now = now_timestamp()
         new_frontmatter = TxtFrontmatter(
             id=id_,
