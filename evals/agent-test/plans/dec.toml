@@ -1,84 +1,687 @@
-# The `dec` area. Phase 220 ships a handful of steps that prove the machinery
-# (a tool call, a seed-id placeholder, an expected error, a resource read, a
-# CLI command); Task 230.110 writes the full lifecycle plan.
-area = "dec"
-description = "the decision (dec) domain, on the seed decision."
+# The `dec` area: the decision domain.
+#
+# The steps, on a document that this plan creates and deletes itself (the seed documents are
+# only read): template, example, schema; validate and create with invalid content (non-raising
+# ValidateResult); create; get; a raw numbered read; list; parse; edit; a line-range update;
+# set_status with a status outside the vocabulary (non-raising InvalidStatusResult), with a
+# transition that the state machine does not allow (non-raising InvalidStatusTransitionResult)
+# and with an allowed transition; set_classification; get with an id of the wrong format and
+# with an absent id (raising usage errors); delete; the resources; and the parse-failure steps
+# with the broken fixture (ParseFailureResult of get, list and the four generic mutation tools).
+#
+# The generic tools (update, edit, set_status, set_classification, delete, validate) are owned
+# by the `general` area; this plan uses them with type "dec".
+# A non-raising result has `is_error` false: the checks read its fields.
+# The `error` text of the parse-failure steps is pinned to the exact text, in get_dec and in the
+# list_dec row alike: that is the byte-identity of DEC 9080b37c as far as the format can check it.
+area = 'dec'
+description = 'the decision (dec) domain: its own tools and resources, the lifecycle of one document through the generic tools, and the parse-failure results.'
 
-# `create_dec` is owned here and exercised by the seed call: an item counts as covered
-# wherever the scripted pass exercised it.
 [owns]
-tools = ["create_dec", "get_dec", "list_dec", "get_dec_template"]
-resources = ["specmgr://dec/template"]
-cli = ["version"]
+tools = [
+  "create_dec",
+  "get_dec",
+  "list_dec",
+  "parse_dec",
+  "get_dec_template",
+  "get_dec_example",
+  "get_dec_schema",
+]
+resources = ["specmgr://dec/template", "specmgr://dec/example"]
 
 [[step]]
-id = "dec.template"
-kind = "tool"
-item = "get_dec_template"
-instruction = "Call the tool get_dec_template without arguments."
-expected = "the markdown template of a decision."
+id = 'dec.template'
+kind = 'tool'
+item = 'get_dec_template'
+instruction = 'Call the tool get_dec_template without arguments.'
+expected = 'the markdown template of a decision, with frontmatter of the type dec.'
 expect = [
   { is_error = false },
-  { contains = "## Context and Problem Statement" },
+  { path = '', regex = '^---\n' },
+  { path = '', contains = 'type: dec' },
+  { path = '', contains = '## Context and Problem Statement' },
 ]
 
 [[step]]
-id = "dec.get"
-kind = "tool"
-item = "get_dec"
-instruction = 'Call the tool get_dec with id "{{seed.dec_main}}" and no other argument.'
-expected = 'the parsed document with the id {{seed.dec_main}} and the status draft.'
+id = 'dec.example'
+kind = 'tool'
+item = 'get_dec_example'
+instruction = 'Call the tool get_dec_example without arguments.'
+expected = 'a complete example of a decision, with frontmatter of the type dec.'
 expect = [
   { is_error = false },
-  { path = "frontmatter.id", equals = "{{seed.dec_main}}" },
-  { path = "frontmatter.status", equals = "draft" },
-  { path = "frontmatter.classification", is_null = true },
+  { path = '', regex = '^---\n' },
+  { path = '', contains = 'type: dec' },
+  { path = '', contains = '## Decision Outcome' },
+]
+
+# The result can be too large for the transcript: see README.md, "Large tool results".
+[[step]]
+id = 'dec.schema'
+kind = 'tool'
+item = 'get_dec_schema'
+instruction = 'Call the tool get_dec_schema without arguments.'
+expected = 'the JSON schema of a decision, as text (it starts with the keys $comment and $defs).'
+expect = [
+  { is_error = false },
+  { regex = '\{"result":"\{\\n  \\"\$comment\\": \\"v\d+\\",\\n  \\"\$defs\\": \{' },
 ]
 
 [[step]]
-id = "dec.list"
-kind = "tool"
-item = "list_dec"
-instruction = "Call the tool list_dec without arguments."
-expected = "a listing with exactly one row, the seed decision, and error_count 0."
+id = 'dec.validate-invalid'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "dec"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test invalid decision
+
+This text has a title and one paragraph only.
+END CONTENT>>>
+'''
+expected = 'the non-raising result with valid false and one error message that starts with `dec validate` (this is not a tool error; it is the expected result).'
 expect = [
   { is_error = false },
-  { path = "total", equals = 1 },
-  { path = "results", length = 1 },
-  { path = "results.0.id", equals = "{{seed.dec_main}}" },
-  { path = "results.0.title", equals = "{{seed.dec_main.title}}" },
-  { path = "error_count", equals = 0 },
+  { path = 'valid', equals = false },
+  { path = 'errors', length = 1 },
+  { path = 'errors.0.message', regex = '^dec validate \(body\): ' },
+  { path = 'errors.0.message', contains = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis text has a title and one paragraph only." },
 ]
 
 [[step]]
-id = "dec.get-invalid-id"
-kind = "tool"
-item = "get_dec"
-instruction = 'Call the tool get_dec with id "not-a-uuid".'
-expected = "an error whose text says that the id is not a canonical UUID."
+id = 'dec.create-invalid'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test invalid decision
+
+This text has a title and one paragraph only.
+END CONTENT>>>
+'''
+expected = 'the non-raising result with valid false and one error message that starts with `dec create_dec`; no document is created (this is not a tool error; it is the expected result).'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'errors', length = 1 },
+  { path = 'errors.0.message', regex = '^dec create_dec \(body\): ' },
+  { path = 'id', exists = false },
+  { path = 'errors.0.message', contains = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis text has a title and one paragraph only." },
+]
+
+[[step]]
+id = 'dec.create'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test lifecycle decision
+
+## Context and Problem Statement
+
+The partner portal needs one place that issues and revokes keys.
+
+## Decision Drivers
+
+The solution must be simple to operate.
+
+## Considered Options
+
+A gateway product and an own service were weighed.
+
+## Decision Outcome
+
+An own service is used, because no product fits.
+
+### Consequences
+
+The team must operate one more component.
+
+### Confirmation
+
+The first release of the portal confirms the decision.
+
+## Roles and Responsibilities
+
+### Accountable
+
+The lead engineer.
+
+### Responsible
+
+- The platform team
+
+## Tags
+
+- agent-test
+
+## Source
+
+The architecture meeting of the agent test.
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new decision: the type dec, the status draft, no classification.'
+expect = [
+  { is_error = false },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'type', equals = 'dec' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'dec.get'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+'''
+expected = 'the parsed decision with its frontmatter (status draft) and its body.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'frontmatter.type', equals = 'dec' },
+  { path = 'frontmatter.status', equals = 'draft' },
+  { path = 'frontmatter.classification', is_null = true },
+  { path = 'body.text', equals = 'Agent test lifecycle decision' },
+  { path = 'body.outcome.statement.text', equals = 'An own service is used, because no product fits.' },
+  { path = 'body.roles_and_responsibilities.responsible.items', length = 1 },
+]
+
+[[step]]
+id = 'dec.get-raw-numbered'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- raw: true
+- numbered: true
+- offset: 1
+- limit: 3
+'''
+expected = 'the first three body lines as text, each with its line number: the title line, an empty line, and the third line.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "1: # Agent test lifecycle decision\n2: \n3: ## Context and Problem Statement\n" },
+]
+
+[[step]]
+id = 'dec.list'
+kind = 'tool'
+item = 'list_dec'
+instruction = 'Call the tool list_dec without arguments.'
+expected = 'a listing with exactly three rows (the two seed documents and the decision of step dec.create) and error_count 0. The invalid create of step dec.create-invalid created nothing.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'results', length = 3 },
+  { path = 'error_count', equals = 0 },
+  { path = 'truncated', equals = false },
+  { contains = '"title":"Agent test lifecycle decision","status":"draft"' },
+  { contains = '"id":"{{seed.dec_main}}"' },
+  { contains = '"id":"{{seed.dec_second}}"' },
+]
+
+[[step]]
+id = 'dec.parse'
+kind = 'tool'
+item = 'parse_dec'
+instruction = '''
+Call the tool parse_dec with exactly these arguments and no other argument:
+- path: the `path` of the row with the title "Agent test lifecycle decision" in the result of step dec.list
+'''
+expected = 'the parsed decision, the same document as in step dec.get.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.type', equals = 'dec' },
+  { path = 'frontmatter.status', equals = 'draft' },
+  { path = 'body.text', equals = 'Agent test lifecycle decision' },
+  { path = 'body.outcome.statement.text', equals = 'An own service is used, because no product fits.' },
+  { path = 'body.roles_and_responsibilities.responsible.items', length = 1 },
+]
+
+[[step]]
+id = 'dec.edit'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- old_str: "The solution must be simple to operate."
+- new_str: "The solution must be simple to operate and to monitor."
+'''
+expected = 'the frontmatter of the decision (no body), with the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'dec' },
+  { path = 'status', equals = 'draft' },
+  { path = 'body', exists = false },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.update-range'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- content: "A gateway product, an own service and a cloud service were weighed."
+- offset: 13
+- limit: 1
+'''
+expected = 'the frontmatter and a snippet that shows line 13 before and after the change.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.type', equals = 'dec' },
+  { path = 'frontmatter.status', equals = 'draft' },
+  { path = 'snippet', equals = "  11: ## Considered Options\n  12: \n- 13: A gateway product and an own service were weighed.\n+ 13: A gateway product, an own service and a cloud service were weighed.\n  14: \n  15: ## Decision Outcome\n" },
+]
+
+[[step]]
+id = 'dec.get-raw-after-edit'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- raw: true
+- offset: 9
+- limit: 1
+'''
+expected = 'body line 9 as text: the line that step dec.edit changed.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "The solution must be simple to operate and to monitor.\n" },
+]
+
+[[step]]
+id = 'dec.status-invalid'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- status: "not-a-status"
+'''
+expected = 'the non-raising result with valid false and the allowed status values (this is not a tool error; it is the expected result). The status is not changed.'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'type', equals = 'dec' },
+  { path = 'status', equals = 'not-a-status' },
+  { path = 'allowed_values', equals = ['accepted', 'deprecated', 'draft', 'proposed', 'rejected', 'superseded'] },
+  { path = 'message', equals = "Invalid status 'not-a-status' for type 'dec'. Allowed values: accepted, deprecated, draft, proposed, rejected, superseded" },
+]
+
+[[step]]
+id = 'dec.status-disallowed'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- status: "accepted"
+'''
+expected = 'the non-raising result with valid false: the status accepted is a status of a decision, but the change from draft to accepted is not allowed (this is not a tool error; it is the expected result). The status is not changed.'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'type', equals = 'dec' },
+  { path = 'from_status', equals = 'draft' },
+  { path = 'to_status', equals = 'accepted' },
+  { path = 'allowed_values', equals = ['proposed', 'rejected'] },
+  { path = 'message', equals = "Invalid status transition 'draft' -> 'accepted' for type 'dec'. Allowed from 'draft': proposed, rejected" },
+]
+
+[[step]]
+id = 'dec.status-allowed'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- status: "proposed"
+'''
+expected = 'the frontmatter of the decision with the status proposed.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'dec' },
+  { path = 'status', equals = 'proposed' },
+  { path = 'valid', exists = false },
+]
+
+[[step]]
+id = 'dec.classification'
+kind = 'tool'
+item = 'set_classification'
+instruction = '''
+Call the tool set_classification with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+- classification: "internal"
+'''
+expected = 'the frontmatter of the decision with the classification internal and the status proposed.'
+expect = [
+  { is_error = false },
+  { path = 'classification', equals = 'internal' },
+  { path = 'status', equals = 'proposed' },
+]
+
+[[step]]
+id = 'dec.get-after'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+'''
+expected = 'the parsed decision with the status proposed (the two refused status changes changed nothing) and the classification internal.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.status', equals = 'proposed' },
+  { path = 'frontmatter.classification', equals = 'internal' },
+  { path = 'frontmatter.version', equals = '1.0.0' },
+]
+
+[[step]]
+id = 'dec.get-wrong-format-id'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "not-a-uuid"
+'''
+expected = 'an error whose text says that the id has the wrong format.'
 expect = [
   { is_error = true },
-  { regex = "id 'not-a-uuid' is not a canonical lowercase-hex UUID" },
+  { contains = "id 'not-a-uuid' is not a canonical lowercase-hex UUID (8-4-4-4-12); a server-generated UUID is expected" },
 ]
 
 [[step]]
-id = "dec.resource-template"
-kind = "resource"
-item = "specmgr://dec/template"
-instruction = 'Read the MCP resource specmgr://dec/template from the server "{{server}}".'
-expected = "the markdown template of a decision."
+id = 'dec.get-absent-id'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "00000000-0000-4000-8000-000000000000"
+'''
+expected = 'an error whose text says that no decision has this id.'
+expect = [
+  { is_error = true },
+  { contains = "no decision found with id '00000000-0000-4000-8000-000000000000'. The id must be the bare document UUID, without a domain prefix (use '<uuid>', not 'dec-<uuid>')." },
+]
+
+[[step]]
+id = 'dec.delete'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+- type: "dec"
+'''
+expected = 'the path of the deleted file of the decision.'
 expect = [
   { is_error = false },
-  { contains = "## Decision Outcome" },
+  { path = '', regex = '^{{run.docs_dir}}/dec/dec-[0-9a-f-]{36}-agent-test-lifecycle-decision\.md$' },
 ]
 
 [[step]]
-id = "dec.cli-version"
-kind = "cli"
-item = "version"
-command = "uv run --frozen --directory {{run.cli_checkout}} specmgr version"
-expected = "the version number, and the exit code 0."
+id = 'dec.list-after-delete'
+kind = 'tool'
+item = 'list_dec'
+instruction = 'Call the tool list_dec without arguments.'
+expected = 'a listing with exactly two rows, the two seed documents, and error_count 0.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'error_count', equals = 0 },
+  { not_contains = 'Agent test lifecycle decision' },
+  { contains = '"id":"{{seed.dec_main}}"' },
+  { contains = '"id":"{{seed.dec_second}}"' },
+  { contains = '"title":"{{seed.dec_main.title}}"' },
+  { contains = '"title":"{{seed.dec_second.title}}"' },
+]
+
+[[step]]
+id = 'dec.get-deleted'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: the `id` that step dec.create returned
+'''
+expected = 'an error whose text says that no decision has this id: the document is deleted.'
+expect = [
+  { is_error = true },
+  { regex = "^no decision found with id '[0-9a-f-]{36}'\\. " },
+  { contains = "The id must be the bare document UUID, without a domain prefix (use '<uuid>', not 'dec-<uuid>')." },
+]
+
+[[step]]
+id = 'dec.resource-template'
+kind = 'resource'
+item = 'specmgr://dec/template'
+instruction = 'Read the MCP resource specmgr://dec/template from the server "{{server}}".'
+expected = 'the markdown template of a decision, the same text as in step dec.template.'
+expect = [
+  { is_error = false },
+  { regex = '^---\n' },
+  { contains = 'type: dec' },
+  { contains = '## Context and Problem Statement' },
+]
+
+[[step]]
+id = 'dec.resource-example'
+kind = 'resource'
+item = 'specmgr://dec/example'
+instruction = 'Read the MCP resource specmgr://dec/example from the server "{{server}}".'
+expected = 'the example of a decision, the same text as in step dec.example.'
+expect = [
+  { is_error = false },
+  { regex = '^---\n' },
+  { contains = 'type: dec' },
+  { contains = '## Decision Outcome' },
+]
+
+[[step]]
+id = 'dec.broken-cp'
+kind = 'shell'
+instruction = 'Copy the broken decision fixture into the base directory of the domain. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000008, but its body does not parse.'
+command = 'cp {{run.fixtures}}/parse-failure/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/'
+expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },
-  { regex = '\d+\.\d+\.\d+' },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'dec.broken-get'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result): the document exists but does not parse.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-get-raw'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+- raw: true
+'''
+expected = 'the same parse-failure result as in step dec.broken-get, not the body text (this is not a tool error; it is the expected result).'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-list'
+kind = 'tool'
+item = 'list_dec'
+instruction = 'Call the tool list_dec without arguments.'
+expected = 'a listing with three rows and error_count 1: the two seed documents and one row for the broken file, with the title `<failed to parse>` and the same error text as in step dec.broken-get.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'results', length = 3 },
+  { path = 'error_count', equals = 1 },
+  { contains = '"title":"<failed to parse>"' },
+  { contains = '"path":"{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md"' },
+  { contains = '"id":null,"title":"<failed to parse>","status":"<failed to parse>","ref":"dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test"' },
+  { any_of = [{ path = 'results.0.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }, { path = 'results.1.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }, { path = 'results.2.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }] },
+]
+
+[[step]]
+id = 'dec.broken-update'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+- type: "dec"
+- content: "A replaced line."
+- offset: 1
+- limit: 1
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result); nothing is written.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-edit'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+- type: "dec"
+- old_str: "broken on purpose"
+- new_str: "repaired"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result); nothing is written.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-set-status'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+- type: "dec"
+- status: "proposed"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result); nothing is written.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-set-classification'
+kind = 'tool'
+item = 'set_classification'
+instruction = '''
+Call the tool set_classification with exactly these arguments and no other argument:
+- id: "baddc0de-0277-4000-8000-000000000008"
+- type: "dec"
+- classification: "internal"
+'''
+expected = 'the non-raising parse-failure result with the fields error, path and id (this is not a tool error; it is the expected result); nothing is written.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
+  { path = 'frontmatter', exists = false },
+]
+
+[[step]]
+id = 'dec.broken-unchanged'
+kind = 'shell'
+instruction = 'Compare the copied file with the fixture.'
+command = 'cmp {{run.fixtures}}/parse-failure/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
+expected = 'the exit code 0 and no output: the four refused changes wrote nothing.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'dec.broken-rm'
+kind = 'shell'
+instruction = 'Remove exactly the copied file (the delete tool cannot remove a document that does not parse).'
+command = 'rm {{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'dec.broken-list-after'
+kind = 'tool'
+item = 'list_dec'
+instruction = 'Call the tool list_dec without arguments.'
+expected = 'a listing with exactly two rows, the two seed documents, and error_count 0: the broken file is gone.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'error_count', equals = 0 },
+  { not_contains = '<failed to parse>' },
+  { contains = '"id":"{{seed.dec_main}}"' },
+  { contains = '"id":"{{seed.dec_second}}"' },
 ]

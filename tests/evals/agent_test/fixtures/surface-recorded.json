@@ -1,0 +1,546 @@
+{
+ "tools": [
+  "create_tsk",
+  "get_tsk",
+  "get_tsk_example",
+  "get_tsk_schema",
+  "get_tsk_template",
+  "list_tsk",
+  "parse_tsk",
+  "create_gol",
+  "get_gol",
+  "get_gol_example",
+  "get_gol_schema",
+  "get_gol_template",
+  "list_gol",
+  "parse_gol",
+  "create_prb",
+  "get_prb",
+  "get_prb_example",
+  "get_prb_schema",
+  "get_prb_template",
+  "list_prb",
+  "parse_prb",
+  "create_qa",
+  "get_qa",
+  "get_qa_example",
+  "get_qa_schema",
+  "get_qa_template",
+  "list_qa",
+  "parse_qa",
+  "create_req",
+  "get_req",
+  "get_req_example",
+  "get_req_schema",
+  "get_req_template",
+  "list_req",
+  "parse_req",
+  "create_rsk",
+  "get_rsk",
+  "get_rsk_example",
+  "get_rsk_schema",
+  "get_rsk_template",
+  "list_rsk",
+  "parse_rsk",
+  "create_sop",
+  "get_sop",
+  "get_sop_example",
+  "get_sop_schema",
+  "get_sop_template",
+  "list_sop",
+  "parse_sop",
+  "create_sysrs",
+  "get_sysrs",
+  "get_sysrs_example",
+  "get_sysrs_schema",
+  "get_sysrs_template",
+  "list_sysrs",
+  "parse_sysrs",
+  "create_txt",
+  "get_txt",
+  "get_txt_example",
+  "get_txt_schema",
+  "get_txt_template",
+  "list_txt",
+  "parse_txt",
+  "create_set",
+  "get_set",
+  "get_set_example",
+  "get_set_schema",
+  "get_set_template",
+  "list_set",
+  "parse_set",
+  "create_uc",
+  "get_uc",
+  "get_uc_diagram",
+  "get_uc_example",
+  "get_uc_plantuml_example",
+  "get_uc_plantuml_template",
+  "get_uc_schema",
+  "get_uc_sequence_skeleton",
+  "get_uc_template",
+  "list_uc",
+  "get_use_case_package_diagram",
+  "parse_uc",
+  "plantuml_encode",
+  "validate_plantuml",
+  "create_vcr",
+  "get_vcr",
+  "get_vcr_example",
+  "get_vcr_schema",
+  "get_vcr_template",
+  "list_vcr",
+  "parse_vcr",
+  "create_dec",
+  "get_dec",
+  "get_dec_example",
+  "get_dec_schema",
+  "get_dec_template",
+  "list_dec",
+  "parse_dec",
+  "validate",
+  "create_feat",
+  "get_feat",
+  "get_feat_example",
+  "get_feat_schema",
+  "get_feat_template",
+  "list_feat",
+  "parse_feat",
+  "set_feat_id",
+  "delete",
+  "edit",
+  "find_related",
+  "find_similar_text",
+  "get_reference_diagram",
+  "get_reference_diagram_all",
+  "list_references",
+  "mdformat",
+  "set_classification",
+  "set_status",
+  "update",
+  "check_translation_drift",
+  "list_languages"
+ ],
+ "resources": [
+  "specmgr://feat/example",
+  "specmgr://feat/template",
+  "specmgr://tsk/example",
+  "specmgr://tsk/template",
+  "specmgr://gol/example",
+  "specmgr://gol/template",
+  "specmgr://prb/example",
+  "specmgr://prb/template",
+  "specmgr://qa/example",
+  "specmgr://qa/template",
+  "specmgr://req/example",
+  "specmgr://req/template",
+  "specmgr://rsk/example",
+  "specmgr://rsk/template",
+  "specmgr://rsk/risk-matrix",
+  "specmgr://rsk/tara",
+  "specmgr://sop/example",
+  "specmgr://sop/template",
+  "specmgr://sysrs/example",
+  "specmgr://sysrs/template",
+  "specmgr://txt/example",
+  "specmgr://txt/template",
+  "specmgr://set/example",
+  "specmgr://set/template",
+  "specmgr://uc/example",
+  "specmgr://uc/plantuml",
+  "specmgr://uc/plantuml-example",
+  "specmgr://uc/plantuml-template",
+  "specmgr://uc/template",
+  "specmgr://vcr/example",
+  "specmgr://vcr/template",
+  "specmgr://dec/example",
+  "specmgr://dec/template",
+  "specmgr://config",
+  "specmgr://dtais",
+  "specmgr://ears",
+  "specmgr://harness-bundle",
+  "specmgr://i18n",
+  "specmgr://iso25010",
+  "specmgr://iso29148",
+  "specmgr://rasci",
+  "specmgr://reference-graph",
+  "specmgr://version"
+ ],
+ "resource_templates": [
+  "specmgr://i18n/headings/{language}"
+ ],
+ "prompts": [
+  {
+   "name": "create_feat",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "implement_feat",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "refine_feat",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "review_feat",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "update_feat",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_task",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "implement_task",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "update_task",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_gol",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_gol",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_prb",
+   "arguments": [
+    "topic",
+    "qa_id"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_prb",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_qa",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "refine",
+   "arguments": [
+    "id_or_name",
+    "scope"
+   ],
+   "required": [
+    "id_or_name"
+   ]
+  },
+  {
+   "name": "update_qa",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_req",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_req",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_risk",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_risk",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_sop",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_sop",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_sysrs",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_sysrs",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_txt",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_txt",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_set",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_set",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_uc",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "generate_uc_sequence_diagram",
+   "arguments": [
+    "id"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "update_uc",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_vcr",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_vcr",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_dec",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_dec",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "compact_history",
+   "arguments": [
+    "feature_id",
+    "cutoff_hint"
+   ],
+   "required": [
+    "feature_id"
+   ]
+  },
+  {
+   "name": "repair",
+   "arguments": [
+    "type",
+    "id"
+   ],
+   "required": [
+    "type"
+   ]
+  },
+  {
+   "name": "translate_artifact",
+   "arguments": [
+    "type",
+    "id",
+    "language",
+    "source_language"
+   ],
+   "required": [
+    "type",
+    "id",
+    "language"
+   ]
+  }
+ ],
+ "cli_commands": [
+  "version",
+  "mcp",
+  "docs",
+  "mcp-docs",
+  "harness-bundle",
+  "coverage-badge",
+  "schema",
+  "unused-code",
+  "req-parse",
+  "mdformat",
+  "plantuml-check",
+  "plantuml-encode",
+  "lint",
+  "diagram uc",
+  "diagram refs"
+ ]
+}

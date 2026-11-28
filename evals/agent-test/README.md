@@ -208,6 +208,31 @@ The actual value comes from the transcript, never from the agent's report:
   (`results.0.id`); the empty path `""` is the root. A key that contains a dot
   cannot be addressed.
 
+A top-level `contains`, `not_contains` or `regex` (without `path`) reads the
+result text as it is. For a tool step that text is JSON, so a quotation mark
+or a line break of the value is escaped in it (`\"`, `\n`). To check the text
+that a tool returns as a string (a template, a raw body, a deleted path), use
+the root path: `{ path = "", contains = '"$defs"' }`, `{ path = "", regex =
+'^---\n' }`, `{ path = "", equals = "1: # Title\n2: \n" }`. A top-level
+`contains` on a JSON result is useful for one case: a row of a listing whose
+position is not known, `{ contains = '"title":"My title","status":"draft"' }`
+(the result is compact JSON in the key order of the model). When the value of
+one row field must be exact, list the positions:
+`{ any_of = [{ path = "results.0.error", equals = "..." }, { path =
+"results.1.error", equals = "..." }] }`.
+
+**Large tool results.** Claude Code keeps a tool result of up to about 50 KB
+in the transcript. A larger result is stored in a file in the container, and
+the transcript has only `<persisted-output>`, a size line and the first 2 KB of
+the result (seen for real with `get_sysrs_schema`, 56 KB). That text is not
+JSON, so every `path` expression fails for it. For a step whose result can be
+that large, write a top-level `regex` or `contains` that holds for the start of
+the raw result text; it then holds for the whole result and for the preview
+alike. The `schema` steps of the domain plans do this:
+`{ regex = '\{"result":"\{\\n  \\"\$comment\\": \\"v\d+\\"' }` (in the raw text
+the line break and the quotation marks of the returned string are escaped).
+Keep every other step small: a listing with a few rows, a windowed raw read.
+
 A step whose expected result is an error MUST have `{ is_error = true }` (or,
 for a Bash step, a non-zero `exit_code`) as a top-level expression. The
 renderer then adds a sentence to the step that tells the agent that the error
@@ -357,6 +382,104 @@ itself); a prompt by its invocation; a CLI command by a matched `cli` step
 whose output has the `EXIT=<n>` line. What the runner reads itself never
 counts.
 
+## The shipped plans
+
+`plans/index.toml` lists the areas in run order. The plans that exist today:
+`seed` and one plan per whole-body domain (`req`, `uc`, `tsk`, `qa`, `prb`,
+`gol`, `rsk`, `dec`, `sop`, `feat`, `vcr`, `sysrs`, `txt`, `set`). The other
+areas of the feature plan (`i18n`, `references-diagrams`, `general`,
+`similarity`, `plantuml`, `resources`, `cli`, `transports`, `harness`,
+`prompts`) do not exist yet, so a run still needs `--no-enforce-ownership`.
+
+### The seed set
+
+`plans/seed.toml` creates two documents per whole-body domain, `<d>_main` and
+`<d>_second` (28 documents), and then calls `list_references` once per domain
+to prove that the references resolve. The header of the file shows the
+reference graph. Three things are in the seed on purpose, for the areas that
+read references and draw diagrams: a cycle (`feat_main` and `feat_second`
+refer to each other), one reference that cannot be resolved (`txt_second`
+cites the REQ id `00000000-0000-4000-8000-00000000dead`), and two documents
+that refer to nothing (`gol_main`, `uc_main`).
+
+Rules for every later area:
+
+- never change or delete a seed document: create an own document for a step
+  that writes;
+- leave every listing as the seed left it. Each domain plan checks `total`
+  against the seed counts (2 rows before and after its own steps), so a
+  document that another area leaves behind fails the domain plan of that
+  type in a full run. Delete what the area created, and remove a copied
+  fixture with `rm`;
+- a seed document is found by its title in the listing. For a `feat` the
+  listing title is the heading without `Feature: `, so the `title` of a
+  `[[document]]` of the type `feat` has no such prefix. The two seed features
+  have the ids `feat-0-agent-test-partner-portal` and
+  `feat-0-agent-test-key-rotation`.
+
+A seed step that cites an earlier document has a token `<ID-OF seed.<name>>`
+in its text, and its instruction tells the agent to replace the token with
+the id that the named step returned. A document is created before the
+documents that cite it.
+
+### A domain plan
+
+Each domain plan works on one document that it creates and deletes itself. Its
+steps, in order (the step id is `<d>.<name>`):
+
+| Steps | What they check |
+| --- | --- |
+| `template`, `example`, `schema` | the three read-only tools of the domain |
+| `validate-invalid`, `create-invalid` | invalid content: the non-raising `ValidateResult` of `validate` and of `create_<d>`; the later listing proves that nothing was created |
+| `create`, `get`, `get-raw-numbered`, `list`, `parse` | the new document: frontmatter, parsed body fields, the first three numbered body lines, the listing with three rows, `parse_<d>` on the file |
+| `edit`, `update-range`, `get-raw-after-edit` | an exact-match replacement, a one-line range update with its exact snippet, and the changed line read back |
+| `status-invalid`, `status-disallowed`, `status-allowed` | `InvalidStatusResult` with the whole vocabulary, `InvalidStatusTransitionResult` with the targets the state machine allows from the start status, and an allowed change |
+| `classification`, `get-after` | `set_classification`, and the frontmatter after all changes |
+| `get-wrong-format-id`, `get-absent-id` | the two raising usage errors with their message text |
+| `delete`, `list-after-delete`, `get-deleted` | the deleted path, the listing with two rows again, and the not-found error |
+| `resource-template`, `resource-example` | the resources of the domain (`rsk` also `specmgr://rsk/tara` and `specmgr://rsk/risk-matrix`) |
+| `broken-cp` ... `broken-list-after` | the parse-failure steps, see below |
+
+The `feat` plan also has `create-existing-id` (a raising error), `set-id`
+(`set_feat_id`) and `get-old-id`.
+
+The generic tools (`update`, `edit`, `set_status`, `set_classification`,
+`delete`, `validate`) belong to the `general` area; a domain plan uses them
+with its type. The `uc` diagram and PlantUML tools and the
+`specmgr://uc/plantuml*` resources belong to the `references-diagrams` and
+`plantuml` areas.
+
+How an instruction of these plans gives the arguments: one line per argument
+(`- id: the `id` that step dec.create returned`, `- type: "dec"`,
+`- offset: 5`). A text of several lines is given between the marker lines
+`<<<BEGIN CONTENT` and `END CONTENT>>>`. The id of the plan's own document is
+not known before the run, so a step names the earlier step whose result has
+it; an expression cannot use that id, and checks the type, the status and the
+title instead.
+
+### The parse-failure steps and the fixtures
+
+`plans/fixtures/parse-failure/<d>/` holds one broken document per domain with
+a fixed id (`plans/fixtures/README.md` has the table). The steps: `broken-cp`
+copies the file into the base directory of the domain; `broken-get` and
+`broken-get-raw` expect the `ParseFailureResult` of `get_<d>`; `broken-list`
+expects three rows, `error_count` 1 and the failed row; `broken-update`,
+`broken-edit`, `broken-set-status` and `broken-set-classification` expect the
+same `ParseFailureResult`; `broken-unchanged` compares the copied file with the
+fixture (`cmp`), so a refused change that wrote something is found;
+`broken-rm` removes exactly that file (`feat`: also `broken-rmdir`);
+`broken-list-after` expects two rows and `error_count` 0.
+
+The `error` text is pinned to the exact text of the commit under test, with
+`equals`, in every one of these steps and in the failed row of the listing. An
+expression cannot compare the results of two steps, so this is how the plans
+check the byte-identity of DEC 9080b37c: `get_<d>` and the `list_<d>` row must
+both equal the same text. When a parser message changes, these steps fail and
+the text in the plan must be updated.
+
+The other fixtures are for the `cli` and `plantuml` areas: `req-valid.md`,
+`req-broken.md`, `non-canonical.md`, `broken.puml`.
+
 ## What a run starts
 
 Every Docker object of a run is named `specmgr-agent-test-<run id>-...` and is
@@ -368,6 +491,15 @@ and the Claude Code container `-claude` (`--user 0:0 --cap-drop ALL
 --security-opt no-new-privileges`, memory, CPU and pids limits, the run
 directory as its only mount at `/run-dir`).
 
+The variables of the server under test: `agent_test/envrules.py` has one rule
+per variable of the `_envregistry` of the checkout (REQ-008). SET are
+`SPECMGR_DOCS_DIR` and `SPECMGR_FEAT_DIR` (the run's own data directories),
+`SPECMGR_PLANTUML_URL` (the sidecar), `FASTEMBED_CACHE_PATH` (the model cache
+of the image) and `SPECMGR_TESTS_NO_DOTENV=1` (the server under test never
+loads a `.env` file); every other variable is UNSET. A registered variable
+without a rule, or a variable whose state differs from its rule, fails the run
+before the first agent call.
+
 The token reaches only the Claude Code container: the harness writes it to a
 temporary env file with mode 600 in `$XDG_RUNTIME_DIR` (else the system
 temporary directory), gives the file to `docker run --env-file` and deletes it
@@ -376,4 +508,9 @@ when `docker run` returned. It is never an argument and never in the image.
 ## Unit tests
 
 `tests/evals/agent_test/` (its `conftest.py` puts this directory on
-`sys.path`). No test needs Docker, ssh, the network or a Claude token.
+`sys.path`). No test needs Docker, ssh, the network or a Claude token. `test_shipped_plans.py` loads the
+shipped plans and fixtures with the real loader: the seed set, the ownership
+of the domain plans against a recorded surface, the required steps, the status
+steps against the state machines of `src/`, the fixtures with their fixed ids,
+and the `seed`, `dec` and `feat` plans against trimmed transcripts of a real
+run.

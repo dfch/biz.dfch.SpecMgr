@@ -48,7 +48,12 @@ class TestRules(unittest.TestCase):
         self.assertEqual(result["SPECMGR_FEAT_DIR"], "/run-dir/data/feat")
         self.assertEqual(result["SPECMGR_PLANTUML_URL"], "http://plantuml:8080")
         self.assertEqual(result["FASTEMBED_CACHE_PATH"], "/opt/fastembed-cache")
-        self.assertEqual(len(result), 4)
+        self.assertEqual(len(result), 5)
+
+    def test_the_server_under_test_never_loads_a_dotenv_file(self) -> None:
+        result = envrules.set_variables()
+
+        self.assertEqual(result["SPECMGR_TESTS_NO_DOTENV"], "1")
 
     def test_the_rules_cover_the_registry_of_this_repository(self) -> None:
         # the same imports the container-side read does, so every owning module has registered

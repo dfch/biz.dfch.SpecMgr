@@ -1,0 +1,5 @@
+@startuml
+' Broken PlantUML fixture of the agent test: the diagram has no @enduml line,
+' and the arrow below has no target.
+actor Partner
+Partner ->

@@ -1,46 +1,1002 @@
-# The seed area: it runs first and creates the documents the later areas use.
-# Phase 220 ships the minimum that proves the machinery (one DEC document);
-# Task 230.100 writes the full seed set.
-area = "seed"
-description = "create the seed documents that the later areas use."
+# The seed area: it runs first and creates the documents that the later areas use.
+# Two documents per whole-body domain (28), with references between them, and then one
+# list_references call per domain that proves that the references resolve.
+#
+# Rules for the later areas: never change or delete a seed document, and leave every
+# listing as the seed left it (each domain plan checks `total` against these counts).
+#
+# The reference graph (-> is "refers to"):
+#   gol_second -> gol_main                  prb_main -> gol_main        prb_second -> prb_main
+#   qa_main -> prb_main, gol_main           qa_second -> qa_main        uc_second -> uc_main
+#   req_main -> gol_main                    req_second -> req_main, gol_second
+#   rsk_main -> req_main                    rsk_second -> rsk_main
+#   dec_main -> req_main, gol_main, rsk_main                            dec_second -> dec_main
+#   vcr_main -> req_main                    vcr_second -> uc_main
+#   sop_main -> dec_main, rsk_main          sop_second -> rsk_second
+#   tsk_main -> req_main, dec_main          tsk_second -> vcr_main
+#   txt_main -> req_main, qa_main           txt_second -> txt_main, and one REQ id that does not exist
+#   feat_main -> req_main, dec_main, feat_second                        feat_second -> feat_main (a cycle)
+#   sysrs_main -> gol_main, prb_main, qa_main, uc_main, dec_main, rsk_main, req_main, vcr_main
+#   sysrs_second -> gol_second, req_second, sysrs_main
+#   set_main -> one document of each of the 11 reference tags           set_second -> req_second, dec_second
+# gol_main and uc_main refer to nothing. A document is created before the documents that
+# cite it; a step that cites an earlier document carries the id from that step's result.
+area = 'seed'
+description = 'create the seed documents that the later areas use, and prove that their references resolve.'
 
 [[document]]
-name = "dec_main"
-type = "dec"
-title = "Use PostgreSQL as the agent-test database"
+name = 'gol_main'
+type = 'gol'
+title = 'Reduce the partner onboarding time'
+
+[[document]]
+name = 'gol_second'
+type = 'gol'
+title = 'Keep the partner portal available'
+
+[[document]]
+name = 'prb_main'
+type = 'prb'
+title = 'Partner onboarding takes too long'
+
+[[document]]
+name = 'prb_second'
+type = 'prb'
+title = 'Partner key requests are lost'
+
+[[document]]
+name = 'qa_main'
+type = 'qa'
+title = 'Partner onboarding interview'
+
+[[document]]
+name = 'qa_second'
+type = 'qa'
+title = 'Partner portal operations interview'
+
+[[document]]
+name = 'uc_main'
+type = 'uc'
+title = 'Partner registers an API key'
+
+[[document]]
+name = 'uc_second'
+type = 'uc'
+title = 'Partner revokes an API key'
+
+[[document]]
+name = 'req_main'
+type = 'req'
+title = 'API key issuance latency'
+
+[[document]]
+name = 'req_second'
+type = 'req'
+title = 'API key revocation latency'
+
+[[document]]
+name = 'rsk_main'
+type = 'rsk'
+title = 'Leak of a partner API key'
+
+[[document]]
+name = 'rsk_second'
+type = 'rsk'
+title = 'Outage of the key service'
+
+[[document]]
+name = 'dec_main'
+type = 'dec'
+title = 'Use an API gateway for key issuance'
+
+[[document]]
+name = 'dec_second'
+type = 'dec'
+title = 'Store key material in a managed key service'
+
+[[document]]
+name = 'vcr_main'
+type = 'vcr'
+title = 'Verification of the API key issuance latency'
+
+[[document]]
+name = 'vcr_second'
+type = 'vcr'
+title = 'Verification of the API key registration'
+
+[[document]]
+name = 'sop_main'
+type = 'sop'
+title = 'Rotate a leaked partner API key'
+
+[[document]]
+name = 'sop_second'
+type = 'sop'
+title = 'Restore the key service after an outage'
+
+[[document]]
+name = 'tsk_main'
+type = 'tsk'
+title = 'Prepare the partner portal release'
+
+[[document]]
+name = 'tsk_second'
+type = 'tsk'
+title = 'Review the partner portal documents'
+
+[[document]]
+name = 'txt_main'
+type = 'txt'
+title = 'Partner portal kickoff meeting notes'
+
+[[document]]
+name = 'txt_second'
+type = 'txt'
+title = 'Partner portal review notes'
+
+[[document]]
+name = 'feat_main'
+type = 'feat'
+title = 'Partner portal key self-service'
+
+[[document]]
+name = 'feat_second'
+type = 'feat'
+title = 'Partner key rotation'
+
+[[document]]
+name = 'sysrs_main'
+type = 'sysrs'
+title = 'System Requirements Specification: Partner Portal'
+
+[[document]]
+name = 'sysrs_second'
+type = 'sysrs'
+title = 'System Requirements Specification: Key Service'
+
+[[document]]
+name = 'set_main'
+type = 'set'
+title = 'Partner portal baseline'
+
+[[document]]
+name = 'set_second'
+type = 'set'
+title = 'Key service baseline'
 
 [[step]]
-id = "seed.dec_main"
-kind = "tool"
-item = "create_dec"
+id = 'seed.gol_main'
+kind = 'tool'
+item = 'create_gol'
 instruction = '''
-Call the tool create_dec with exactly the markdown below as the argument `content` (everything after this line, up to and including the line "The decision was recorded."), and no other argument:
+Call the tool create_gol with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Reduce the partner onboarding time
 
-# Use PostgreSQL as the agent-test database
+The company shall reduce the onboarding time of a new partner to one day.
+
+## Description
+
+The goal belongs to the partner portal of the agent test.
+
+## Priority
+
+10
+
+## Tags
+
+- agent-test
+
+## Source
+
+The management board of the agent test.
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Reduce the partner onboarding time", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'gol' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.gol_second'
+kind = 'tool'
+item = 'create_gol'
+instruction = '''
+Call the tool create_gol with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Keep the partner portal available
+
+The company shall keep the partner portal available during business hours.
+
+## Description
+
+The goal belongs to the partner portal of the agent test.
+
+## Priority
+
+10
+
+## Tags
+
+- agent-test
+
+## Source
+
+The management board of the agent test.
+
+## Related Artifacts
+
+### Goals
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Keep the partner portal available", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'gol' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.prb_main'
+kind = 'tool'
+item = 'create_prb'
+instruction = '''
+Call the tool create_prb with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner onboarding takes too long
+
+The manual onboarding is causing a delay of five days, for new partners because the steps are done by hand.
+
+## Current State
+
+### Summary
+
+New partners wait for several days before they can use the interface.
+
+### What Is the Problem?
+
+The steps of the onboarding are done by hand.
+
+## Gap
+
+The onboarding takes five days, and the target is one day.
+
+## Impact
+
+Partners start late, and revenue is lost.
+
+## Future State
+
+A new partner can use the interface on the day of the registration.
+
+## References
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner onboarding takes too long", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'prb' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.prb_second'
+kind = 'tool'
+item = 'create_prb'
+instruction = '''
+Call the tool create_prb with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner key requests are lost
+
+The shared mailbox is causing lost key requests, for new partners because nobody owns the mailbox.
+
+## Current State
+
+### Summary
+
+New partners wait for several days before they can use the interface.
+
+### What Is the Problem?
+
+The steps of the onboarding are done by hand.
+
+## Gap
+
+The onboarding takes five days, and the target is one day.
+
+## Impact
+
+Partners start late, and revenue is lost.
+
+## Future State
+
+A new partner can use the interface on the day of the registration.
+
+## References
+
+- PRB <ID-OF seed.prb_main>: Partner onboarding takes too long
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner key requests are lost", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'prb' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.qa_main'
+kind = 'tool'
+item = 'create_qa'
+instruction = '''
+Call the tool create_qa with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner onboarding interview
+
+## General
+
+### Introduction
+
+The product owner of the partner portal was interviewed for the agent test.
+
+### Raw Requirements
+
+No raw requirements existed before the interview.
+
+## Elicitation Context
+
+> **0.0010**: Who uses the partner portal?
+
+Engineers of the partner companies use the portal.
+
+## Functional Suitability
+
+> **1.0010**: What is the most important function?
+
+The partner must get a key without help.
+
+## Performance Efficiency
+
+> **2.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Compatibility
+
+> **3.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Interaction Capability
+
+> **4.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Reliability
+
+> **5.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Security
+
+> **6.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Maintainability
+
+> **7.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Flexibility
+
+> **8.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Safety
+
+> **9.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## More Information
+
+This interview is related to these documents.
+
+- PRB <ID-OF seed.prb_main>: Partner onboarding takes too long
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner onboarding interview", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'qa' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.qa_second'
+kind = 'tool'
+item = 'create_qa'
+instruction = '''
+Call the tool create_qa with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner portal operations interview
+
+## General
+
+### Introduction
+
+The product owner of the partner portal was interviewed for the agent test.
+
+### Raw Requirements
+
+No raw requirements existed before the interview.
+
+## Elicitation Context
+
+> **0.0010**: Who uses the partner portal?
+
+Engineers of the partner companies use the portal.
+
+## Functional Suitability
+
+> **1.0010**: What is the most important function?
+
+The operator must see the state of every key.
+
+## Performance Efficiency
+
+> **2.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Compatibility
+
+> **3.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Interaction Capability
+
+> **4.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Reliability
+
+> **5.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Security
+
+> **6.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Maintainability
+
+> **7.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Flexibility
+
+> **8.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## Safety
+
+> **9.0010**: What must the portal do for this quality?
+
+TODO: answer pending
+
+## More Information
+
+This interview is related to these documents.
+
+- QA <ID-OF seed.qa_main>: Partner onboarding interview
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal operations interview", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'qa' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.uc_main'
+kind = 'tool'
+item = 'create_uc'
+instruction = '''
+Call the tool create_uc with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Partner registers an API key
+
+## Characteristic Information
+
+### Goal in Context
+
+The partner engineer wants a new key so that the partner system can call the interface.
+
+### Scope
+
+The partner portal.
+
+### Level
+
+User Goal
+
+### Preconditions
+
+- The partner has an account in the portal.
+
+### Success End Condition
+
+- The partner sees the result in the portal.
+
+### Failed End Condition
+
+- The portal shows an error message.
+
+### Primary Actor
+
+Partner Engineer
+
+### Secondary Actors
+
+- Key Service
+
+### Trigger
+
+The partner engineer opens the key page of the portal.
+
+## Main Success Scenario
+
+1. The partner engineer opens the key page.
+2. The portal shows the keys of the partner.
+3. The partner engineer sends the request.
+4. The key service does the request.
+5. The portal shows the result.
+
+## Extensions
+
+### Extension 4a. The key service is not available
+
+1. The portal shows an error message.
+2. The use case ends.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner registers an API key", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'uc' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.uc_second'
+kind = 'tool'
+item = 'create_uc'
+instruction = '''
+Call the tool create_uc with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner revokes an API key
+
+## Characteristic Information
+
+### Goal in Context
+
+The partner engineer wants to revoke a key so that a leaked key cannot be used.
+
+### Scope
+
+The partner portal.
+
+### Level
+
+User Goal
+
+### Preconditions
+
+- The partner has an account in the portal.
+
+### Success End Condition
+
+- The partner sees the result in the portal.
+
+### Failed End Condition
+
+- The portal shows an error message.
+
+### Primary Actor
+
+Partner Engineer
+
+### Secondary Actors
+
+- Key Service
+
+### Trigger
+
+The partner engineer opens the key page of the portal.
+
+### Related Use Cases
+
+- UC <ID-OF seed.uc_main>: Partner registers an API key
+
+## Main Success Scenario
+
+1. The partner engineer opens the key page.
+2. The portal shows the keys of the partner.
+3. The partner engineer sends the request.
+4. The key service does the request.
+5. The portal shows the result.
+
+## Extensions
+
+### Extension 4a. The key service is not available
+
+1. The portal shows an error message.
+2. The use case ends.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner revokes an API key", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'uc' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.req_main'
+kind = 'tool'
+item = 'create_req'
+instruction = '''
+Call the tool create_req with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# API key issuance latency
+
+When a partner requests a key, the system shall issue the key in less than two seconds.
+
+## Description
+
+The requirement belongs to the partner portal of the agent test.
+
+## Characteristics
+
+1. Performance Efficiency
+
+## Level
+
+SyRS
+
+## Priority
+
+20
+
+## Tags
+
+- agent-test
+
+## Source
+
+The partner onboarding interview of the agent test.
+
+## Related Artifacts
+
+### Goals
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "API key issuance latency", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'req' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.req_second'
+kind = 'tool'
+item = 'create_req'
+instruction = '''
+Call the tool create_req with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# API key revocation latency
+
+When a partner revokes a key, the system shall reject the key in less than ten seconds.
+
+## Description
+
+The requirement belongs to the partner portal of the agent test.
+
+## Characteristics
+
+1. Performance Efficiency
+
+## Level
+
+SyRS
+
+## Priority
+
+20
+
+## Tags
+
+- agent-test
+
+## Source
+
+The partner onboarding interview of the agent test.
+
+## Related Artifacts
+
+### Requirements
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+
+### Goals
+
+- GOL <ID-OF seed.gol_second>: Keep the partner portal available
+
+## More Information
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "API key revocation latency", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'req' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.rsk_main'
+kind = 'tool'
+item = 'create_rsk'
+instruction = '''
+Call the tool create_rsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Leak of a partner API key
+
+## Cause
+
+A partner stores a key in a public source repository.
+
+## Trigger
+
+An engineer publishes a configuration file by mistake.
+
+## Consequence
+
+A third party can call the interface in the name of the partner.
+
+## Scope
+
+- The partner portal
+
+## Initial Assessment
+
+### Probability 3
+
+### Impact 4
+
+## Strategy
+
+reduce
+
+## Mitigation
+
+Keys are rotated every ninety days.
+
+## Residual Assessment
+
+### Probability 2
+
+### Impact 3
+
+## Owner
+
+The security officer.
+
+## Tags
+
+- agent-test
+
+## Source
+
+The security review of the agent test.
+
+## More Information
+
+This risk is related to these documents.
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Leak of a partner API key", with an id and the status open.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'rsk' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'open' },
+]
+
+[[step]]
+id = 'seed.rsk_second'
+kind = 'tool'
+item = 'create_rsk'
+instruction = '''
+Call the tool create_rsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Outage of the key service
+
+## Cause
+
+The key service runs in one data center only.
+
+## Trigger
+
+An engineer publishes a configuration file by mistake.
+
+## Consequence
+
+A third party can call the interface in the name of the partner.
+
+## Scope
+
+- The partner portal
+
+## Initial Assessment
+
+### Probability 3
+
+### Impact 4
+
+## Strategy
+
+reduce
+
+## Mitigation
+
+Keys are rotated every ninety days.
+
+## Residual Assessment
+
+### Probability 2
+
+### Impact 3
+
+## Owner
+
+The security officer.
+
+## Tags
+
+- agent-test
+
+## Source
+
+The security review of the agent test.
+
+## More Information
+
+This risk is related to these documents.
+
+- RSK <ID-OF seed.rsk_main>: Leak of a partner API key
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Outage of the key service", with an id and the status open.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'rsk' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'open' },
+]
+
+[[step]]
+id = 'seed.dec_main'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Use an API gateway for key issuance
 
 ## Context and Problem Statement
 
-The agent test needs one relational database for its sample data.
+The partner portal needs one place that issues and revokes keys.
 
 ## Decision Drivers
 
-The database must be free to use and well known.
+The solution must be simple to operate.
 
 ## Considered Options
 
-PostgreSQL and SQLite were weighed.
+A gateway product and an own service were weighed.
 
 ## Decision Outcome
 
-PostgreSQL is used, because the team already operates it.
+A gateway product is used, because it issues and revokes keys out of the box.
 
 ### Consequences
 
-The test environment needs a PostgreSQL instance.
+The team must operate one more component.
 
 ### Confirmation
 
-The first test run against PostgreSQL confirms the decision.
+The first release of the portal confirms the decision.
 
 ## Roles and Responsibilities
 
@@ -52,20 +1008,1192 @@ The lead engineer.
 
 - The platform team
 
+## Tags
+
+- agent-test
+
 ## Source
 
-The agent-test planning meeting.
+The architecture meeting of the agent test.
+
+## Related Artifacts
+
+### Requirements
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+
+### Goals
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+### Risks
+
+- RSK <ID-OF seed.rsk_main>: Leak of a partner API key
 
 ## Updates
 
 ### 2026-11-28 10:00:00.000Z - Created
 
 The decision was recorded.
+END CONTENT>>>
 '''
-expected = "the frontmatter of the new document, with an id and the status draft."
+expected = 'the frontmatter of the new document "Use an API gateway for key issuance", with an id and the status draft.'
 expect = [
   { is_error = false },
-  { path = "id", exists = true },
-  { path = "type", equals = "dec" },
-  { path = "status", equals = "draft" },
+  { path = 'type', equals = 'dec' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.dec_second'
+kind = 'tool'
+item = 'create_dec'
+instruction = '''
+Call the tool create_dec with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Store key material in a managed key service
+
+## Context and Problem Statement
+
+The partner portal needs one place that issues and revokes keys.
+
+## Decision Drivers
+
+The solution must be simple to operate.
+
+## Considered Options
+
+A gateway product and an own service were weighed.
+
+## Decision Outcome
+
+A managed key service is used, because the team must not store key material itself.
+
+### Consequences
+
+The team must operate one more component.
+
+### Confirmation
+
+The first release of the portal confirms the decision.
+
+## Roles and Responsibilities
+
+### Accountable
+
+The lead engineer.
+
+### Responsible
+
+- The platform team
+
+## Tags
+
+- agent-test
+
+## Source
+
+The architecture meeting of the agent test.
+
+## Related Artifacts
+
+### Decisions
+
+- DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The decision was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Store key material in a managed key service", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'dec' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.vcr_main'
+kind = 'tool'
+item = 'create_vcr'
+instruction = '''
+Call the tool create_vcr with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Verification of the API key issuance latency
+
+## Verifies
+
+REQ <ID-OF seed.req_main>: API key issuance latency
+
+The latency of the key issuance is measured in the test environment.
+
+## Coverage
+
+partial
+
+## Acceptance Criteria
+
+### AC-001 (Test): The result is correct
+
+The result is measured in the test environment.
+
+#### Test Steps
+
+1. Send one hundred requests.
+2. Compare each result with the expected result.
+
+### AC-002 (Analysis): The design supports the result
+
+The design documents are examined.
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The record was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Verification of the API key issuance latency", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'vcr' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.vcr_second'
+kind = 'tool'
+item = 'create_vcr'
+instruction = '''
+Call the tool create_vcr with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Verification of the API key registration
+
+## Verifies
+
+UC <ID-OF seed.uc_main>: Partner registers an API key
+
+The registration of a key is shown to the product owner.
+
+## Coverage
+
+partial
+
+## Acceptance Criteria
+
+### AC-001 (Test): The result is correct
+
+The result is measured in the test environment.
+
+#### Test Steps
+
+1. Send one hundred requests.
+2. Compare each result with the expected result.
+
+### AC-002 (Analysis): The design supports the result
+
+The design documents are examined.
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The record was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Verification of the API key registration", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'vcr' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.sop_main'
+kind = 'tool'
+item = 'create_sop'
+instruction = '''
+Call the tool create_sop with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Rotate a leaked partner API key
+
+## Purpose
+
+This procedure makes a leaked key useless and gives the partner a new key.
+
+## Scope
+
+This procedure covers the keys of the partner portal.
+
+## Roles and Responsibilities
+
+### Accountable
+
+The security officer.
+
+### Responsible
+
+- The engineer on duty
+
+## Procedure
+
+### Step 1: Revoke the key
+
+Revoke the key in the key service.
+
+### Step 2: Issue a new key
+
+Issue a new key and send it to the partner.
+
+## Related Artifacts
+
+### Decisions
+
+- DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+
+### Risks
+
+- RSK <ID-OF seed.rsk_main>: Leak of a partner API key
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The procedure was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Rotate a leaked partner API key", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'sop' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.sop_second'
+kind = 'tool'
+item = 'create_sop'
+instruction = '''
+Call the tool create_sop with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Restore the key service after an outage
+
+## Purpose
+
+This procedure brings the key service back after an outage.
+
+## Scope
+
+This procedure covers the keys of the partner portal.
+
+## Roles and Responsibilities
+
+### Accountable
+
+The security officer.
+
+### Responsible
+
+- The engineer on duty
+
+## Procedure
+
+### Step 1: Revoke the key
+
+Revoke the key in the key service.
+
+### Step 2: Issue a new key
+
+Issue a new key and send it to the partner.
+
+## Related Artifacts
+
+### Risks
+
+- RSK <ID-OF seed.rsk_second>: Outage of the key service
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The procedure was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Restore the key service after an outage", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'sop' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.tsk_main'
+kind = 'tool'
+item = 'create_tsk'
+instruction = '''
+Call the tool create_tsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Prepare the partner portal release
+
+- [ ] Check the latency against REQ <ID-OF seed.req_main>: API key issuance latency
+- [ ] Read DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+- [ ] Write the release notes
+
+## Recent Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The task list was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Prepare the partner portal release", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'tsk' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.tsk_second'
+kind = 'tool'
+item = 'create_tsk'
+instruction = '''
+Call the tool create_tsk with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Review the partner portal documents
+
+- [ ] Review VCR <ID-OF seed.vcr_main>: Verification of the API key issuance latency
+- [ ] Review the open risks
+
+## Recent Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The task list was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Review the partner portal documents", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'tsk' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.txt_main'
+kind = 'tool'
+item = 'create_txt'
+instruction = '''
+Call the tool create_txt with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner portal kickoff meeting notes
+
+The team met to start the work on the partner portal.
+
+## Topics
+
+- The schedule of the release
+- The open questions
+
+REQ <ID-OF seed.req_main>: API key issuance latency
+
+QA <ID-OF seed.qa_main>: Partner onboarding interview
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal kickoff meeting notes", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'txt' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.txt_second'
+kind = 'tool'
+item = 'create_txt'
+instruction = '''
+Call the tool create_txt with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner portal review notes
+
+The team reviewed the documents of the partner portal. One reference in these notes points to a document that does not exist, on purpose.
+
+## Topics
+
+- The schedule of the release
+- The open questions
+
+TXT <ID-OF seed.txt_main>: Partner portal kickoff meeting notes
+
+REQ 00000000-0000-4000-8000-00000000dead: A requirement that does not exist
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal review notes", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'txt' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.feat_main'
+kind = 'tool'
+item = 'create_feat'
+instruction = '''
+Call the tool create_feat with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- id: "feat-0-agent-test-partner-portal"
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Feature: Partner portal key self-service
+
+## Plan
+
+### Overview
+
+The partner portal gets a page on which a partner manages the keys.
+
+### Requirements
+
+- REQ-001: The partner can do the work in the portal without help.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: A partner engineer does the work in the portal in less than five minutes.
+
+### Scope
+
+#### Included
+
+- The key page of the portal.
+
+#### Explicitly Out Of Scope
+
+- The billing of the partner.
+
+### Related Decisions
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+- DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+- FEAT feat-0-agent-test-key-rotation: Partner key rotation
+
+### Task List
+
+#### Phase 100: Build
+
+- [ ] Task 100.100: Build the key page.
+
+## Progress
+
+### Current Status
+
+**As of 2026-11-28**: The feature is planned.
+
+### Updates
+
+#### 2026-11-28 10:00:00.000Z - Created
+
+The feature was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal key self-service", with an id and the status planning.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'feat' },
+  { path = 'id', equals = 'feat-0-agent-test-partner-portal' },
+  { path = 'status', equals = 'planning' },
+]
+
+[[step]]
+id = 'seed.feat_second'
+kind = 'tool'
+item = 'create_feat'
+instruction = '''
+Call the tool create_feat with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- id: "feat-0-agent-test-key-rotation"
+<<<BEGIN CONTENT
+# Feature: Partner key rotation
+
+## Plan
+
+### Overview
+
+The partner portal rotates each key after ninety days.
+
+### Requirements
+
+- REQ-001: The partner can do the work in the portal without help.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: A partner engineer does the work in the portal in less than five minutes.
+
+### Scope
+
+#### Included
+
+- The key page of the portal.
+
+#### Explicitly Out Of Scope
+
+- The billing of the partner.
+
+### Related Decisions
+
+- FEAT feat-0-agent-test-partner-portal: Partner portal key self-service
+
+### Task List
+
+#### Phase 100: Build
+
+- [ ] Task 100.100: Build the key page.
+
+## Progress
+
+### Current Status
+
+**As of 2026-11-28**: The feature is planned.
+
+### Updates
+
+#### 2026-11-28 10:00:00.000Z - Created
+
+The feature was recorded.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner key rotation", with an id and the status planning.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'feat' },
+  { path = 'id', equals = 'feat-0-agent-test-key-rotation' },
+  { path = 'status', equals = 'planning' },
+]
+
+[[step]]
+id = 'seed.sysrs_main'
+kind = 'tool'
+item = 'create_sysrs'
+instruction = '''
+Call the tool create_sysrs with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# System Requirements Specification: Partner Portal
+
+## System Purpose
+
+The system lets partners manage their keys themselves.
+
+## System Scope
+
+The system covers the key page and the key service.
+
+## Business Context and Goals
+
+### Goals
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+  This document is part of the specification.
+
+### Problem Statement
+
+- PRB <ID-OF seed.prb_main>: Partner onboarding takes too long
+
+  This document is part of the specification.
+
+## Stakeholder Needs and Elicitation
+
+- QA <ID-OF seed.qa_main>: Partner onboarding interview
+
+  This document is part of the specification.
+
+## Operational Concept and Scenarios
+
+- UC <ID-OF seed.uc_main>: Partner registers an API key
+
+  This document is part of the specification.
+
+## Decisions
+
+- DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+
+  This document is part of the specification.
+
+## Risks
+
+- RSK <ID-OF seed.rsk_main>: Leak of a partner API key
+
+  This document is part of the specification.
+
+## System Overview
+
+### System Context
+
+The system has an interface to the gateway.
+
+### System Functions
+
+The system issues and revokes keys.
+
+## Requirements
+
+### Performance Efficiency
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+
+  This document is part of the specification.
+
+## Verification
+
+- VCR <ID-OF seed.vcr_main>: Verification of the API key issuance latency
+
+  This document is part of the specification.
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The specification was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "System Requirements Specification: Partner Portal", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'sysrs' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.sysrs_second'
+kind = 'tool'
+item = 'create_sysrs'
+instruction = '''
+Call the tool create_sysrs with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# System Requirements Specification: Key Service
+
+## System Purpose
+
+The system lets partners manage their keys themselves.
+
+## System Scope
+
+The system covers the key page and the key service.
+
+## Business Context and Goals
+
+### Goals
+
+- GOL <ID-OF seed.gol_second>: Keep the partner portal available
+
+  This document is part of the specification.
+
+## System Overview
+
+### System Context
+
+The system has an interface to the gateway.
+
+### System Functions
+
+The system issues and revokes keys.
+
+## Requirements
+
+### Performance Efficiency
+
+- REQ <ID-OF seed.req_second>: API key revocation latency
+
+  This document is part of the specification.
+
+## More Information
+
+This specification is related to these documents.
+
+- SYSRS <ID-OF seed.sysrs_main>: System Requirements Specification: Partner Portal
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The specification was created for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "System Requirements Specification: Key Service", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'sysrs' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.set_main'
+kind = 'tool'
+item = 'create_set'
+instruction = '''
+Call the tool create_set with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Partner portal baseline
+
+## Description
+
+This set holds one document of each kind of the partner portal.
+
+## Items
+
+- GOL <ID-OF seed.gol_main>: Reduce the partner onboarding time
+
+- PRB <ID-OF seed.prb_main>: Partner onboarding takes too long
+
+- QA <ID-OF seed.qa_main>: Partner onboarding interview
+
+- UC <ID-OF seed.uc_main>: Partner registers an API key
+
+- REQ <ID-OF seed.req_main>: API key issuance latency
+
+- RSK <ID-OF seed.rsk_main>: Leak of a partner API key
+
+- DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance
+
+- VCR <ID-OF seed.vcr_main>: Verification of the API key issuance latency
+
+- SYSRS <ID-OF seed.sysrs_main>: System Requirements Specification: Partner Portal
+
+- TXT <ID-OF seed.txt_main>: Partner portal kickoff meeting notes
+
+- FEAT feat-0-agent-test-partner-portal: Partner portal key self-service
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal baseline", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'set' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.set_second'
+kind = 'tool'
+item = 'create_set'
+instruction = '''
+Call the tool create_set with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+# Key service baseline
+
+## Description
+
+This set holds the documents of the key service.
+
+## Items
+
+- REQ <ID-OF seed.req_second>: API key revocation latency
+
+- DEC <ID-OF seed.dec_second>: Store key material in a managed key service
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Key service baseline", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'set' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.refs-gol'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "gol"
+- id: the `id` that step seed.gol_second returned
+'''
+expected = '1 reference row(s) of the document "Keep the partner portal available", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'gol' },
+  { path = 'results.0.title', equals = 'Reduce the partner onboarding time' },
+  { path = 'results.0.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-prb'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "prb"
+- id: the `id` that step seed.prb_second returned
+'''
+expected = '1 reference row(s) of the document "Partner key requests are lost", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'prb' },
+  { path = 'results.0.title', equals = 'Partner onboarding takes too long' },
+  { path = 'results.0.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-qa'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "qa"
+- id: the `id` that step seed.qa_main returned
+'''
+expected = '2 reference row(s) of the document "Partner onboarding interview", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'prb' },
+  { path = 'results.0.title', equals = 'Partner onboarding takes too long' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'gol' },
+  { path = 'results.1.title', equals = 'Reduce the partner onboarding time' },
+  { path = 'results.1.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-uc'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "uc"
+- id: the `id` that step seed.uc_second returned
+'''
+expected = '1 reference row(s) of the document "Partner revokes an API key", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'uc' },
+  { path = 'results.0.title', equals = 'Partner registers an API key' },
+  { path = 'results.0.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-req'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "req"
+- id: the `id` that step seed.req_second returned
+'''
+expected = '2 reference row(s) of the document "API key revocation latency", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'gol' },
+  { path = 'results.1.title', equals = 'Keep the partner portal available' },
+  { path = 'results.1.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-rsk'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "rsk"
+- id: the `id` that step seed.rsk_main returned
+'''
+expected = '1 reference row(s) of the document "Leak of a partner API key", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-dec'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "dec"
+- id: the `id` that step seed.dec_main returned
+'''
+expected = '3 reference row(s) of the document "Use an API gateway for key issuance", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'results', length = 3 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'gol' },
+  { path = 'results.1.title', equals = 'Reduce the partner onboarding time' },
+  { path = 'results.1.error', is_null = true },
+  { path = 'results.2.type', equals = 'rsk' },
+  { path = 'results.2.title', equals = 'Leak of a partner API key' },
+  { path = 'results.2.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-vcr'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "vcr"
+- id: the `id` that step seed.vcr_main returned
+'''
+expected = '1 reference row(s) of the document "Verification of the API key issuance latency", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-sop'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "sop"
+- id: the `id` that step seed.sop_main returned
+'''
+expected = '2 reference row(s) of the document "Rotate a leaked partner API key", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'dec' },
+  { path = 'results.0.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'rsk' },
+  { path = 'results.1.title', equals = 'Leak of a partner API key' },
+  { path = 'results.1.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-tsk'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "tsk"
+- id: the `id` that step seed.tsk_main returned
+'''
+expected = '2 reference row(s) of the document "Prepare the partner portal release", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'dec' },
+  { path = 'results.1.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.1.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-txt'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step seed.txt_second returned
+'''
+expected = '2 reference row(s) of the document "Partner portal review notes", each one resolved, except the last one, which points to a document that does not exist on purpose.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'txt' },
+  { path = 'results.0.title', equals = 'Partner portal kickoff meeting notes' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'req' },
+  { path = 'results.1.id', equals = '00000000-0000-4000-8000-00000000dead' },
+  { path = 'results.1.title', is_null = true },
+  { path = 'results.1.error', is_null = false },
+]
+
+[[step]]
+id = 'seed.refs-feat'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "feat"
+- id: "feat-0-agent-test-partner-portal"
+'''
+expected = '3 reference row(s) of the document "Partner portal key self-service", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'results', length = 3 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'dec' },
+  { path = 'results.1.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.1.error', is_null = true },
+  { path = 'results.2.type', equals = 'feat' },
+  { path = 'results.2.title', equals = 'Partner key rotation' },
+  { path = 'results.2.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-sysrs'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "sysrs"
+- id: the `id` that step seed.sysrs_main returned
+'''
+expected = '8 reference row(s) of the document "System Requirements Specification: Partner Portal", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 8 },
+  { path = 'results', length = 8 },
+  { path = 'results.0.type', equals = 'gol' },
+  { path = 'results.0.title', equals = 'Reduce the partner onboarding time' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'prb' },
+  { path = 'results.1.title', equals = 'Partner onboarding takes too long' },
+  { path = 'results.1.error', is_null = true },
+  { path = 'results.2.type', equals = 'qa' },
+  { path = 'results.2.title', equals = 'Partner onboarding interview' },
+  { path = 'results.2.error', is_null = true },
+  { path = 'results.3.type', equals = 'uc' },
+  { path = 'results.3.title', equals = 'Partner registers an API key' },
+  { path = 'results.3.error', is_null = true },
+  { path = 'results.4.type', equals = 'dec' },
+  { path = 'results.4.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.4.error', is_null = true },
+  { path = 'results.5.type', equals = 'rsk' },
+  { path = 'results.5.title', equals = 'Leak of a partner API key' },
+  { path = 'results.5.error', is_null = true },
+  { path = 'results.6.type', equals = 'req' },
+  { path = 'results.6.title', equals = 'API key issuance latency' },
+  { path = 'results.6.error', is_null = true },
+  { path = 'results.7.type', equals = 'vcr' },
+  { path = 'results.7.title', equals = 'Verification of the API key issuance latency' },
+  { path = 'results.7.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-set'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "set"
+- id: the `id` that step seed.set_main returned
+'''
+expected = '11 reference row(s) of the document "Partner portal baseline", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 11 },
+  { path = 'results', length = 11 },
+  { path = 'results.0.type', equals = 'gol' },
+  { path = 'results.0.title', equals = 'Reduce the partner onboarding time' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'prb' },
+  { path = 'results.1.title', equals = 'Partner onboarding takes too long' },
+  { path = 'results.1.error', is_null = true },
+  { path = 'results.2.type', equals = 'qa' },
+  { path = 'results.2.title', equals = 'Partner onboarding interview' },
+  { path = 'results.2.error', is_null = true },
+  { path = 'results.3.type', equals = 'uc' },
+  { path = 'results.3.title', equals = 'Partner registers an API key' },
+  { path = 'results.3.error', is_null = true },
+  { path = 'results.4.type', equals = 'req' },
+  { path = 'results.4.title', equals = 'API key issuance latency' },
+  { path = 'results.4.error', is_null = true },
+  { path = 'results.5.type', equals = 'rsk' },
+  { path = 'results.5.title', equals = 'Leak of a partner API key' },
+  { path = 'results.5.error', is_null = true },
+  { path = 'results.6.type', equals = 'dec' },
+  { path = 'results.6.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.6.error', is_null = true },
+  { path = 'results.7.type', equals = 'vcr' },
+  { path = 'results.7.title', equals = 'Verification of the API key issuance latency' },
+  { path = 'results.7.error', is_null = true },
+  { path = 'results.8.type', equals = 'sysrs' },
+  { path = 'results.8.title', equals = 'System Requirements Specification: Partner Portal' },
+  { path = 'results.8.error', is_null = true },
+  { path = 'results.9.type', equals = 'txt' },
+  { path = 'results.9.title', equals = 'Partner portal kickoff meeting notes' },
+  { path = 'results.9.error', is_null = true },
+  { path = 'results.10.type', equals = 'feat' },
+  { path = 'results.10.title', equals = 'Partner portal key self-service' },
+  { path = 'results.10.error', is_null = true },
 ]

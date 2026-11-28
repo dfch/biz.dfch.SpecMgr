@@ -119,7 +119,7 @@ VARIABLE_RULES: tuple[VariableRule, ...] = (
     _unset("SPECMGR_MCP_TRANSPORT", "each server start names its transport as an option"),
     _unset("SPECMGR_MCP_HOST", "each server start names its host as an option"),
     _unset("SPECMGR_MCP_PORT", "each server start names its port as an option"),
-    _unset("SPECMGR_TESTS_NO_DOTENV", "a test-suite switch; the checkout has no .env file"),
+    _set("SPECMGR_TESTS_NO_DOTENV", "1", "the server under test must never load a .env file"),
 )
 
 

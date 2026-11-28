@@ -2,4 +2,20 @@
 # Each area is the plan file `<area>.toml` next to this file.
 # `seed` must be first; `prompts`, once it exists, must be last.
 # The plan format is documented in ../README.md ("Plan files").
-areas = ["seed", "dec"]
+areas = [
+  "seed",
+  "req",
+  "uc",
+  "tsk",
+  "qa",
+  "prb",
+  "gol",
+  "rsk",
+  "dec",
+  "sop",
+  "feat",
+  "vcr",
+  "sysrs",
+  "txt",
+  "set",
+]

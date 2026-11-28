@@ -32,7 +32,6 @@ import unittest
 from pathlib import Path
 
 from agent_test import plans, transcript
-from agent_test.config import PLANS_DIR
 from agent_test.driver import parse_result_event, read_events
 from agent_test.transcript import STATUS_MATCHED, STATUS_MISSING
 
@@ -40,8 +39,6 @@ from .conftest import FIXTURES_DIR, SEED_ID, SEED_VALUES, write_plans
 
 _MIXED = FIXTURES_DIR / "real-mixed-calls.ndjson"
 _LIFECYCLE = FIXTURES_DIR / "real-dec-lifecycle.ndjson"
-_REAL_SEED = FIXTURES_DIR / "real-seed.ndjson"
-_REAL_DEC = FIXTURES_DIR / "real-dec.ndjson"
 _PLAN_DEC = FIXTURES_DIR / "plan-dec.ndjson"
 _PLAN_PROMPT = FIXTURES_DIR / "plan-prompt.ndjson"
 _PLAN_PROMPT_ERROR = FIXTURES_DIR / "plan-prompt-error.ndjson"
@@ -354,33 +351,6 @@ class TestMatchSteps(_MatchCase):
         result = self._match(self._without("mcp__specmgr__list_dec"))["dec.list"].to_json()
 
         self.assertEqual((result["status"], result["actual"], result["checks"]), (STATUS_MISSING, None, []))
-
-
-class TestShippedPlansAgainstTheRealTranscripts(unittest.TestCase):
-    """The shipped `seed` and `dec` plans against the real transcripts of a run of them."""
-
-    def test_every_step_of_the_real_run_matches_and_passes(self) -> None:
-        plan_set = plans.load_plan_set(PLANS_DIR)
-        values = {
-            f"seed.dec_main{suffix}": value
-            for suffix, value in (
-                ("", SEED_ID),
-                (".id", SEED_ID),
-                (".path", "/p"),
-                (".title", plan_set.seed.documents[0].title),
-            )
-        }
-        cases = [(plan_set.seed, None, _REAL_SEED), (plan_set.plan("dec"), values, _REAL_DEC)]
-        for plan, seed_values, path in cases:
-            with self.subTest(area=plan.area):
-                spec = plans.build_calls(plan, seed_values)[0]
-                report = transcript.parse_agent_report(parse_result_event(path).result_text)
-
-                result = transcript.match_steps(spec.name, spec.steps, transcript.read_calls(path), spec.server, report)
-
-                self.assertEqual([step.status for step in result], [STATUS_MATCHED] * len(spec.steps))
-                self.assertEqual([step.check_ok for step in result], [True] * len(spec.steps))
-                self.assertEqual([step.agent_result for step in result], ["PASS"] * len(spec.steps))
 
 
 class TestCheckPromptStep(_MatchCase):
