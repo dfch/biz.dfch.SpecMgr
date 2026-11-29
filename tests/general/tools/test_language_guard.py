@@ -47,7 +47,7 @@ from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.feat.tools.get_feat import get_feat
 from biz.dfch.specmgr.feat.tools.list_feat import list_feat
 from biz.dfch.specmgr.feat.tools.set_feat_id import set_feat_id
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, FEAT, WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, FEAT, WHOLE_BODY_DOMAINS, integrated_domains
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from biz.dfch.specmgr.general.tools.delete import delete
 from biz.dfch.specmgr.general.tools.edit import edit
@@ -80,38 +80,44 @@ _TOOLS: list[tuple[str, Callable[..., Any], Any, tuple[str, ...], Callable[..., 
         "update",
         update,
         update_module,
-        WHOLE_BODY_DOMAINS,
+        integrated_domains("update", WHOLE_BODY_DOMAINS),
         lambda t, i, **kw: lambda: update(id=i, type=t, content="# T\n", **kw),
     ),
     (
         "edit",
         edit,
         edit_module,
-        WHOLE_BODY_DOMAINS,
+        integrated_domains("edit", WHOLE_BODY_DOMAINS),
         lambda t, i, **kw: lambda: edit(id=i, type=t, old_str="a", new_str="b", **kw),
     ),
     (
         "set_status",
         set_status,
         set_status_module,
-        ALL_DOMAINS,
+        integrated_domains("set_status", ALL_DOMAINS),
         lambda t, i, **kw: lambda: set_status(id=i, type=t, status=_status_for(t), **kw),
     ),
     (
         "set_classification",
         set_classification,
         set_classification_module,
-        WHOLE_BODY_DOMAINS,
+        integrated_domains("set_classification", WHOLE_BODY_DOMAINS),
         lambda t, i, **kw: lambda: set_classification(id=i, type=t, classification="x", **kw),
     ),
     (
         "delete",
         delete,
         delete_module,
-        WHOLE_BODY_DOMAINS,
+        integrated_domains("delete", WHOLE_BODY_DOMAINS),
         lambda t, i, **kw: lambda: delete(id=i, type=t, **kw),
     ),
 ]
+
+
+def _aware(tool_name: str) -> tuple[str, ...]:
+    """The language-aware domains the tool supports: minus the domains pending for it (feat-275-svg Task 130.110)."""
+    result = integrated_domains(tool_name, LANGUAGE_AWARE_DOMAINS)
+    return result
 
 
 #: The positional arguments each tool's default-language dispatch passes to its adapter, given the document id.
@@ -145,12 +151,13 @@ def _booby_trapped_adapters(types: tuple[str, ...]) -> dict[str, mock.Mock]:
 class TestGuardLanguage(unittest.TestCase):
     """Unit tests of ``guard_language`` itself."""
 
-    def test_language_aware_domains_are_the_thirteen_i18n_eligible_domains(self):
-        """Phase 125: every whole-body domain except ``feat``, in canonical order (``feat`` excluded)."""
+    def test_language_aware_domains_are_the_fourteen_i18n_eligible_domains(self):
+        """Phase 125: every whole-body domain except ``feat``, in canonical order (``feat`` excluded); ``svg``
+        since feat-275-svg Task 130.100 (REQ-019)."""
         self.assertEqual(LANGUAGE_AWARE_DOMAINS, tuple(d for d in WHOLE_BODY_DOMAINS if d != FEAT))
-        self.assertEqual(len(LANGUAGE_AWARE_DOMAINS), 13)
+        self.assertEqual(len(LANGUAGE_AWARE_DOMAINS), 14)
         self.assertEqual(LANGUAGE_AWARE_DOMAINS[0], "req")
-        self.assertEqual(LANGUAGE_AWARE_DOMAINS[-1], "set")
+        self.assertEqual(LANGUAGE_AWARE_DOMAINS[-1], "svg")
         self.assertNotIn(FEAT, LANGUAGE_AWARE_DOMAINS)
 
     def test_default_language_always_passes_for_every_type(self):
@@ -207,7 +214,7 @@ class TestGuardLanguage(unittest.TestCase):
             guard_language("zz", "de")
         message = str(ctx.exception)
         self.assertIn("language 'de' is not supported for type 'zz'", message)
-        self.assertIn("only req, uc, tsk, qa, prb, gol, rsk, dec, sop, vcr, sysrs, txt, set documents", message)
+        self.assertIn("only req, uc, tsk, qa, prb, gol, rsk, dec, sop, vcr, sysrs, txt, set, svg documents", message)
         self.assertNotIn("always English", message)
 
 
@@ -246,9 +253,9 @@ class TestGenericToolsRejectNonDefaultLanguageBeforeAnyFilesystemAccess(unittest
         for name, _tool, module, types, make_call in _TOOLS:
             with (
                 mock.patch.object(module, "_ADAPTERS", _booby_trapped_adapters(types)),
-                mock.patch.object(module, "_LANGUAGE_ADAPTERS", _booby_trapped_adapters(LANGUAGE_AWARE_DOMAINS)),
+                mock.patch.object(module, "_LANGUAGE_ADAPTERS", _booby_trapped_adapters(_aware(name))),
             ):
-                for type_ in LANGUAGE_AWARE_DOMAINS:
+                for type_ in _aware(name):
                     with self.subTest(tool=name, type=type_):
                         with self.assertRaises(ValueError) as ctx:
                             make_call(type_, _UUID, language="fr")()
@@ -279,9 +286,9 @@ class TestGenericToolsRejectNonDefaultLanguageBeforeAnyFilesystemAccess(unittest
         """A non-default language goes through ``_LANGUAGE_ADAPTERS`` with the language as the last argument,
         for every language-aware type."""
         for name, _tool, module, types, make_call in _TOOLS:
-            for type_ in LANGUAGE_AWARE_DOMAINS:
+            for type_ in _aware(name):
                 sentinel = object()
-                language_adapters = _booby_trapped_adapters(LANGUAGE_AWARE_DOMAINS)
+                language_adapters = _booby_trapped_adapters(_aware(name))
                 language_adapters[type_] = mock.Mock(return_value=sentinel)
                 with (
                     mock.patch.object(module, "_ADAPTERS", _booby_trapped_adapters(types)),
@@ -300,7 +307,7 @@ class TestGenericToolsRejectNonDefaultLanguageBeforeAnyFilesystemAccess(unittest
         """Every generic tool's ``_LANGUAGE_ADAPTERS`` keys equal ``LANGUAGE_AWARE_DOMAINS`` (guard and dispatch agree)."""
         for name, _tool, module, _types, _make_call in _TOOLS:
             with self.subTest(tool=name):
-                self.assertEqual(tuple(module._LANGUAGE_ADAPTERS), LANGUAGE_AWARE_DOMAINS)
+                self.assertEqual(tuple(module._LANGUAGE_ADAPTERS), _aware(name))
 
     def test_every_tool_has_a_language_parameter_defaulting_to_en(self):
         """The signature of each generic write tool ends with ``language: str = 'en'``."""

@@ -124,6 +124,8 @@ after ``load_by_id``, inside the domain lock.
 
 from __future__ import annotations
 
+from typing import Literal, TypeAlias
+
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -224,7 +226,7 @@ from ...vcr.tools._lock import vcr_lock, vcr_lock_key
 from ...vcr.tools._paths import VcrNotFoundError, vcr_base_dir
 from ...vcr.tools._write import write_vcr_file
 from ._doc_paths import find_parse_failure
-from ._domains import WHOLE_BODY_DOMAINS, WholeBodyType
+from ._domains import integrated_domains, reject_pending_domain
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
 from ._splice import body_text, splice_body, splice_snippet
@@ -1406,6 +1408,20 @@ def _update_set(
     return _UpdateOutcome(frontmatter=new_frontmatter)
 
 
+#: The domains the ``update`` tool supports: the registry minus the domains pending for its
+#: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
+#: so a domain registered before its adapter exists is absent from the adapter asserts, the
+#: ``type`` ``Literal`` and the behavior. Task 180.120 restores the shared registry derivation.
+_UPDATE_DOMAINS: tuple[str, ...] = integrated_domains("update")
+
+#: The language-aware subset of :data:`_UPDATE_DOMAINS` (the ``_LANGUAGE_ADAPTERS`` keys).
+_UPDATE_LANGUAGE_DOMAINS: tuple[str, ...] = integrated_domains("update", LANGUAGE_AWARE_DOMAINS)
+
+#: The ``type`` parameter annotation: the ``Literal`` over :data:`_UPDATE_DOMAINS` (feat-275-svg
+#: Task 130.110; the shared ``WholeBodyType`` would put every registered domain into the schema).
+_UpdateType: TypeAlias = Literal[_UPDATE_DOMAINS]
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[
     str,
@@ -1427,7 +1443,7 @@ _ADAPTERS: dict[
     "set": _update_set,
 }
 
-assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
+assert set(_ADAPTERS) == set(_UPDATE_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -1455,7 +1471,7 @@ _LANGUAGE_ADAPTERS: dict[
     "set": _update_set,
 }
 
-assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
+assert set(_LANGUAGE_ADAPTERS) == set(_UPDATE_LANGUAGE_DOMAINS), (
     "_LANGUAGE_ADAPTERS keys drifted from general.tools._language_guard.LANGUAGE_AWARE_DOMAINS -- the guard "
     "and the dispatch must agree on which domains honor a non-default language (feat-197-i18n Phase 120)"
 )
@@ -1492,7 +1508,7 @@ def _assemble_result(outcome: _UpdateOutcome) -> UpdateResult:
     title="Update document",
     description=(
         "Whole-body or line-range replace of an existing document's content across the "
-        f"whole-body domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}), preserving its "
+        f"whole-body domains (`type` is one of {', '.join(_UPDATE_DOMAINS)}), preserving its "
         "id/type/status/created/version; only `updated` changes. With no `offset`/`limit`, "
         "`content` is the full replacement body (body markdown only, no frontmatter block). With "
         "`offset`, `content` replaces the body line(s) starting at 1-based line `offset` of the current "
@@ -1541,7 +1557,7 @@ def _assemble_result(outcome: _UpdateOutcome) -> UpdateResult:
 )
 def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     id: str,
-    type: WholeBodyType,
+    type: _UpdateType,
     content: str,
     offset: int | None = None,
     limit: int | None = None,
@@ -1711,6 +1727,8 @@ def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         the submitted/spliced content returns the non-raising
         ``ValidateResult`` instead (both see Returns).
     """
+    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
+    reject_pending_domain("update", type)
     # REQ-009: validate before any filesystem access (injection prevention).
     validate_id(type, id)
     if offset is None and limit is not None:

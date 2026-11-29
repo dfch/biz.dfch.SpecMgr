@@ -67,6 +67,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `specmgr-schema-svg-package` pre-commit hook and CI step
   (feat-275-svg Phase 120, GitHub issue #275).
 
+- `svg` in the domain registry (`general/tools/_domains.py`, directly
+  after `set`, `suffix=".svg"`, its status state machine registered in
+  `_status_fsm.py`), so `svg` is a UUID and a language-aware domain, and
+  the generic `validate` tool accepts `type="svg"`: `full=False` checks a
+  body (one specmgr block in it is removed unread, then the input form,
+  the security profile and a non-empty root `title`; exactly what
+  `create_svg` accepts without a `title`), `full=True` a complete stored
+  file (a missing block is `valid=False` pointing at `adopt_svg`); neither
+  raises a shape `ValueError`. Every other generic tool and cross-domain
+  consumer treats `svg` as pending until its phase (the temporary
+  `_INTEGRATION_PENDING` mapping and its closed `INTEGRATION_GROUPS`): its
+  `type` schema does not name `svg`, a direct call is an unknown-type
+  `ValueError`, `specmgr lint`, `specmgr://config`, `repair` and
+  `translate_artifact` leave it out, and the similarity corpus and the
+  startup warmup never read an `svg` file. The `svg` tools now check `id`
+  and `language` with `validate_id`/`guard_language` (messages unchanged)
+  (feat-275-svg Phase 130, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

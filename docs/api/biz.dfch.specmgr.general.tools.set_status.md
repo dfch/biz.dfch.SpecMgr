@@ -394,7 +394,7 @@ the unchanged-status no-op compares against the variant's own current status -- 
 (bytes, ``updated``, cache entry) is never touched by a non-default ``language`` call.
 
 
-### `set_status(id: 'str', type: 'WholeBodyType', status: 'str', language: 'str' = 'en') -> '_SetStatusFrontmatter | InvalidStatusResult'`
+### `set_status(id: 'str', type: '_SetStatusType', status: 'str', language: 'str' = 'en') -> '_SetStatusFrontmatter | InvalidStatusResult'`
 
 Replace the status of an existing document, across every domain.
 

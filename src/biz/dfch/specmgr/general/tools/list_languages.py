@@ -43,9 +43,11 @@ a wrong-format ``id`` is a ``ValueError`` before any filesystem access (``_path_
 
 from __future__ import annotations
 
+from typing import Literal, TypeAlias
+
 from ...server import mcp
 from ..models.language_list_result import LanguageListResult
-from ._domains import WholeBodyType
+from ._domains import integrated_domains, reject_pending_domain
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, assert_language_aware_type
 from ._language_variants import list_language_variants
 from ._path_safety import validate_id
@@ -53,12 +55,22 @@ from ._path_safety import validate_id
 __all__ = ["list_languages"]
 
 
+#: The ``type`` parameter annotation: the ``Literal`` over the registry minus the domains pending for
+#: the ``list_languages`` integration group (feat-275-svg Task 130.110; ``feat`` stays in it and is rejected
+#: at run time with the permanent "always English" wording; Task 180.120 restores the shared
+#: ``WholeBodyType``).
+_ListLanguagesType: TypeAlias = Literal[integrated_domains("list_languages")]
+
+#: The language-aware domains this tool supports (named in its description).
+_LIST_LANGUAGES_DOMAINS: tuple[str, ...] = integrated_domains("list_languages", LANGUAGE_AWARE_DOMAINS)
+
+
 @mcp.tool(
     name="list_languages",
     title="List the languages an artifact exists in",
     description=(
         "Read-only. Report the language codes one artifact currently exists in. `type` is one of "
-        f"{', '.join(LANGUAGE_AWARE_DOMAINS)} (feat documents are always English and are rejected "
+        f"{', '.join(_LIST_LANGUAGES_DOMAINS)} (feat documents are always English and are rejected "
         "with a ValueError) and `id` the artifact's id, shared by every language variant. Returns a "
         "`LanguageListResult`: `languages` -- 'en' first when the EN source exists (it is never invented: an id "
         "with variants but no EN source lists no 'en'), then every other language holding a variant, sorted by "
@@ -73,7 +85,7 @@ __all__ = ["list_languages"]
         "source use check_translation_drift."
     ),
 )
-def list_languages(type: WholeBodyType, id: str) -> LanguageListResult:
+def list_languages(type: _ListLanguagesType, id: str) -> LanguageListResult:
     """List the languages the artifact ``id`` of ``type`` currently exists in.
 
     Parameters
@@ -104,6 +116,8 @@ def list_languages(type: WholeBodyType, id: str) -> LanguageListResult:
         not-found error, as ``get_<d>`` raises it.
     """
     assert_language_aware_type(type)
+    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
+    reject_pending_domain("list_languages", type, LANGUAGE_AWARE_DOMAINS)
     validate_id(type, id)
 
     result = list_language_variants(type, id)

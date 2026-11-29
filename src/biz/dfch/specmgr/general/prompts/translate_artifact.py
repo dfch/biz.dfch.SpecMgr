@@ -72,11 +72,16 @@ from __future__ import annotations
 from string import Template
 
 from ...general.models.heading_table import resolve_heading_table
-from ...general.tools._domains import FEAT
+from ...general.tools._domains import FEAT, integrated_domains
 from ...general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from ...general.tools._packaged_data import read_packaged_text
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language
 from ...server import mcp
+
+#: The domains the ``translate_artifact`` prompt supports: the language-aware domains minus the
+#: domains pending for the ``translate`` integration group (feat-275-svg Task 130.110; Task 180.110
+#: adds ``svg``).
+_TRANSLATE_DOMAINS: tuple[str, ...] = integrated_domains("translate", LANGUAGE_AWARE_DOMAINS)
 
 
 @mcp.prompt(
@@ -153,12 +158,12 @@ def translate_artifact(type: str, id: str, language: str, source_language: str =
         raise ValueError(
             f"translate_artifact() does not support type {normalized_type!r}: {normalized_type} documents are "
             "always English (they have no language variants); expected one of "
-            f"{'/'.join(LANGUAGE_AWARE_DOMAINS)}."
+            f"{'/'.join(_TRANSLATE_DOMAINS)}."
         )
-    if normalized_type not in LANGUAGE_AWARE_DOMAINS:
+    if normalized_type not in _TRANSLATE_DOMAINS:
         raise ValueError(
             f"translate_artifact() does not support type {normalized_type!r}; expected one of "
-            f"{'/'.join(LANGUAGE_AWARE_DOMAINS)} ('feat' is always English and out of scope)."
+            f"{'/'.join(_TRANSLATE_DOMAINS)} ('feat' is always English and out of scope)."
         )
     normalized_language = language.strip().lower()
     normalized_source = source_language.strip().lower()

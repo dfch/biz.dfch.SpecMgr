@@ -164,7 +164,7 @@ whichever concrete frontmatter model is returned.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Literal
+from typing import Literal, TypeAlias
 
 from ...dec.models.v1 import DecFrontmatter, parse_dec_body
 from ...dec.tools._io import load_by_id as load_dec_by_id
@@ -255,7 +255,7 @@ from ...vcr.tools._paths import VcrNotFoundError, vcr_base_dir
 from ...vcr.tools._write import write_vcr_file
 from ..models import ParseFailureResult, ValidateResult, ValidationErrorEntry
 from ._doc_paths import find_parse_failure
-from ._domains import WHOLE_BODY_DOMAINS
+from ._domains import integrated_domains, reject_pending_domain
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
 from ._splice import body_text
@@ -1001,6 +1001,20 @@ def _edit_set(
     return new_frontmatter
 
 
+#: The domains the ``edit`` tool supports: the registry minus the domains pending for its
+#: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
+#: so a domain registered before its adapter exists is absent from the adapter asserts, the
+#: ``type`` ``Literal`` and the behavior. Task 180.120 restores the shared registry derivation.
+_EDIT_DOMAINS: tuple[str, ...] = integrated_domains("edit")
+
+#: The language-aware subset of :data:`_EDIT_DOMAINS` (the ``_LANGUAGE_ADAPTERS`` keys).
+_EDIT_LANGUAGE_DOMAINS: tuple[str, ...] = integrated_domains("edit", LANGUAGE_AWARE_DOMAINS)
+
+#: The ``type`` parameter annotation: the ``Literal`` over :data:`_EDIT_DOMAINS` (feat-275-svg
+#: Task 130.110; the shared ``WholeBodyType`` would put every registered domain into the schema).
+_EditType: TypeAlias = Literal[_EDIT_DOMAINS]
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, str, str, bool], _EditFrontmatter]] = {
     "req": _edit_req,
@@ -1019,7 +1033,7 @@ _ADAPTERS: dict[str, Callable[[str, str, str, bool], _EditFrontmatter]] = {
     "set": _edit_set,
 }
 
-assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
+assert set(_ADAPTERS) == set(_EDIT_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-159-edit, GitHub issue #159)"
 )
@@ -1044,7 +1058,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str, bool, str], _EditFrontmat
     "set": _edit_set,
 }
 
-assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
+assert set(_LANGUAGE_ADAPTERS) == set(_EDIT_LANGUAGE_DOMAINS), (
     "_LANGUAGE_ADAPTERS keys drifted from general.tools._language_guard.LANGUAGE_AWARE_DOMAINS -- the guard "
     "and the dispatch must agree on which domains honor a non-default language (feat-197-i18n Phase 120)"
 )
@@ -1055,7 +1069,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     title="Edit document",
     description=(
         "Surgical, exact-match string replacement of an existing document's frontmatter-stripped body "
-        f"across the whole-body domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}). "
+        f"across the whole-body domains (`type` is one of {', '.join(_EDIT_DOMAINS)}). "
         "Read the current body via the corresponding `get_<d>(id, raw=True)` first -- the read-before-edit "
         "step is a client convention, not server-enforced. Use `edit` for a surgical string replacement "
         "within an existing body; use the generic `update` tool for a whole-body or line-range replacement "
@@ -1096,7 +1110,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
 )
 def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     id: str,
-    type: Literal[*WHOLE_BODY_DOMAINS],
+    type: _EditType,
     old_str: str,
     new_str: str,
     replace_all: bool = False,
@@ -1256,6 +1270,8 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         failure of the edited body returns the non-raising ``ValidateResult``
         instead (both see Returns).
     """
+    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
+    reject_pending_domain("edit", type)
     # REQ-005: validate before any filesystem access (injection prevention).
     validate_id(type, id)
     # REQ-004: explicit type check before dispatch (the `validate` tool's
@@ -1263,7 +1279,7 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     # outside the whole-body domains, so this only fires for a type that slips
     # past it.
     if type not in _ADAPTERS:
-        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(WHOLE_BODY_DOMAINS)}")
+        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(_EDIT_DOMAINS)}")
     # feat-197-i18n Phase 120: shape + support + table guard, still before any filesystem access.
     guard_language(type, language)
     # REQ-008: the identical-input and empty-`old_str` guards fire before any filesystem access.

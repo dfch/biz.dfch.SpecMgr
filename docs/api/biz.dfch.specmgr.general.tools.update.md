@@ -457,7 +457,7 @@ target that one file's own path -- the EN document (bytes, ``updated``, cache en
 touched by a non-default ``language`` call.
 
 
-### `update(id: 'str', type: 'WholeBodyType', content: 'str', offset: 'int | None' = None, limit: 'int | None' = None, language: 'str' = 'en') -> 'UpdateResult | ParseFailureResult | ValidateResult'`
+### `update(id: 'str', type: '_UpdateType', content: 'str', offset: 'int | None' = None, limit: 'int | None' = None, language: 'str' = 'en') -> 'UpdateResult | ParseFailureResult | ValidateResult'`
 
 Replace the body of an existing document, in whole-body or line-range mode.
 

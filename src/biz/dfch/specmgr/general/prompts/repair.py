@@ -88,9 +88,13 @@ from __future__ import annotations
 
 from string import Template
 
-from ...general.tools._domains import WHOLE_BODY_DOMAINS
+from ...general.tools._domains import integrated_domains
 from ...general.tools._packaged_data import read_packaged_text
 from ...server import mcp
+
+#: The domains the ``repair`` prompt supports: the registry minus the domains pending for the
+#: ``repair`` integration group (feat-275-svg Task 130.110; Task 160.110 adds ``svg``).
+_REPAIR_DOMAINS: tuple[str, ...] = integrated_domains("repair")
 
 #: The literal placeholder substituted for ``$id`` when no ``id`` was given;
 #: the instructions branch on whether the rendered text is a real id or this
@@ -160,9 +164,9 @@ def repair(type: str, id: str | None = None) -> str:
             "omit the id parameter entirely (discovery then scans list_<type>()'s failed rows)."
         )
     normalized_type = type.strip().lower()
-    if normalized_type not in WHOLE_BODY_DOMAINS:
+    if normalized_type not in _REPAIR_DOMAINS:
         raise ValueError(
-            f"repair() does not support type {normalized_type!r}; expected one of {'/'.join(WHOLE_BODY_DOMAINS)}."
+            f"repair() does not support type {normalized_type!r}; expected one of {'/'.join(_REPAIR_DOMAINS)}."
         )
     template = Template(read_packaged_text("general", "repair_instructions", "md"))
     result = template.substitute(

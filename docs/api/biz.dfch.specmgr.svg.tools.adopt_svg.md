@@ -30,8 +30,8 @@ The tool needs no lock of its own: it takes the document lock of the target ``(i
 like every write. A new EN document (no ``id``) gets a fresh id and takes no lock, like
 ``create_svg``.
 
-**Standalone until Phase 130.** ``svg`` is not in the domain registry yet, so the id and
-language checks use the type-free primitives (``svg.tools._content``).
+The id and language are checked with the registry-aware ``validate_id``/``guard_language``
+(``svg.tools._content``), before any file access.
 
 ## Functions
 

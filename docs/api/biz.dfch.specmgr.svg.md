@@ -23,8 +23,10 @@ surface:
 - ``prompts``: ``create_svg``, ``update_svg``.
 
 There is no per-domain mutation tool (dispatch-only, DEC 36905d5b-8057-4294-8665-c7eed5534db0).
-The domain is not in the shared domain registry yet: the registry entry, the generic tools'
-``svg`` adapters and the cross-domain consumers follow in Phases 130 to 180 of feat-275-svg.
+The domain is in the shared domain registry since Phase 130 of feat-275-svg, with the generic
+``validate`` tool; the other generic tools' ``svg`` adapters and the cross-domain consumers follow
+in Phases 140 to 180 (until then they treat ``svg`` as pending,
+``general.tools._domains._INTEGRATION_PENDING``).
 
 Import this package to register all ``svg`` tools, resources and prompts against the shared
 ``mcp`` application instance at once::

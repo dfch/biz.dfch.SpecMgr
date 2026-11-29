@@ -22,7 +22,7 @@
 The generic, cross-domain, type-dispatched dry-run validation tool for the
 whole-body document types
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_validate_<d>``), each a
 verbatim port of the deleted ``validate_<d>`` tool's body: ``has_frontmatter``
 detection via ``bool(frontmatter.loads(content).metadata)``, then either
@@ -59,7 +59,8 @@ content-shape mismatch (``full=True`` with body-only content, or
 content-validation failure, and is **not** in that catch set: it is a bare
 ``ValueError`` raised by the adapter itself, before the wrapped parse call
 ever runs, and it still propagates through :func:`validate` unchanged, same
-as it always did through the retired per-domain tools. An unsupported
+as it always did through the retired per-domain tools (``svg`` has no shape
+check: both shapes are complete SVG files, see ``_validate_svg``). An unsupported
 ``type`` is likewise a ``ValueError``, raised before any adapter runs at
 all. See DEC 078bf395-0a5f-4afd-84f6-b7a2191a00e6, which extends DEC
 36905d5b-8057-4294-8665-c7eed5534db0's dispatch-only convention
@@ -107,9 +108,11 @@ from ...sysrs.models.v1 import Sysrs, parse_sysrs
 from ...tsk.models.v1 import Task, parse_tsk
 from ...txt.models.v1 import parse_txt, parse_txt_body
 from ...set.models.v1 import parse_set, parse_set_body
+from ...svg.models.v1 import parse_svg
+from ...svg.tools._content import validate_body as validate_svg_body
 from ...uc.models.v2 import UseCase, parse_uc
 from ...vcr.models.v1 import Vcr, parse_vcr
-from ._domains import WHOLE_BODY_DOMAINS, WholeBodyType
+from ._domains import WholeBodyType, integrated_domains
 
 __all__ = ["validate"]
 
@@ -549,6 +552,26 @@ def _validate_set(content: str, full: bool) -> None:
             parse_set_body(content)
 
 
+def _validate_svg(content: str, full: bool) -> None:
+    """Validate ``content`` as an ``svg`` body or a complete stored ``svg`` file (feat-275-svg Task 130.120, REQ-015).
+
+    Unlike every markdown adapter, there is no ``full``/content-shape check: a body and a stored
+    file are both complete XML files, so the shape cannot tell them apart (Design Notes
+    "Validate semantics"). ``full=False`` checks a body: one specmgr block in the text is removed
+    without reading it, then everything REQ-008 to REQ-010 require (the input form, the security
+    profile, a non-empty root ``title``) -- exactly what ``create_svg`` accepts without a ``title``
+    parameter. ``full=True`` checks a complete stored file: the same plus exactly one valid block;
+    a missing block is a content failure (``valid=False``) whose message points at ``adopt_svg``
+    (REQ-016), never a ``ValueError``.
+    """
+    if full:
+        with wrap_tool_errors(domain="svg", tool="validate"):
+            parse_svg(content)
+    else:
+        with wrap_tool_errors(domain="svg", tool="validate", channel=BODY_CHANNEL):
+            validate_svg_body(content)
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, bool], None]] = {
     "req": _validate_req,
@@ -565,9 +588,16 @@ _ADAPTERS: dict[str, Callable[[str, bool], None]] = {
     "sysrs": _validate_sysrs,
     "txt": _validate_txt,
     "set": _validate_set,
+    "svg": _validate_svg,
 }
 
-assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
+#: The domains ``validate`` supports: the registry minus the domains pending for the ``validate``
+#: integration group (feat-275-svg Task 130.110; none since Task 130.120 added the ``svg``
+#: adapter, so this equals the registry and the ``type`` annotation stays the shared
+#: ``WholeBodyType``).
+_VALIDATE_DOMAINS: tuple[str, ...] = integrated_domains("validate")
+
+assert set(_ADAPTERS) == set(_VALIDATE_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -578,7 +608,7 @@ assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
     title="Validate document content",
     description=(
         "Disk-free, id-free dry run validating document content across the whole-body "
-        f"domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}). `full=False` "
+        f"domains (`type` is one of {', '.join(_VALIDATE_DOMAINS)}). `full=False` "
         "(default) validates body-only content "
         "(no frontmatter); `full=True` validates a complete document "
         "(frontmatter + body). Never raises for a content-validation failure: always returns "
@@ -587,7 +617,11 @@ assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
         'characters (plus an `"... (truncated)"` suffix when truncation occurred) rather than '
         "returned verbatim without limit. A `full`/content-shape mismatch, or an unsupported "
         "`type`, is a caller-usage error and still raises `ValueError` before any validation "
-        "runs. This is the sole "
+        "runs. For `svg` both shapes are complete SVG files, so there is no shape check: "
+        "`full=False` validates a body (one specmgr block in it is removed first; the content "
+        "`update` and `create_svg` without a `title` accept), `full=True` a complete stored file "
+        "with exactly one valid specmgr block (a missing block is `valid=False`, pointing at "
+        "`adopt_svg`). This is the sole "
         "validate entry point for these domains -- the former per-domain `validate_<d>` "
         "tools are removed. Each domain's "
         "structure reference is its own `get_<d>_schema` tool (the generated JSON Schema), with "
@@ -603,7 +637,7 @@ def validate(
 
     Cross-domain generic for every whole-body document type
     (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-    ``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+    ``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``); dispatches on ``type`` to the domain's own
     private adapter (same ``has_frontmatter`` detection, same
     ``full=True``/``full=False`` body-only-vs-complete-document semantics,
     same ``wrap_tool_errors`` message enrichment as every retired
@@ -636,18 +670,29 @@ def validate(
     validation logic ever runs. An unsupported ``type`` is likewise a
     ``ValueError``, raised before any adapter is dispatched.
 
+    ``svg`` (feat-275-svg Task 130.120, REQ-015) has no shape check, because
+    a body and a stored file are both complete XML files: ``full=False``
+    validates a body (one specmgr block in it is removed without reading it,
+    then the input form, the security profile and a non-empty root
+    ``title`` are checked -- the content ``update`` and ``create_svg``
+    without a ``title`` parameter accept), and ``full=True`` validates a
+    complete stored file (the same plus exactly one valid block). Neither
+    value of ``full`` raises ``ValueError`` for ``svg``: a missing block
+    under ``full=True`` is ``valid=False`` with the ``adopt_svg`` pointer.
+
     Parameters
     ----------
     type:
         The document type / domain: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     content:
-        The markdown to validate.
+        The markdown (for ``svg``: the SVG text) to validate.
     full:
-        ``False`` (default): ``content`` must be body markdown only.
+        ``False`` (default): ``content`` must be body markdown only
+        (``svg``: a body, see above).
         ``True``: ``content`` must be a complete document (frontmatter and
-        body together).
+        body together; ``svg``: a stored file with its specmgr block).
 
     Returns
     -------
@@ -660,10 +705,11 @@ def validate(
     ------
     ValueError
         ``type`` is not one of the supported domains, or ``full`` does not
-        match whether ``content`` carries a frontmatter block.
+        match whether ``content`` carries a frontmatter block (never for
+        ``svg``).
     """
     if type not in _ADAPTERS:
-        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(WHOLE_BODY_DOMAINS)}")
+        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(_VALIDATE_DOMAINS)}")
 
     adapter = _ADAPTERS[type]
     try:

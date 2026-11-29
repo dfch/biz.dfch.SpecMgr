@@ -22,28 +22,38 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Caller usage**, before any file access, raised as ``ValueError``: the shape of ``id`` and
   ``language`` and the feat-197 rule for them (:func:`check_id_and_language`), and a ``title``
   parameter that cannot be written as XML (:func:`check_title_argument`: the CDATA end marker
-  ``]]>``, a character XML 1.0 does not allow, or a blank value). Until ``svg`` enters the
-  domain registry (Phase 130) the type-free primitives are used directly: ``assert_no_traversal``
-  and ``assert_uuid`` (what ``validate_id`` composes for a UUID domain), ``assert_language``, and
-  an explicit ``resolve_heading_table`` for a non-default language (REQ-019: a language is valid
-  for ``svg`` exactly when a packaged heading table exists, although ``svg`` applies no heading
-  mapping). Task 130.125 switches them to ``validate_id``/``guard_language``.
+  ``]]>``, a character XML 1.0 does not allow, or a blank value). Since ``svg`` is in the domain
+  registry (feat-275 Task 130.125) the registry-aware checks of every other domain are used:
+  ``validate_id("svg", ...)`` for the id and ``guard_language("svg", ...)`` for the language
+  (REQ-019: a language is valid for ``svg`` exactly when a packaged heading table exists,
+  although ``svg`` applies no heading mapping; ``guard_language`` resolves the table for every
+  non-default language of a language-aware domain).
 - **Content**, raised in the shared channels and returned by the tools as the non-raising
   ``ValidateResult``: :func:`prepare_body` removes one specmgr block from the submitted content
-  without reading it and applies the title rules of REQ-012.
+  without reading it and applies the title rules of REQ-012; :func:`validate_body` is the
+  ``validate(type="svg", full=False)`` check of a body (REQ-015).
+
+``guard_language`` is imported inside :func:`check_language`, not at module level: its module
+imports the domain registry, which imports this package's ``_io`` module, and the first import of
+any ``svg.tools`` module runs this package's ``__init__`` (every tool, and so this module) -- a
+module-level import here would be an import cycle whenever the registry is imported first (the
+reason ``_path_safety`` defers its own registry import).
 """
 
 from __future__ import annotations
 
 import re
 
-from ...general.models.heading_table import resolve_heading_table
-from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language, assert_no_traversal, assert_uuid
-from ..models.v1 import SvgTitleError
+from ...general.tools._path_safety import DEFAULT_LANGUAGE, validate_id
+from ...general.tools._timestamps import now_timestamp
+from ...models.md import CURRENT_SCHEMA_VERSION
+from ..models.v1 import SvgFrontmatter, SvgTitleError
 from ..models.v1._block import discard_block, insert_title, locate
 from ..models.v1._errors import describe
 from ..models.v1._text import normalize_text
 from ..models.v1.frontmatter import CDATA_END
+from ._paths import SVG_TYPE_NAME
+from ._write import compose_document
 
 __all__ = [
     "check_id",
@@ -52,6 +62,7 @@ __all__ = [
     "check_title_argument",
     "check_xml_writable",
     "prepare_body",
+    "validate_body",
 ]
 
 #: A character XML 1.0 does not allow (its ``Char`` production is #x9, #xA, #xD, #x20-#xD7FF,
@@ -129,9 +140,10 @@ def check_language(language: str) -> None:
         ``language`` is not an ISO 639-1-shaped lowercase two-letter code, or a non-default
         ``language`` has no packaged heading-mapping table (the markdown domains' wording).
     """
-    assert_language(language)
-    if language != DEFAULT_LANGUAGE:
-        resolve_heading_table(language)
+    # Deferred past module import: an import cycle otherwise (see the module docstring).
+    from ...general.tools._language_guard import guard_language  # noqa: PLC0415
+
+    guard_language(SVG_TYPE_NAME, language)
 
 
 def check_id(id_: str) -> None:
@@ -148,8 +160,7 @@ def check_id(id_: str) -> None:
         ``id_`` is empty, carries a path separator or a ``..`` sequence, or is not a canonical
         lowercase-hex UUID (the messages of ``validate_id``).
     """
-    assert_no_traversal(id_)
-    assert_uuid(id_)
+    validate_id(SVG_TYPE_NAME, id_)
 
 
 def check_id_and_language(id_: str | None, language: str) -> None:
@@ -238,3 +249,45 @@ def prepare_body(content: str, title: str | None, *, fallback_title: str | None 
         raise SvgTitleError(describe(cause, fix))
     result = insert_title(body, fallback_title)
     return result
+
+
+#: The id of the placeholder frontmatter :func:`validate_body` composes a body with: a canonical
+#: UUID that specmgr never assigns (the nil UUID with the version-4 and variant bits set).
+_VALIDATE_PLACEHOLDER_ID = "00000000-0000-4000-8000-000000000000"
+
+
+def validate_body(content: str) -> None:
+    """Check ``content`` as an ``svg`` body: the ``validate(type="svg", full=False)`` check (REQ-015).
+
+    One specmgr block in ``content`` is removed without reading it (the rule of REQ-012:
+    two blocks, or ``id="specmgr"`` on another element, are a content failure); the body is then
+    composed with a fresh placeholder frontmatter and validated in full like every write
+    (REQ-008 to REQ-010: input form, security profile, a non-empty root ``title``). The accepted
+    set is therefore exactly what ``create_svg`` accepts without a ``title`` parameter. Nothing is
+    read from or written to disk.
+
+    Parameters
+    ----------
+    content:
+        The submitted SVG text.
+
+    Raises
+    ------
+    SvgParseError
+        ``content`` is not an acceptable body.
+    pydantic.ValidationError
+        Never expected (the placeholder frontmatter is valid); part of the shared channels.
+    """
+    assert isinstance(content, str), type(content)
+
+    body = discard_block(content)
+    now = now_timestamp()
+    placeholder = SvgFrontmatter(
+        id=_VALIDATE_PLACEHOLDER_ID,
+        type="svg",
+        status="draft",
+        created=now,
+        updated=now,
+        version=CURRENT_SCHEMA_VERSION,
+    )
+    compose_document(body, placeholder)

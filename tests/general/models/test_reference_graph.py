@@ -205,10 +205,14 @@ class TestAliasAndConstants(unittest.TestCase):
 
     def test_domain_order_constant_matches_all_domains(self):
         # the one constant the import-free module may not import from
-        # general.tools._domains -- the drift is pinned here
-        from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
+        # general.tools._domains -- the drift is pinned here. Until the
+        # reference graph supports every registered domain (feat-275-svg Task
+        # 130.110: ``svg`` is pending for the ``reference_graph`` group until
+        # Task 170.120 extends ``_DOMAIN_ORDER``), the expectation is the
+        # registry minus the domains pending for that group.
+        from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, integrated_domains
 
-        self.assertEqual(_DOMAIN_ORDER, ALL_DOMAINS)
+        self.assertEqual(_DOMAIN_ORDER, integrated_domains("reference_graph", ALL_DOMAINS))
 
     def test_palette_is_the_frozen_15_entries_in_block_order(self):
         # the frozen 15-entry palette (rulebook §2.5): the 14 domain

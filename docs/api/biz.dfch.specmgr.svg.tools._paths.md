@@ -23,9 +23,9 @@ per-domain cache (DEC bfd76370-b59b-4d65-b550-a969f6c93c9d): it passes ``._cache
 ``reconcile_fn``, exactly like ``set``. The lookup is content-based: the frontmatter ``id`` is
 compared, never the file name (REQ-006).
 
-The domain is not in the shared domain registry yet (``general.tools._domains``, Phase 130), so
-nothing here reads the registry; the suffix is stated once, as :data:`SVG_SUFFIX`, and Phase 130
-registers the same value as the registry's ``WholeBodyDomain.suffix``.
+The suffix is stated once, as :data:`SVG_SUFFIX`; the shared domain registry
+(``general.tools._domains``, feat-275 Task 130.100) registers the same value as the ``svg``
+entry's ``WholeBodyDomain.suffix`` and lists with it in its ``iter_paths`` adapter.
 
 ## Classes
 

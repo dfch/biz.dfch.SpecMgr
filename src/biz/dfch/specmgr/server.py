@@ -543,10 +543,14 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    917cd16a-6509-4428-b196-a3f250b379ca): an SVG image that carries the frontmatter in its
    specmgr block, stored at ``docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg``, read through
    the standard library only, with a closed security allowlist (``specmgr://svg/rules``). It is
-   dispatch-only (DEC 36905d5b-8057-4294-8665-c7eed5534db0) and not yet in the domain registry:
-   the generic tools gain their ``svg`` adapters, and the cross-domain consumers their ``svg``
-   support, in Phases 130 to 180 of feat-275-svg; until then the ``svg`` tools check ``id``
-   and ``language`` with the type-free ``_path_safety`` primitives.
+   dispatch-only (DEC 36905d5b-8057-4294-8665-c7eed5534db0) and, since Phase 130 of
+   feat-275-svg, in the domain registry (directly after ``set``, suffix ``.svg``) with the
+   generic ``validate`` tool (``type="svg"``: ``full=False`` a body, ``full=True`` a stored
+   file); the other generic tools gain their ``svg`` adapters, and the cross-domain consumers
+   their ``svg`` support, in Phases 140 to 180 -- until then they treat ``svg`` as pending
+   (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
+   direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
+   ``language`` with the registry-aware ``validate_id``/``guard_language``.
    Language variants, every i18n-eligible domain (feat-197-i18n Phases 110/120/125): the
  ``get_<d>``/``list_<d>`` tools take an optional ``language`` parameter (default ``"en"``)
  and the ``create_<d>`` tools an optional ``language`` plus ``id`` (the shared id of the

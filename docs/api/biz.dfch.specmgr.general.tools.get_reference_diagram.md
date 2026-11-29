@@ -104,7 +104,7 @@ ValueError
     message names the offending value.
 
 
-### `get_reference_diagram(type: 'WholeBodyType', id: 'str', depth: 'int' = 1, reverse: 'bool' = False, include_feat: 'bool' = True, title: 'str | None' = None) -> 'str | ParseFailureResult'`
+### `get_reference_diagram(type: '_ReferenceDiagramType', id: 'str', depth: 'int' = 1, reverse: 'bool' = False, include_feat: 'bool' = True, title: 'str | None' = None) -> 'str | ParseFailureResult'`
 
 Render and return the PlantUML reference diagram of one source document's neighbourhood.
 

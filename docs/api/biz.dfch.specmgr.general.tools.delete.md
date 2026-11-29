@@ -289,7 +289,7 @@ unlinked (only that file's own path-keyed cache entries are invalidated) -- the 
 (bytes, ``updated``, cache entry) is never touched by a non-default ``language`` call.
 
 
-### `delete(id: 'str', type: 'WholeBodyType', language: 'str' = 'en') -> 'str'`
+### `delete(id: 'str', type: '_DeleteType', language: 'str' = 'en') -> 'str'`
 
 Permanently delete an existing document from disk, across the whole-body domains.
 

@@ -66,7 +66,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Literal
+from typing import Literal, TypeAlias
 
 from pydantic import BaseModel
 
@@ -100,13 +100,21 @@ from ...uc.tools._io import load_by_id as load_uc_by_id
 from ...uc.tools._paths import uc_base_dir
 from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._paths import vcr_base_dir
-from ._domains import ALL_DOMAINS
+from ._domains import ALL_DOMAINS, integrated_domains, reject_pending_domain
 from ._paging import normalize_paging, paginate
 from ._path_safety import assert_within, validate_id
 from ._references import find_references, resolve_reference
 from ._splice import body_text
 
 __all__ = ["list_references"]
+
+#: The source domains ``list_references`` supports: :data:`ALL_DOMAINS` minus the domains pending
+#: for the ``references`` integration group (feat-275-svg Task 130.110; Task 180.120 restores the
+#: registry ``Literal[*ALL_DOMAINS]``).
+_REFERENCES_DOMAINS: tuple[str, ...] = integrated_domains("references", ALL_DOMAINS)
+
+#: The ``type`` parameter annotation: the ``Literal`` over :data:`_REFERENCES_DOMAINS`.
+_ListReferencesType: TypeAlias = Literal[_REFERENCES_DOMAINS]
 
 #: Per source-domain ``(<d>_base_dir, load_<d>_by_id)`` pair (feat-144
 #: Task 2.3): the source document is resolved through the source domain's
@@ -132,7 +140,7 @@ _SOURCE_LOADERS: dict[str, tuple[Callable[[], Path], Callable[[Path, str], tuple
     "set": (set_base_dir, load_set_by_id),
 }
 
-assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
+assert set(_SOURCE_LOADERS) == set(_REFERENCES_DOMAINS), (
     "_SOURCE_LOADERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the missing source domain's (<d>_base_dir, load_<d>_by_id) pair in both places "
     "(feat-144-ref-artifact, Task 7.3)"
@@ -164,7 +172,7 @@ def _load_source_path(type_: str, id_: str) -> tuple[Path, Path]:
     title="List referenced artifacts",
     description=(
         "Cross-references of one source document, resolved and paged. `type` is the source "
-        f"document's domain (one of {', '.join(ALL_DOMAINS)}) and `id` the source's own "
+        f"document's domain (one of {', '.join(_REFERENCES_DOMAINS)}) and `id` the source's own "
         "identifier. The tool scans the source's frontmatter-stripped body for reference tags "
         "(the shared reference-tag vocabulary in general.tools._references: the UUID tags "
         "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT, each carrying a canonical uuid id, plus FEAT, "
@@ -183,7 +191,7 @@ def _load_source_path(type_: str, id_: str) -> tuple[Path, Path]:
     ),
 )
 def list_references(
-    type: Literal[*ALL_DOMAINS],
+    type: _ListReferencesType,
     id: str,
     max_results: int | None = None,
     offset: int | None = None,
@@ -268,6 +276,8 @@ def list_references(
         the source domain's own ``load_by_id`` (identical to ``get_<d>``)
         -- ACC-006.
     """
+    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
+    reject_pending_domain("references", type)
     # feat-144 REQ-006: validate the source id before any filesystem access (injection prevention).
     validate_id(type, id)
     # feat-144 REQ-001/ACC-006: resolve the source through its own domain's id resolution.

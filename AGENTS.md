@@ -854,12 +854,20 @@ type or cross-cutting:
   `get_svg_example`/`get_svg_template`/`get_svg_schema`; 3 resources
   (`specmgr://svg/example`, `specmgr://svg/template`, the rulebook
   `specmgr://svg/rules`); 2 prompts (`create_svg`/`update_svg`).
-  Documents live at `docs/svg/<lang>/<id[:2]>/<uuid>-<slug>.svg`. **Not
-  yet in the registry** (`general/tools/_domains.py`): the generic tools'
-  `svg` adapters and the cross-domain consumers follow in Phases 130 to
-  180 of `.specmgr/feat/feat-275-svg/README.md`; until Phase 130 the
-  `svg` tools check `id`/`language` with the type-free `_path_safety`
-  primitives.
+  Documents live at `docs/svg/<lang>/<id[:2]>/<uuid>-<slug>.svg`. In the
+  registry (`general/tools/_domains.py`) since Phase 130, directly after
+  `set`, with `suffix=".svg"`, and the generic `validate` tool accepts
+  `type="svg"` (`full=False` a body, a block in it removed unread;
+  `full=True` a stored file, a missing block `valid=False` with the
+  `adopt_svg` pointer; no shape `ValueError`). Every other generic tool
+  and cross-domain consumer treats `svg` as pending until its phase
+  (Phases 140 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
+  temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
+  closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
+  derives its domain set, `type` `Literal` and asserts via
+  `integrated_domains(group, ...)` and rejects a pending domain with
+  `reject_pending_domain` (an unknown-type `ValueError`). The `svg` tools
+  check `id`/`language` with `validate_id`/`guard_language`.
   - **`general/`** — cross-cutting, non-domain-specific package:
     `general/tools/` (`mdformat`, formats a markdown file in place while
     preserving YAML frontmatter blocks; `update`, the generic whole-body

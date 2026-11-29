@@ -71,16 +71,22 @@ after the availability check has already passed, so the module imports
 
 from __future__ import annotations
 
+from typing import Literal, TypeAlias
+
 from ...server import mcp
 from ..models import SimilarityHit, SimilarityUnavailableResult
-from ._domains import WholeBodyType
 from ._embedding import _similarity_availability, get_default_provider
 from ._embedding_cache import read_embedding
-from ._similarity_corpus import iter_candidate_paths, resolve_source
+from ._similarity_corpus import SIMILARITY_DOMAINS, iter_candidate_paths, resolve_source
 from ._similarity_ranking import DEFAULT_TOP_K, rank_candidates, validate_ranking_bounds
 from ._similarity_search import collect_candidates, make_embed_fn, to_similarity_hit
 
 __all__ = ["find_related"]
+
+#: The ``type`` parameter annotation: the ``Literal`` over the domains the similarity corpus covers
+#: (feat-275-svg Task 130.110: the registry minus the domains pending for the ``similarity`` group;
+#: Task 180.120 restores the shared ``WholeBodyType``).
+_FindRelatedType: TypeAlias = Literal[SIMILARITY_DOMAINS]
 
 
 @mcp.tool(
@@ -103,7 +109,7 @@ __all__ = ["find_related"]
     ),
 )
 def find_related(
-    type: WholeBodyType,
+    type: _FindRelatedType,
     id: str,
     target_types: list[str] | None = None,
     top_k: int = DEFAULT_TOP_K,

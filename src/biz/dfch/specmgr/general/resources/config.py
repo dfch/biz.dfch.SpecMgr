@@ -115,7 +115,7 @@ from ...dec.tools._paths import dec_base_dir
 from ...feat.tools._paths import FEAT_DIR_ENV_VAR, feat_base_dir
 from ...general.tools._diagram_config import DEFAULT_MAX_TITLE, ENV_VAR_DIAGRAM_MAX_TITLE, diagram_max_title
 from ...general.tools._doc_paths import DOCS_DIR_ENV_VAR
-from ...general.tools._domains import ALL_DOMAINS
+from ...general.tools._domains import ALL_DOMAINS, integrated_domains
 from ...general.tools._embedding import SIMILARITY_DISABLED_ENV_VAR, SIMILARITY_MODEL_NAME
 from ...general.tools._startup_warmup import FEAT_WARMUP_DISABLED_ENV_VAR
 from ...gol.tools._paths import gol_base_dir
@@ -200,13 +200,18 @@ def _similarity_cache_dir() -> str:
     return result
 
 
+#: The domains ``specmgr://config`` lists: :data:`ALL_DOMAINS` minus the domains pending for the
+#: ``config`` integration group (feat-275-svg Task 130.110; Task 160.130 adds ``svg``).
+_CONFIG_DOMAINS: tuple[str, ...] = integrated_domains("config", ALL_DOMAINS)
+
+
 @mcp.resource(
     "specmgr://config",
     name="config",
     title="SpecMgr Resolved Base Directory Configuration",
     description=(
         "For every document domain ("
-        f"{', '.join(ALL_DOMAINS)}), the resolved absolute base directory and whether the domain's "
+        f"{', '.join(_CONFIG_DOMAINS)}), the resolved absolute base directory and whether the domain's "
         "SPECMGR_*_DIR environment variable is explicitly set, plus a static `similarity` section for "
         "the semantic-similarity feature (feat-134): whether the `similarity` extra (fastembed) is "
         "installed (a spec lookup, never an import), whether the presence-based SPECMGR_SIMILARITY_DISABLED "
@@ -365,7 +370,7 @@ def config_info() -> ConfigInfo:
         ),
     }
 
-    assert set(domains) == set(ALL_DOMAINS), (
+    assert set(domains) == set(_CONFIG_DOMAINS), (
         "the specmgr://config domains dict drifted from the shared general.tools._domains.ALL_DOMAINS "
         "source -- add or remove the domain in both places (feat-125-domain-lists, REQ-007)"
     )

@@ -134,13 +134,19 @@ from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._paths import vcr_base_dir
 from ..models.reference_graph import GraphEdge, GraphNode, ReferenceGraph
 from ._doc_paths import find_parse_failure
-from ._domains import ALL_DOMAINS, FEAT, whole_body_domain
+from ._domains import ALL_DOMAINS, FEAT, integrated_domains, whole_body_domain
 from ._listing import DEFAULT_ERROR_TYPES
 from ._path_safety import assert_within
 from ._references import find_references, resolve_reference
 from ._splice import body_text
 
-__all__ = ["build_registry_graph", "build_source_graph"]
+__all__ = ["REFERENCE_GRAPH_DOMAINS", "build_registry_graph", "build_source_graph"]
+
+#: The source domains the reference graph covers: :data:`ALL_DOMAINS` minus the domains pending for
+#: the ``reference_graph`` integration group (feat-275-svg Task 130.110), in registry order. A
+#: pending domain has no source loader and no scan reader yet, so its files are never scanned and
+#: ``get_reference_diagram`` rejects it as a source ``type`` like an unknown name.
+REFERENCE_GRAPH_DOMAINS: tuple[str, ...] = integrated_domains("reference_graph", ALL_DOMAINS)
 
 #: The parse-failure channels the source scans skip broken documents on
 #: (rulebook §3.4): the three whole-body parse-failure channels.
@@ -175,7 +181,7 @@ _SOURCE_LOADERS: dict[str, tuple[Callable[[], Path], Callable[[Path, str], tuple
     "set": (set_base_dir, load_set_by_id),
 }
 
-assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
+assert set(_SOURCE_LOADERS) == set(REFERENCE_GRAPH_DOMAINS), (
     "_SOURCE_LOADERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the missing source domain's (<d>_base_dir, load_<d>_by_id) pair in both places "
     "(feat-207-reference-graph, Phase 110)"
@@ -204,7 +210,7 @@ _SCAN_READERS: dict[str, Callable[[Path], Any]] = {
     "set": read_set,
 }
 
-assert set(_SCAN_READERS) == set(ALL_DOMAINS), (
+assert set(_SCAN_READERS) == set(REFERENCE_GRAPH_DOMAINS), (
     "_SCAN_READERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the missing source domain's read leg in both places (feat-207-reference-graph, Phase 110)"
 )
@@ -271,7 +277,7 @@ def _iter_source_documents() -> Iterator[tuple[str, Path, Any]]:
     (``_splice.body_text`` over the yielded path -- the ``list_references``
     source-read precedent: extraction needs the literal markdown).
     """
-    for type_ in ALL_DOMAINS:
+    for type_ in REFERENCE_GRAPH_DOMAINS:
         base_dir_fn, _load_fn = _SOURCE_LOADERS[type_]
         read_fn = _SCAN_READERS[type_]
         base_dir = base_dir_fn()

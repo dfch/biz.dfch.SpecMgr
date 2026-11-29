@@ -53,7 +53,7 @@ after the availability check has already passed, so the module imports
 
 ## Functions
 
-### `find_related(type: 'WholeBodyType', id: 'str', target_types: 'list[str] | None' = None, top_k: 'int' = 10, min_score: 'float | None' = None) -> 'list[SimilarityHit] | SimilarityUnavailableResult'`
+### `find_related(type: '_FindRelatedType', id: 'str', target_types: 'list[str] | None' = None, top_k: 'int' = 10, min_score: 'float | None' = None) -> 'list[SimilarityHit] | SimilarityUnavailableResult'`
 
 Find the documents most semantically related to an existing document, by its ``type``/``id``.
 

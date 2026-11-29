@@ -67,7 +67,7 @@ from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
 from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.general.models import InvalidStatusResult, InvalidStatusTransitionResult, ValidateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import integrated_domains
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
 from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.gol.models.v1 import GolFrontmatter
@@ -458,7 +458,9 @@ class TestFsmDomainSpecs(unittest.TestCase):
     genuinely foreign to its own domain while valid in another."""
 
     def test_specs_cover_exactly_the_remaining_whole_body_domains(self) -> None:
-        expected = tuple(domain for domain in WHOLE_BODY_DOMAINS if domain != "req")
+        # feat-275-svg Task 130.110: the domains pending for the ``set_status`` integration group have no
+        # adapter yet (``svg`` until Phase 140), so the expectation is the registry minus them.
+        expected = tuple(domain for domain in integrated_domains("set_status") if domain != "req")
 
         self.assertEqual(tuple(spec.doc_type for spec in _SPECS), expected)
 

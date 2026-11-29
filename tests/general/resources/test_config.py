@@ -40,10 +40,17 @@ from biz.dfch.specmgr.general.tools._doc_paths import DEFAULT_DOCS_ROOT, DOCS_DI
 #: ``ALL_DOMAINS`` -- all document domains this resource must report on
 #: (REQ-001) -- and ``WHOLE_BODY_NO_FEAT_DOMAINS`` -- the domains sharing the
 #: single SPECMGR_DOCS_DIR root env var.
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, WHOLE_BODY_NO_FEAT_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS as _REGISTRY_ALL_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS as _REGISTRY_NO_FEAT_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import integrated_domains
 from biz.dfch.specmgr.general.tools._embedding import SIMILARITY_DISABLED_ENV_VAR, SIMILARITY_MODEL_NAME
 from biz.dfch.specmgr.general.tools._startup_warmup import FEAT_WARMUP_DISABLED_ENV_VAR
 from biz.dfch.specmgr.models import ConfigInfo, SimilarityConfig
+
+#: feat-275-svg Task 130.110: the resource reports the registry minus the domains pending for the
+#: ``config`` integration group (``svg`` until Task 160.130), so both sets are derived that way.
+ALL_DOMAINS = integrated_domains("config", _REGISTRY_ALL_DOMAINS)
+WHOLE_BODY_NO_FEAT_DOMAINS = integrated_domains("config", _REGISTRY_NO_FEAT_DOMAINS)
 
 #: The env vars this resource is allowed to read/report on at all.
 _KNOWN_ENV_VARS = {FEAT_DIR_ENV_VAR, DOCS_DIR_ENV_VAR}

@@ -25,7 +25,7 @@ a wrong-format ``id`` is a ``ValueError`` before any filesystem access (``_path_
 
 ## Functions
 
-### `list_languages(type: 'WholeBodyType', id: 'str') -> 'LanguageListResult'`
+### `list_languages(type: '_ListLanguagesType', id: 'str') -> 'LanguageListResult'`
 
 List the languages the artifact ``id`` of ``type`` currently exists in.
 

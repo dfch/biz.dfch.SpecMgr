@@ -17,9 +17,8 @@ language ``id`` is the shared id of the existing EN source, the variant is writt
 source's exact file name into ``docs/svg/{language}/<id[:2]>/``, and an existing variant is never
 overwritten (``FileExistsError``; ``adopt_svg`` imports a file again for an existing variant).
 
-**Standalone until Phase 130.** ``svg`` is not in the domain registry yet, so the id and
-language checks use the type-free primitives (``svg.tools._content``); the messages are the
-markdown domains' ones.
+The id and language are checked with the registry-aware ``validate_id``/``guard_language``
+(``svg.tools._content``), with the markdown domains' messages.
 
 ## Functions
 

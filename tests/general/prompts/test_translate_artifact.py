@@ -33,7 +33,13 @@ from unittest import mock
 from biz.dfch.specmgr.general.prompts import translate_artifact
 from biz.dfch.specmgr.general.prompts.translate_artifact import translate_artifact as translate_fn
 from biz.dfch.specmgr.general.tools import _packaged_data
+from biz.dfch.specmgr.general.tools._domains import integrated_domains
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
+
+#: The language-aware domains the translation guidance covers: every language-aware domain minus the
+#: domains pending for the ``translate`` integration group (feat-275-svg Task 130.110; ``svg`` until
+#: Task 180.110).
+_TRANSLATE_DOMAINS = integrated_domains("translate", LANGUAGE_AWARE_DOMAINS)
 
 _ID = "11111111-2222-3333-4444-555555555555"
 
@@ -216,7 +222,7 @@ class TestTranslateArtifactRendering(unittest.TestCase):
         self.assertNotIn("list_languages", result)
 
     def test_renders_for_every_language_aware_domain(self):
-        for domain in LANGUAGE_AWARE_DOMAINS:
+        for domain in _TRANSLATE_DOMAINS:
             with self.subTest(domain=domain):
                 result = translate_fn(domain, _ID, "de")
                 self.assertIn(f"get_{domain}", result)
@@ -237,7 +243,7 @@ class TestTranslateArtifactValidation(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             translate_fn("bogus", _ID, "de")
         self.assertIn("bogus", str(ctx.exception))
-        for domain in LANGUAGE_AWARE_DOMAINS:
+        for domain in _TRANSLATE_DOMAINS:
             self.assertIn(domain, str(ctx.exception))
 
     def test_blank_id_is_rejected(self):

@@ -7,15 +7,22 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Caller usage**, before any file access, raised as ``ValueError``: the shape of ``id`` and
   ``language`` and the feat-197 rule for them (:func:`check_id_and_language`), and a ``title``
   parameter that cannot be written as XML (:func:`check_title_argument`: the CDATA end marker
-  ``]]>``, a character XML 1.0 does not allow, or a blank value). Until ``svg`` enters the
-  domain registry (Phase 130) the type-free primitives are used directly: ``assert_no_traversal``
-  and ``assert_uuid`` (what ``validate_id`` composes for a UUID domain), ``assert_language``, and
-  an explicit ``resolve_heading_table`` for a non-default language (REQ-019: a language is valid
-  for ``svg`` exactly when a packaged heading table exists, although ``svg`` applies no heading
-  mapping). Task 130.125 switches them to ``validate_id``/``guard_language``.
+  ``]]>``, a character XML 1.0 does not allow, or a blank value). Since ``svg`` is in the domain
+  registry (feat-275 Task 130.125) the registry-aware checks of every other domain are used:
+  ``validate_id("svg", ...)`` for the id and ``guard_language("svg", ...)`` for the language
+  (REQ-019: a language is valid for ``svg`` exactly when a packaged heading table exists,
+  although ``svg`` applies no heading mapping; ``guard_language`` resolves the table for every
+  non-default language of a language-aware domain).
 - **Content**, raised in the shared channels and returned by the tools as the non-raising
   ``ValidateResult``: :func:`prepare_body` removes one specmgr block from the submitted content
-  without reading it and applies the title rules of REQ-012.
+  without reading it and applies the title rules of REQ-012; :func:`validate_body` is the
+  ``validate(type="svg", full=False)`` check of a body (REQ-015).
+
+``guard_language`` is imported inside :func:`check_language`, not at module level: its module
+imports the domain registry, which imports this package's ``_io`` module, and the first import of
+any ``svg.tools`` module runs this package's ``__init__`` (every tool, and so this module) -- a
+module-level import here would be an import cycle whenever the registry is imported first (the
+reason ``_path_safety`` defers its own registry import).
 
 ## Functions
 
@@ -137,4 +144,28 @@ Raises
 ------
 SvgParseError
     A content failure (see above, and the input-form checks of the pre-check and the root).
+
+
+### `validate_body(content: 'str') -> 'None'`
+
+Check ``content`` as an ``svg`` body: the ``validate(type="svg", full=False)`` check (REQ-015).
+
+One specmgr block in ``content`` is removed without reading it (the rule of REQ-012:
+two blocks, or ``id="specmgr"`` on another element, are a content failure); the body is then
+composed with a fresh placeholder frontmatter and validated in full like every write
+(REQ-008 to REQ-010: input form, security profile, a non-empty root ``title``). The accepted
+set is therefore exactly what ``create_svg`` accepts without a ``title`` parameter. Nothing is
+read from or written to disk.
+
+Parameters
+----------
+content:
+    The submitted SVG text.
+
+Raises
+------
+SvgParseError
+    ``content`` is not an acceptable body.
+pydantic.ValidationError
+    Never expected (the placeholder frontmatter is valid); part of the shared channels.
 

@@ -157,7 +157,7 @@ Returns:
 
 Yield every candidate ``(domain name, on-disk path)`` pair across the target domains (REQ-006).
 
-The default target set is the full :data:`WHOLE_BODY_DOMAINS`
+The default target set is the full :data:`SIMILARITY_DOMAINS`
 registry set (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr,
 sysrs, txt, set); a
 caller-supplied ``target_types`` restricts the walk to that

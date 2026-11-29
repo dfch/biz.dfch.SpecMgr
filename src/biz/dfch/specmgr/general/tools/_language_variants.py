@@ -51,6 +51,7 @@ from pydantic import ValidationError
 
 from ..models.language_list_result import LanguageEntry, LanguageListResult
 from ._doc_paths import doc_domain_base_dir, find_parse_failure, iter_language_dirs
+from ._domains import integrated_domains
 from ._language_guard import LANGUAGE_AWARE_DOMAINS
 from ._path_safety import DEFAULT_LANGUAGE, assert_within
 
@@ -91,7 +92,9 @@ class Location:
 def _build_adapters() -> dict[str, _DomainAdapter]:
     """Build the per-domain adapter table from the domains' own modules (one loop; a missing callable fails loudly)."""
     result: dict[str, _DomainAdapter] = {}
-    for domain in LANGUAGE_AWARE_DOMAINS:
+    # feat-275-svg Task 130.110: the domains pending for the ``i18n_drift`` group are left out (this
+    # module only knows ``.md`` documents until Task 180.100 extends it to the registry's suffix).
+    for domain in integrated_domains("i18n_drift", LANGUAGE_AWARE_DOMAINS):
         paths = importlib.import_module(f"...{domain}.tools._paths", __package__)
         io = importlib.import_module(f"...{domain}.tools._io", __package__)
         cache = importlib.import_module(f"...{domain}.tools._cache", __package__)

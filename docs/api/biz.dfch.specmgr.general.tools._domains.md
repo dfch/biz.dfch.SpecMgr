@@ -123,6 +123,65 @@ Attributes:
 
 ## Functions
 
+### `_parse_svg_text(text: 'str', *, language: 'str | None' = None) -> 'Any'`
+
+The ``svg`` ``parse_text`` adapter: ``parse_svg(text)``, accepting and ignoring ``language`` (Task 130.100).
+
+``specmgr lint`` calls a domain's ``parse_text`` both as ``parse_text(text)`` and, for a
+language variant, as ``parse_text(text, language=...)`` (the markdown domains apply that
+language's heading mapping). ``svg`` applies no heading mapping, and ``parse_svg`` itself has
+no ``language`` parameter (it never sees anything but the text), so the keyword is accepted
+and ignored here.
+
+Args:
+    text:
+        The complete file text.
+    language:
+        The document language (ignored).
+
+Returns:
+    The parsed ``SvgDocument``.
+
+
+### `integrated_domains(group: 'str', domains: 'tuple[str, ...]' = ('req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set', 'svg')) -> 'tuple[str, ...]'`
+
+Return ``domains`` without the domains pending for ``group``, in their order (feat-275 Task 130.110).
+
+Args:
+    group:
+        The integration group: one of :data:`INTEGRATION_GROUPS`.
+    domains:
+        The registry-derived domain tuple to filter (:data:`WHOLE_BODY_DOMAINS` by default;
+        e.g. :data:`UUID_DOMAINS`, :data:`ALL_DOMAINS` or the language-aware domains).
+
+Returns:
+    The members of ``domains`` that ``group`` supports.
+
+
+### `reject_pending_domain(group: 'str', type_: 'str', domains: 'tuple[str, ...]' = ('req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set', 'svg')) -> 'None'`
+
+Reject a registered domain that ``group`` does not support yet, like an unknown name (feat-275 Task 130.110).
+
+A direct (non-MCP) call of a generic tool with a pending domain must behave as it did before
+the domain was registered: a caller-usage ``ValueError`` before any filesystem access, never a
+``KeyError`` from an adapter table that has no entry for it. A name that is not pending for
+``group`` (a supported domain, or a name the tool's own checks reject) passes.
+
+Args:
+    group:
+        The integration group: one of :data:`INTEGRATION_GROUPS`.
+    type_:
+        The caller-supplied document type.
+    domains:
+        The tool's registry-derived domain tuple, named (without the pending domains) in the
+        message (:data:`WHOLE_BODY_DOMAINS` by default).
+
+Raises:
+    ValueError:
+        ``type_`` is a registered domain pending for ``group``; the message names the value and
+        the supported set, in the wording of an unknown document type.
+
+
 ### `whole_body_domain(name: 'str') -> 'WholeBodyDomain'`
 
 Return the registry entry for the whole-body domain ``name``.

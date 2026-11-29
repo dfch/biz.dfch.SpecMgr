@@ -84,6 +84,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, Literal, TypeAlias
 
@@ -114,6 +115,9 @@ from ...set.tools._paths import set_base_dir
 from ...sop.models.v1.parser import parse_sop
 from ...sop.tools._io import load_by_id as load_sop_by_id
 from ...sop.tools._paths import sop_base_dir
+from ...svg.models.v1.parser import parse_svg
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._paths import SVG_SUFFIX, svg_base_dir
 from ...sysrs.models.v1.parser import parse_sysrs
 from ...sysrs.tools._io import load_by_id as load_sysrs_by_id
 from ...sysrs.tools._paths import sysrs_base_dir
@@ -133,12 +137,15 @@ from ._doc_paths import DEFAULT_DOC_SUFFIX, iter_doc_paths
 
 __all__ = [
     "FEAT",
+    "INTEGRATION_GROUPS",
     "WHOLE_BODY_DOMAINS",
     "WHOLE_BODY_NO_FEAT_DOMAINS",
     "UUID_DOMAINS",
     "ALL_DOMAINS",
     "WholeBodyDomain",
     "WholeBodyType",
+    "integrated_domains",
+    "reject_pending_domain",
     "whole_body_domain",
 ]
 
@@ -167,6 +174,7 @@ WHOLE_BODY_DOMAINS: tuple[str, ...] = (
     "sysrs",
     "txt",
     "set",
+    "svg",
 )
 
 #: The whole-body document types without ``feat`` (derived from
@@ -250,6 +258,29 @@ class WholeBodyDomain:
         assert self.suffix.startswith("."), self.suffix
         assert len(self.suffix) > 1, self.suffix
         assert "/" not in self.suffix and "\\" not in self.suffix, self.suffix
+
+
+def _parse_svg_text(text: str, *, language: str | None = None) -> Any:
+    """The ``svg`` ``parse_text`` adapter: ``parse_svg(text)``, accepting and ignoring ``language`` (Task 130.100).
+
+    ``specmgr lint`` calls a domain's ``parse_text`` both as ``parse_text(text)`` and, for a
+    language variant, as ``parse_text(text, language=...)`` (the markdown domains apply that
+    language's heading mapping). ``svg`` applies no heading mapping, and ``parse_svg`` itself has
+    no ``language`` parameter (it never sees anything but the text), so the keyword is accepted
+    and ignored here.
+
+    Args:
+        text:
+            The complete file text.
+        language:
+            The document language (ignored).
+
+    Returns:
+        The parsed ``SvgDocument``.
+    """
+    del language  # accepted for the adapter signature only; svg applies no heading mapping
+    result = parse_svg(text)
+    return result
 
 
 #: The per-domain adapter registry, keyed by :data:`WHOLE_BODY_DOMAINS`
@@ -356,6 +387,14 @@ _DOMAINS: dict[str, WholeBodyDomain] = {
         load_by_id=load_set_by_id,
         parse_text=parse_set,
     ),
+    "svg": WholeBodyDomain(
+        name="svg",
+        base_dir=svg_base_dir,
+        iter_paths=partial(iter_doc_paths, suffix=SVG_SUFFIX),
+        load_by_id=load_svg_by_id,
+        parse_text=_parse_svg_text,
+        suffix=SVG_SUFFIX,
+    ),
 }
 
 # Program invariants (import-time). feat-125 (DEC c4efbde6): the derived
@@ -377,6 +416,122 @@ assert tuple(_DOMAINS) == WHOLE_BODY_DOMAINS, (
 #: would produce, so the generated MCP schema is unchanged) -- REQ-012:
 #: the set is derived, not duplicated.
 WholeBodyType: TypeAlias = Literal[WHOLE_BODY_DOMAINS]
+
+#: The closed set of integration-group names of the temporary pending mapping (feat-275-svg Task
+#: 130.110): one name per generic tool or cross-domain consumer that derives its domain set from the
+#: registry and may not yet support a newly registered domain. ``validate`` is a group although no
+#: domain is pending for it any more (feat-275 Task 130.120 removed ``svg`` from it in the same phase
+#: that added the ``svg`` registry entry); the name stays so the derivation is uniform. Task 180.120
+#: deletes this tuple together with :data:`_INTEGRATION_PENDING`.
+INTEGRATION_GROUPS: tuple[str, ...] = (
+    "validate",
+    "update",
+    "edit",
+    "set_status",
+    "set_classification",
+    "delete",
+    "repair",
+    "lint",
+    "config",
+    "references",
+    "similarity",
+    "reference_graph",
+    "list_languages",
+    "translate",
+    "i18n_drift",
+)
+
+#: The temporary pending mapping (feat-275-svg Task 130.110, Design Notes "Generic-tool coupling and
+#: the temporary pending mapping"): registered domain -> the integration groups (tools and
+#: consumers) that do not support it yet. Every tool and consumer of a group derives its domain
+#: set, its ``type`` ``Literal`` and its import-time asserts from "the registry minus the domains
+#: pending for me" (:func:`integrated_domains`), so a domain can be registered before every adapter
+#: exists. Each later feat-275 phase removes the groups whose adapters it adds; Task 180.120
+#: deletes the mapping and its derivation.
+_INTEGRATION_PENDING: dict[str, frozenset[str]] = {
+    "svg": frozenset(
+        {
+            "update",
+            "edit",
+            "set_status",
+            "set_classification",
+            "delete",
+            "repair",
+            "lint",
+            "config",
+            "references",
+            "similarity",
+            "reference_graph",
+            "list_languages",
+            "translate",
+            "i18n_drift",
+        }
+    ),
+}
+
+# Program invariants (import-time): the group names are distinct, every pending value names a known
+# group (a typo cannot enable a domain for a consumer early), and every pending key is a registered
+# domain.
+assert len(INTEGRATION_GROUPS) == len(set(INTEGRATION_GROUPS)), "INTEGRATION_GROUPS must not contain a name twice"
+for _pending_domain, _pending_groups in _INTEGRATION_PENDING.items():
+    assert _pending_domain in WHOLE_BODY_DOMAINS, (
+        f"_INTEGRATION_PENDING names {_pending_domain!r}, which is not a registered whole-body domain"
+    )
+    assert isinstance(_pending_groups, frozenset), type(_pending_groups)
+    assert _pending_groups <= set(INTEGRATION_GROUPS), (
+        f"_INTEGRATION_PENDING[{_pending_domain!r}] names unknown integration group(s) "
+        f"{sorted(_pending_groups - set(INTEGRATION_GROUPS))}; expected only {', '.join(INTEGRATION_GROUPS)}"
+    )
+
+
+def integrated_domains(group: str, domains: tuple[str, ...] = WHOLE_BODY_DOMAINS) -> tuple[str, ...]:
+    """Return ``domains`` without the domains pending for ``group``, in their order (feat-275 Task 130.110).
+
+    Args:
+        group:
+            The integration group: one of :data:`INTEGRATION_GROUPS`.
+        domains:
+            The registry-derived domain tuple to filter (:data:`WHOLE_BODY_DOMAINS` by default;
+            e.g. :data:`UUID_DOMAINS`, :data:`ALL_DOMAINS` or the language-aware domains).
+
+    Returns:
+        The members of ``domains`` that ``group`` supports.
+    """
+    assert group in INTEGRATION_GROUPS, f"unknown integration group {group!r}; expected one of {INTEGRATION_GROUPS}"
+    assert isinstance(domains, tuple), type(domains)
+
+    result = tuple(d for d in domains if group not in _INTEGRATION_PENDING.get(d, frozenset()))
+    return result
+
+
+def reject_pending_domain(group: str, type_: str, domains: tuple[str, ...] = WHOLE_BODY_DOMAINS) -> None:
+    """Reject a registered domain that ``group`` does not support yet, like an unknown name (feat-275 Task 130.110).
+
+    A direct (non-MCP) call of a generic tool with a pending domain must behave as it did before
+    the domain was registered: a caller-usage ``ValueError`` before any filesystem access, never a
+    ``KeyError`` from an adapter table that has no entry for it. A name that is not pending for
+    ``group`` (a supported domain, or a name the tool's own checks reject) passes.
+
+    Args:
+        group:
+            The integration group: one of :data:`INTEGRATION_GROUPS`.
+        type_:
+            The caller-supplied document type.
+        domains:
+            The tool's registry-derived domain tuple, named (without the pending domains) in the
+            message (:data:`WHOLE_BODY_DOMAINS` by default).
+
+    Raises:
+        ValueError:
+            ``type_`` is a registered domain pending for ``group``; the message names the value and
+            the supported set, in the wording of an unknown document type.
+    """
+    assert group in INTEGRATION_GROUPS, f"unknown integration group {group!r}; expected one of {INTEGRATION_GROUPS}"
+    assert isinstance(type_, str), type(type_)
+
+    if group in _INTEGRATION_PENDING.get(type_, frozenset()):
+        supported = integrated_domains(group, domains)
+        raise ValueError(f"unknown document type {type_!r}; expected one of {', '.join(supported)}")
 
 
 def whole_body_domain(name: str) -> WholeBodyDomain:

@@ -50,7 +50,7 @@ exactly as the parser does), independent of whether the document parses -- a doc
 be split yields ``(None, None, ...)`` for them (its parse error is already carried by the finding).
 
 
-### `check_translation_drift(type: 'WholeBodyType', id: 'str', language: 'str', source_language: 'str' = 'en') -> 'TranslationDriftResult'`
+### `check_translation_drift(type: '_TranslationDriftType', id: 'str', language: 'str', source_language: 'str' = 'en') -> 'TranslationDriftResult'`
 
 Check a translated variant for structural drift and staleness against its source.
 

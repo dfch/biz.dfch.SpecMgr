@@ -73,10 +73,11 @@ from biz.dfch.specmgr.general.tools._doc_paths import find_doc_path_by_id
 #: ``general.tools._domains`` source, feat-125-domain-lists Phase 4, REQ-008),
 #: all wired identically through the shared
 #: ``general.tools._doc_paths.find_doc_path_by_id``.
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS, whole_body_domain
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 
-#: Every ``*.md`` packaged template's frontmatter ``id: ...`` line, unquoted, own line.
+#: Every packaged template's frontmatter ``id: ...`` line, unquoted, own line (for ``svg`` inside its
+#: CDATA block, feat-275-svg).
 _ID_LINE_PATTERN = re.compile(r"^id: .+$", re.MULTILINE)
 
 _FEAT_MINIMAL_BODY = textwrap.dedent(
@@ -132,6 +133,25 @@ def _with_id(template_text: str, new_id: str) -> str:
     """Return ``template_text`` with its frontmatter ``id: ...`` line replaced by ``new_id``."""
     result, count = _ID_LINE_PATTERN.subn(f"id: {new_id}", template_text, count=1)
     assert count == 1, "expected exactly one 'id: ...' frontmatter line in the packaged template"
+    return result
+
+
+def _suffix(domain: str) -> str:
+    """The domain's document file suffix (the registry's ``suffix``: ``.md``, ``.svg`` for ``svg``)."""
+    result = whole_body_domain(domain).suffix
+    return result
+
+
+def _template_text(domain: str) -> str:
+    """The domain's packaged template (``.svg`` for ``svg``, whose ``id:`` line is inside the CDATA block)."""
+    result = read_packaged_text(domain, "template", _suffix(domain).removeprefix("."))
+    return result
+
+
+def _fixture_id(domain: str, number: int) -> str:
+    """The fixture id ``number`` in the ``ad`` shard: ``ad-<n>`` for the markdown domains, whose frontmatter
+    accepts any id, and a canonical UUID for ``svg``, whose frontmatter requires one (feat-275-svg REQ-006)."""
+    result = f"ad000000-0000-4000-8000-{number:012d}" if domain == "svg" else f"ad-{number}"
     return result
 
 
@@ -195,8 +215,8 @@ class TestAcc008ReadFnIsCacheBackedForEveryNonFeatDomain(unittest.TestCase):
                 real_parse_fn = getattr(module, f"parse_{domain}")
 
                 with tempfile.TemporaryDirectory() as tmp_dir:
-                    path = Path(tmp_dir) / "a.md"
-                    path.write_text(_with_id(read_packaged_text(domain, "template"), "id-1"), encoding="utf-8")
+                    path = Path(tmp_dir) / f"a{_suffix(domain)}"
+                    path.write_text(_with_id(_template_text(domain), _fixture_id(domain, 1)), encoding="utf-8")
 
                     with mock.patch.object(module, f"parse_{domain}", wraps=real_parse_fn) as spy:
                         read_fn(path)
@@ -228,15 +248,19 @@ class TestAcc008FindDocPathByIdReconcilesForEveryNonFeatDomain(unittest.TestCase
                     # feat-245's shard-only scan: both ids ("ad-1"/"ad-2") share the two-hex shard "ad".
                     shard_dir = base_dir / "ad"
                     shard_dir.mkdir()
-                    template_text = read_packaged_text(domain, "template")
-                    kept = shard_dir / "kept.md"
-                    dropped = shard_dir / "dropped.md"
-                    kept.write_text(_with_id(template_text, "ad-1"), encoding="utf-8")
-                    dropped.write_text(_with_id(template_text, "ad-2"), encoding="utf-8")
+                    template_text = _template_text(domain)
+                    suffix = _suffix(domain)
+                    kept_id = _fixture_id(domain, 1)
+                    kept = shard_dir / f"kept{suffix}"
+                    dropped = shard_dir / f"dropped{suffix}"
+                    kept.write_text(_with_id(template_text, kept_id), encoding="utf-8")
+                    dropped.write_text(_with_id(template_text, _fixture_id(domain, 2)), encoding="utf-8")
 
-                    # Scanning for "ad-1" must still touch every candidate file (both are
+                    # Scanning for the kept id must still touch every candidate file (both are
                     # warmed), reconciling against the freshly materialized live listing first.
-                    resolved = find_doc_path_by_id(base_dir, "ad-1", read_fn, _get_id, reconcile_fn=reconcile_fn)
+                    resolved = find_doc_path_by_id(
+                        base_dir, kept_id, read_fn, _get_id, reconcile_fn=reconcile_fn, suffix=suffix
+                    )
                     self.assertEqual(resolved, kept)
                     entries = cache_singleton._entries  # pylint: disable=protected-access
                     self.assertIn(kept, entries)
@@ -246,7 +270,7 @@ class TestAcc008FindDocPathByIdReconcilesForEveryNonFeatDomain(unittest.TestCase
                     dropped.unlink()
 
                     # The next scan must reconcile the cache against the live listing.
-                    find_doc_path_by_id(base_dir, "ad-1", read_fn, _get_id, reconcile_fn=reconcile_fn)
+                    find_doc_path_by_id(base_dir, kept_id, read_fn, _get_id, reconcile_fn=reconcile_fn, suffix=suffix)
                     entries = cache_singleton._entries  # pylint: disable=protected-access
                     self.assertIn(kept, entries)
                     self.assertNotIn(dropped, entries)

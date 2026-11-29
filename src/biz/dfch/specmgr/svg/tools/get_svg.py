@@ -33,7 +33,7 @@ id-lookup adapter over the cache-backed ``load_by_id``.
   names ``adopt_svg`` (REQ-016).
 - ``language`` selects the language variant (feat-197-i18n).
 
-Until Phase 130 the id and language are checked with the type-free primitives
+The id and language are checked with the registry-aware ``validate_id``/``guard_language``
 (``svg.tools._content``), before any file access.
 """
 

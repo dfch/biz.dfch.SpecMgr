@@ -54,6 +54,8 @@ exists but fails to parse is a finding in the result, never an exception.
 
 from __future__ import annotations
 
+from typing import Literal, TypeAlias
+
 import frontmatter
 import yaml
 
@@ -68,7 +70,7 @@ from ..models.translation_drift import (
     compare_skeletons,
     heading_skeleton,
 )
-from ._domains import WholeBodyType
+from ._domains import integrated_domains, reject_pending_domain
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, assert_language_aware_type, guard_language
 from ._language_variants import Location, locate
 from ._path_safety import DEFAULT_LANGUAGE, validate_id
@@ -115,13 +117,23 @@ def _read_side(
     return skeleton, updated, finding
 
 
+#: The ``type`` parameter annotation: the ``Literal`` over the registry minus the domains pending for
+#: the ``i18n_drift`` integration group (feat-275-svg Task 130.110; ``feat`` stays in it and is rejected
+#: at run time with the permanent "always English" wording; Task 180.120 restores the shared
+#: ``WholeBodyType``).
+_TranslationDriftType: TypeAlias = Literal[integrated_domains("i18n_drift")]
+
+#: The language-aware domains this tool supports (named in its description).
+_TRANSLATION_DRIFT_DOMAINS: tuple[str, ...] = integrated_domains("i18n_drift", LANGUAGE_AWARE_DOMAINS)
+
+
 @mcp.tool(
     name="check_translation_drift",
     title="Check a translation for structural drift and staleness",
     description=(
         "Read-only. Compare a translated language variant with its source document (the 'en' source by default) "
         "and report both drift kinds in one structured, non-raising `TranslationDriftResult`. `type` is one of "
-        f"{', '.join(LANGUAGE_AWARE_DOMAINS)} (feat documents are always English and are rejected with a "
+        f"{', '.join(_TRANSLATION_DRIFT_DOMAINS)} (feat documents are always English and are rejected with a "
         "ValueError); `id` the artifact's id (shared by both languages); `language` the translated variant "
         "(never 'en'); `source_language` (default 'en') the language compared against. STRUCTURAL drift: every "
         "section heading of both documents is mapped back to canonical English through the language's heading "
@@ -142,7 +154,7 @@ def _read_side(
     ),
 )
 def check_translation_drift(
-    type: WholeBodyType,
+    type: _TranslationDriftType,
     id: str,
     language: str,
     source_language: str = DEFAULT_LANGUAGE,
@@ -185,6 +197,8 @@ def check_translation_drift(
         missing side); a document that exists but fails to parse is an ``unparseable`` finding instead.
     """
     assert_language_aware_type(type)
+    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
+    reject_pending_domain("i18n_drift", type, LANGUAGE_AWARE_DOMAINS)
     validate_id(type, id)
     guard_language(type, language)
     guard_language(type, source_language)

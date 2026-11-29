@@ -12,8 +12,8 @@ shard position without a specmgr block is such a row, its ``error`` naming ``ado
 
 The optional ``glob`` filters the rows by id (feat-200-list), and the optional ``language``
 selects the language directory (feat-197-i18n; one language per call, no "all languages"
-mode), both exactly as for ``list_set``. Until Phase 130 the language is checked with the
-type-free primitives (``svg.tools._content.check_language``).
+mode), both exactly as for ``list_set``. The language is checked with the registry-aware
+``guard_language`` (``svg.tools._content.check_language``), before any file access.
 
 ## Functions
 

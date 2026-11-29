@@ -63,7 +63,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, TypeAlias
 
 from ...feat.tools._paths import find_feat_parse_failure
 from ...general.models import ParseFailureResult
@@ -72,15 +72,21 @@ from ...general.tools._diagram_config import diagram_max_title
 from ...general.tools._doc_paths import find_parse_failure
 from ...general.tools._path_safety import assert_within, validate_id
 from ...general.tools._reference_graph import (
+    REFERENCE_GRAPH_DOMAINS,
     _SCAN_ERROR_TYPES,
     _SCAN_READERS,
     _SOURCE_LOADERS,
     build_source_graph,
 )
 from ...server import mcp
-from ._domains import ALL_DOMAINS, FEAT, WholeBodyType
+from ._domains import FEAT, reject_pending_domain
 
 __all__ = ["get_reference_diagram"]
+
+#: The ``type`` parameter annotation: the ``Literal`` over the reference graph's source domains
+#: (feat-275-svg Task 130.110: the registry minus the domains pending for the ``reference_graph``
+#: group; Task 180.120 restores the shared ``WholeBodyType``).
+_ReferenceDiagramType: TypeAlias = Literal[REFERENCE_GRAPH_DOMAINS]
 
 #: The frozen forward BFS depth range (rulebook §3.1: 1..5, default 1).
 _DEPTH_MIN = 1
@@ -190,7 +196,7 @@ def _broken_source_failure(type_: str, id_: str) -> ParseFailureResult | None:
         "(SCC-based) drawn with the red label-free `-[#red]->` arrow, and every reference whose "
         "target cannot be resolved on disk drawn as a top-level `<<UNRESOLVED>>` node. `type` "
         f"is the source document's domain (one of "
-        f"{', '.join(ALL_DOMAINS)}) and `id` the source's own identifier; `depth` (1..5, "
+        f"{', '.join(REFERENCE_GRAPH_DOMAINS)}) and `id` the source's own identifier; `depth` (1..5, "
         "default 1) is the forward BFS depth; `reverse=True` is additive (the forward expansion "
         "to `depth` plus the direct incoming references to the source, direct-only on the "
         "incoming side); `include_feat=False` drops every FEAT node except the explicitly "
@@ -211,7 +217,7 @@ def _broken_source_failure(type_: str, id_: str) -> ParseFailureResult | None:
 # The frozen Design Notes §10 signature carries six parameters
 # (type/id/depth/reverse/include_feat/title) -- more than pylint's 5-argument default.
 def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-    type: WholeBodyType,
+    type: _ReferenceDiagramType,
     id: str,
     depth: int = 1,
     reverse: bool = False,
@@ -315,7 +321,9 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
     """
     # Design Notes §7 guard order: (1) id validation + (2) the depth range
     # check -- both pure input validation, a ValueError before any
-    # filesystem access.
+    # filesystem access. A domain pending for the reference graph
+    # (feat-275-svg Task 130.110) is rejected first, like an unknown type.
+    reject_pending_domain("reference_graph", type)
     validate_id(type, id)
     depth = _validate_depth(depth)
     try:

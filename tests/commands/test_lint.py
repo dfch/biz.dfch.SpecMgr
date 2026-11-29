@@ -127,6 +127,7 @@ from biz.dfch.specmgr.general.tools._domains import (
     FEAT,
     UUID_DOMAINS,
     WHOLE_BODY_DOMAINS,
+    integrated_domains,
     whole_body_domain,
 )
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
@@ -533,7 +534,8 @@ class TestLintHealthyFixtures(_LintTestBase):
     written under a layout the command infers from the path alone) -- each exits 0."""
 
     def test_every_whole_body_example_lints_clean(self):
-        for doc_type in WHOLE_BODY_DOMAINS:
+        # feat-275-svg Task 130.110: minus the domains pending for the ``lint`` integration group.
+        for doc_type in integrated_domains("lint", WHOLE_BODY_DOMAINS):
             with self.subTest(domain=doc_type):
                 text = _healthy_whole_body_text(doc_type)
                 doc_id = whole_body_domain(doc_type).parse_text(text).frontmatter.id
@@ -925,7 +927,8 @@ class TestLintTypeAcceptanceRuntime(_LintTestBase):
     def test_every_all_domains_member_is_accepted(self):
         empty_dir = self.tmp / "empty"
         empty_dir.mkdir()  # feat-245 Phase 220 (CR11): an EMPTY --dir, as documented -- a missing one is exit 2
-        for doc_type in ALL_DOMAINS:
+        # feat-275-svg Task 130.110: minus the domains pending for the ``lint`` integration group.
+        for doc_type in integrated_domains("lint", ALL_DOMAINS):
             with self.subTest(domain=doc_type):
                 result = self._invoke("--type", doc_type, "--dir", str(empty_dir))
 

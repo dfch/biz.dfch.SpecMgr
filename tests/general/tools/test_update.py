@@ -65,7 +65,7 @@ from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
 
 #: The shared domain-name source (feat-125-domain-lists Phase 4, REQ-008): the
 #: whole-body document types the registration test's expected enum derives from.
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS, integrated_domains
 from biz.dfch.specmgr.general.tools._splice import body_text
 from biz.dfch.specmgr.gol.models.v1 import GolDocument, GolFrontmatter
 from biz.dfch.specmgr.gol.tools._paths import GolNotFoundError, gol_base_dir
@@ -1662,7 +1662,7 @@ class TestUpdateRegistration(unittest.TestCase):
 
         schema = matching[0].input_schema
         type_prop = schema["properties"]["type"]
-        self.assertEqual(type_prop["enum"], list(WHOLE_BODY_DOMAINS))
+        self.assertEqual(type_prop["enum"], list(integrated_domains("update", WHOLE_BODY_DOMAINS)))
         self.assertEqual(type_prop["type"], "string")
         for name in ("offset", "limit"):
             prop = schema["properties"][name]
