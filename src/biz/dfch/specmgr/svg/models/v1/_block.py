@@ -66,6 +66,7 @@ __all__ = [
     "SVG_NAMESPACE",
     "Located",
     "compose",
+    "discard_block",
     "insert_title",
     "locate",
     "render_block",
@@ -400,25 +401,11 @@ def single_block(located: Located) -> _Element:
     """
     assert isinstance(located, Located), type(located)
 
-    for element in located.marked:
-        if not element.is_block:
-            cause = (
-                f'the `{element.local}` element carries id="{BLOCK_ID}", which is reserved for the specmgr block '
-                f"(an SVG `{BLOCK_ELEMENT}` element)"
-            )
-            raise SvgBlockError(describe(cause, "give that element another id", line=element.line))
-
+    _reject_foreign_marked(located)
     blocks = located.marked
     if not blocks:
         raise SvgNotAdoptedError(NOT_ADOPTED_MESSAGE)
-    if len(blocks) > _SINGLE_BLOCK:
-        lines = ", ".join(str(element.line) for element in blocks)
-        cause = (
-            f'the file has {len(blocks)} specmgr blocks (`{BLOCK_ELEMENT}` elements with id="{BLOCK_ID}", '
-            f"lines {lines})"
-        )
-        fix = "keep the one block that holds this document's frontmatter and remove the others"
-        raise SvgBlockError(describe(cause, fix, line=blocks[_SINGLE_BLOCK].line))
+    _reject_several_blocks(blocks)
 
     result = blocks[0]
     for count, what in (
@@ -435,6 +422,73 @@ def single_block(located: Located) -> _Element:
         cause = f"the specmgr block is {size} bytes, more than the limit of {MAX_BLOCK_BYTES} bytes"
         fix = "shorten the frontmatter values (the block holds the frontmatter only)"
         raise SvgBlockError(describe(cause, fix, line=result.line))
+    return result
+
+
+def _reject_foreign_marked(located: Located) -> None:
+    """Raise when an element other than an SVG ``metadata`` element carries ``id="specmgr"`` (REQ-004)."""
+    for element in located.marked:
+        if not element.is_block:
+            cause = (
+                f'the `{element.local}` element carries id="{BLOCK_ID}", which is reserved for the specmgr block '
+                f"(an SVG `{BLOCK_ELEMENT}` element)"
+            )
+            raise SvgBlockError(describe(cause, "give that element another id", line=element.line))
+
+
+def _reject_several_blocks(blocks: tuple[_Element, ...]) -> None:
+    """Raise when a text holds more than one specmgr block (REQ-004)."""
+    if len(blocks) > _SINGLE_BLOCK:
+        lines = ", ".join(str(element.line) for element in blocks)
+        cause = (
+            f'the file has {len(blocks)} specmgr blocks (`{BLOCK_ELEMENT}` elements with id="{BLOCK_ID}", '
+            f"lines {lines})"
+        )
+        fix = "keep the one block that holds this document's frontmatter and remove the others"
+        raise SvgBlockError(describe(cause, fix, line=blocks[_SINGLE_BLOCK].line))
+
+
+def discard_block(text: str) -> str:
+    """Return the body of submitted content: ``text`` with its one specmgr block removed unread (REQ-012).
+
+    Wherever a body is submitted (``create_svg``, ``adopt_svg``, and later ``update`` and
+    ``validate(full=False)``), one block inside it is removed without looking at what it holds:
+    invalid YAML, a child element, a comment and another document's ``id`` are all discarded
+    with it. A text without a block is returned unchanged. The same line break rule as
+    :func:`remove_block` applies, so a block in the canonical place is removed with the line
+    break before it.
+
+    Parameters
+    ----------
+    text:
+        The submitted content: the text of an ``svg`` file, with or without a block.
+
+    Returns
+    -------
+    str
+        The body: ``text`` without its block.
+
+    Raises
+    ------
+    SvgParseError
+        The text fails the pre-check, is not well-formed XML, or its root element is not an
+        unprefixed ``svg`` element with content in the SVG namespace.
+    SvgBlockError
+        The text holds more than one block, or an element other than an SVG ``metadata``
+        element carries ``id="specmgr"`` (REQ-004).
+    SvgPrecheckError
+        The body without the block is larger than the body limit.
+    """
+    assert isinstance(text, str), type(text)
+
+    located = locate(text)
+    _reject_foreign_marked(located)
+    blocks = located.marked
+    if not blocks:
+        result = text
+        return result
+    _reject_several_blocks(blocks)
+    result = remove_block(located, blocks[0]).decode(ENCODING)
     return result
 
 

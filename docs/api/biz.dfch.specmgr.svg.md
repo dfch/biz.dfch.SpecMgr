@@ -9,8 +9,24 @@ namespace whose ``id`` attribute is ``specmgr``; its character data is the YAML 
 the body (the text of the file with the block removed). specmgr never draws the image; it
 stores, validates and maintains SVG files that other tools produce.
 
-Only the pure library exists so far (feat-275-svg Phase 100): ``svg.models.v1`` (the
-frontmatter model, the raw-text pre-check, the block operations, the security profile, the text
-set and the parser) and the packaged ``svg/data/svg_allowlist.json``. The package registers no
-tool, resource or prompt, and it is not in the domain registry: nothing imports it from
-``server.py`` yet, so importing this package has no side effect.
+The package holds the versioned model and parser (``svg.models.v1``, feat-275-svg Phase 100:
+the frontmatter model, the raw-text pre-check, the block operations, the security profile, the
+text set and the parser), the packaged data (``svg/data/``: the allowlist, the example, the
+template, the rulebook, the schema and the prompt instructions) and, since Phase 120, its MCP
+surface:
+
+- ``tools``: ``create_svg``, ``adopt_svg``, ``parse_svg``, ``list_svg``, ``get_svg``
+  (``raw``/``offset``/``limit``/``numbered``/``language``), ``get_svg_example``,
+  ``get_svg_template``, ``get_svg_schema``;
+- ``resources``: ``specmgr://svg/example``, ``specmgr://svg/template``, and the rulebook
+  ``specmgr://svg/rules``;
+- ``prompts``: ``create_svg``, ``update_svg``.
+
+There is no per-domain mutation tool (dispatch-only, DEC 36905d5b-8057-4294-8665-c7eed5534db0).
+The domain is not in the shared domain registry yet: the registry entry, the generic tools'
+``svg`` adapters and the cross-domain consumers follow in Phases 130 to 180 of feat-275-svg.
+
+Import this package to register all ``svg`` tools, resources and prompts against the shared
+``mcp`` application instance at once::
+
+    from biz.dfch.specmgr import svg  # noqa: F401 (side-effects only)

@@ -1,0 +1,250 @@
+# The svg rulebook
+
+An `svg` document is an SVG image that carries the regular specmgr
+frontmatter inside the SVG itself. specmgr never produces, draws, converts
+or optimizes images: it stores, validates and maintains SVG files that other
+tools produce (in this project Structurizr and PlantUML). The decision
+record is DEC 917cd16a-6509-4428-b196-a3f250b379ca.
+
+## 1. The body model
+
+An `svg` document is one SVG file with two parts:
+
+- **The specmgr block**: the one `metadata` element in the SVG namespace
+  whose `id` attribute is `specmgr`. Its character data is the YAML
+  frontmatter, `---` delimited, with exactly the fields of every other
+  domain's frontmatter (`id`, `type: svg`, `status`, `version`, `created`,
+  `updated`, `classification`). The status is one of `draft`, `review`,
+  `final` (`draft -> review`, `review -> draft`, `review -> final`,
+  `final -> draft`).
+- **The body**: the text of the file with the block removed. Wherever a
+  tool speaks of the body of a document (`get_svg(raw=True)`, `update`,
+  `edit`), it means this text, so the block is never part of what they
+  address.
+
+The block is read by its XML meaning: a CDATA section and the equivalent
+escaped character data give the same frontmatter, whitespace around the YAML
+is ignored, and the block may be at any position. A file is rejected when it
+has more than one block, when an element other than an SVG `metadata`
+element carries `id="specmgr"`, or when the block holds anything but
+character data (a child element, a comment, a processing instruction).
+
+specmgr writes the block in one canonical form at one place, as the first
+child of the root element, directly after the root start tag and preceded
+by one line break:
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<metadata id="specmgr"><![CDATA[
+---
+id: ...
+type: svg
+---
+]]></metadata>
+<title>The artifact title</title>
+...
+</svg>
+```
+
+A write removes whatever block the file had and inserts the canonical one;
+it changes no character of the body, and it validates the complete new text
+before it replaces the file. No frontmatter value may contain `]]>`.
+
+Content submitted to `create_svg` and `adopt_svg` is the body: one block
+inside it is removed without looking at what it holds (invalid YAML and
+another document's `id` included), and a fresh block is written.
+
+## 2. The title
+
+The artifact title is the whitespace-normalized text of the root `title`
+element (the first `title` element that is a direct child of the root). It
+is part of the body, mandatory and not empty, as the H1 is for a markdown
+document. The file name's slug derives from the EN title when the document
+is created and is never re-derived afterwards. The root `desc` element is
+optional. Nested `title` and `desc` elements (tooltips) are not the
+artifact title.
+
+Diagram exports usually have no root `title`. Then pass the `title`
+parameter of `create_svg` or `adopt_svg`; it is inserted, XML-escaped, as
+the first child of the root (after the block once the block is composed in).
+A `title` parameter for an image that already has a root `title` is
+rejected: change the existing title with `edit` on the body, or import the
+file again.
+
+## 3. The accepted input form
+
+A file is accepted only in this form, and each rejection names the cause
+and the fix:
+
+- UTF-8 text. A leading byte order mark is kept. An XML declaration that
+  names another encoding (for example `encoding="ISO-8859-1"`) is
+  rejected: save the file as UTF-8.
+- The body is at most 4 MiB (4 194 304 bytes) and the block at most 64 KiB
+  (65 536 bytes), both measured as UTF-8.
+- No `<!DOCTYPE` and no `<!ENTITY` anywhere in the text (a plain scan
+  before any XML parsing). Older editor exports (for example Illustrator)
+  write a DOCTYPE, sometimes with an internal entity subset: export the
+  image again without a DOCTYPE, or remove the DOCTYPE line and replace
+  every entity reference by its value.
+- Well-formed XML whose root element is `svg` in the SVG namespace
+  (`http://www.w3.org/2000/svg`), written without a namespace prefix (a
+  prefixed root such as `svg:svg` is rejected: declare
+  `xmlns="http://www.w3.org/2000/svg"` and write the elements without a
+  prefix) and with content (a self-closing root `<svg .../>` is rejected).
+- A file with bytes that are not valid UTF-8 fails exactly like a markdown
+  document with such bytes.
+
+No schema validation and no render check are performed. Parsing uses the
+Python standard library only.
+
+## 4. The security profile
+
+People open stored `svg` files in a browser or an IDE preview. The profile
+is a closed allowlist: what is not on it is rejected. specmgr rejects; it
+never sanitizes. **The profile lowers the risk, but it is not a sanitizer
+guarantee**: embed a stored image through an `img` element, where browsers
+never run scripts, rather than inline.
+
+(a) Elements. An element in the SVG namespace is accepted only when its
+name is on the list below. Every element in the XHTML namespace is
+rejected. Elements of any other namespace (editor data) are accepted. The
+list holds the static drawing elements; it does not hold `script`,
+`foreignObject` or the animation elements (`animate`, `set`,
+`animateTransform`, `animateMotion`).
+
+(b) Attributes, in every namespace: no attribute whose name starts with
+`on`; no `xml:base`; none of the rejected attributes listed below.
+
+(c) `href` (in no namespace or in the XLink namespace) is accepted only as
+a `#fragment`; on an `a` element also as a relative reference or a link
+with one of the link schemes below; on an `image` element also as a
+`data:image/<type>` URL of one of the raster types below.
+
+(d) CSS, in `style` elements and in every attribute value: `url()` is
+accepted only with a `#fragment`, and `@import` is rejected (so a font
+embedded in CSS is rejected too).
+
+A URL with a control character, and a reference that starts with `//` or
+`\\`, is rejected everywhere; schemes are compared case-insensitively.
+
+The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
+
+### Accepted SVG elements
+
+- `svg`
+- `g`
+- `defs`
+- `symbol`
+- `use`
+- `switch`
+- `title`
+- `desc`
+- `metadata`
+- `a`
+- `image`
+- `path`
+- `rect`
+- `circle`
+- `ellipse`
+- `line`
+- `polyline`
+- `polygon`
+- `text`
+- `tspan`
+- `textPath`
+- `linearGradient`
+- `radialGradient`
+- `stop`
+- `pattern`
+- `clipPath`
+- `mask`
+- `marker`
+- `filter`
+- `feBlend`
+- `feColorMatrix`
+- `feComponentTransfer`
+- `feComposite`
+- `feConvolveMatrix`
+- `feDiffuseLighting`
+- `feDisplacementMap`
+- `feDistantLight`
+- `feDropShadow`
+- `feFlood`
+- `feFuncA`
+- `feFuncB`
+- `feFuncG`
+- `feFuncR`
+- `feGaussianBlur`
+- `feMerge`
+- `feMergeNode`
+- `feMorphology`
+- `feOffset`
+- `fePointLight`
+- `feSpecularLighting`
+- `feSpotLight`
+- `feTile`
+- `feTurbulence`
+- `style`
+- `view`
+
+### Rejected attributes
+
+- `src`
+- `srcset`
+- `poster`
+- `data`
+- `action`
+- `formaction`
+- `ping`
+- `background`
+
+### Link schemes on `a`
+
+- `http`
+- `https`
+- `mailto`
+
+### Raster types on `image`
+
+- `png`
+- `jpeg`
+- `gif`
+- `webp`
+
+## 5. The text set
+
+The similarity search (`find_related`, `find_similar_text`) and the
+reference scan (`list_references`) read the root `title` text and the root
+`desc` text of an `svg` document, and nothing else: labels inside the
+drawing (`text` elements) and nested `title`/`desc` elements are not part
+of it. To reference another artifact from an image, write the reference
+(for example `REQ <uuid>`) into the root `desc`. A file that fails to parse
+contributes the failed-to-parse marker only, never its raw text.
+
+## 6. Location and language variants
+
+Documents live in the uniform sharded per-language layout:
+`docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`, `en` included. There is
+no other location and no drop zone: a `.svg` file elsewhere under
+`docs/svg/` is not listed, not found by id, and a layout violation for
+`specmgr lint`. Every language variant has the same `id` and the same file
+name as the EN source; its root `title` and `desc` are translated. A
+language is valid for `svg` exactly when it is valid for the markdown
+documents, although `svg` applies no heading mapping. The structure of two
+language variants of an image is not compared: the translation drift check
+reports staleness only.
+
+## 7. Recovery: a file whose block another tool removed
+
+specmgr gives no guarantee that the block survives another tool's save. An
+optimizer (for example `svgo` with its default settings) removes the
+`metadata` element; another tool may rewrite or move it (harmless: the next
+specmgr write puts it back into the canonical form). A file at a shard
+position without a block is a document that fails to parse: `list_svg`
+shows it as a failed row, `get_svg` returns a `ParseFailureResult`, and
+`specmgr lint` fails it. The recovery is to import the file again: call
+`adopt_svg` with the file's own path and, to keep the document's `id`, with
+the `id` from its file name (`<uuid>-<slug>.svg`). The same call imports a
+regenerated image for an existing document: the frontmatter, the id, the
+path and the file name are kept, and the stored title is carried over when
+the new file has no root `title`.

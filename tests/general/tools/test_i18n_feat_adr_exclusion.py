@@ -63,9 +63,16 @@ _LANGUAGE = "language"
 
 #: The tools that legitimately carry a ``language`` input property: per language-aware domain the read pair and the
 #: create tool, the five generic write tools, and the drift checker (``list_languages`` takes only ``type``/``id``).
+#: The ``svg`` tools with a ``language`` parameter (feat-275-svg Phase 120), listed explicitly: ``svg`` is registered
+#: in ``server.py`` but not yet in the domain registry, so it is not in ``LANGUAGE_AWARE_DOMAINS``, and ``adopt_svg``
+#: is no ``get``/``list``/``create`` verb. From Phase 130 on the derived part below covers ``get``/``list``/
+#: ``create_svg`` and only ``adopt_svg`` stays here (Task 130.130).
+_SVG_LANGUAGE_TOOLS: frozenset[str] = frozenset({"get_svg", "list_svg", "create_svg", "adopt_svg"})
+
 _EXPECTED_LANGUAGE_TOOLS: frozenset[str] = frozenset(
     {f"{verb}_{domain}" for domain in LANGUAGE_AWARE_DOMAINS for verb in ("get", "list", "create")}
     | {"update", "edit", "set_status", "set_classification", "delete", "check_translation_drift"}
+    | _SVG_LANGUAGE_TOOLS
 )
 
 #: Every ``feat``-specific tool the surface registers (``create_feat`` ... ``get_feat_schema``), by name.
@@ -123,12 +130,13 @@ class TestRegisteredToolSurface(_SurfaceTestCase):
     """ACC-002 for tools: no ``feat`` tool carries ``language``; the carrier set is exact."""
 
     def test_the_tools_with_a_language_input_property_are_exactly_the_intended_set(self):
-        """45 tools: 13 domains x (get/list/create) + the five generic write tools + ``check_translation_drift``."""
+        """49 tools: 13 domains x (get/list/create) + the five generic write tools + ``check_translation_drift``
+        = 45, + the 4 ``svg`` tools ``get_svg``/``list_svg``/``create_svg``/``adopt_svg`` (feat-275-svg Phase 120) = 49."""
         carriers = {
             name for name, tool in self.tools.items() if _LANGUAGE in (tool.input_schema.get("properties") or {})
         }
 
-        self.assertEqual(len(_EXPECTED_LANGUAGE_TOOLS), 45)
+        self.assertEqual(len(_EXPECTED_LANGUAGE_TOOLS), 49)
         self.assertEqual(carriers - _EXPECTED_LANGUAGE_TOOLS, set(), "a tool gained an unplanned language parameter")
         self.assertEqual(_EXPECTED_LANGUAGE_TOOLS - carriers, set(), "a planned language parameter is missing")
 

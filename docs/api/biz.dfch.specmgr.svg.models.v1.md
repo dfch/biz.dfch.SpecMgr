@@ -12,3 +12,5 @@ The modules, in the order a parse runs through them:
 - ``_text``: the text set used by the similarity search and the reference scan.
 - ``frontmatter``: ``SvgFrontmatter`` and the status state machine.
 - ``document`` / ``parser``: ``SvgDocument`` and ``parse_svg``.
+- ``summary`` / ``adopt_result``: the ``list_svg`` row and the ``adopt_svg`` result
+  (feat-275-svg Phase 120).

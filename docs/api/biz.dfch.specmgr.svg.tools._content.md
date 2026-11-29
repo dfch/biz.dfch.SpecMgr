@@ -1,0 +1,140 @@
+# `biz.dfch.specmgr.svg.tools._content`
+
+Argument checks and body preparation shared by ``create_svg`` and ``adopt_svg`` (feat-275-svg Phase 120).
+
+Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
+
+- **Caller usage**, before any file access, raised as ``ValueError``: the shape of ``id`` and
+  ``language`` and the feat-197 rule for them (:func:`check_id_and_language`), and a ``title``
+  parameter that cannot be written as XML (:func:`check_title_argument`: the CDATA end marker
+  ``]]>``, a character XML 1.0 does not allow, or a blank value). Until ``svg`` enters the
+  domain registry (Phase 130) the type-free primitives are used directly: ``assert_no_traversal``
+  and ``assert_uuid`` (what ``validate_id`` composes for a UUID domain), ``assert_language``, and
+  an explicit ``resolve_heading_table`` for a non-default language (REQ-019: a language is valid
+  for ``svg`` exactly when a packaged heading table exists, although ``svg`` applies no heading
+  mapping). Task 130.125 switches them to ``validate_id``/``guard_language``.
+- **Content**, raised in the shared channels and returned by the tools as the non-raising
+  ``ValidateResult``: :func:`prepare_body` removes one specmgr block from the submitted content
+  without reading it and applies the title rules of REQ-012.
+
+## Functions
+
+### `check_id(id_: 'str') -> 'None'`
+
+Raise ``ValueError`` for an ``id`` that is not a bare canonical UUID, before any file access.
+
+Parameters
+----------
+id_:
+    The caller-supplied id.
+
+Raises
+------
+ValueError
+    ``id_`` is empty, carries a path separator or a ``..`` sequence, or is not a canonical
+    lowercase-hex UUID (the messages of ``validate_id``).
+
+
+### `check_id_and_language(id_: 'str | None', language: 'str') -> 'None'`
+
+Apply the feat-197 ``id``/``language`` rule of ``create_svg``, before any file access.
+
+A non-default ``language`` requires the shared ``id`` of the EN source; the default
+language forbids it (a new EN document always gets a fresh id).
+
+Parameters
+----------
+id_:
+    The caller-supplied ``id``, or ``None``.
+language:
+    The caller-supplied ``language``, already checked by :func:`check_language`.
+
+Raises
+------
+ValueError
+    ``id_`` is missing for a non-default ``language``, given for the default language, or
+    not a well-formed id.
+
+
+### `check_language(language: 'str') -> 'None'`
+
+Raise ``ValueError`` for a ``language`` that is not valid for ``svg``, before any file access (REQ-019).
+
+Parameters
+----------
+language:
+    The caller-supplied ``language`` parameter.
+
+Raises
+------
+ValueError
+    ``language`` is not an ISO 639-1-shaped lowercase two-letter code, or a non-default
+    ``language`` has no packaged heading-mapping table (the markdown domains' wording).
+
+
+### `check_title_argument(title: 'str | None') -> 'None'`
+
+Raise ``ValueError`` for a ``title`` parameter that cannot be inserted as the root ``title``.
+
+Parameters
+----------
+title:
+    The caller-supplied ``title`` parameter, or ``None`` when it was not passed.
+
+Raises
+------
+ValueError
+    ``title`` is blank, contains ``]]>``, or contains a character XML 1.0 does not allow.
+
+
+### `check_xml_writable(name: 'str', value: 'str') -> 'None'`
+
+Raise ``ValueError`` when ``value`` cannot be written into an ``svg`` file as XML text.
+
+Parameters
+----------
+name:
+    The parameter name, named in the message.
+value:
+    The caller-supplied value.
+
+Raises
+------
+ValueError
+    ``value`` contains the CDATA end marker ``]]>`` or a character XML 1.0 does not allow.
+
+
+### `prepare_body(content: 'str', title: 'str | None', *, fallback_title: 'str | None' = None) -> 'str'`
+
+Return the body to compose: the content without its block, with the title rules applied (REQ-012).
+
+1. One specmgr block in ``content`` is removed without reading it; two blocks, or
+   ``id="specmgr"`` on another element, are a content failure (REQ-004).
+2. When the body has no root ``title`` element, the ``title`` parameter (or, for
+   ``adopt_svg``'s import-again case, the stored document's title in ``fallback_title``) is
+   inserted as one, XML-escaped, as the first child of the root; with neither, the content
+   fails and the message names the ``title`` parameter.
+3. A ``title`` parameter for a body that already has a root ``title`` is a content failure.
+
+An empty root ``title`` is left to the full validation of the composed text, which rejects
+it.
+
+Parameters
+----------
+content:
+    The submitted SVG text.
+title:
+    The ``title`` parameter, already checked by :func:`check_title_argument`, or ``None``.
+fallback_title:
+    The title to insert when the body has no root ``title`` and ``title`` is ``None``.
+
+Returns
+-------
+str
+    The body.
+
+Raises
+------
+SvgParseError
+    A content failure (see above, and the input-form checks of the pre-check and the root).
+

@@ -371,11 +371,14 @@ class TestParseSvgFailures(unittest.TestCase):
                 self.assertEqual(vars(rebuilt), {})
 
     def test_the_xml_parser_is_not_called_for_a_doctype_or_an_entity(self) -> None:
+        # Build the inputs before the patch: building them composes documents with expat, and the cached builder
+        # runs on its first call, which may be this test's when it runs alone or first in its worker.
+        failures = _failures()
         for name in ("external entity", "billion laughs", "doctype", "latin-1 declaration", "lone surrogate"):
             with self.subTest(case=name):
                 with mock.patch.object(expat, "ParserCreate", side_effect=AssertionError("parser called")) as create:
                     with self.assertRaises(SvgPrecheckError):
-                        parse_svg(_failures()[name][0])
+                        parse_svg(failures[name][0])
 
                 create.assert_not_called()
 

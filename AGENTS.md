@@ -833,6 +833,33 @@ type or cross-cutting:
   the `general/` bullet below). See
   `.specmgr/feat/feat-173-req-iso29148-level-set/README.md` for the full
   design.
+- **`svg/`** (SVG image, provisional bullet — feat-275-svg Phase 120;
+  Task 180.140 completes it) — the first non-markdown domain (DEC
+  917cd16a-6509-4428-b196-a3f250b379ca): an SVG image that carries the
+  regular frontmatter inside the SVG, in one `<metadata id="specmgr">`
+  element (the specmgr block, YAML as CDATA, read by its XML meaning,
+  written canonically as the first child of the root); the body is the
+  file without the block. specmgr never draws images: it stores,
+  validates (standard library only, a closed security allowlist in
+  `svg/data/svg_allowlist.json`) and maintains SVG files other tools
+  produce. Model and parser at `svg/models/v1/` (`parse_svg`,
+  `SvgDocument` — frontmatter, root `title`/`desc`, text set, no body —
+  the `SvgParseError(AssertionError)` hierarchy). 8 tools in
+  `svg/tools/`: `create_svg(content, title, id, language)` (a block in
+  the content is discarded unread; the root `title` from the content or
+  the `title` parameter), `adopt_svg(path, title, id, language)`
+  (`create_svg` for a file; with an existing `id` it imports the file
+  again, keeping id/path/file name; returns `AdoptSvgResult`),
+  `parse_svg`, `list_svg`, `get_svg` (`raw=True` returns the body), and
+  `get_svg_example`/`get_svg_template`/`get_svg_schema`; 3 resources
+  (`specmgr://svg/example`, `specmgr://svg/template`, the rulebook
+  `specmgr://svg/rules`); 2 prompts (`create_svg`/`update_svg`).
+  Documents live at `docs/svg/<lang>/<id[:2]>/<uuid>-<slug>.svg`. **Not
+  yet in the registry** (`general/tools/_domains.py`): the generic tools'
+  `svg` adapters and the cross-domain consumers follow in Phases 130 to
+  180 of `.specmgr/feat/feat-275-svg/README.md`; until Phase 130 the
+  `svg` tools check `id`/`language` with the type-free `_path_safety`
+  primitives.
   - **`general/`** — cross-cutting, non-domain-specific package:
     `general/tools/` (`mdformat`, formats a markdown file in place while
     preserving YAML frontmatter blocks; `update`, the generic whole-body
@@ -1891,8 +1918,8 @@ extras onto every consumer of the base library.
 - Builds the `SpecMgrServer` instance (`mcp` object) and the `_lifespan`
   (the unified startup warmup, DEC 3982712a),
    then imports every domain package (`dec`, `feat`, `general`,
-   `gol`, `prb`, `qa`, `req`, `rsk`, `set`, `sop`, `sysrs`, `tsk`, `txt`, `uc`,
-   `vcr`) as its last line purely
+   `gol`, `prb`, `qa`, `req`, `rsk`, `set`, `sop`, `svg`, `sysrs`, `tsk`, `txt`,
+   `uc`, `vcr`) as its last line purely
   for the side effect of
   running their `@mcp.tool()`/`@mcp.resource()`/`@mcp.prompt()` decorators.
   When adding a new domain, add its import to that same last line —

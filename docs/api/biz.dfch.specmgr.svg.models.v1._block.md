@@ -81,6 +81,16 @@ Escape character data for XML element content.
 Return the located text with a line break and ``element`` inserted after the root start tag.
 
 
+### `_reject_foreign_marked(located: 'Located') -> 'None'`
+
+Raise when an element other than an SVG ``metadata`` element carries ``id="specmgr"`` (REQ-004).
+
+
+### `_reject_several_blocks(blocks: 'tuple[_Element, ...]') -> 'None'`
+
+Raise when a text holds more than one specmgr block (REQ-004).
+
+
 ### `_removal_start(located: 'Located', block: '_Element') -> 'int'`
 
 Return the byte index at which the removal of ``block`` starts (the line break rule).
@@ -136,6 +146,39 @@ Raises
 SvgParseError
     The body is not in the accepted input form or already carries an element with
     ``id="specmgr"``, or the frontmatter text cannot be written.
+
+
+### `discard_block(text: 'str') -> 'str'`
+
+Return the body of submitted content: ``text`` with its one specmgr block removed unread (REQ-012).
+
+Wherever a body is submitted (``create_svg``, ``adopt_svg``, and later ``update`` and
+``validate(full=False)``), one block inside it is removed without looking at what it holds:
+invalid YAML, a child element, a comment and another document's ``id`` are all discarded
+with it. A text without a block is returned unchanged. The same line break rule as
+:func:`remove_block` applies, so a block in the canonical place is removed with the line
+break before it.
+
+Parameters
+----------
+text:
+    The submitted content: the text of an ``svg`` file, with or without a block.
+
+Returns
+-------
+str
+    The body: ``text`` without its block.
+
+Raises
+------
+SvgParseError
+    The text fails the pre-check, is not well-formed XML, or its root element is not an
+    unprefixed ``svg`` element with content in the SVG namespace.
+SvgBlockError
+    The text holds more than one block, or an element other than an SVG ``metadata``
+    element carries ``id="specmgr"`` (REQ-004).
+SvgPrecheckError
+    The body without the block is larger than the body limit.
 
 
 ### `insert_title(body: 'str', title: 'str') -> 'str'`

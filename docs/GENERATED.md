@@ -452,9 +452,33 @@ First-line docstrings from each module, organized by domain:
 - `svg/models/v1/_precheck.py` — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
 - `svg/models/v1/_security.py` — The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
 - `svg/models/v1/_text.py` — The text set of an ``svg`` document (feat-275-svg Phase 100, REQ-017).
+- `svg/models/v1/adopt_result.py` — Pydantic model for the result of ``adopt_svg`` (feat-275-svg Phase 120, REQ-013).
 - `svg/models/v1/document.py` — Pydantic model for a parsed ``svg`` document (feat-275-svg Phase 100).
 - `svg/models/v1/frontmatter.py` — SVG (``svg``) frontmatter, narrowing the generic ``MarkdownFrontmatter`` (REQ-006, REQ-007).
 - `svg/models/v1/parser.py` — Parse the text of an ``svg`` file into an :class:`SvgDocument` (feat-275-svg Phase 100).
+- `svg/models/v1/summary.py` — Pydantic model for one line of ``svg`` listing output (``list_svg``, feat-275-svg Phase 120).
+- `svg/prompts/__init__.py` — MCP prompt wrappers for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- `svg/prompts/create_svg.py` — ``@mcp.prompt()``: create_svg (feat-275-svg Phase 120, REQ-014).
+- `svg/prompts/update_svg.py` — ``@mcp.prompt()``: update_svg (feat-275-svg Phase 120, REQ-014).
+- `svg/resources/__init__.py` — MCP resource registrations for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- `svg/resources/svg_example.py` — Resource: specmgr://svg/example (feat-275-svg Phase 120, REQ-014).
+- `svg/resources/svg_rules.py` — Resource: specmgr://svg/rules (feat-275-svg Phase 120, REQ-010, REQ-014, REQ-016, REQ-017).
+- `svg/resources/svg_template.py` — Resource: specmgr://svg/template (feat-275-svg Phase 120, REQ-014).
+- `svg/tools/__init__.py` — MCP tool wrappers for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- `svg/tools/_cache.py` — Per-domain content-hash-validated read cache singleton for ``svg`` documents (feat-275-svg Phase 120).
+- `svg/tools/_content.py` — Argument checks and body preparation shared by ``create_svg`` and ``adopt_svg`` (feat-275-svg Phase 120).
+- `svg/tools/_io.py` — Thin file read helpers over ``parse_svg`` (feat-275-svg Phase 120).
+- `svg/tools/_lock.py` — Per-document in-process lock guarding ``svg`` document mutations (feat-275-svg Phase 120).
+- `svg/tools/_paths.py` — SVG (``svg``) base directory resolution and id -> path lookup (feat-275-svg Phase 120, REQ-002).
+- `svg/tools/_write.py` — Compose, validate and write an ``svg`` document (feat-275-svg Phase 120, REQ-005).
+- `svg/tools/adopt_svg.py` — ``@mcp.tool()`` wrapper: adopt_svg (feat-275-svg Phase 120, REQ-013).
+- `svg/tools/create_svg.py` — ``@mcp.tool()`` wrapper: create_svg (feat-275-svg Phase 120, REQ-012).
+- `svg/tools/get_svg.py` — ``@mcp.tool()`` wrapper: get_svg (feat-275-svg Phase 120, REQ-014, REQ-016).
+- `svg/tools/get_svg_example.py` — ``@mcp.tool()`` wrapper: get_svg_example (feat-275-svg Phase 120, REQ-014).
+- `svg/tools/get_svg_schema.py` — ``@mcp.tool()`` wrapper: get_svg_schema (feat-275-svg Phase 120, REQ-014).
+- `svg/tools/get_svg_template.py` — ``@mcp.tool()`` wrapper: get_svg_template (feat-275-svg Phase 120, REQ-014).
+- `svg/tools/list_svg.py` — ``@mcp.tool()`` wrapper: list_svg (feat-275-svg Phase 120, REQ-014, REQ-016).
+- `svg/tools/parse_svg.py` — ``@mcp.tool()`` wrapper: parse_svg (feat-275-svg Phase 120, REQ-014).
 
 **sysrs/**
 
@@ -642,4 +666,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 519
+**Test files**: 524

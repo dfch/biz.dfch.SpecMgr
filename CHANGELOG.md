@@ -47,6 +47,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.svg` documents of the `svg` domain (feat-275-svg Phase 110, GitHub
   issue #275).
 
+- The standalone `svg` domain's MCP surface (registered in `server.py`; not
+  yet in the domain registry, so the generic tools do not accept
+  `type="svg"` yet): the tools `create_svg(content, title, id, language)`
+  (stores SVG text as a new document with a fresh specmgr block, one block
+  in the content discarded unread, the root `title` from the content or the
+  `title` parameter, the complete text validated before an atomic write to
+  `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`),
+  `adopt_svg(path, title, id, language)` (`create_svg` for an SVG file; with
+  an existing document's `id` it imports the file again, keeping the id,
+  the path, the file name and, for a healthy document, the frontmatter;
+  returns `AdoptSvgResult`), `parse_svg`, `list_svg`, `get_svg` (`raw=True`
+  returns the body, the file without the block),
+  `get_svg_example`/`get_svg_template`/`get_svg_schema`; the resources
+  `specmgr://svg/example`, `specmgr://svg/template` and the rulebook
+  `specmgr://svg/rules`; the prompts `create_svg`/`update_svg`; the packaged
+  `svg/data/` files (shipped through a new `pyproject.toml` package-data
+  entry, the allowlist included) and `docs/svg_schema.json` with its
+  `specmgr-schema-svg-package` pre-commit hook and CI step
+  (feat-275-svg Phase 120, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

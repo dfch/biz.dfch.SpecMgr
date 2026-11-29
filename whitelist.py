@@ -487,10 +487,10 @@ _.EndElementHandler
 _.CharacterDataHandler
 _.CommentHandler
 _.ProcessingInstructionHandler
-# feat-275 Phase 100, removed in Phase 120: `SvgDocument.text_set` is set by
-# keyword in `parse_svg` (vulture's constructor-kwarg suppression does not
-# count that as use) and has no reader in `src/` until the `svg` tools exist.
-# The other library symbols of the phase (`split`, `compose`, `insert_title`,
-# `check_security`, ...) need no entry: each is named in its module's
-# `__all__`, which vulture counts as use.
+# `SvgDocument.text_set` (feat-275-svg Phase 120, permanent): a Pydantic model
+# field set by keyword in `parse_svg` and read only via (de)serialization --
+# it is part of the `get_svg`/`parse_svg` result and of the generated JSON
+# Schema; nothing in `src/` accesses it as a plain attribute. The entry stays
+# even if a Phase 170 consumer (the reference scan) reads it later, like the
+# txt `body`/`title` entries above. (It replaces the temporary Phase 100 entry.)
 text_set

@@ -113,6 +113,17 @@ specmgr://txt/example -- A complete, valid sample free-form text document as raw
                          markdown.
 specmgr://txt/template -- A free-form text template (every field present,
                           placeholder text) as raw markdown.
+specmgr://svg/example -- A complete, valid sample svg document as raw SVG text (``image/svg+xml``):
+                         the specmgr frontmatter block, the root ``title``/``desc``, and a small
+                         diagram drawn with allowlisted elements only (feat-275-svg Phase 120).
+specmgr://svg/template -- An svg document template (the block, the root ``title``/``desc`` and a
+                          placeholder drawing, placeholder text) as raw SVG text.
+specmgr://svg/rules --  The svg rulebook: the body model (the specmgr block and the body), the
+                        accepted input form and the fix for each rejection, the closed security
+                        allowlist (its lists equal ``svg/data/svg_allowlist.json``) and its "not a
+                        sanitizer" limit, the text set, the language variants, and the recovery of a
+                        file whose block another tool removed (``adopt_svg`` with the document id)
+                        -- raw markdown domain-knowledge guidance (feat-275-svg Phase 120).
 specmgr://dtais --      The DTAIS verification-method vocabulary (Demonstration, Test,
                         Analysis, Inspection, Special), the five valid
                         ``### AC-NNN (Method): ...`` method words, and when and how to
@@ -264,6 +275,10 @@ tool from day one (DEC ec9f5262-9912-49d0-903f-fcfb54f28c13). SET has no
  ``specmgr://set/{id}`` resource either, for the same reason -- id-based
  reads go through the ``get_set`` tool only, and there is also no
  ``specmgr://set/list`` resource either -- ``list_set`` ships as a paged
+tool from day one (DEC ec9f5262-9912-49d0-903f-fcfb54f28c13). SVG has no
+ ``specmgr://svg/{id}`` resource either, for the same reason -- id-based
+ reads go through the ``get_svg`` tool only, and there is also no
+ ``specmgr://svg/list`` resource either -- ``list_svg`` ships as a paged
 tool from day one (DEC ec9f5262-9912-49d0-903f-fcfb54f28c13).
 
 Tools
@@ -510,6 +525,28 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    generic ``validate`` tool (``type="set"``). ``set`` is one of the thirteen
    language-aware domains (feat-197-i18n, feat-173-req-iso29148-level-set
    Phase 180).
+   SVG tools (``svg/tools/``, feat-275-svg Phase 120): ``create_svg`` (stores SVG text as a
+   new document: a fresh specmgr block -- the ``metadata`` element with ``id="specmgr"``
+   holding the YAML frontmatter -- as the first child of the root, one block inside the
+   content discarded unread, the root ``title`` from the content or the ``title`` parameter,
+   the complete text validated before the write; ``language``/``id`` as for every
+   ``create_<d>``), ``adopt_svg`` (``create_svg`` for an SVG file at ``path``; with the ``id``
+   of an existing document it imports the file again: a healthy stored document keeps its
+   frontmatter (``updated`` bumped), a stored file that does not parse gets a fresh block with
+   that id, the id/path/file name never change, and the stored title is carried over when the
+   file has none; returns ``AdoptSvgResult`` -- the frontmatter and the absolute stored path),
+   ``parse_svg`` (any readable ``.svg`` path), ``list_svg``, ``get_svg`` (``raw=True`` returns
+   the body -- the file without the specmgr block -- windowed with ``offset``/``limit`` and
+   ``numbered`` like every ``get_<d>``; ``raw=False`` returns the frontmatter, the title, the
+   ``desc`` and the text set, never the body), ``get_svg_example``, ``get_svg_template``,
+   ``get_svg_schema``. ``svg`` is the first non-markdown domain (DEC
+   917cd16a-6509-4428-b196-a3f250b379ca): an SVG image that carries the frontmatter in its
+   specmgr block, stored at ``docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg``, read through
+   the standard library only, with a closed security allowlist (``specmgr://svg/rules``). It is
+   dispatch-only (DEC 36905d5b-8057-4294-8665-c7eed5534db0) and not yet in the domain registry:
+   the generic tools gain their ``svg`` adapters, and the cross-domain consumers their ``svg``
+   support, in Phases 130 to 180 of feat-275-svg; until then the ``svg`` tools check ``id``
+   and ``language`` with the type-free ``_path_safety`` primitives.
    Language variants, every i18n-eligible domain (feat-197-i18n Phases 110/120/125): the
  ``get_<d>``/``list_<d>`` tools take an optional ``language`` parameter (default ``"en"``)
  and the ``create_<d>`` tools an optional ``language`` plus ``id`` (the shared id of the
@@ -932,6 +969,13 @@ with ``type="set"`` (both whole-body and line-range via
 ``get_set(id, raw=True)``) -- ``set`` has no per-domain
 ``update_set``/``set_status_set`` tools (DEC
 36905d5b-8057-4294-8665-c7eed5534db0).
+SVG prompts (``svg/prompts/``, feat-275-svg Phase 120): ``create_svg``, ``update_svg`` --
+narrated instruction flows: ``create_svg`` first checks ``list_svg`` for an existing document of
+the same image, then stores an SVG file another tool produced with ``adopt_svg`` (an absolute
+path, ``title`` only for a file without a root ``title``) or a small SVG text with
+``create_svg``; ``update_svg`` imports a regenerated image again with ``adopt_svg(path, id=...)``
+and names the generic ``update``/``edit``/``set_status``/``set_classification`` tools with
+``type="svg"`` for every other change.
 General prompts (``general/prompts/``): ``compact_history`` -- guides rotating
 older ``### Recent Updates`` entries out of any `.specmgr` feature folder's
 ``README.md`` into an optional sibling ``history.md``, per DEC
@@ -1131,4 +1175,4 @@ mcp = SpecMgrServer(
 # decorators to actually run.
 # ---------------------------------------------------------------------------
 
-from . import dec, feat, general, gol, prb, qa, req, rsk, set, sop, sysrs, tsk, txt, uc, vcr  # noqa: E402, F401
+from . import dec, feat, general, gol, prb, qa, req, rsk, set, sop, svg, sysrs, tsk, txt, uc, vcr  # noqa: E402, F401
