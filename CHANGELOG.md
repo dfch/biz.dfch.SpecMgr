@@ -32,6 +32,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   16 input forms) and `tests/fixtures/svg/attacks/` (53 attack samples)
   (feat-275-svg Phase 100, GitHub issue #275).
 
+- A per-domain document file suffix for the shared sharded-layout helpers
+  and `specmgr lint` (behavior-preserving; every markdown domain keeps
+  `.md`): `sharded_doc_path`, `sharded_variant_path`, `new_variant_path`,
+  `assert_variant_absent`, `iter_doc_paths`, `iter_doc_paths_all_languages`,
+  `find_doc_path_by_id` and `find_parse_failure` in
+  `general/tools/_doc_paths.py` take a keyword-only `suffix` (default the
+  new `DEFAULT_DOC_SUFFIX`, `.md`; shape-asserted), the domain registry's
+  `WholeBodyDomain` gains a `suffix` field (default `.md`, the one place a
+  domain's suffix is stated), and `specmgr lint` reads it for the
+  root-name-independent sharded shape, the `--type`/`--all` sweeps and the
+  `--dir` classification (its probe and its messages); the docs-anchored
+  placement validator stays suffix-independent. The prerequisite for the
+  `.svg` documents of the `svg` domain (feat-275-svg Phase 110, GitHub
+  issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

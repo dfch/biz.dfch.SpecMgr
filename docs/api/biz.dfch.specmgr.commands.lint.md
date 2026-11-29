@@ -381,7 +381,8 @@ Attributes:
         The sharded domains' all-languages listing (``general.tools.
         _doc_paths.iter_doc_paths_all_languages``): the union of the
         sharded listings of ``en/`` plus every shape-valid language
-        directory under the domain base (Task 150.155).
+        directory under the domain base (Task 150.155); called with the
+        domain's registered ``suffix`` keyword (feat-275 Task 110.110).
     language_for_doc_path:
         The position-relative language derivation (``general.tools.
         _doc_paths.language_for_doc_path``): the path's first
@@ -448,7 +449,9 @@ The domain-wide union: ``iter_doc_paths_all_languages`` over the
 domain's own base directory (``doc_domain_base_dir`` -- the
 ``docs/<type>/`` parent of every per-language directory), i.e. the
 sharded listing of ``en/`` plus the sharded listing of every other
-shape-valid ``{language}/`` directory under it. A variant document
+shape-valid ``{language}/`` directory under it, of the files with the
+domain's registered suffix (``WholeBodyDomain.suffix``, feat-275 Task
+110.110). A variant document
 in any language directory is therefore linted by the ``--type T``/
 ``--all`` sweep exactly like its EN file (each sweep item parsed in
 its own language, derived position-relative to the domain's
@@ -654,6 +657,11 @@ directory names alone (a letters-only shard name such as ``de``,
 directory nested in such a shard must not reclassify the whole
 directory):
 
+The documents are the files with the domain's registered suffix
+(``WholeBodyDomain.suffix``: ``.md`` for every markdown domain, the
+spelling below -- feat-275 Task 110.110); the probe and the messages
+name that suffix.
+
 * a directory that directly holds a two-hex directory with a ``.md``
   document (``<dir>/<2-hex>/<file>.md``) is ONE language directory, and
   that reading wins: its sharded listing is swept, in the language its
@@ -764,7 +772,9 @@ as a layout violation (and a docs-anchored NON-domain file is
 skipped by the gate, both before this function decides the type,
 unless -- for an un-rooted anchor only -- a later rule matches);
 (2) the root-name-independent sharded shape ``<domain>/<lang>/
-<2-hex>/<file>.md`` by shape alone (:func:`_sharded_shape` --
+<2-hex>/<file>.md`` by shape alone, the file suffix the domain's
+registered one (:func:`_sharded_shape` -- feat-275 Task 110.110; rules
+(1) and (3) stay suffix-independent --
 feat-245 Phase 180, G2: ``specdocs/req/en/ab/x.md`` is ``req``
 under a ``SPECMGR_DOCS_DIR`` root of any name); (3) the containing
 directory's name is a member of the registry's ``ALL_DOMAINS`` (a
@@ -1034,12 +1044,14 @@ Returns:
 
 ### `_sharded_shape(path: 'Path', reg: '_RegistryBacked') -> 'tuple[str, str] | None'`
 
-The root-name-independent sharded shape ``<domain>/<lang>/<2-hex>/<file>.md`` (feat-245 Phase 180, G2).
+The root-name-independent sharded shape ``<domain>/<lang>/<2-hex>/<file><suffix>`` (feat-245 Phase 180, G2).
 
 Matches the path's last four segments by SHAPE alone -- the domain
 name one of the registry's UUID domains, the language dir a
 shape-valid two-letter code, the shard dir exactly
-:data:`_SHARD_DIGITS` lowercase hex characters, a ``.md`` file --
+:data:`_SHARD_DIGITS` lowercase hex characters, a file with the
+domain's registered suffix (``WholeBodyDomain.suffix``: ``.md`` for
+every markdown domain, feat-275 Task 110.110) --
 independent of what the docs root is NAMED (``specdocs/req/en/ab/
 x.md`` matches like ``docs/req/en/ab/x.md``): the root-name-
 independence principle of the Phase 160 D9 decision, extended to path
@@ -1047,7 +1059,8 @@ mode.
 
 Args:
     path: The document's path.
-    reg: The registry-backed names (the UUID-domain set).
+    reg: The registry-backed names (the UUID-domain set, the
+        per-domain suffix).
 
 Returns:
     ``(domain, language)`` when the shape matches, ``None`` otherwise.

@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: planning
 type: feat
-updated: '2026-11-28T18:57:19.509+01:00'
+updated: '2026-11-29T13:42:04.416+01:00'
 version: 1.0.0
 ---
 
@@ -238,9 +238,9 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 #### Phase 110: Shared prerequisites (behavior-preserving)
 
-- [ ] Task 110.100: Add a `suffix: str = ".md"` parameter to `sharded_doc_path`, `sharded_variant_path` (today it asserts `source_path.name.endswith(".md")`), `new_variant_path` (added by feat-245 Phase 220; every `create_<d>` calls it for a variant, and it calls `sharded_variant_path`), `iter_doc_paths`, `iter_doc_paths_all_languages`, `find_doc_path_by_id` and `find_parse_failure` in `general/tools/_doc_paths.py`; every existing call site keeps the default (REQ-002).
-- [ ] Task 110.110: Generalize `commands/lint.py` (`_infer_type`, `_sharded_shape` (the root-name-independent `<type>/<lang>/<2-hex>/<file>.md` rule, which checks `path.suffix == ".md"` and is called by `_infer_type`, so `specdocs/svg/en/ab/x.svg` is handled consistently), the `--type`/`--all` sweeps, and the `--dir` classification `_dir_sweep_paths` added by feat-245 Phases 200 to 220, with its `_MD_GLOB` probe and its `.md` wording in the error messages) to a per-domain file suffix (the docs-anchored placement validator stays suffix-independent, REQ-020), read from a new `suffix: str = ".md"` field of `WholeBodyDomain` in `_domains.py`, so the suffix is stated once; markdown domains keep `.md` (REQ-020).
-- [ ] Task 110.120: Unit tests for the suffix parameter (`.svg` listing, sharded path, variant path, id lookup, parse-failure probe) and a pin that the `.md` behavior is unchanged; regenerate docs (`docs/api/`, `docs/GENERATED.md`); CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-021), the result recorded in Progress (REQ-021, ACC-019).
+- [x] Task 110.100: Add a `suffix: str = ".md"` parameter to `sharded_doc_path`, `sharded_variant_path` (today it asserts `source_path.name.endswith(".md")`), `new_variant_path` (added by feat-245 Phase 220; every `create_<d>` calls it for a variant, and it calls `sharded_variant_path`), `iter_doc_paths`, `iter_doc_paths_all_languages`, `find_doc_path_by_id` and `find_parse_failure` in `general/tools/_doc_paths.py`; every existing call site keeps the default (REQ-002).
+- [x] Task 110.110: Generalize `commands/lint.py` (`_infer_type`, `_sharded_shape` (the root-name-independent `<type>/<lang>/<2-hex>/<file>.md` rule, which checks `path.suffix == ".md"` and is called by `_infer_type`, so `specdocs/svg/en/ab/x.svg` is handled consistently), the `--type`/`--all` sweeps, and the `--dir` classification `_dir_sweep_paths` added by feat-245 Phases 200 to 220, with its `_MD_GLOB` probe and its `.md` wording in the error messages) to a per-domain file suffix (the docs-anchored placement validator stays suffix-independent, REQ-020), read from a new `suffix: str = ".md"` field of `WholeBodyDomain` in `_domains.py`, so the suffix is stated once; markdown domains keep `.md` (REQ-020).
+- [x] Task 110.120: Unit tests for the suffix parameter (`.svg` listing, sharded path, variant path, id lookup, parse-failure probe) and a pin that the `.md` behavior is unchanged; regenerate docs (`docs/api/`, `docs/GENERATED.md`); CHANGELOG `[Unreleased]` line for the phase; full local gate green (REQ-021), the result recorded in Progress (REQ-021, ACC-019).
 
 #### Phase 120: Standalone svg domain
 
@@ -307,7 +307,7 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 ### Current Status
 
-**As of 2026-11-28**: Phase 100 is implemented and its full local gate is green; it is not committed yet (the orchestrator commits after its review). The DEC of Task 100.100 is DEC 917cd16a-6509-4428-b196-a3f250b379ca (status `draft`). The pure library is in `src/biz/dfch/specmgr/svg/models/v1/`, with the packaged `svg/data/svg_allowlist.json`; no tool, resource or prompt is registered and `svg` is not in the registry. Next: Phase 110. Before Phase 100: the spike (Phases 050 to 090) settled the eight design points, the plan was rewritten to them (22 requirements, 20 acceptance criteria), one `feat-refiner` review found no errors, feat-245 was merged (PR #266) and this branch was rebased onto `dev` b34f373b. Eleven refinement reviews were applied to the plan before the spike; their entries below and in `history.md` describe that earlier plan.
+**As of 2026-11-29**: Phases 100 and 110 are implemented with a green full local gate; Phase 100 is committed (2155cd8c), Phase 110 is not committed yet (the orchestrator commits after its review). Phase 110 is behavior-preserving: the shared sharded-layout helpers take a keyword-only `suffix` (default `.md`), `WholeBodyDomain` has a `suffix` field (default `.md`), and `specmgr lint` reads it; `svg` is still not in the registry and nothing is registered. Next: Phase 120. Before Phase 100: the spike (Phases 050 to 090) settled the eight design points, the plan was rewritten to them (22 requirements, 20 acceptance criteria), one `feat-refiner` review found no errors, feat-245 was merged (PR #266) and this branch was rebased onto `dev` b34f373b. Eleven refinement reviews were applied to the plan before the spike; their entries below and in `history.md` describe that earlier plan.
 
 ### Blockers
 
@@ -316,6 +316,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-29 13:42:04.416+01:00 - Phase 110 implemented, full local gate green
+
+Tasks 110.100 to 110.120 are done; nothing is committed (the working tree is left for the orchestrator's review). (1) Task 110.100: `general/tools/_doc_paths.py` has a new exported `DEFAULT_DOC_SUFFIX = ".md"` and a private `_assert_suffix` (a leading dot and one or more ASCII letters or digits, so no path separator, no second dot and no glob metacharacter). `sharded_doc_path`, `sharded_variant_path` (whose `.md` assert is now `endswith(suffix)`), `new_variant_path` (which asserts the source suffix before the guard runs and passes the suffix on), `assert_variant_absent` (which passes it to its `find_parse_failure` probe), `iter_doc_paths`, `iter_doc_paths_all_languages`, `find_doc_path_by_id` and `find_parse_failure` take a keyword-only `suffix` that defaults to it. `_variant_target_path` needs no suffix (it reuses the source basename). No call site changed. (2) Task 110.110: `WholeBodyDomain` has `suffix: str = DEFAULT_DOC_SUFFIX` with a `__post_init__` shape assert; no registry entry spells it. In `commands/lint.py`, `_sharded_shape` (and through it `_infer_type` rule 2) compares the path suffix with the domain's registered suffix; the default `--type`/`--all` sweep (`_all_languages_paths_for`) passes the suffix to `iter_doc_paths_all_languages`; and in `_dir_sweep_paths` the probe (`_MD_GLOB` is replaced by the `_SUFFIX_GLOB` template) and both messages name the suffix. The `.md` messages are byte-identical (pinned). (3) Task 110.120: `tests/general/tools/test_doc_paths_suffix.py` (30 tests: the `.svg` listing, sharded path, variant path including `new_variant_path` and its parse-failure probe, id lookup, parse-failure probe, the suffix shape asserts, `.md` default pins, the `WholeBodyDomain.suffix` default/assert/registry pin) and `tests/commands/test_lint_suffix.py` (15 tests with a test-local `tst` domain with the `.svg` suffix added to a copy of the registry-backed bundle: shape, inference, the type sweep end to end, the `--dir` classification and its messages, path mode with the suffix-independent placement validator, and the unchanged `.md` message). No existing test changed. `docs/api/` and `docs/GENERATED.md` (519 test files) are regenerated, and there is a CHANGELOG `[Unreleased]` line. Gate (REQ-021), on the uncommitted tree on top of 225bfd82: `ruff format --check` and `ruff check` green; `vulture` green; `pytest -n auto` gave 6500 passed, 18 skipped on 3.11, on 3.12 and on 3.13 (the 6455 baseline plus the 45 new tests); on 3.13 `specmgr docs`, `specmgr mcp-docs`, `specmgr schema` and `specmgr harness-bundle` each change nothing; `pre-commit run --all-files`: all 25 hooks passed (the coverage badge is unchanged).
 
 #### 2026-11-28 18:57:19.509+01:00 - Phase 100 implemented, full local gate green
 
@@ -372,6 +376,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-29 13:42:04.416+01:00 - Implementation choices of Phase 110
+
+(1) The `suffix` parameter is keyword-only on every helper (a stricter reading of "a `suffix` parameter"), so no positional call can bind it by accident (for example `find_doc_path_by_id`'s `reconcile_fn` slot); the default is the exported constant `DEFAULT_DOC_SUFFIX` rather than a literal. (2) The suffix shape is asserted (a program invariant, the value comes from the registry): `\.[A-Za-z0-9]+` in `_doc_paths.py`, plus a leading-dot/no-separator assert in `WholeBodyDomain.__post_init__`. (3) `_infer_type` changes only through rule 2 (`_sharded_shape`); rules 1 (docs-anchored, G4) and 3 (parent directory named after a domain) stay suffix-independent, because a suffix check there would change what markdown domains do today (for example `<base>/req/x.txt` is inferred as `req` and parsed). (4) The `--dir` listing stays on the registry's `iter_paths` adapter, and only the probe and the messages read `suffix`; Task 130.100's `.svg` path iterator must therefore list by the same suffix (for example `functools.partial(iter_doc_paths, suffix=...)` over the registry value). (5) The static `.md` wording of the `--dir` help text and of the path-mode unrecognized-layout message is left unchanged: it is not per-domain, and Phase 160 (REQ-020) owns the user-facing lint wording for `svg`.
 
 #### 2026-11-28 18:57:19.509+01:00 - Implementation choices of Phase 100
 

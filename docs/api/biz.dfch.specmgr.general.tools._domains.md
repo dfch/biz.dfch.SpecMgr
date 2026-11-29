@@ -41,7 +41,8 @@ seventh copies.
 - :class:`WholeBodyDomain` + the module-scope ``_DOMAINS`` mapping --
   the per-domain adapters every cross-domain consumer needs: the
   base-dir resolver, the path iterator, ``load_by_id``, and the pure
-  text parser (``parse_text``) -- the same per-domain adapter shape
+  text parser (``parse_text``), plus the document file suffix (``suffix``,
+  ``.md`` for every markdown domain, feat-275 Task 110.100) -- the same per-domain adapter shape
   ``general/tools/delete.py`` already imports at module level. ``feat``'s
   ``<base>/<id>/README.md`` folder shape is the one bespoke path iterator
   (``iter_feat_paths``); every other domain uses the shared sharded
@@ -108,6 +109,16 @@ Attributes:
         whose ``.frontmatter`` the feat-134 Phase 2 candidate
         extraction reads for the result-row ``id``/``status``);
         ``general/tools/_similarity_corpus.py`` is the first caller.
+    suffix:
+        The domain's document file suffix (feat-275, Task 110.100):
+        ``.md`` (``DEFAULT_DOC_SUFFIX``, the default) for every
+        markdown domain, ``feat`` included (its ``README.md``). The
+        one place a domain's suffix is stated: ``specmgr lint`` reads
+        it for its root-name-independent sharded shape, its
+        ``--type``/``--all`` sweeps and its ``--dir`` classification
+        (the docs-anchored placement validator stays
+        suffix-independent), and the shared ``_doc_paths`` helpers
+        take it as their keyword-only ``suffix``.
 
 
 ## Functions

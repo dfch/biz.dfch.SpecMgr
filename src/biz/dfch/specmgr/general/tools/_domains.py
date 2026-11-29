@@ -56,7 +56,8 @@ seventh copies.
 - :class:`WholeBodyDomain` + the module-scope ``_DOMAINS`` mapping --
   the per-domain adapters every cross-domain consumer needs: the
   base-dir resolver, the path iterator, ``load_by_id``, and the pure
-  text parser (``parse_text``) -- the same per-domain adapter shape
+  text parser (``parse_text``), plus the document file suffix (``suffix``,
+  ``.md`` for every markdown domain, feat-275 Task 110.100) -- the same per-domain adapter shape
   ``general/tools/delete.py`` already imports at module level. ``feat``'s
   ``<base>/<id>/README.md`` folder shape is the one bespoke path iterator
   (``iter_feat_paths``); every other domain uses the shared sharded
@@ -128,7 +129,7 @@ from ...uc.tools._paths import uc_base_dir
 from ...vcr.models.v1.parser import parse_vcr
 from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._paths import vcr_base_dir
-from ._doc_paths import iter_doc_paths
+from ._doc_paths import DEFAULT_DOC_SUFFIX, iter_doc_paths
 
 __all__ = [
     "FEAT",
@@ -224,6 +225,16 @@ class WholeBodyDomain:
             whose ``.frontmatter`` the feat-134 Phase 2 candidate
             extraction reads for the result-row ``id``/``status``);
             ``general/tools/_similarity_corpus.py`` is the first caller.
+        suffix:
+            The domain's document file suffix (feat-275, Task 110.100):
+            ``.md`` (``DEFAULT_DOC_SUFFIX``, the default) for every
+            markdown domain, ``feat`` included (its ``README.md``). The
+            one place a domain's suffix is stated: ``specmgr lint`` reads
+            it for its root-name-independent sharded shape, its
+            ``--type``/``--all`` sweeps and its ``--dir`` classification
+            (the docs-anchored placement validator stays
+            suffix-independent), and the shared ``_doc_paths`` helpers
+            take it as their keyword-only ``suffix``.
     """
 
     name: str
@@ -231,6 +242,14 @@ class WholeBodyDomain:
     iter_paths: Callable[[Path], Iterator[Path]]
     load_by_id: Callable[[Path, str], tuple[Path, object]]
     parse_text: Callable[[str], Any]
+    suffix: str = DEFAULT_DOC_SUFFIX
+
+    def __post_init__(self) -> None:
+        """Assert the suffix shape (a program invariant: a leading dot, no path separator)."""
+        assert isinstance(self.suffix, str), type(self.suffix)
+        assert self.suffix.startswith("."), self.suffix
+        assert len(self.suffix) > 1, self.suffix
+        assert "/" not in self.suffix and "\\" not in self.suffix, self.suffix
 
 
 #: The per-domain adapter registry, keyed by :data:`WHOLE_BODY_DOMAINS`
