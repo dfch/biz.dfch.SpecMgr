@@ -669,6 +669,30 @@ class TestHarnessInstall(_ContextCase):
         self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
         self.assertEqual(self.host.client_requests[-1], [{"op": "read_resource", "uri": "specmgr://harness-bundle"}])
 
+    def test_the_check_snapshots_the_setup_for_the_opencode_part_and_compares_the_snapshot(self) -> None:
+        setup = self._install()
+        self.host.resource_answers["specmgr://harness-bundle"] = json.dumps(self._bundle())
+        sut = self._context()
+        input_dir = sut.results_dir / checks.OPENCODE_INPUT_DIR_NAME
+
+        result = checks.check_harness_install(sut)
+
+        self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
+        snapshot = input_dir / checks.OPENCODE_SETUP_SNAPSHOT_NAME
+        self.assertEqual((snapshot / "skill" / "b" / "SKILL.md").read_text(), "skill b\n")
+        manifest = json.loads((input_dir / checks.OPENCODE_BUNDLE_MANIFEST_NAME).read_text())
+        self.assertEqual([item["path"] for item in manifest["files"]], ["agent/a.md", "skill/b/SKILL.md"])
+        self.assertNotIn("content", manifest["files"][0])
+        (setup / "agent" / "a.md").unlink()
+        (setup / "agent" / "a.md").symlink_to(setup / "skill" / "b" / "SKILL.md")
+
+        again = checks.check_harness_install(sut)
+
+        self.assertEqual(again.status, checkbase.CHECK_FAILED)
+        self.assertIn("agent/a.md: installed as a symbolic link (not copied)", again.detail)
+        self.assertIn("agent/a.md: not installed", again.detail)
+        self.assertFalse((snapshot / "agent" / "a.md").exists())
+
 
 class TestRunChecks(_ContextCase):
     def test_an_area_check_is_skipped_outside_its_area_and_runs_in_it_and_in_a_full_run(self) -> None:

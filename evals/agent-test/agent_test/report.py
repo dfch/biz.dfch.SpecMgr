@@ -82,6 +82,13 @@ ITEM_EXERCISED: str = "exercised"
 STAGE_FAILED: str = "failed"
 STAGE_SKIPPED: str = "skipped"
 STAGE_PLACEHOLDER: str = "placeholder"
+STAGE_OPENCODE_CHECK: str = "opencode_check"
+
+#: The OpenCode section of a report written before its stage ran.
+OPENCODE_NOT_RUN: str = "not run"
+
+#: The keys of the OpenCode section that stay in the report only (long lists).
+OPENCODE_REPORT_ONLY_KEYS: tuple[str, ...] = ("commands",)
 
 #: The usage fields summed into the token totals.
 USAGE_FIELDS: tuple[str, ...] = (
@@ -150,6 +157,8 @@ class ReportInput:
         run_dir_policy: What happens to the run directory after the report.
         run_record: The file name of the run record, or "" when none is written.
         token_scan: The outcome of the token scan, or None while it is pending.
+        opencode: The OpenCode part's summary (`opencode.OpenCodeSummary.to_json`),
+            or None when its stage never ran.
     """
 
     run_id: str
@@ -173,6 +182,7 @@ class ReportInput:
     run_dir_policy: str = ""
     run_record: str = ""
     token_scan: CheckOutcome | None = None
+    opencode: dict[str, object] | None = None
 
 
 def token_totals(usage: dict[str, object]) -> dict[str, int]:
@@ -314,6 +324,39 @@ def _skipped_parts(data: ReportInput, areas: list[dict[str, object]]) -> list[di
     return result
 
 
+def _opencode_section(data: ReportInput) -> dict[str, object]:
+    """Return the OpenCode part of the report (ACC-007).
+
+    The stage's own summary when it ran; else the stage's skipped entry
+    with its reason (`--skip-opencode`, not a full run, an earlier stage
+    failed), or `not run` when the report is written before the stage.
+    """
+    if data.opencode is not None:
+        result = dict(data.opencode)
+        return result
+    stage = next((item for item in data.stages if item.name == STAGE_OPENCODE_CHECK), None)
+    if stage is None:
+        result = {"status": OPENCODE_NOT_RUN, "reason": "the stage did not run before this report"}
+        return result
+    result = {"status": stage.status, "reason": stage.detail}
+    return result
+
+
+def _opencode_record(section: object) -> dict[str, object] | None:
+    """Return the OpenCode part of the run record: the report's section without the long lists."""
+    if not isinstance(section, dict):
+        return None
+    result = {key: value for key, value in section.items() if key not in OPENCODE_REPORT_ONLY_KEYS}
+    checks = section.get("checks")
+    if isinstance(checks, list):
+        result["checks"] = [
+            {"name": item.get("name"), "status": item.get("status"), "detail": item.get("detail")}
+            for item in checks
+            if isinstance(item, dict)
+        ]
+    return result
+
+
 def scope_statement(config: RunConfig, plan_set: PlanSet | None) -> str:
     """Return the one sentence that states the scope of a run."""
     if config.area is None:
@@ -396,6 +439,7 @@ def build_report(data: ReportInput) -> dict[str, object]:
         "failed_checks": [item.name for item in data.checks if item.status == CHECK_FAILED],
         "token_scan": data.token_scan.to_json() if data.token_scan is not None else {"status": "pending"},
         "skipped": _skipped_parts(data, areas),
+        "opencode": _opencode_section(data),
         "areas": areas,
         "calls": calls,
         "tokens": tokens,
@@ -511,6 +555,7 @@ def build_run_record(report: dict[str, object]) -> dict[str, object]:
         ],
         "token_scan": report.get("token_scan"),
         "skipped": report.get("skipped"),
+        "opencode": _opencode_record(report.get("opencode")),
         "run_dir": report.get("run_dir"),
     }
     return result
@@ -642,6 +687,53 @@ def _coverage_line(coverage: dict[str, object] | None) -> str:
     return result
 
 
+def _opencode_lines(section: object) -> list[str]:
+    """Render the OpenCode section of the report (ACC-007)."""
+    if not isinstance(section, dict):
+        return ["Not recorded."]
+    status = str(section.get("status"))
+    result = [f"- Status: {status}" + (f" ({section['reason']})" if section.get("reason") else "")]
+    if status in (STAGE_SKIPPED, OPENCODE_NOT_RUN) or "checks" not in section:
+        return result
+    instance = section.get("instance") if isinstance(section.get("instance"), dict) else {}
+    assert isinstance(instance, dict)
+    mcp = section.get("mcp") if isinstance(section.get("mcp"), dict) else {}
+    assert isinstance(mcp, dict)
+    counts = section.get("counts") if isinstance(section.get("counts"), dict) else {}
+    assert isinstance(counts, dict)
+    inspect = section.get("inspect") if isinstance(section.get("inspect"), dict) else {}
+    assert isinstance(inspect, dict)
+    cleanup = section.get("cleanup") if isinstance(section.get("cleanup"), dict) else {}
+    assert isinstance(cleanup, dict)
+    result += [
+        f"- Host `{section.get('oc_host')}`, instance `{instance.get('id')}`, container `{instance.get('container')}`, "
+        f"image `{inspect.get('image_id')}`, commit `{section.get('commit_sha')}`",
+        f"- MCP entry `{mcp.get('entry')}`: {mcp.get('status')} after {mcp.get('waited_s')} s "
+        f"({mcp.get('polls')} polls); its server process started after the checkout: "
+        f"{mcp.get('started_after_checkout')}",
+        f"- Served by the entry: {counts.get('resources_served')} resources (expected "
+        f"{counts.get('resources_expected')}), {counts.get('templates_served')} resource templates (expected "
+        f"{counts.get('templates_expected')}), {counts.get('prompts_served')} prompts as commands (expected "
+        f"{counts.get('prompts_expected')})",
+        f"- Installed harness files listed: commands {counts.get('commands_listed')} of "
+        f"{counts.get('commands_expected')}, agents {counts.get('agents_listed')} of {counts.get('agents_expected')}, "
+        f"skills {counts.get('skills_listed')} of {counts.get('skills_expected')}",
+        f"- Sessions: {section.get('sessions')} (no model call is made)",
+        f"- Instance hardening: CapDrop {inspect.get('cap_drop')}, no-new-privileges "
+        f"{inspect.get('no_new_privileges')}, read-only root {inspect.get('read_only_root')}, memory "
+        f"{inspect.get('memory')}, CPUs {inspect.get('cpus')}, pids {inspect.get('pids')}, published ports "
+        f"{inspect.get('published_ports')}, {len(inspect.get('env_names') or [])} variable names, PyPI publishing "
+        f"variables {inspect.get('pypi_publishing_variables')}",
+        f"- Cleanup: {cleanup.get('status')} ({cleanup.get('detail')})",
+        "",
+    ]
+    checks = [item for item in section.get("checks") or [] if isinstance(item, dict)]
+    result += _table(
+        ["check", "status", "detail"], [[item.get("name"), item.get("status"), item.get("detail")] for item in checks]
+    )
+    return result
+
+
 def render_markdown(report: dict[str, object]) -> str:
     """Render the report document as markdown (`report.md`)."""
     scope = report.get("scope") if isinstance(report.get("scope"), dict) else {}
@@ -715,6 +807,8 @@ def render_markdown(report: dict[str, object]) -> str:
         lines.append(f"- areas not run ({skipped[-1]['reason']}): {', '.join(areas_skipped)}")
     if not skipped:
         lines.append("- none")
+    lines += ["", "## OpenCode part", ""]
+    lines += _opencode_lines(report.get("opencode"))
     lines += ["", "## Areas", ""]
     lines += _table(
         ["area", "result", "steps", "passed", "failed", "disagreements", "calls", "turns", "s", "tokens"],
@@ -839,8 +933,12 @@ def summary_lines(report: dict[str, object], report_md: Path, record: Path | Non
     for item in checks:
         by_status[str(item.get("status"))] = by_status.get(str(item.get("status")), 0) + 1
     skipped = report.get("skipped") or []
+    opencode = report.get("opencode") if isinstance(report.get("opencode"), dict) else {}
+    assert isinstance(opencode, dict)
     result = [
         f"=== {str(report.get('verdict')).upper()} === {scope.get('statement')}",
+        f"opencode: {opencode.get('status', OPENCODE_NOT_RUN)}"
+        + (f" ({opencode['reason']})" if opencode.get("reason") else ""),
         f"stages failed: {', '.join(report.get('failed_stages') or []) or 'none'}",
         f"checks: {', '.join(f'{count} {status}' for status, count in sorted(by_status.items())) or 'none'}"
         + (f" (failed: {', '.join(report.get('failed_checks') or [])})" if report.get("failed_checks") else ""),

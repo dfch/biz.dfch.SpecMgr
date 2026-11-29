@@ -40,8 +40,9 @@ because several need the running container), `teardown`,
 `report` (`report.md`, `report.json`, the run record, then the token
 scan over all of them) and `cleanup` (the run directory is removed
 unless `--keep-run-dir` is given; the results directory stays).
-`opencode_check` is a named placeholder until Phase 250 (a run with
-`--skip-opencode` skips it).
+`opencode_check` (after the teardown, Phase 250) runs the OpenCode
+existence check on the oc-farm host (`opencode.py`); `--skip-opencode`
+skips it, and so does `--area` of any area other than `harness`.
 
 Every result a stage produces is written to the results directory as
 soon as it is known (`surface.json`, `plans.json`, `prompts/<call>.txt`,
@@ -80,6 +81,7 @@ from . import (
     coverage,
     environment,
     mcpclient,
+    opencode,
     plans,
     preflight,
     report,
@@ -147,6 +149,7 @@ STATE_STARTED_UTC: str = "started_utc"
 STATE_STARTED_MONOTONIC: str = "started_monotonic"
 STATE_REPORT_PATHS: str = "report_paths"
 STATE_SUMMARY: str = "summary"
+STATE_OPENCODE: str = "opencode"
 
 #: The name of the seed area (it always runs first).
 AREA_SEED: str = plans.AREA_SEED
@@ -795,6 +798,7 @@ def report_input(context: RunContext, verdict: str) -> report.ReportInput:
     verdicts = state.get(STATE_STEP_VERDICTS)
     outcomes = state.get(STATE_CHECKS)
     versions = state.get(STATE_VERSIONS)
+    opencode_summary = state.get(STATE_OPENCODE)
     base = check_context(context)
     keep = context.config.keep_run_dir
     result = report.ReportInput(
@@ -820,6 +824,7 @@ def report_input(context: RunContext, verdict: str) -> report.ReportInput:
         variables=list(live.variables) if isinstance(live, environment.Environment) else [],
         versions=dict(versions) if isinstance(versions, dict) else {},
         run_dir_policy="kept (--keep-run-dir)" if keep else "removed after the report (the results directory stays)",
+        opencode=dict(opencode_summary) if isinstance(opencode_summary, dict) else None,
     )
     return result
 
@@ -912,12 +917,31 @@ def stage_cleanup(context: RunContext) -> StageOutcome:
 
 
 def stage_opencode_check(context: RunContext) -> StageOutcome:
-    """Run the OpenCode existence check unless it is skipped (Phase 250)."""
+    """Run the OpenCode existence check on the oc-farm host (Phase 250, REQ-009, ACC-007).
+
+    Skipped with `--skip-opencode`, and under `--area` of any area other
+    than `harness` (the part needs the installed setup that only the
+    harness area produces). Its inputs come from the results directory
+    and the local repository only (see `opencode.py`); every result is
+    written to `checks/opencode_*.json` and its summary is kept for the
+    report.
+    """
     assert isinstance(context, RunContext), type(context)
-    if context.config.skip_opencode:
-        result = StageOutcome(STATUS_SKIPPED, "--skip-opencode given")
+    reason = opencode.skip_reason(context.config)
+    if reason is not None:
+        result = StageOutcome(STATUS_SKIPPED, reason)
         return result
-    result = StageOutcome(STATUS_PLACEHOLDER, "not implemented yet (Task 250.100)")
+    commit_sha = context.state.get(STATE_COMMIT_SHA)
+    if not isinstance(commit_sha, str) or not commit_sha:
+        raise RuntimeError("no commit under test (the preflight stage must resolve --ref first)")
+    found = opencode.run_opencode_check(
+        context.host, context.config, context.results_dir, commit_sha, context.run_id, context.progress
+    )
+    context.state[STATE_OPENCODE] = found.to_json()
+    outcomes = context.state.setdefault(STATE_CHECKS, [])
+    assert isinstance(outcomes, list), type(outcomes)
+    outcomes.extend(found.checks)
+    result = StageOutcome(STATUS_FAILED if found.failed else STATUS_OK, found.detail())
     return result
 
 

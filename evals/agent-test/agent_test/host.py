@@ -214,3 +214,34 @@ class Host:
         argv = ["ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={SSH_CONNECT_TIMEOUT_S}", host, "--", *command]
         result = self.run(argv, timeout=timeout)
         return result
+
+    def scp(self, host: str, source: Path, target: str, *, timeout: float = DEFAULT_TIMEOUT_S) -> CommandResult:
+        """Copy one local file to another host with non-interactive scp.
+
+        Args:
+            host: The ssh host name or alias (must not start with `-`).
+            source: The local file.
+            target: The absolute path on the other host (no shell
+                characters: only letters, digits and `/._-`).
+
+        Returns:
+            The command result.
+        """
+        assert isinstance(host, str), type(host)
+        assert host.strip() and not host.startswith("-"), host
+        assert isinstance(source, Path), type(source)
+        assert isinstance(target, str) and target.startswith("/"), target
+        assert all(char.isalnum() or char in "/._-" for char in target), target
+        argv = [
+            "scp",
+            "-q",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            f"ConnectTimeout={SSH_CONNECT_TIMEOUT_S}",
+            "--",
+            str(source),
+            f"{host}:{target}",
+        ]
+        result = self.run(argv, timeout=timeout)
+        return result

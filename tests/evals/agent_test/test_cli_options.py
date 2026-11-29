@@ -111,6 +111,13 @@ class TestBuildConfig(unittest.TestCase):
 
         self.assertIsNone(result.oc_host)
 
+    def test_the_golden_dir_option_is_kept_and_defaults_to_none(self) -> None:
+        given = cli.build_config(["--ref", "dev", "--oc-host", "farm", "--oc-golden-dir", "/opt/golden"])
+        default = cli.build_config(["--ref", "dev", "--oc-host", "farm"])
+
+        self.assertEqual(given.oc_golden_dir, "/opt/golden")
+        self.assertIsNone(default.oc_golden_dir)
+
     def test_run_and_results_directories_are_siblings(self) -> None:
         sut = cli.build_config(["--ref", "dev", "--skip-opencode"])
 
@@ -180,15 +187,28 @@ class TestMain(unittest.TestCase):
         self.assertIn("steps: 10 of 10 passed, 0 disagreements", output)
         self.assertEqual(len(list((self.tmp / "records").glob("*.json"))), 1)
 
-    def test_the_opencode_placeholder_makes_the_run_incomplete_and_exits_1(self) -> None:
+    def test_without_skip_opencode_the_opencode_part_runs_and_its_failure_fails_the_run(self) -> None:
         self.argv = [arg for arg in self.argv if arg != "--skip-opencode"] + ["--oc-host", "oc-test"]
         self.host.ssh_hosts.add("oc-test")
 
         result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
 
+        # the stub run has no harness_install check, so the setup snapshot is missing
         self.assertEqual(result, 1)
-        self.assertIn("verdict: incomplete", output)
-        self.assertIn("[opencode_check] placeholder", output)
+        self.assertIn("verdict: fail", output)
+        self.assertIn("[opencode opencode_inputs] failed: the input opencode-input/harness-setup is missing", output)
+        self.assertIn("[opencode_check] failed: 2 checks, failed: opencode_inputs", output)
+        self.assertNotIn("incomplete", output)
+
+    def test_under_another_area_the_opencode_part_is_skipped_with_its_reason(self) -> None:
+        self.argv = [arg for arg in self.argv if arg != "--skip-opencode"] + ["--oc-host", "oc-test", "--area", "dec"]
+        self.host.ssh_hosts.add("oc-test")
+
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
+
+        self.assertEqual(result, 0, output)
+        self.assertIn("[opencode_check] skipped: not a full run (--area dec)", output)
+        self.assertIn("opencode: skipped (not a full run (--area dec)", output)
 
     def test_unowned_items_fail_the_run_by_default_before_any_agent_call(self) -> None:
         self.host.surface_answer["tools"] = ["create_dec", "get_dec", "list_dec", "delete"]

@@ -8,18 +8,18 @@ Development-only and repository-only: not part of the wheel, not named in
 `pyproject.toml`, never imported from `src/`. Standard library only (plus the
 packages `uv sync --all-extras` installs).
 
-**Status: the checks, the verdict and the report are done (Phase 240).** A run
+**Status: the checks, the verdict, the report and the OpenCode part are done (Phase 250).** A run
 clones the commit, starts the hardened environment, reads the registered surface
 (MCP and CLI), loads the plan files, runs the seed call, reads the seed ids,
 runs one agent call per area (one per prompt step in the `prompts` area),
 matches every step to the transcript, computes the coverage, runs the
 deterministic checks (see "Checks"), tears the environment down, writes
 `report.md`, `report.json` and the run record, scans every result for the token,
-and removes the run directory. The shipped plans own every registered item (216
-at the commit of Phase 230), so a full run needs no `--no-enforce-ownership`. A
-run with `--skip-opencode` ends `pass` (exit code 0) or `fail` (exit code 1);
-without it the OpenCode stage is still a placeholder (Phase 250) and the run
-ends `incomplete`.
+and removes the run directory; between the teardown and the report it runs the
+OpenCode existence check on the oc-farm host (see "The OpenCode part"). The
+shipped plans own every registered item (216 at the commit of Phase 230), so a
+full run needs no `--no-enforce-ownership`. A run ends `pass` (exit code 0) or
+`fail` (exit code 1), with or without `--skip-opencode`.
 
 ## Layout
 
@@ -47,6 +47,8 @@ evals/agent-test/
 │   ├── checkbase.py    # the frame of the checks (context, outcome, scope, one result file per check)
 │   ├── checks.py       # the checks of the transcripts and the data directory, the step verdicts, the proofs
 │   ├── container_checks.py  # docker inspect, the egress probe, the host repository, the token scan
+│   ├── opencode.py     # the OpenCode part on the oc-farm host (ssh, scp, docker exec, the API reads, the removal)
+│   ├── opencode_facts.py    # ... and its pure comparisons (MCP entry, resources, prompts, harness names, inspect)
 │   ├── report.py       # report.json, report.md, the run record, the terminal summary
 │   ├── pipeline.py     # the ordered, replaceable stages and the verdict
 │   └── cli.py          # the options and the entry point
@@ -67,8 +69,10 @@ evals/agent-test/
   file with mode 600 outside the repository (default
   `~/.config/specmgr-agent-test/claude-token`). The preflight checks the file
   with `stat` only.
-- For the OpenCode part only: ssh access to the oc-farm host (`--oc-host`).
-  Without it, give `--skip-opencode`.
+- For the OpenCode part only: non-interactive ssh and scp access to the
+  oc-farm host (`--oc-host`, an ssh host name or alias), with oc-farm 0.2.0
+  or later installed there (`oc-farm` on the `PATH` of a non-interactive
+  shell). Without it, give `--skip-opencode`.
 
 ## How to run
 
@@ -76,6 +80,7 @@ evals/agent-test/
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --build-image
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode
 uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host>
+uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host> --oc-golden-dir <dir>
 uv run --frozen python evals/agent-test/run.py --ref <commit> --area dec --skip-opencode
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --no-enforce-ownership
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
@@ -188,8 +193,10 @@ was never planned because an earlier stage failed, is `not_run`.
 The run's verdict comes from the stages: `fail` when a stage failed (a failed
 check fails the `checks` stage; the host repository fails `final_checks`; the
 token scan fails `report`), `incomplete` when a placeholder stage ran (only
-`opencode_check` without `--skip-opencode`, until Phase 250), else `pass`. A
-`warning` (the run directory could not be removed) does not change it.
+a stage replaced by a test stub), else `pass`. A failed OpenCode check fails
+the `opencode_check` stage and so the run; a skipped OpenCode part leaves the
+verdict to the Claude Code part. A `warning` (the run directory could not be
+removed) does not change it.
 
 ## Report and run record
 
@@ -220,6 +227,82 @@ appended (`<date>-<sha>-<run id>.json`). A record that holds the token is
 deleted by the token scan. The terminal summary repeats the verdict, the scope,
 the failed stages and checks, the step and coverage counts, the calls, the wall
 time, the tokens, the skipped parts and the paths of the report and the record.
+
+## The OpenCode part
+
+The stage `opencode_check` runs after the teardown (REQ-009, ACC-007). It runs
+in a full run and under `--area harness`; `--skip-opencode` skips it, and so
+does `--area` of any other area (reason "not a full run": the part needs the
+setup the `harness` area installs). An unreachable `--oc-host` without
+`--skip-opencode` fails the preflight. After an earlier failed stage it is
+skipped with that reason, like every non-`always` stage.
+
+Its inputs never come from `<run>/`: the `harness_install` check copies the
+installed setup into `<results>/opencode-input/harness-setup/` and compares
+that copy with the bundle, and keeps the bundle's `path`/`sha256` list as
+`opencode-input/harness-bundle.json`; the stage makes a `git bundle` of the
+commit under test from the local repository (through a throwaway bare
+repository that borrows the local object store, so no ref is created in the
+local repository) and a tar of the setup copy, and scans every file it will
+copy for the token (`opencode_inputs`; a hit stops the part before any remote
+command). On the oc-farm host, each step is one non-interactive ssh command
+(recorded in `<results>/opencode/commands.json`): `oc-farm launch --repo
+https://github.com/dfch/biz.dfch.SpecMgr.git --mcp-variant test` with
+`OC_FARM_GOLDEN_DIR` set in the command (the value of `--oc-golden-dir`, else
+the `export OC_FARM_GOLDEN_DIR=...` line of the oc-farm host's `~/.bashrc`,
+read at run time and recorded in `opencode_golden_dir`; without either the
+part fails and names the option); the instance id is the one of the
+`launched instance <id>` line and its container and network are `oc-<id>`;
+scp of the bundle and the tar into
+`runs/<id>/agent-test-input/`; in the clone `runs/<id>/src/biz.dfch.SpecMgr`
+`git fetch` of the bundle and `git checkout --detach <sha>`, then the clone's
+`.opencode/agent`, `command` and `skill` are replaced by the installed setup
+and every sha256 is compared (`opencode_checkout`); the `specmgr-test` entry
+is disconnected and connected again and `GET /api/mcp` is polled until it is
+`connected` (at most 420 s; `failed` ends the wait; `opencode_mcp`); then the
+API is read inside the instance with `docker exec` and `curl` (the password is
+read from the instance's secret file inside the container and given to curl on
+its standard input, never in an argument vector), and the answers are kept in
+`<results>/opencode/api/`. Every answer is an envelope whose payload is
+`data`; an answer of another shape fails the part and names the route and the
+shape (never an empty list in its place). `GET /api/mcp` is a list of
+`{name, status: {status, error}}` (empty for 30 s to 60 s after a launch); a
+`failed` entry ends the wait and its `error` goes into the detail. The
+`disconnect` answer is only recorded; `connect` answers 204 (it may take 45 s
+to 90 s on a first start, so its curl limit is 300 s).
+
+The comparisons (`opencode_facts.py`): the resources and the resource
+templates `specmgr-test` serves equal the discovered surface of this run
+(`opencode_resources`); every discovered prompt is the command
+`specmgr-test:<prompt>` and there is no other `specmgr-test:` command
+(`opencode_prompts`); every command, agent and skill the installed bundle
+defines (`command/<name>.md`, `agent/<name>.md`, `skill/<name>/SKILL.md`) is
+listed: a command by its `name` in `GET /api/command`, an agent and a skill by
+its `id` in `GET /api/agent` and `GET /api/skill`, never by their display
+`name` (`opencode_harness`); `GET /api/session` is empty, the proof
+that no model call was made (`opencode_sessions`); every `specmgr ... mcp`
+process in the instance started after the checkout, so the entry serves the
+commit under test and not the launch-time `dev` head
+(`opencode_server_process`); `docker inspect` of the instance is recorded
+(image id, `CapDrop`, `no-new-privileges`, read-only root, limits, published
+ports, the variable NAMES only) and a PyPI publishing variable (`PYPI_*`,
+`TWINE_*`, `UV_PUBLISH_TOKEN`) fails `opencode_inspect`.
+
+Finally `oc-farm rm --purge --force <id>` removes exactly the instance this
+part launched, also after a failure in any earlier step, and `oc-farm list`,
+`docker ps -a`, `docker network ls` and `runs/` must no longer show it, matched
+by the full id and the full name `oc-<id>`, never by a prefix
+(`opencode_cleanup`). Nothing is written into the container (its root file
+system is read-only); the staging directory `runs/<id>/agent-test-input/` is a
+sibling of `src/`, outside the clone's git tree. The
+`--force` is needed: `rm --purge` refuses an instance whose clone holds work
+that exists only there, and this part puts exactly such content there on
+purpose (the commit from the bundle, which may be on no pushed ref, and the
+installed setup); both come from the dev host and still exist there, so
+nothing is lost. Every result is `checks/opencode_<name>.json`; the report,
+`report.md` ("OpenCode part"), the run record (`opencode`, without the
+command list) and the terminal summary show the section, or the skipped
+entry with its reason.
 
 ## Plan files
 

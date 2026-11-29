@@ -30,6 +30,10 @@ Options:
   ``~/.config/specmgr-agent-test/claude-token``).
 - ``--oc-host`` -- the ssh host name or alias of the oc-farm host; required
   unless ``--skip-opencode`` is given (there is no default host).
+- ``--oc-golden-dir`` -- the ``OC_FARM_GOLDEN_DIR`` value for
+  ``oc-farm launch`` (an absolute path on the oc-farm host); by default it
+  is read from the ``export OC_FARM_GOLDEN_DIR=...`` line of that host's
+  ``~/.bashrc`` at run time.
 - ``--skip-opencode`` -- skip the OpenCode part.
 - ``--build-image`` -- build the Claude Code image before the run
   (``docker/Dockerfile``, tag ``specmgr-agent-test:local``).
@@ -86,6 +90,11 @@ def build_parser() -> argparse.ArgumentParser:
     result.add_argument("--out", default=str(DEFAULT_OUT_DIR), help="the directory of the run record")
     result.add_argument("--token-file", default=str(DEFAULT_TOKEN_FILE), help="the raw Claude token file (mode 600)")
     result.add_argument("--oc-host", default=None, help="the ssh host name or alias of the oc-farm host")
+    result.add_argument(
+        "--oc-golden-dir",
+        default=None,
+        help="OC_FARM_GOLDEN_DIR on the oc-farm host (default: read from its ~/.bashrc at run time)",
+    )
     result.add_argument("--skip-opencode", action="store_true", help="skip the OpenCode part")
     result.add_argument("--build-image", action="store_true", help="build the Claude Code image before the run")
     result.add_argument(
@@ -126,6 +135,7 @@ def build_config(argv: list[str] | None = None) -> RunConfig:
         area=args.area,
         oc_host=None if args.skip_opencode else args.oc_host,
         skip_opencode=args.skip_opencode,
+        oc_golden_dir=args.oc_golden_dir,
         build_image=args.build_image,
         enforce_ownership=not args.no_enforce_ownership,
         keep_run_dir=args.keep_run_dir,

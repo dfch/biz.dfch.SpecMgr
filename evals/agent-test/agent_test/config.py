@@ -126,6 +126,8 @@ class RunConfig:
         area: The single area to run next to the seed area, or None for all.
         oc_host: The ssh host name or alias of the oc-farm host, or None.
         skip_opencode: True when the OpenCode part is skipped.
+        oc_golden_dir: The `OC_FARM_GOLDEN_DIR` value for `oc-farm launch`, or
+            None to read it from the oc-farm host's `~/.bashrc` at run time.
         build_image: True when the Claude Code image is built first.
         repo_root: The local repository `ref` is resolved and cloned from.
         work_root: The root of the run and results directories.
@@ -157,6 +159,7 @@ class RunConfig:
     area: str | None = None
     oc_host: str | None = None
     skip_opencode: bool = False
+    oc_golden_dir: str | None = None
     build_image: bool = False
     repo_root: Path = REPO_ROOT
     work_root: Path = DEFAULT_WORK_ROOT

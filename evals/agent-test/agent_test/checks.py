@@ -51,6 +51,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,6 +86,13 @@ from .workspace import (
     DATA_FEAT_PATH,
     HARNESS_SETUP_NAME,
 )
+
+#: The inputs of the OpenCode part inside the results directory (written by
+#: `harness_install`, read by `opencode.py`): the snapshot of the installed
+#: setup and the bundle's `path`/`sha256` list.
+OPENCODE_INPUT_DIR_NAME: str = "opencode-input"
+OPENCODE_SETUP_SNAPSHOT_NAME: str = "harness-setup"
+OPENCODE_BUNDLE_MANIFEST_NAME: str = "harness-bundle.json"
 
 #: The verdict of one step.
 STEP_PASS: str = "pass"
@@ -1057,13 +1065,76 @@ def compare_harness_install(bundle: dict[str, object], setup_dir: Path) -> tuple
     return result
 
 
+def snapshot_setup(setup_dir: Path, snapshot_dir: Path) -> list[str]:
+    """Copy the installed harness setup into the results directory (the OpenCode part's input).
+
+    Only regular files are copied; a symbolic link is never followed and
+    is reported instead, so the snapshot can hold nothing from outside the
+    setup directory. An existing snapshot is replaced.
+
+    Args:
+        setup_dir: The harness setup directory of the run.
+        snapshot_dir: The snapshot directory inside the results directory.
+
+    Returns:
+        The problems (each names the file); empty when the copy is complete.
+
+    Raises:
+        OSError: A file cannot be read or written.
+    """
+    assert isinstance(setup_dir, Path), type(setup_dir)
+    assert isinstance(snapshot_dir, Path), type(snapshot_dir)
+    if snapshot_dir.exists():
+        shutil.rmtree(snapshot_dir)
+    snapshot_dir.mkdir(parents=True)
+    result: list[str] = []
+    if not setup_dir.is_dir():
+        result.append(f"the setup directory {setup_dir.name}/ does not exist")
+        return result
+    for path in sorted(setup_dir.rglob("*")):
+        relative = path.relative_to(setup_dir).as_posix()
+        if path.is_symlink():
+            result.append(f"{relative}: installed as a symbolic link (not copied)")
+        elif path.is_file():
+            target = snapshot_dir / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(path.read_bytes())
+    return result
+
+
+def bundle_manifest(bundle: dict[str, object]) -> list[dict[str, str]]:
+    """Return the `path` and `sha256` of every usable bundle entry (no content)."""
+    entries = bundle.get("files")
+    result = [
+        {"path": entry["path"], "sha256": entry["sha256"]}
+        for entry in (entries if isinstance(entries, list) else [])
+        if isinstance(entry, dict) and isinstance(entry.get("path"), str) and isinstance(entry.get("sha256"), str)
+    ]
+    return result
+
+
 def check_harness_install(context: CheckContext) -> CheckOutcome:
-    """Every bundle file is installed in `<run>/harness-setup/` with its `sha256` (ACC-015, REQ-018)."""
+    """Every bundle file is installed in `<run>/harness-setup/` with its `sha256` (ACC-015, REQ-018).
+
+    The installed setup is first copied into the results directory
+    (`opencode-input/harness-setup/`), and that copy is what is compared
+    with the bundle: the OpenCode part (Phase 250) later reads exactly the
+    files this check verified, never `<run>/`. The bundle's `path` and
+    `sha256` list is kept next to it (`opencode-input/harness-bundle.json`).
+    """
     bundle = _json_value(read_resource_text(context, URI_HARNESS_BUNDLE))
     if not isinstance(bundle, dict):
         result = outcome(CHECK_FAILED, f"{URI_HARNESS_BUNDLE} is not a JSON object")
         return result
-    problems, data = compare_harness_install(bundle, context.run_dir / HARNESS_SETUP_NAME)
+    input_dir = context.results_dir / OPENCODE_INPUT_DIR_NAME
+    snapshot = input_dir / OPENCODE_SETUP_SNAPSHOT_NAME
+    problems = snapshot_setup(context.run_dir / HARNESS_SETUP_NAME, snapshot)
+    (input_dir / OPENCODE_BUNDLE_MANIFEST_NAME).write_text(
+        json.dumps({"files": bundle_manifest(bundle)}, indent=2) + "\n", encoding="utf-8"
+    )
+    compared, data = compare_harness_install(bundle, snapshot)
+    problems += compared
+    data["snapshot"] = f"{OPENCODE_INPUT_DIR_NAME}/{OPENCODE_SETUP_SNAPSHOT_NAME}"
     result = passed_or_failed(problems, f"{data['files']} bundle files installed, every sha256 matches", data)
     return result
 
