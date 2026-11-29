@@ -343,6 +343,7 @@ def load_file(path: str) -> str:
 -[ ] Use descriptive names that show what the test does and under what conditions
 -[ ] Do not use docstrings for test methods
 -[ ] Tests have one *subject under test*. The subject variable name is `sut`. 
+-[ ] A test that runs git (or a shell command line that runs git) must run it with a sanitized environment (a copy of `os.environ` without any `GIT_*` variable; `_git_free_env`/`_run_isolated` in `tests/commands/test_lint.py`, `_clean_git_env` in `tests/test_release_sh.py`) and with `cwd` inside its own temporary repository: a git hook exports `GIT_DIR`/`GIT_INDEX_FILE`, and a git command that inherits them acts on the real repository. `tests/conftest.py` removes those variables as a second layer only.
 -[ ] Tests have a clear *arrange*-*act*-*assert* (AAA) structure
 -[ ] Place shared test fixtures in `fixtures` directory
 -[ ] Avoid complex setup/teardown; prefer simple, isolated tests

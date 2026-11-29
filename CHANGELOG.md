@@ -101,8 +101,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `numbered`/`language` + the non-raising `ParseFailureResult` channel,
   `get_set_example`, `get_set_template`, `get_set_schema`; 2 resources:
   `specmgr://set/example`/`specmgr://set/template`; 2 prompts:
-  `create_set`/`update_set`; schema at `set/models/v1/`; flat documents
-  `docs/set/set-{uuid}-{slug}.md`), the `set` entries in every generic
+  `create_set`/`update_set`; schema at `set/models/v1/`; documents in
+  the uniform sharded layout `docs/set/<lang>/<id[:2]>/<uuid>-<slug>.md`
+  of the BREAKING entry under Changed), the `set` entries in every generic
   tool's dispatch table (forced by their import-time asserts), and the
   self-triggering OpenCode skill `specmgr-set` as the host surface (no
   dedicated `/set` command). `set` is the 13th language-aware domain
@@ -156,6 +157,99 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (feat-263-delegation-prompts Phase 110, GitHub issue #263).
 
 ### Changed
+
+- **BREAKING**: the thirteen UUID whole-body domains (`req`, `uc`, `tsk`,
+  `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`)
+  now store every document in a uniform sharded layout for every
+  language, English included:
+  `docs/<type>/<language>/<id[:2]>/<id>-<slug>.md` (the shard named by
+  the first two hex digits of the id, 256 shards per language).
+  Pre-existing flat trees are invisible to every MCP read path until
+  moved under `<lang>/<shard>/` (no dual-layout compatibility, no
+  migration CLI); file names lose the `<type>-` prefix (DEC's
+  prefix-less `<uuid>-<slug>.md` convention extended to the other
+  twelve domains); `ref` values change from `<type>-<uuid>-<slug>` to
+  `<uuid>-<slug>` (`ref` stays opaque and is never an input to
+  `get_<d>`); and English moves from `docs/<type>/` into
+  `docs/<type>/en/`, retiring DEC
+  38efdb66-8025-45c5-bbe8-45b25fc7a772 item 1's flat-EN special case;
+  accordingly `specmgr://config` now reports each of the thirteen
+  sharded domains' `base_dir` ending in `/en` (the omitted-language
+  directory). Only a shard directory named by exactly two lowercase hex
+  digits is read: a file in any other directory (e.g. `en/zz/`) is as
+  invisible as a flat one.
+  The `specmgr lint` gate recognizes the sharded layout and fails with
+  exit 2 (naming the correct path, then the `mkdir -p <target dir> &&
+  git mv <path> <correct path>` command that moves the file there, every
+  path shell-quoted; when a single directory is both a language code and
+  the file's own uuid prefix, e.g. `docs/req/de/deadbeef-...-x.md`, both
+  readings are named) on a file that misses the language
+  dir, misses the shard dir, carries a non-hex shard, or sits deeper
+  than one shard level; `specmgr lint --type T --dir D` classifies `D`
+  by the documents it holds (a directory that directly holds a shard
+  directory with a document, `D/<shard>/<file>.md`, is swept as one
+  language directory in the language its name gives, and that reading
+  wins; a directory with no such document and at least one language
+  directory that holds documents, `D/<lang>/<shard>/<file>.md`, is swept
+  as a domain directory in every such language) and exits 2 when `D`
+  does not exist or is not a directory, holds `.md` files but no document
+  in that layout, or holds documents in both readings; path mode also recognizes the sharded shape under
+  a docs root of any name (`specdocs/req/en/ab/x.md`, the parse language
+  taken from that position). The `docs` anchor (final rule, feat-245 Phase
+  210) is a pure function of the resolved path, the resolved working
+  directory, the path's repo roots (EVERY ancestor directory that holds a
+  `.git` entry, not only the nearest) and the configured docs root. One
+  precedence principle: the file's own nearest repo decides whether the
+  file is under a docs directory; an outer repo's docs directory may only
+  ADD placement gating for the UUID domains, never an unconditional
+  non-domain skip. (1) Anchoring directories, in order: the configured
+  docs root (`SPECMGR_DOCS_DIR`, whatever it is named, when it is not the
+  default `docs`) when the path lies under it; then the `docs` directory
+  of each root candidate -- the working directory, only when the path lies
+  under it and it is inside one of those repo roots, or no repo exists,
+  then every repo root, from the outermost inward -- when `docs` is the
+  FIRST segment of the path relative to the candidate. (2) An anchoring
+  directory is ROOTED unless a repo root lies at or inside it (the
+  directory is itself a repo root, or a repo is cloned or vendored into
+  it); the first rooted anchor wins, and an anchor that is not rooted is
+  taken only when no later anchoring directory gives a rooted one. (3)
+  When nothing anchors, the LAST `docs` segment anchors, un-rooted --
+  searched inside the outermost repo root, or over the whole path when no
+  repo exists. A registered UUID domain under ANY anchor is
+  placement-validated; a rooted anchor's non-domain skip is unconditional,
+  an un-rooted anchor's applies only when no other rule matches, and no
+  non-domain skip applies when `--type` is given. Consequences: a working
+  directory above every repo and a `docs`-named directory above the
+  outermost repo root never anchor; a `docs` tree that is itself a repo (a
+  submodule, or a spec repo whose root directory is named `docs`) and a
+  vendored repo's own `docs/` are placement-gated, and the feature READMEs
+  of such a repo are linted; a misplaced document under a configured docs
+  root of any name (`specdocs/req/x.md`) is a layout violation; a nested
+  project (`mono/.git`, docs at `mono/proj/docs/`) is placement-gated from
+  every working directory, but its non-domain `docs/<dir>/` files are
+  skipped unconditionally only when lint runs from inside the project --
+  from `mono/`, `proj/docs/archive/sop/README.md` is linted as `sop` (its
+  parent-name rule matches). Known limitations: (a) a symlinked `docs`
+  directory is judged by its resolved location, so placement under the
+  link is not gated by the `docs` rules (unreachable for the hook and CI:
+  git does not track files through a symlinked directory); (b) a repo
+  whose directory is named after a UUID domain inside an outer repo's
+  `docs` tree (`super/docs/req/.git`) has its files placement-validated by
+  the outer anchor -- run lint without the outer repo, or rename the
+  directory; (c) with no repo at all, nothing marks where the project
+  starts: a `docs`-named ancestor of the project can anchor, and from the
+  directory directly above such an ancestor the anchor is rooted, so the
+  non-domain files below it, feature READMEs included, are skipped; (d) a
+  RELATIVE `SPECMGR_DOCS_DIR` is resolved against the working directory,
+  so the configured-root anchor applies only when lint runs from the
+  directory the relative value is meant for -- an absolute value has no
+  such dependence. A `create_<d>` call for a language variant that already
+  exists is rejected before any directory is created, and when the
+  existing variant fails to parse the error points to the repair flow
+  instead of the `update`/`edit` tools. Id
+  resolution is shard-narrowed with a
+  per-language full-listing fallback, and the 76 in-repo documents
+  migrated in the same change (feat-245-shard-docs, GitHub issue #245).
 
 - The `specmgr harness-bundle` generator and its install protocol, refined
   by the feat-167-mcp-lifecycle-commands-2 Phase 170 fix phase (review
@@ -279,6 +373,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The shared `models/md` engine's actionable error messages and the
+  `_line` of every parsed child now report the correct 1-based line in
+  the mdformat-normalized body. Before, they under-reported by one line
+  per consumed scalar field and per heading/paragraph/list-item
+  hand-off, because the separator line that the re-normalization removes
+  was not counted. Every hand-off now advances the offset by the
+  consumed line delta from the new shared helper
+  `consume_leading_lines` (`models/md/_markdown.py`). Acceptance,
+  exception types, field paths, and cause/fix hints are unchanged, and
+  every domain-level `self._line` message (e.g. `rsk` TARA quadrants)
+  inherits the fix (feat-253-md-line-offset, GitHub issue #253).
+- The `update_prb` prompt's "Old-shape recovery" directive
+  (`prb/data/prb_update_instructions.md`) uses the host-file-tool repair
+  mechanism: the raw file is read with the host's own file-read tool at the
+  `path` the `get_prb(id)` parse-failure result carries, the confirmed lead
+  sentence is inserted under the H1 (or replaces a non-template first
+  paragraph) with the frontmatter (`updated` included) left byte-unchanged,
+  the full raw text is dry-run with `validate(type="prb", full=True)` until
+  valid, the file is written back with the host's own file-write tool, and a
+  confirming `get_prb(id)` call must parse before the requested change
+  proceeds. The former directive pointed at `get_prb(id, raw=True)` and the
+  generic `update` tool, both of which return the non-raising
+  `ParseFailureResult` for exactly the documents the directive exists for. The
+  instructions' preamble names the recovery block as the one exception to both
+  "Do not write raw markdown yourself beyond the body content you pass to
+  `update`" and "every change to the document goes through the specmgr MCP
+  tools". The `update_prb` module docstring (and its `docs/api/` page), the
+  prompt's MCP `description` (and `docs/MCP.md`), and `AGENTS.md`'s `prb/`
+  bullet are corrected likewise, and `tests/prb/prompts/test_update_prb.py`
+  pins the corrected wording on the recovery-block slice
+  (feat-248-249-stale-docs, GitHub issue #248).
+- `req/models/` and `gol/models/` are regular packages (docstring-only
+  `__init__.py`, no import), so `specmgr docs` emits the 16 previously missing
+  `docs/api/` pages for `biz.dfch.specmgr.{req,gol}.models`, `.models.v1`, and
+  `.models.v1.{_util,body,document,frontmatter,parser,summary}`. The new
+  `tests/test_no_namespace_packages.py` guard fails if any directory between
+  `src/biz/dfch/specmgr/` and a git-tracked `.py` file under it lacks an
+  `__init__.py` (feat-248-249-stale-docs, GitHub issue #249).
 - The `specmgr://i18n` resource's §5.1 11-tag reference-vocabulary
   correction in the packaged data file `general/data/general_i18n.md`:
   the stale `SOP` tag (not a reference tag) is replaced by `TXT`
@@ -294,6 +426,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   existing tools-layer consumer is untouched) — importing the model
   module no longer pulls the `mcp` extra into the model import graph
   (feat-255-i18n-typo, GitHub issue #255).
+- A commit that only adds or deletes a test file no longer passes the
+  local pre-commit hooks with a stale test-file count in
+  `docs/GENERATED.md` (previously caught only by the CI `docs/` drift
+  check): the new `specmgr-docs-test-count` hook runs on every commit
+  (pre-commit never passes deleted files to a hook, so no `files:`
+  pattern can catch a deletion) and compares the count with the one
+  `specmgr docs` would write, via `scripts/check_generated_test_count.py`.
+  The `specmgr-docs` hook itself stays scoped to `src/**/*.py`. The
+  development-only evals harness also no longer fails under rootless
+  Docker: its containers run as `--user 0:0` there (the host user) instead
+  of `--user uid:gid`, which made the mounted work dirs unreadable
+  (feat-274-evals-rootless-docker, GitHub issue #274).
 
 ## [0.38.0] - 2026-10-31
 
