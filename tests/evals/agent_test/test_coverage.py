@@ -32,6 +32,7 @@ from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunC
 from agent_test.driver import StubDriver, parse_result_event, read_events
 
 from .conftest import (
+    stub_stages,
     FAKE_SHA,
     FIXTURES_DIR,
     PLAN_FILES,
@@ -281,6 +282,8 @@ class _StageCase(unittest.TestCase):
             fixtures_dir=self.tmp / "no-fixtures",
             plans_dir=write_plans(self.tmp / "plans", changes),
             secret_dir=self.tmp,
+            out_dir=self.tmp / "records",
+            keep_run_dir=True,
         )
         config = dataclasses.replace(config, **config_changes)
         host = FakeHost(
@@ -291,7 +294,7 @@ class _StageCase(unittest.TestCase):
         )
 
     def _run(self, context: pipeline.RunContext) -> dict[str, pipeline.StageOutcome]:
-        result = pipeline.run_pipeline(context, pipeline.default_stages())
+        result = pipeline.run_pipeline(context, stub_stages())
         return {entry.name: entry.outcome for entry in result.stages}
 
     def _json(self, context: pipeline.RunContext, name: str) -> object:
@@ -335,12 +338,22 @@ class TestScriptedStages(_StageCase):
         self.assertEqual(
             names,
             [
+                "checks.json",
+                "checks/checkouts.json",
+                "checks/host_repository.json",
+                "checks/mcp_connected.json",
+                "checks/repositories.json",
+                "checks/steps.json",
+                "checks/token_scan.json",
                 "coverage.json",
                 "plans.json",
                 "prompts/dec.txt",
                 "prompts/prompts.create_dec.txt",
                 "prompts/seed.txt",
+                "report.json",
+                "report.md",
                 "seed-ids.json",
+                "step-verdicts.json",
                 "steps.json",
                 "surface.json",
                 "transcripts/dec.ndjson",
@@ -448,7 +461,12 @@ class TestScriptedStages(_StageCase):
         self.assertEqual(
             result["coverage"].detail, "7 of 8 items covered (scope: all); never exercised: prompt create_dec"
         )
-        self.assertEqual(result["checks"].status, pipeline.STATUS_SKIPPED)
+        # the checks still run after the failed call and judge its step
+        self.assertEqual(result["checks"].status, pipeline.STATUS_FAILED)
+        self.assertIn("(steps)", result["checks"].detail)
+        verdicts = {item.step_id: item for item in sut.state[pipeline.STATE_STEP_VERDICTS]}
+        self.assertEqual(verdicts["prompts.create_dec"].verdict, "fail")
+        self.assertEqual(verdicts["dec.get"].verdict, "pass")
 
     def test_area_runs_the_seed_and_that_area_with_the_coverage_limited_to_its_items(self) -> None:
         sut = self._context(area="dec")

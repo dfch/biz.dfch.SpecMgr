@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,7 +30,16 @@ from unittest import mock
 from agent_test import cli, config, environment, pipeline
 from agent_test.driver import StubDriver
 
-from .conftest import FAKE_SHA, FakeHost, FIXTURES_DIR, HARNESS_ROOT, stub_transcripts, write_plans, write_token_file
+from .conftest import (
+    FAKE_SHA,
+    FIXTURES_DIR,
+    HARNESS_ROOT,
+    FakeHost,
+    stub_stages,
+    stub_transcripts,
+    write_plans,
+    write_token_file,
+)
 
 
 def _usage_exit_code(argv: list[str]) -> int:
@@ -130,7 +140,16 @@ class TestMain(unittest.TestCase):
             images={config.DEFAULT_CLAUDE_IMAGE: "sha256:aaa", config.DEFAULT_PLANTUML_IMAGE: "sha256:bbb"},
             refs={"dev": FAKE_SHA},
         )
-        self.argv = ["--ref", "dev", "--skip-opencode", "--token-file", str(self.token_file)]
+        self.argv = [
+            "--ref",
+            "dev",
+            "--skip-opencode",
+            "--token-file",
+            str(self.token_file),
+            "--out",
+            str(self.tmp / "records"),
+            "--keep-run-dir",
+        ]
         # the temporary token env file of a run must stay inside this test's directory
         patcher = mock.patch.object(environment, "default_secret_dir", return_value=self.tmp)
         patcher.start()
@@ -139,6 +158,7 @@ class TestMain(unittest.TestCase):
     def _main(self, **kwargs: object) -> tuple[int, str]:
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
+            kwargs.setdefault("stages", stub_stages())
             result = cli.main(
                 self.argv,
                 host=self.host,
@@ -148,13 +168,27 @@ class TestMain(unittest.TestCase):
             )
         return result, out.getvalue()
 
-    def test_stub_run_of_the_skeleton_is_incomplete_and_exits_1(self) -> None:
+    def test_a_passing_stub_run_prints_the_summary_and_exits_0(self) -> None:
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
+
+        self.assertEqual(result, 0)
+        self.assertIn("verdict: pass", output)
+        self.assertIn("full run)", output)
+        self.assertIn("[seed_call] ok", output)
+        self.assertIn("[coverage] ok: 8 of 8 items covered (scope: all)", output)
+        self.assertIn("=== PASS === full run: all 3 areas", output)
+        self.assertIn("steps: 10 of 10 passed, 0 disagreements", output)
+        self.assertEqual(len(list((self.tmp / "records").glob("*.json"))), 1)
+
+    def test_the_opencode_placeholder_makes_the_run_incomplete_and_exits_1(self) -> None:
+        self.argv = [arg for arg in self.argv if arg != "--skip-opencode"] + ["--oc-host", "oc-test"]
+        self.host.ssh_hosts.add("oc-test")
+
         result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
 
         self.assertEqual(result, 1)
         self.assertIn("verdict: incomplete", output)
-        self.assertIn("[seed_call] ok", output)
-        self.assertIn("[coverage] ok: 8 of 8 items covered (scope: all)", output)
+        self.assertIn("[opencode_check] placeholder", output)
 
     def test_unowned_items_fail_the_run_by_default_before_any_agent_call(self) -> None:
         self.host.surface_answer["tools"] = ["create_dec", "get_dec", "list_dec", "delete"]
@@ -173,7 +207,8 @@ class TestMain(unittest.TestCase):
 
         result, output = self._main(driver=driver)
 
-        self.assertEqual(result, 1)
+        self.assertEqual(result, 0)
+        self.assertIn("ownership NOT enforced", output)
         self.assertIn("1 registered items have no owner (ownership not enforced)", output)
         self.assertIn("[coverage] ok: 8 of 9 items covered (scope: all); 1 missing items have no owner", output)
         self.assertEqual(len(driver.calls), 3)
@@ -184,9 +219,17 @@ class TestMain(unittest.TestCase):
 
         result, output = self._main(driver=driver)
 
-        self.assertEqual(result, 1)
+        self.assertEqual(result, 0)
         self.assertEqual([call.transcript_path.name for call in driver.calls], ["seed.ndjson", "dec.ndjson"])
         self.assertIn("[coverage] ok: 6 of 6 items covered (scope: dec)", output)
+        self.assertIn("verdict: pass (run ", output)
+        self.assertIn("--area dec, NOT a full run)", output)
+        self.assertIn("=== PASS === PARTIAL run (--area dec)", output)
+        self.assertEqual([path.name.split("-area-")[1] for path in (self.tmp / "records").glob("*.json")], ["dec.json"])
+        (record,) = (self.tmp / "records").glob("*.json")
+        scope = json.loads(record.read_text(encoding="utf-8"))["scope"]
+        self.assertEqual((scope["full_run"], scope["area"], scope["areas_run"]), (False, "dec", ["seed", "dec"]))
+        self.assertIn("NOT a full run", scope["statement"])
 
     def test_an_unknown_area_fails_before_any_agent_call(self) -> None:
         self.argv += ["--area", "nope"]

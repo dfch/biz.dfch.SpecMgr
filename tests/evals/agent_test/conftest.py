@@ -34,14 +34,21 @@ Two responsibilities:
 3. **The test plans** -- `PLAN_FILES` is a small, valid set of plan files
    that owns the whole fake surface; `write_plans` writes it (or a
    changed copy) into a directory.
+
+4. **The guard of the committed run records** -- an autouse fixture makes
+   every write of a JSON file into `evals/agent-test/results/` fail, so a
+   test that forgets to give `out_dir` can never leave a run record in the
+   repository.
 """
 
 from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
+
+import pytest
 
 #: The repository root (this file is tests/evals/agent_test/conftest.py).
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -53,8 +60,26 @@ HARNESS_ROOT = REPO_ROOT / "evals" / "agent-test"
 if str(HARNESS_ROOT) not in sys.path:
     sys.path.insert(0, str(HARNESS_ROOT))
 
-from agent_test import envrules, mcpclient  # noqa: E402 -- path setup must run first
+from agent_test import checks, envrules, mcpclient, pipeline, report  # noqa: E402 -- path setup must run first
 from agent_test.host import RETURNCODE_NOT_RUN, CommandResult, Host  # noqa: E402 -- path setup must run first
+
+#: The committed run records of the harness; no test may write there.
+RECORDS_DIR = HARNESS_ROOT / "results"
+
+
+@pytest.fixture(autouse=True)
+def _no_run_record_in_the_repository(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Fail every JSON write into `evals/agent-test/results/` (a test must give its own `out_dir`)."""
+    original = report.write_json
+
+    def guarded(path: Path, document: object) -> Path:
+        if path.resolve().is_relative_to(RECORDS_DIR.resolve()):
+            raise AssertionError(f"a test tried to write a run record into {RECORDS_DIR}: {path.name}")
+        return original(path, document)
+
+    monkeypatch.setattr(report, "write_json", guarded)
+    yield
+
 
 #: The fixtures directory for this test package.
 FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
@@ -286,6 +311,25 @@ def stub_transcripts() -> dict[str, Path]:
     return result
 
 
+#: The checks a stub run can pass without a server, a container or data files
+#: (the other checks are tested one by one in test_checks.py).
+STUB_CHECK_NAMES: tuple[str, ...] = ("steps", "mcp_connected", "checkouts", "repositories")
+
+
+def stub_checks() -> list[checks.Check]:
+    """Return the checks of a stub pipeline run (see `STUB_CHECK_NAMES`)."""
+    result = [check for check in checks.default_checks() if check.name in STUB_CHECK_NAMES]
+    return result
+
+
+def stub_stages() -> list[pipeline.Stage]:
+    """Return the default stages with the `checks` stage limited to `stub_checks`."""
+    result = pipeline.replace_stage(
+        pipeline.default_stages(), pipeline.STAGE_CHECKS, pipeline.make_checks_stage(stub_checks)
+    )
+    return result
+
+
 def default_registry() -> list[dict[str, object]]:
     """Return a registry dump in which every variable follows its rule."""
     result: list[dict[str, object]] = [
@@ -318,6 +362,9 @@ class FakeHost(Host):
         surface_answer: The `surface` answer of the runner's MCP client.
         tool_answers: The answer per tool name of the runner's MCP client.
         cli_help: The help text per command path of the CLI help walk.
+        git_refs: The refs `git for-each-ref` lists in every repository.
+        git_status: The `git status --porcelain` output per repository directory name.
+        resource_answers: The text per URI of a resource read of the runner's MCP client.
         client_requests: Every request list the MCP client was run with.
         stream_lines: The lines a `stream` call plays to its callback.
         stream_result: The result of a `stream` call.
@@ -346,6 +393,9 @@ class FakeHost(Host):
         self.surface_answer: dict[str, object] = default_surface_answer()
         self.tool_answers: dict[str, dict[str, object]] = default_tool_answers()
         self.cli_help: dict[tuple[str, ...], str] = default_cli_help()
+        self.git_refs: dict[str, str] = {"refs/remotes/origin/HEAD": FAKE_SHA, "refs/heads/dev": FAKE_SHA}
+        self.git_status: dict[str, str] = {}
+        self.resource_answers: dict[str, str] = {}
         self.client_requests: list[list[dict[str, object]]] = []
         self.stream_lines: list[str] = []
         self.stream_result: CommandResult = CommandResult(0)
@@ -364,7 +414,7 @@ class FakeHost(Host):
         if argv[0] == "docker":
             result = self._docker(argv[1:])
         elif argv[0] == "git":
-            result = self._git(argv[1:])
+            result = self._git(argv[1:], cwd)
         elif argv[0] == "ssh":
             target = argv[argv.index("--") - 1]
             result = CommandResult(0) if target in self.ssh_hosts else CommandResult(255, stderr="no route")
@@ -385,14 +435,27 @@ class FakeHost(Host):
             on_line(line)
         return self.stream_result
 
-    def _git(self, args: list[str]) -> CommandResult:
+    def _git(self, args: list[str], cwd: Path | None) -> CommandResult:
         if args[0] == "rev-parse" and args[-1] == "HEAD":
             return CommandResult(0, f"{self.head}\n")
         if args[0] == "rev-parse":
             sha = self.refs.get(args[-1].removesuffix("^{commit}"))
             return CommandResult(0, f"{sha}\n") if sha else CommandResult(1)
-        if args[0] in ("clone", "checkout", "init"):
+        if args[0] == "clone":
+            # a real clone leaves a repository: the repositories check looks for it
+            Path(args[-1]).joinpath(".git").mkdir(parents=True, exist_ok=True)
             return CommandResult(0)
+        if args[0] == "init" and cwd is not None:
+            cwd.joinpath(".git").mkdir(parents=True, exist_ok=True)
+            return CommandResult(0)
+        if args[0] == "checkout":
+            return CommandResult(0)
+        if args[0] == "for-each-ref":
+            return CommandResult(0, "".join(f"{ref} {sha}\n" for ref, sha in self.git_refs.items()))
+        if args[0] == "status":
+            return CommandResult(0, self.git_status.get(cwd.name if cwd is not None else "", ""))
+        if args[0] == "rev-list":
+            return CommandResult(0, "0\n")
         return CommandResult(1, stderr="unexpected git command")
 
     def _docker(self, args: list[str]) -> CommandResult:
@@ -432,7 +495,7 @@ class FakeHost(Host):
                 missing = {"is_error": True, "text": f"Unknown tool: {request['name']}"}
                 answers.append(self.tool_answers.get(str(request["name"]), missing))
             else:
-                answers.append({"text": ""})
+                answers.append({"text": self.resource_answers.get(str(request.get("uri")), "")})
         return CommandResult(0, f"server log line\n{mcpclient.RESULT_MARKER}{json.dumps(answers)}\n")
 
     def commands(self, program: str) -> list[list[str]]:

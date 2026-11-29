@@ -146,6 +146,9 @@ class RunConfig:
         secret_dir: The directory of the temporary token env file, or None
             for the default (`$XDG_RUNTIME_DIR`, else the system temporary
             directory); it must not be inside the run directory.
+        keep_run_dir: True when the run directory (about 1 GB of checkouts)
+            is kept after the report (`--keep-run-dir`, for debugging);
+            by default it is removed and only the results directory stays.
     """
 
     ref: str
@@ -168,6 +171,7 @@ class RunConfig:
     plans_dir: Path = PLANS_DIR
     enforce_ownership: bool = True
     secret_dir: Path | None = None
+    keep_run_dir: bool = False
 
     def run_dir(self, run_id: str) -> Path:
         """Return the run directory of one run (the container's only mount).

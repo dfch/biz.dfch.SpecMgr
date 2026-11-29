@@ -8,15 +8,18 @@ Development-only and repository-only: not part of the wheel, not named in
 `pyproject.toml`, never imported from `src/`. Standard library only (plus the
 packages `uv sync --all-extras` installs).
 
-**Status: the plan content is complete (Phase 230).** A run clones the
-commit, starts the hardened environment, reads the registered surface (MCP and
-CLI), loads the plan files, runs the seed call, reads the seed ids, runs one
-agent call per area (one per prompt step in the `prompts` area), matches every
-step to the transcript, checks it and computes the coverage. The shipped plans
-own every registered item (216 at the commit of Phase 230), so a full run needs
-no `--no-enforce-ownership`. The deterministic checks, the report and the
-OpenCode part are still placeholder stages (Phase 240 and 250), so a run ends
-`incomplete` or `fail` (exit code 1), never `pass`.
+**Status: the checks, the verdict and the report are done (Phase 240).** A run
+clones the commit, starts the hardened environment, reads the registered surface
+(MCP and CLI), loads the plan files, runs the seed call, reads the seed ids,
+runs one agent call per area (one per prompt step in the `prompts` area),
+matches every step to the transcript, computes the coverage, runs the
+deterministic checks (see "Checks"), tears the environment down, writes
+`report.md`, `report.json` and the run record, scans every result for the token,
+and removes the run directory. The shipped plans own every registered item (216
+at the commit of Phase 230), so a full run needs no `--no-enforce-ownership`. A
+run with `--skip-opencode` ends `pass` (exit code 0) or `fail` (exit code 1);
+without it the OpenCode stage is still a placeholder (Phase 250) and the run
+ends `incomplete`.
 
 ## Layout
 
@@ -41,6 +44,10 @@ evals/agent-test/
 │   ├── seeds.py        # the seed ids (list_<type> through the runner's client)
 │   ├── transcript.py   # the transcript reader, the step matcher, the agent's report
 │   ├── coverage.py     # the coverage check
+│   ├── checkbase.py    # the frame of the checks (context, outcome, scope, one result file per check)
+│   ├── checks.py       # the checks of the transcripts and the data directory, the step verdicts, the proofs
+│   ├── container_checks.py  # docker inspect, the egress probe, the host repository, the token scan
+│   ├── report.py       # report.json, report.md, the run record, the terminal summary
 │   ├── pipeline.py     # the ordered, replaceable stages and the verdict
 │   └── cli.py          # the options and the entry point
 ├── docker/Dockerfile   # the Claude Code image (Python 3.13, uv, Claude Code, the fastembed model)
@@ -71,9 +78,17 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode
 uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host>
 uv run --frozen python evals/agent-test/run.py --ref <commit> --area dec --skip-opencode
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --no-enforce-ownership
+uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
 ```
 
-Exit codes: `0` pass, `1` fail or incomplete, `2` usage error.
+Exit codes: `0` pass, `1` fail or incomplete, `2` usage error. A run with
+`--area` that passes also exits `0`; its summary, report and run record say
+that it is a partial run ("NOT a full run").
+
+`--keep-run-dir` keeps `work/<run-id>/` (the two checkouts with their
+environments and the data directory, about 1 GB) after the report, for
+debugging. Without it the run directory is removed as the last stage, once the
+report and the run record are written; `work/<run-id>.results/` always stays.
 
 `--area <name>` runs the seed area and that one area, with the coverage check
 limited to the items that area owns. `--no-enforce-ownership` switches off the
@@ -95,6 +110,116 @@ the run directory, never mounted into the container) as soon as it is known:
 | `seed-ids.json` | `resolve_seed_ids` | the value of every `{{seed.*}}` placeholder |
 | `steps.json` | `coverage` | one entry per step: expected, actual (from the transcript), the outcome per expression, the agent's own report |
 | `coverage.json` | `coverage` | per kind the covered items (with the call, the server entry and the step that exercised each) and the missing items, each with its owner |
+| `checks/<check>.json` | `checks`, `final_checks`, `report` | one file per check, written when the check is done: status, detail, where it ran, its area, the recorded facts |
+| `step-verdicts.json` | `checks` (`steps`) | the verdict of every step with its reason and, for a disagreement, its kind |
+| `checks.json` | `checks` | the outcomes of the checks of the `checks` stage |
+| `report.json`, `report.md` | `report` | the report (see "Report and run record") |
+
+The run record goes to `results/` (see "Report and run record").
+
+## Checks
+
+The `checks` stage runs after the coverage and before the teardown, because
+several checks need the running container; it also runs after a failed stage
+(over what exists), so the steps of every call that ran are still judged. Each
+check writes `checks/<name>.json` as soon as it is done; a check that raises is
+a failed check, and the next one still runs.
+
+| Check | Where | What must hold |
+| --- | --- | --- |
+| `steps` | transcripts | every step of the selected plans passes (see "Step verdicts") |
+| `mcp_connected` | transcripts | the `init` event of every call shows its server entry `connected` |
+| `seed_set` | server, host | every seed document is listed once with its seed id and parses with `get_<d>`; the data directory holds the seed files and nothing else (outside the language directories) |
+| `leftover_fixtures` | host | no file under `<run>/data/` has the fixed id of a parse-failure fixture in its name or text |
+| `lint` | container | `specmgr lint --all` in the server checkout exits 0, `failed=0`, and lints as many documents as the data directory has English files |
+| `language_variants` | server | every file under `data/docs/<type>/<xx>/` parses: `list_<d>(language=<xx>)` has `error_count` 0 and `total` equal to the number of files; with no variant left (the `i18n` area deletes its variants after its own steps read each one through the server) it confirms that |
+| `checkouts` | host | `checkout/` and `cli-checkout/` are at the commit, `git status --porcelain --untracked-files=all` is empty (the CLI steps are documented to leave nothing), and the refs equal those taken right after the clone |
+| `repositories` | host | the run directory holds exactly three repositories: the two checkouts and the scratch repository `agent-cwd/` (its commits and changes are recorded); with `checkouts` this proves that a prompt step changed no repository but the scratch one |
+| `config` | server | every `base_dir` of `specmgr://config` is under `/run-dir/data/` |
+| `data_location` | server, transcripts | every absolute `path` value in a tool result of the transcripts, and every row of every domain's listing, is under `/run-dir/data/` |
+| `versions` | container | the Python of the server checkout's environment is 3.13; records the specmgr, fastembed and Claude Code versions |
+| `server_logs` | container | copies the logs of the `sse` and `streamable-http` servers to `server-logs/` in the results directory (they are gone after the teardown) and counts their error lines; fails only when a log cannot be read |
+| `proof_plantuml` (area `plantuml`) | server, transcripts | `specmgr://config` reports `plantuml.selected` other than `none`, and a `validate_plantuml` result has `checked_by` `url`, `jar` or `bin` with `source_state` `ok` |
+| `proof_similarity` (area `similarity`) | transcripts | `find_related` and `find_similar_text` each returned at least one hit whose id is a seed id, and never the `{available: false}` result |
+| `proof_sse`, `proof_http` (area `transports`) | transcripts | at least one step through `specmgr-sse` (`specmgr-http`) whose check held and whose result was not an error |
+| `harness_install` (area `harness`) | server, host | for every entry of `specmgr://harness-bundle` (read by the runner's client) the file `<run>/harness-setup/<path>` exists with the entry's `sha256`; no other file is installed; the bundle's own `sha256` matches its `content` |
+| `container_inspect` | container | `docker inspect` of the Claude Code container: `CLAUDE_CODE_OAUTH_TOKEN` with the token exactly once in `Config.Env` and the token nowhere else (command, entrypoint, arguments, labels, mounts), not in the image config, the image history or a sidecar; no `ANTHROPIC_API_KEY` (inspect, image, live `printenv` names); `CapDrop` `ALL`, no `CapAdd`, `no-new-privileges`, not privileged (also for the sidecars); the configured memory, CPU and pids limits; the run directory as the only mount at `/run-dir`; the internal network only |
+| `egress` | container | a probe inside the container: `CONNECT` to the first allowlisted host through the proxy gives `200`; `CONNECT` to `example.com` gives no `200`; direct connections to `1.1.1.1:443` and `example.com:443` fail |
+| `host_repository` (stage `final_checks`) | host | after the teardown, every file under the host repository's `docs/` and `.specmgr/` has the sha256 of the snapshot taken at the start of `prepare_run` (nothing added, removed or changed) |
+| `token_scan` (stage `report`) | host | after the report and the run record are written: no file of the results directory and not the run record holds the token value |
+
+The token is read from the token file only inside `container_inspect` and the
+token scan; a result names fields, files and counts, never a value. Do not edit
+`docs/` or `.specmgr/` of the host repository while a run is going on: the
+`host_repository` check fails for any change.
+
+Scope: under `--area <name>` the proofs and `harness_install` run only when
+they belong to that area, else they are `skipped` with the reason; every other
+check runs in every run. A check that needs the running environment is
+`skipped` when the environment never came up (the run has then failed
+already).
+
+### Step verdicts
+
+REQ-007: the actual value of a step comes from the transcript, never from the
+agent's report. A plan-text step passes only when its check passes (it matched
+a call of its item and every expression held) **and** the agent reported
+`PASS` for it:
+
+| Check | Agent | Verdict | Reason | Disagreement |
+| --- | --- | --- | --- | --- |
+| holds | `PASS` | pass | `ok` | no |
+| holds | `FAIL` | fail | `unconfirmed_agent_failure` | yes |
+| holds | no line, or another value | fail | `no_agent_report` | no |
+| fails or step missing | `PASS` | fail | `agent_false_pass` | yes |
+| fails | `FAIL` or none | fail | `check_failed` | no |
+| step missing | `FAIL` or none | fail | `missing` | no |
+| call never ran | - | fail | `not_run` | no |
+
+A prompt step has no agent report by design (the call is the slash command,
+not a plan text). Its check is its verdict: it passes when the call ended
+without an error and its expressions hold on the final text (the `RESULT:`
+line the step asks for). The steps of a call that ran after another call failed
+are judged like every other step; a step whose call never ran, or whose area
+was never planned because an earlier stage failed, is `not_run`.
+
+### The verdict
+
+The run's verdict comes from the stages: `fail` when a stage failed (a failed
+check fails the `checks` stage; the host repository fails `final_checks`; the
+token scan fails `report`), `incomplete` when a placeholder stage ran (only
+`opencode_check` without `--skip-opencode`, until Phase 250), else `pass`. A
+`warning` (the run directory could not be removed) does not change it.
+
+## Report and run record
+
+`report.md` (for a human) and `report.json` (the same content) in the results
+directory: the verdict and the scope at the top; the versions (specmgr, Claude
+Code, the container's Python, fastembed), the image ids, the wall time and the
+tokens; "What failed" (the failed stages and checks); every stage with its
+status and detail; every check; the skipped parts with their reasons (skipped
+stages, checks out of scope, areas not run); one row per area (steps, passed,
+failed, disagreements, calls, turns, seconds, tokens); every disagreement with
+what the agent said and what the transcript shows; every failed step with
+expected and actual; one row per prompt (invoked, result, `RESULT:` line);
+every registered item with its result (`pass`, `fail`, `exercised`, `missing`)
+and the steps and areas that exercised it; one row per step with expected and
+actual, per area; the `_envregistry` variables.
+
+The run record `results/<yyyy-MM-dd>-<short sha>.json` is the small part that
+is committed to compare releases: the verdict, the scope, the commit, the
+versions, the image ids, the limits, the allowlist, the variables (name, rule,
+state), the surface counts, the coverage counts, the step counts with the ids
+of the failed and the disagreeing steps, the result per area, wall time and
+tokens per call and in total, the stages, the checks, the token scan and the
+skipped parts. It holds no transcript and no agent or tool text, and every
+host directory is replaced by a placeholder (`<run>`, `<results>`, `<repo>`,
+`~`, ...). A partial run is named `<date>-<sha>-area-<area>.json` and its
+`scope` says `full_run: false`; a second run of the same name gets the run id
+appended (`<date>-<sha>-<run id>.json`). A record that holds the token is
+deleted by the token scan. The terminal summary repeats the verdict, the scope,
+the failed stages and checks, the step and coverage counts, the calls, the wall
+time, the tokens, the skipped parts and the paths of the report and the record.
 
 ## Plan files
 
@@ -391,7 +516,8 @@ the next call of its item after the call that step k-1 was matched to. A step
 without such a call is `missing` (and, if a call of its item exists only
 earlier, the note says "out of order"). Two steps for the same item therefore
 need two calls, in step order. The agent's own PASS or FAIL is recorded next
-to the check (`steps.json`), and the checks of Phase 240 weigh the two.
+to the check (`steps.json`), and the `steps` check weighs the two (see "Step
+verdicts").
 
 ### Coverage
 
@@ -515,7 +641,7 @@ Each plan's header comment says what it does and why. In short:
 | `resources` | the other cross-cutting resources and the template `specmgr://i18n/headings/{language}` | `specmgr://config` (every base directory in the run directory, similarity on, the url PlantUML source), the knowledge resources, the template for `de` and its errors |
 | `transports` | nothing | a few read-only steps once through `specmgr-sse` and once through `specmgr-http` |
 | `cli` | the 15 CLI commands | every command in `{{run.cli_checkout}}` with the expected result of the feature plan's Design Notes "CLI area"; each command ends with `2>&1`, so the output keeps its order and the `EXIT=` line stays last |
-| `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is a Phase 240 check) |
+| `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is the `harness_install` check) |
 | `prompts` | the 37 prompts | one call per prompt (see "Prompt steps"); a `create_<d>` prompt creates a document with a given title, the later prompts of that domain find it by the title, and the last one deletes it; the feature prompts work on the feature `feat-0-agent-prompt-greeting`, which `compact_history` deletes; `repair` copies a broken REQ in, repairs and deletes it; `translate_artifact` writes and deletes the German variant of a seed decision; every step expects the final line `RESULT: <id> ...` |
 
 Leftover items, assigned in Phase 230: `specmgr://reference-graph`,
@@ -526,8 +652,8 @@ Leftover items, assigned in Phase 230: `specmgr://reference-graph`,
 Rules that the cross-cutting areas add to those of the seed set: an area that
 creates a document deletes it, and an area that copies a file removes it with
 `rm`. A document that the `prompts` area leaves behind after a failed call
-breaks no listing check, because `prompts` runs last; the checks of Phase 240
-find it.
+breaks no listing check, because `prompts` runs last; the `seed_set` check
+finds it (the data directory must hold the seed documents and nothing else).
 
 The plantuml and similarity expectations need the run's environment (the
 PlantUML sidecar, the fastembed model of the image); a local trial without them

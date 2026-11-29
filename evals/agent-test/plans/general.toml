@@ -164,7 +164,7 @@ The team wrote these notes for the steps of the general area.
 The notes were recorded for the agent test.
 END CONTENT>>>
 '''
-expected = 'an error whose text says that the type must be one of the 14 whole-body types.'
+expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
 expect = [
   { is_error = true },
   { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt' or 'set'" },
@@ -447,7 +447,7 @@ Call the tool edit with exactly these arguments and no other argument:
 - old_str: "x"
 - new_str: "y"
 '''
-expected = 'an error whose text says that the type must be one of the 14 whole-body types.'
+expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
 expect = [
   { is_error = true },
   { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt' or 'set'" },

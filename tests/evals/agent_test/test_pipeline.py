@@ -24,6 +24,7 @@ the `FakeHost`, and the run lives in a temporary directory.
 from __future__ import annotations
 
 import dataclasses
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,7 +34,7 @@ from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunC
 from agent_test.driver import StubDriver
 from agent_test.host import CommandResult
 
-from .conftest import FAKE_SHA, FIXTURES_DIR, FakeHost, stub_transcripts, write_plans, write_token_file
+from .conftest import FAKE_SHA, FIXTURES_DIR, FakeHost, stub_stages, stub_transcripts, write_plans, write_token_file
 
 _PASS = FIXTURES_DIR / "stub-pass.ndjson"
 _ERROR = FIXTURES_DIR / "stub-error.ndjson"
@@ -54,7 +55,9 @@ _EXPECTED_STAGE_ORDER = [
     "checks",
     "teardown",
     "opencode_check",
+    "final_checks",
     "report",
+    "cleanup",
 ]
 
 
@@ -84,6 +87,8 @@ class _PipelineCase(unittest.TestCase):
             fixtures_dir=self.tmp / "no-fixtures",
             plans_dir=write_plans(self.tmp / "plans"),
             secret_dir=self.tmp,
+            out_dir=self.tmp / "records",
+            keep_run_dir=True,
         )
         host_values: dict[str, object] = {
             "images": {DEFAULT_CLAUDE_IMAGE: "sha256:aaa", DEFAULT_PLANTUML_IMAGE: "sha256:bbb"},
@@ -107,7 +112,7 @@ class TestDefaultStages(unittest.TestCase):
     def test_teardown_and_report_also_run_after_a_failure(self) -> None:
         result = [stage.name for stage in pipeline.default_stages() if stage.always]
 
-        self.assertEqual(result, ["coverage", "teardown", "report"])
+        self.assertEqual(result, ["coverage", "checks", "teardown", "final_checks", "report", "cleanup"])
 
     def test_replace_stage_keeps_order_and_flags(self) -> None:
         stages = pipeline.default_stages()
@@ -129,7 +134,7 @@ class TestRunPipelineWithStub(_PipelineCase):
         driver = _stub()
         sut = self._context(driver)
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         statuses = self._statuses(result)
         self.assertEqual(list(statuses), _EXPECTED_STAGE_ORDER)
@@ -141,7 +146,10 @@ class TestRunPipelineWithStub(_PipelineCase):
         self.assertEqual(statuses["resolve_seed_ids"], pipeline.STATUS_OK)
         self.assertEqual(statuses["area_calls"], pipeline.STATUS_OK)
         self.assertEqual(statuses["coverage"], pipeline.STATUS_OK)
-        self.assertEqual(statuses["checks"], pipeline.STATUS_PLACEHOLDER)
+        self.assertEqual(statuses["checks"], pipeline.STATUS_OK)
+        self.assertEqual(statuses["final_checks"], pipeline.STATUS_OK)
+        self.assertEqual(statuses["report"], pipeline.STATUS_OK)
+        self.assertEqual(statuses["cleanup"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["build_image"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["start_environment"], pipeline.STATUS_OK)
         self.assertEqual(statuses["teardown"], pipeline.STATUS_OK)
@@ -149,16 +157,38 @@ class TestRunPipelineWithStub(_PipelineCase):
         self.assertNotIn(pipeline.STATUS_FAILED, statuses.values())
         self.assertEqual(sut.state[pipeline.STATE_COMMIT_SHA], FAKE_SHA)
 
-    def test_placeholder_stages_make_the_verdict_incomplete_not_pass(self) -> None:
+    def test_a_stub_run_whose_checks_hold_passes(self) -> None:
         sut = self._context(_stub())
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_PASS)
+
+    def test_a_placeholder_stage_makes_the_verdict_incomplete_not_pass(self) -> None:
+        sut = self._context(_stub())
+
+        def placeholder(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            return pipeline.StageOutcome(pipeline.STATUS_PLACEHOLDER, "not implemented yet")
+
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_OPENCODE_CHECK, placeholder)
+
+        result = pipeline.run_pipeline(sut, stages)
 
         self.assertEqual(result.verdict, pipeline.VERDICT_INCOMPLETE)
 
+    def test_a_warning_does_not_change_the_verdict(self) -> None:
+        sut = self._context(_stub())
+
+        def warning(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            return pipeline.StageOutcome(pipeline.STATUS_WARNING, "could not remove")
+
+        result = pipeline.run_pipeline(sut, pipeline.replace_stage(stub_stages(), pipeline.STAGE_CLEANUP, warning))
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_PASS)
+
     def test_all_placeholders_replaced_gives_pass(self) -> None:
         sut = self._context(StubDriver(_PASS))
-        stages = pipeline.default_stages()
+        stages = stub_stages()
         for name in ("discover_surface", "resolve_seed_ids", "checks", "report"):
             stages = pipeline.replace_stage(stages, name, _ok)
 
@@ -181,7 +211,7 @@ class TestRunPipelineWithStub(_PipelineCase):
         driver = _stub()
         sut = self._context(driver)
 
-        pipeline.run_pipeline(sut, pipeline.default_stages())
+        pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(len(driver.calls), 3)
         call = driver.calls[0]
@@ -196,7 +226,7 @@ class TestRunPipelineWithStub(_PipelineCase):
         driver = StubDriver(_PASS)
         sut = self._context(driver)
 
-        pipeline.run_pipeline(sut, pipeline.default_stages())
+        pipeline.run_pipeline(sut, stub_stages())
 
         self.assertNotIn(sut.run_dir, driver.calls[0].transcript_path.parents)
         self.assertEqual(sut.results_dir.parent, sut.run_dir.parent)
@@ -204,9 +234,13 @@ class TestRunPipelineWithStub(_PipelineCase):
     def test_progress_has_one_line_per_stage(self) -> None:
         sut = self._context(_stub())
 
-        pipeline.run_pipeline(sut, pipeline.default_stages())
+        pipeline.run_pipeline(sut, stub_stages())
 
-        stage_lines = [line for line in self.lines if "] ok" in line or "] skipped" in line or "] placeholder" in line]
+        stage_lines = [
+            line
+            for line in self.lines
+            if not line.startswith("[check ") and ("] ok" in line or "] skipped" in line or "] placeholder" in line)
+        ]
         self.assertEqual(len(stage_lines), len(_EXPECTED_STAGE_ORDER))
         self.assertTrue(self.lines[0].startswith("[preflight] ok"))
 
@@ -216,7 +250,7 @@ class TestRunPipelineFailures(_PipelineCase):
         driver = StubDriver(_PASS)
         sut = self._context(driver, rootless=False)
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         statuses = self._statuses(result)
         self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
@@ -224,7 +258,13 @@ class TestRunPipelineFailures(_PipelineCase):
         self.assertEqual(statuses["prepare_run"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["seed_call"], pipeline.STATUS_SKIPPED)
         self.assertEqual(statuses["teardown"], pipeline.STATUS_SKIPPED)
-        self.assertEqual(statuses["report"], pipeline.STATUS_PLACEHOLDER)
+        self.assertEqual(statuses["checks"], pipeline.STATUS_SKIPPED)
+        self.assertEqual(statuses["final_checks"], pipeline.STATUS_SKIPPED)
+        self.assertEqual(statuses["report"], pipeline.STATUS_OK)
+        document = json.loads((sut.results_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["verdict"], "fail")
+        self.assertEqual(document["failed_stages"], ["preflight"])
+        self.assertIn({"part": "stage seed_call", "reason": "not run: stage preflight failed"}, document["skipped"])
         self.assertEqual(driver.calls, [])
         self.assertFalse(sut.run_dir.exists())
         self.assertEqual(sut.host.docker_calls("rm"), [])
@@ -232,7 +272,7 @@ class TestRunPipelineFailures(_PipelineCase):
     def test_agent_error_fails_the_seed_call(self) -> None:
         sut = self._context(StubDriver(_ERROR))
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
         self.assertEqual(self._statuses(result)["seed_call"], pipeline.STATUS_FAILED)
@@ -241,7 +281,7 @@ class TestRunPipelineFailures(_PipelineCase):
     def test_transcript_without_result_event_fails_the_seed_call(self) -> None:
         sut = self._context(StubDriver(_NO_RESULT))
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["seed_call"], pipeline.STATUS_FAILED)
 
@@ -257,7 +297,7 @@ class TestRunPipelineFailures(_PipelineCase):
             ]
             return pipeline.StageOutcome(pipeline.STATUS_OK)
 
-        stages = pipeline.replace_stage(pipeline.default_stages(), pipeline.STAGE_LOAD_PLANS, load_plans)
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_LOAD_PLANS, load_plans)
         for name in ("discover_surface", "resolve_seed_ids"):
             stages = pipeline.replace_stage(stages, name, _ok)
 
@@ -272,7 +312,7 @@ class TestRunPipelineFailures(_PipelineCase):
         sut = self._context(StubDriver(_PASS))
         sut.run_dir.mkdir(parents=True)
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["prepare_run"], pipeline.STATUS_FAILED)
 
@@ -287,7 +327,7 @@ class TestRunPipelineFailures(_PipelineCase):
             ran.append("teardown")
             return pipeline.StageOutcome(pipeline.STATUS_OK)
 
-        stages = pipeline.replace_stage(pipeline.default_stages(), pipeline.STAGE_CHECKS, bug)
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_CHECKS, bug)
         stages = pipeline.replace_stage(stages, pipeline.STAGE_TEARDOWN, teardown)
 
         with self.assertRaises(TypeError):
@@ -307,7 +347,7 @@ class TestEnvironmentStages(_PipelineCase):
     def test_prepare_run_clones_the_resolved_commit(self) -> None:
         sut = self._context(StubDriver(_PASS))
 
-        pipeline.run_pipeline(sut, pipeline.default_stages())
+        pipeline.run_pipeline(sut, stub_stages())
 
         checkouts = [call for call in sut.host.commands("git") if call[1] == "checkout"]
         self.assertEqual([call[-1] for call in checkouts], [FAKE_SHA, FAKE_SHA])
@@ -325,7 +365,7 @@ class TestEnvironmentStages(_PipelineCase):
     def test_build_image_is_skipped_without_the_option_and_records_the_ids(self) -> None:
         sut = self._context(StubDriver(_PASS))
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["build_image"], pipeline.STATUS_SKIPPED)
         self.assertEqual(sut.host.docker_calls("build"), [])
@@ -338,7 +378,7 @@ class TestEnvironmentStages(_PipelineCase):
         sut = self._context(StubDriver(_PASS), images={DEFAULT_PLANTUML_IMAGE: "sha256:bbb"})
         sut.config = dataclasses.replace(sut.config, build_image=True)
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["build_image"], pipeline.STATUS_OK)
         self.assertEqual(len(sut.host.docker_calls("build")), 1)
@@ -349,7 +389,7 @@ class TestEnvironmentStages(_PipelineCase):
         driver = StubDriver(_PASS)
         sut = self._context(driver)
 
-        pipeline.run_pipeline(sut, pipeline.default_stages())
+        pipeline.run_pipeline(sut, stub_stages())
 
         self.assertTrue(driver.calls[0].mcp_config.is_file())
         self.assertEqual(len(sut.state[pipeline.STATE_ENVIRONMENT].variables), len(sut.host.registry))
@@ -357,7 +397,7 @@ class TestEnvironmentStages(_PipelineCase):
     def test_teardown_runs_after_the_agent_calls_and_removes_the_run_objects(self) -> None:
         sut = self._context(StubDriver(_PASS))
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["teardown"], pipeline.STATUS_OK)
         self.assertEqual(
@@ -372,7 +412,7 @@ class TestEnvironmentStages(_PipelineCase):
         sut = self._context(driver)
         sut.host.registry.append({"name": "SPECMGR_BRAND_NEW", "default": None, "is_set": False, "value": None})
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         statuses = self._statuses(result)
         self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
@@ -394,7 +434,7 @@ class TestEnvironmentStages(_PipelineCase):
 
         sut.host.override = override
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         statuses = self._statuses(result)
         self.assertEqual(statuses["start_environment"], pipeline.STATUS_FAILED)
@@ -407,7 +447,7 @@ class TestEnvironmentStages(_PipelineCase):
     def test_failed_agent_call_still_tears_down(self) -> None:
         sut = self._context(StubDriver(_NO_RESULT))
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         statuses = self._statuses(result)
         self.assertEqual(statuses["seed_call"], pipeline.STATUS_FAILED)
@@ -418,7 +458,7 @@ class TestEnvironmentStages(_PipelineCase):
         sut = self._context(StubDriver(_PASS))
         sut.host.present = [f"{self._PREFIX}-net"]
 
-        result = pipeline.run_pipeline(sut, pipeline.default_stages())
+        result = pipeline.run_pipeline(sut, stub_stages())
 
         self.assertEqual(self._statuses(result)["teardown"], pipeline.STATUS_FAILED)
         self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
@@ -437,7 +477,7 @@ class TestEnvironmentStages(_PipelineCase):
         def interrupted(context: pipeline.RunContext) -> pipeline.StageOutcome:
             raise KeyboardInterrupt
 
-        stages = pipeline.replace_stage(pipeline.default_stages(), pipeline.STAGE_SEED_CALL, interrupted)
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_SEED_CALL, interrupted)
 
         with self.assertRaises(KeyboardInterrupt):
             pipeline.run_pipeline(sut, stages)

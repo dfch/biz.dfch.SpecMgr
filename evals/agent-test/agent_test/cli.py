@@ -33,6 +33,10 @@ Options:
 - ``--skip-opencode`` -- skip the OpenCode part.
 - ``--build-image`` -- build the Claude Code image before the run
   (``docker/Dockerfile``, tag ``specmgr-agent-test:local``).
+- ``--keep-run-dir`` -- keep the run directory ``work/<run-id>/`` (about
+  1 GB of checkouts and the data directory) after the report, for
+  debugging; by default it is removed once the report and the run record
+  are written, and only ``work/<run-id>.results/`` stays.
 - ``--no-enforce-ownership`` -- do not fail the run for a registered item
   that no plan file owns (the ownership check and the coverage check then
   only list such items). The enforcement is ON by default; this option is
@@ -40,7 +44,8 @@ Options:
 
 Exit codes:
 
-- ``0`` -- the run passed.
+- ``0`` -- the run passed (for a run with ``--area``: the scoped run
+  passed; the summary and the run record say that it is not a full run).
 - ``1`` -- the run failed, or it is incomplete (a stage is still a
   placeholder, so nothing was proven).
 - ``2`` -- a usage error (argparse, or ``--oc-host`` missing without
@@ -84,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
     result.add_argument("--skip-opencode", action="store_true", help="skip the OpenCode part")
     result.add_argument("--build-image", action="store_true", help="build the Claude Code image before the run")
     result.add_argument(
+        "--keep-run-dir",
+        action="store_true",
+        help="keep the run directory (checkouts, data) after the report, for debugging",
+    )
+    result.add_argument(
         "--no-enforce-ownership",
         action="store_true",
         help="only list the registered items that no plan file owns, instead of failing the run for them",
@@ -118,6 +128,7 @@ def build_config(argv: list[str] | None = None) -> RunConfig:
         skip_opencode=args.skip_opencode,
         build_image=args.build_image,
         enforce_ownership=not args.no_enforce_ownership,
+        keep_run_dir=args.keep_run_dir,
     )
     return result
 
@@ -164,7 +175,11 @@ def main(
         driver = ClaudeCodeDriver(host, environment.resource_names(run_id).claude, config.run_dir(run_id))
     context = pipeline.RunContext(config=config, host=host, driver=driver, run_id=run_id)
     outcome = pipeline.run_pipeline(context, stages if stages is not None else pipeline.default_stages())
-    print(f"verdict: {outcome.verdict} (run {context.run_id}, ref {config.ref})")
+    summary = context.state.get(pipeline.STATE_SUMMARY)
+    for line in summary if isinstance(summary, list) else []:
+        print(line)
+    scope = "full run" if config.area is None else f"--area {config.area}, NOT a full run"
+    print(f"verdict: {outcome.verdict} (run {context.run_id}, ref {config.ref}, {scope})")
     if outcome.verdict == pipeline.VERDICT_INCOMPLETE:
         print("the run is incomplete: at least one stage is still a placeholder, so nothing was proven")
     result = EXIT_PASS if outcome.verdict == pipeline.VERDICT_PASS else EXIT_FAIL

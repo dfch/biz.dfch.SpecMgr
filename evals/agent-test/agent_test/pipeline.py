@@ -23,8 +23,9 @@ stages in the run order of the plan's Design Notes, and a later phase
 swaps a placeholder for its implementation with `replace_stage` without
 touching the runner or any other stage.
 
-What is real: `preflight`, `prepare_run` (the run directory with the two
-clones, the fixtures and the scratch repository), `build_image`,
+What is real: `preflight`, `prepare_run` (the snapshot of the host
+repository, the run directory with the two clones, the fixtures and the
+scratch repository, the refs of the clones), `build_image`,
 `start_environment` (network, sidecars, the Claude Code container,
 `uv sync`, the variable rules, the two network-transport servers, the
 MCP configs), `discover_surface` (the registered MCP surface and the CLI
@@ -32,34 +33,61 @@ help walk), `load_plans` (the plan files, the ownership check, the seed
 call), `seed_call`, `resolve_seed_ids` (the seed ids through the runner's
 own MCP client, then the area calls with every placeholder filled in),
 `area_calls`, `coverage` (the steps matched to the transcripts and
-checked, and the coverage of the surface) and `teardown`. `checks`,
-`opencode_check` and `report` are named placeholders that do nothing and
-report `placeholder`.
+checked, and the coverage of the surface), `checks` (the deterministic
+checks of `checks.py` and `container_checks.py`, before the teardown,
+because several need the running container), `teardown`,
+`final_checks` (the host repository unchanged, after the teardown),
+`report` (`report.md`, `report.json`, the run record, then the token
+scan over all of them) and `cleanup` (the run directory is removed
+unless `--keep-run-dir` is given; the results directory stays).
+`opencode_check` is a named placeholder until Phase 250 (a run with
+`--skip-opencode` skips it).
 
 Every result a stage produces is written to the results directory as
 soon as it is known (`surface.json`, `plans.json`, `prompts/<call>.txt`,
-`seed-ids.json`, `steps.json`, `coverage.json`), never to the mounted
-run directory.
+`seed-ids.json`, `steps.json`, `coverage.json`, `checks/<check>.json`,
+`step-verdicts.json`, `checks.json`, `report.json`, `report.md`), never to
+the mounted run directory.
 
-The verdict is honest about that: a run with a failed stage is `fail`, a
-run in which a placeholder stage ran is `incomplete`, and only a run with
-neither is `pass`. A stage fails by raising `RuntimeError`/`OSError` or by
+The verdict: a run with a failed stage is `fail`, a run in which a
+placeholder stage ran is `incomplete`, and only a run with neither is
+`pass`; a `warning` (the run directory could not be removed) does not
+change it. A stage fails by raising `RuntimeError`/`OSError` or by
 returning a `failed` outcome; after a failure only the stages marked
-`always` (coverage, teardown, report) still run. Any other exception type is a
-harness bug, and a `KeyboardInterrupt` is the owner stopping the run: in
-both cases the `always` stages still run, so the containers, the network
-and the token env file are removed, and then the exception propagates.
+`always` (coverage, checks, teardown, final_checks, report, cleanup)
+still run, so the steps of every call that ran are still judged and the
+report says which stages failed and which were skipped. Any other
+exception type is a harness bug, and a `KeyboardInterrupt` is the owner
+stopping the run: in both cases the `always` stages still run, so the
+containers, the network and the token env file are removed, and then the
+exception propagates.
 """
 
 from __future__ import annotations
 
+import datetime
 import json
+import shutil
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import coverage, environment, mcpclient, plans, preflight, seeds, surface, transcript, workspace
+from . import (
+    checkbase,
+    checks,
+    container_checks,
+    coverage,
+    environment,
+    mcpclient,
+    plans,
+    preflight,
+    report,
+    seeds,
+    surface,
+    transcript,
+    workspace,
+)
 from .config import RunConfig
 from .driver import AgentCall, AgentDriver, AgentResult
 from .host import Host
@@ -68,6 +96,7 @@ STATUS_OK: str = "ok"
 STATUS_FAILED: str = "failed"
 STATUS_SKIPPED: str = "skipped"
 STATUS_PLACEHOLDER: str = "placeholder"
+STATUS_WARNING: str = "warning"
 
 VERDICT_PASS: str = "pass"
 VERDICT_FAIL: str = "fail"
@@ -86,7 +115,9 @@ STAGE_COVERAGE: str = "coverage"
 STAGE_CHECKS: str = "checks"
 STAGE_TEARDOWN: str = "teardown"
 STAGE_OPENCODE_CHECK: str = "opencode_check"
+STAGE_FINAL_CHECKS: str = "final_checks"
 STAGE_REPORT: str = "report"
+STAGE_CLEANUP: str = "cleanup"
 
 #: `RunContext.state` keys the stages of this module read or write.
 STATE_PREFLIGHT: str = "preflight"
@@ -104,6 +135,18 @@ STATE_CALL_SPECS: str = "call_specs"
 STATE_SEED_VALUES: str = "seed_values"
 STATE_STEP_RESULTS: str = "step_results"
 STATE_COVERAGE: str = "coverage"
+STATE_EVIDENCE: str = "evidence"
+STATE_ENVIRONMENT_READY: str = "environment_ready"
+STATE_HOST_BASELINE: str = "host_baseline"
+STATE_CHECKOUT_BASELINE: str = "checkout_baseline"
+STATE_CHECKS: str = "checks"
+STATE_STEP_VERDICTS: str = "step_verdicts"
+STATE_VERSIONS: str = "versions"
+STATE_STAGE_RESULTS: str = "stage_results"
+STATE_STARTED_UTC: str = "started_utc"
+STATE_STARTED_MONOTONIC: str = "started_monotonic"
+STATE_REPORT_PATHS: str = "report_paths"
+STATE_SUMMARY: str = "summary"
 
 #: The name of the seed area (it always runs first).
 AREA_SEED: str = plans.AREA_SEED
@@ -114,6 +157,7 @@ PLANS_FILE_NAME: str = "plans.json"
 SEED_IDS_FILE_NAME: str = "seed-ids.json"
 STEPS_FILE_NAME: str = "steps.json"
 COVERAGE_FILE_NAME: str = "coverage.json"
+CHECKS_FILE_NAME: str = "checks.json"
 PROMPTS_DIR_NAME: str = "prompts"
 PROMPT_SUFFIX: str = ".txt"
 
@@ -244,16 +288,6 @@ class PipelineResult:
     stages: list[StageResult]
 
 
-def _placeholder(task: str) -> StageFunction:
-    """Return a no-op stage function that names the task that fills it in."""
-
-    def run(context: RunContext) -> StageOutcome:
-        result = StageOutcome(STATUS_PLACEHOLDER, f"not implemented yet ({task})")
-        return result
-
-    return run
-
-
 def stage_preflight(context: RunContext) -> StageOutcome:
     """Run the host preflight and keep its record (run-order step 1)."""
     assert isinstance(context, RunContext), type(context)
@@ -278,9 +312,17 @@ def stage_prepare_run(context: RunContext) -> StageOutcome:
     commit_sha = context.state.get(STATE_COMMIT_SHA)
     if not isinstance(commit_sha, str) or not commit_sha:
         raise RuntimeError("no commit to clone (the preflight stage must resolve --ref first)")
+    repo_root = context.config.repo_root
+    context.state[STATE_HOST_BASELINE] = container_checks.HostRepositoryBaseline(
+        repo_root, container_checks.snapshot_host_repository(repo_root)
+    )
     context.state[STATE_WORKSPACE] = workspace.prepare_workspace(
         context.host, context.config, context.run_id, commit_sha
     )
+    context.state[STATE_CHECKOUT_BASELINE] = {
+        name: checks.checkout_refs(context.host, context.run_dir / name)
+        for name in (workspace.CHECKOUT_NAME, workspace.CLI_CHECKOUT_NAME)
+    }
     result = StageOutcome(STATUS_OK, f"{context.run_dir} at {commit_sha}")
     return result
 
@@ -316,6 +358,7 @@ def stage_start_environment(context: RunContext) -> StageOutcome:
     if isinstance(image_ids, dict):
         live.image_ids = dict(image_ids)
     environment.start_environment(context.host, context.config, live, context.run_dir)
+    context.state[STATE_ENVIRONMENT_READY] = True
     result = StageOutcome(
         STATUS_OK, f"{live.names.claude} up, {len(live.variables)} variables checked, {len(live.mcp_configs)} configs"
     )
@@ -610,6 +653,7 @@ def stage_coverage(context: RunContext) -> StageOutcome:
     if not evidence:
         result = StageOutcome(STATUS_SKIPPED, "no agent call ran")
         return result
+    context.state[STATE_EVIDENCE] = evidence
     step_results = [step for call in evidence for step in call.steps]
     context.state[STATE_STEP_RESULTS] = step_results
     write_result(context, STEPS_FILE_NAME, [step.to_json() for step in step_results])
@@ -634,6 +678,236 @@ def stage_coverage(context: RunContext) -> StageOutcome:
     if tolerated:
         detail = f"{detail}; {tolerated} missing items have no owner (ownership not enforced)"
     result = StageOutcome(STATUS_OK, detail)
+    return result
+
+
+def check_context(context: RunContext) -> checkbase.CheckContext:
+    """Build the context of the deterministic checks from the run's state."""
+    assert isinstance(context, RunContext), type(context)
+    state = context.state
+    names = environment.resource_names(context.run_id)
+    plan_set = state.get(STATE_PLANS)
+    found = state.get(STATE_SURFACE)
+    commit_sha = state.get(STATE_COMMIT_SHA)
+    specs = state.get(STATE_CALL_SPECS)
+    agent_results = state.get(STATE_AGENT_RESULTS)
+    evidence = state.get(STATE_EVIDENCE)
+    seed_values = state.get(STATE_SEED_VALUES)
+    baseline = state.get(STATE_CHECKOUT_BASELINE)
+    result = checkbase.CheckContext(
+        host=context.host,
+        config=context.config,
+        run_id=context.run_id,
+        run_dir=context.run_dir,
+        results_dir=context.results_dir,
+        container=names.claude,
+        environment_ready=state.get(STATE_ENVIRONMENT_READY) is True,
+        commit_sha=commit_sha if isinstance(commit_sha, str) else None,
+        plan_set=plan_set if isinstance(plan_set, plans.PlanSet) else None,
+        specs=dict(specs) if isinstance(specs, dict) else {},
+        agent_results=dict(agent_results) if isinstance(agent_results, dict) else {},
+        evidence=list(evidence) if isinstance(evidence, list) else [],
+        seed_values=dict(seed_values) if isinstance(seed_values, dict) else {},
+        surface=found if isinstance(found, surface.Surface) else None,
+        checkout_baseline=dict(baseline) if isinstance(baseline, dict) else {},
+        sidecars=(names.proxy, names.plantuml),
+        network=names.network,
+    )
+    return result
+
+
+def _counted(outcomes: list[checkbase.CheckOutcome]) -> str:
+    """Return the one-line count of check outcomes, naming the failed ones."""
+    counts: dict[str, int] = {}
+    for item in outcomes:
+        counts[item.status] = counts.get(item.status, 0) + 1
+    result = ", ".join(f"{count} {status}" for status, count in sorted(counts.items()))
+    failed = [item.name for item in outcomes if item.status == checkbase.CHECK_FAILED]
+    if failed:
+        result = f"{result} ({_named(failed)})"
+    return result
+
+
+def make_checks_stage(factory: Callable[[], list[checkbase.Check]] = checks.default_checks) -> StageFunction:
+    """Return the `checks` stage function over the checks a factory returns.
+
+    Args:
+        factory: Returns the checks, in order (default: every check of
+            Tasks 240.100 and 240.110).
+
+    Returns:
+        The stage function.
+    """
+
+    def run(context: RunContext) -> StageOutcome:
+        assert isinstance(context, RunContext), type(context)
+        if not isinstance(context.state.get(STATE_WORKSPACE), dict):
+            result = StageOutcome(STATUS_SKIPPED, "nothing to check: the run directory was never prepared")
+            return result
+        found = check_context(context)
+        outcomes = checkbase.run_checks(factory(), found, context.progress)
+        context.state[STATE_CHECKS] = outcomes
+        verdicts = found.cache.get(checks.CACHE_STEP_VERDICTS)
+        if isinstance(verdicts, list):
+            context.state[STATE_STEP_VERDICTS] = verdicts
+        versions = found.cache.get(checks.CACHE_VERSIONS)
+        if isinstance(versions, dict):
+            context.state[STATE_VERSIONS] = versions
+        write_result(context, CHECKS_FILE_NAME, [item.to_json() for item in outcomes])
+        failed = any(item.status == checkbase.CHECK_FAILED for item in outcomes)
+        result = StageOutcome(STATUS_FAILED if failed else STATUS_OK, f"{len(outcomes)} checks: {_counted(outcomes)}")
+        return result
+
+    return run
+
+
+def stage_final_checks(context: RunContext) -> StageOutcome:
+    """Compare the host repository with its snapshot of the run start (ACC-006, after the teardown)."""
+    assert isinstance(context, RunContext), type(context)
+    baseline = context.state.get(STATE_HOST_BASELINE)
+    if not isinstance(baseline, container_checks.HostRepositoryBaseline):
+        result = StageOutcome(STATUS_SKIPPED, "no snapshot of the host repository was taken")
+        return result
+    found = container_checks.check_host_repository(baseline)
+    checkbase.write_outcome(context.results_dir, found)
+    outcomes = context.state.setdefault(STATE_CHECKS, [])
+    assert isinstance(outcomes, list), type(outcomes)
+    outcomes.append(found)
+    result = StageOutcome(STATUS_FAILED if found.status == checkbase.CHECK_FAILED else STATUS_OK, found.detail)
+    return result
+
+
+def _utc_now() -> str:
+    result = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return result
+
+
+def report_input(context: RunContext, verdict: str) -> report.ReportInput:
+    """Collect what the report is built from."""
+    assert isinstance(context, RunContext), type(context)
+    state = context.state
+    stage_results = state.get(STATE_STAGE_RESULTS)
+    started = state.get(STATE_STARTED_MONOTONIC)
+    live = state.get(STATE_ENVIRONMENT)
+    found = state.get(STATE_SURFACE)
+    image_ids = state.get(STATE_IMAGE_IDS)
+    computed = state.get(STATE_COVERAGE)
+    verdicts = state.get(STATE_STEP_VERDICTS)
+    outcomes = state.get(STATE_CHECKS)
+    versions = state.get(STATE_VERSIONS)
+    base = check_context(context)
+    keep = context.config.keep_run_dir
+    result = report.ReportInput(
+        run_id=context.run_id,
+        config=context.config,
+        verdict=verdict,
+        commit_sha=base.commit_sha,
+        started_utc=str(state.get(STATE_STARTED_UTC) or ""),
+        ended_utc=_utc_now(),
+        wall_time_s=time.monotonic() - started if isinstance(started, float) else 0.0,
+        stages=[
+            report.StageRecord(item.name, item.outcome.status, item.outcome.detail, item.wall_time_s)
+            for item in (stage_results if isinstance(stage_results, list) else [])
+        ],
+        plan_set=base.plan_set,
+        specs=base.specs,
+        agent_results=base.agent_results,
+        step_verdicts=list(verdicts) if isinstance(verdicts, list) else None,
+        checks=list(outcomes) if isinstance(outcomes, list) else [],
+        coverage=computed if isinstance(computed, coverage.CoverageResult) else None,
+        surface_counts=found.counts() if isinstance(found, surface.Surface) else {},
+        image_ids=dict(image_ids) if isinstance(image_ids, dict) else {},
+        variables=list(live.variables) if isinstance(live, environment.Environment) else [],
+        versions=dict(versions) if isinstance(versions, dict) else {},
+        run_dir_policy="kept (--keep-run-dir)" if keep else "removed after the report (the results directory stays)",
+    )
+    return result
+
+
+def _write_report(context: RunContext, data: report.ReportInput, record: Path | None) -> dict[str, object]:
+    """Write report.json, report.md and (when a path is given) the run record; return the report."""
+    document = report.build_report(data)
+    write_result(context, report.REPORT_JSON_NAME, document)
+    (context.results_dir / report.REPORT_MD_NAME).write_text(report.render_markdown(document), encoding="utf-8")
+    if record is not None:
+        replacements = report.host_replacements(context.config, context.run_id)
+        report.write_json(record, report.scrub(report.build_run_record(document), replacements))
+    return document
+
+
+def stage_report(context: RunContext) -> StageOutcome:
+    """Write the report and the run record, then scan every result for the token (ACC-009).
+
+    The verdict is the one of the stages so far; the token scan runs over
+    the whole results directory and the run record after they are
+    written, and a hit fails the run: the report and the record are
+    written again with the scan's outcome, and a record that holds the
+    token is deleted, so it can never be committed.
+    """
+    assert isinstance(context, RunContext), type(context)
+    stage_results = context.state.get(STATE_STAGE_RESULTS)
+    verdict = _verdict(stage_results if isinstance(stage_results, list) else [])
+    data = report_input(context, verdict)
+    record: Path | None = None
+    if data.commit_sha is not None:
+        date = (data.started_utc or _utc_now())[:10]
+        record = report.record_path(context.config.out_dir, date, data.commit_sha, context.config.area, context.run_id)
+        data.run_record = record.name
+    _write_report(context, data, record)
+    roots = {"results": context.results_dir}
+    if record is not None:
+        roots[record.name] = record
+    try:
+        scanned = container_checks.token_scan_outcome(container_checks.scan_for_token(context.config.token_file, roots))
+    except (RuntimeError, OSError) as exc:
+        scanned = checkbase.CheckOutcome(
+            "token_scan", checkbase.CHECK_FAILED, f"the token scan failed: {type(exc).__name__}: {exc}"
+        )
+    data.token_scan = scanned
+    leaked = scanned.status == checkbase.CHECK_FAILED
+    if leaked:
+        data.verdict = VERDICT_FAIL
+        found = scanned.data.get("files_with_the_token")
+        if record is not None and isinstance(found, dict) and record.name in found:
+            record.unlink(missing_ok=True)
+            record = None
+            data.run_record = "deleted: it held the token"
+    checkbase.write_outcome(context.results_dir, scanned)
+    document = _write_report(context, data, record)
+    context.state[STATE_REPORT_PATHS] = {
+        "report_md": context.results_dir / report.REPORT_MD_NAME,
+        "report_json": context.results_dir / report.REPORT_JSON_NAME,
+        "record": record,
+    }
+    context.state[STATE_SUMMARY] = report.summary_lines(document, context.results_dir / report.REPORT_MD_NAME, record)
+    status = STATUS_FAILED if leaked else STATUS_OK
+    result = StageOutcome(status, f"verdict {data.verdict}; token scan: {scanned.detail}")
+    return result
+
+
+def stage_cleanup(context: RunContext) -> StageOutcome:
+    """Remove the run directory after the report, unless `--keep-run-dir` is given.
+
+    The results directory (transcripts, check results, report) stays.
+    The directory is kept when the report was not written. A failed
+    removal is a `warning`: it does not change the verdict.
+    """
+    assert isinstance(context, RunContext), type(context)
+    if context.config.keep_run_dir:
+        result = StageOutcome(STATUS_SKIPPED, f"--keep-run-dir given; {context.run_dir} is kept")
+        return result
+    if not isinstance(context.state.get(STATE_REPORT_PATHS), dict):
+        result = StageOutcome(STATUS_SKIPPED, "the report was not written, so the run directory is kept")
+        return result
+    if not context.run_dir.exists():
+        result = StageOutcome(STATUS_SKIPPED, "no run directory")
+        return result
+    try:
+        shutil.rmtree(context.run_dir)
+    except OSError as exc:
+        result = StageOutcome(STATUS_WARNING, f"the run directory could not be removed: {type(exc).__name__}: {exc}")
+        return result
+    result = StageOutcome(STATUS_OK, f"removed {context.run_dir}")
     return result
 
 
@@ -664,10 +938,12 @@ def default_stages() -> list[Stage]:
         Stage(STAGE_RESOLVE_SEED_IDS, stage_resolve_seed_ids),
         Stage(STAGE_AREA_CALLS, stage_area_calls),
         Stage(STAGE_COVERAGE, stage_coverage, always=True),
-        Stage(STAGE_CHECKS, _placeholder("Tasks 240.100, 240.110")),
+        Stage(STAGE_CHECKS, make_checks_stage(), always=True),
         Stage(STAGE_TEARDOWN, stage_teardown, always=True),
         Stage(STAGE_OPENCODE_CHECK, stage_opencode_check),
-        Stage(STAGE_REPORT, _placeholder("Task 240.120"), always=True),
+        Stage(STAGE_FINAL_CHECKS, stage_final_checks, always=True),
+        Stage(STAGE_REPORT, stage_report, always=True),
+        Stage(STAGE_CLEANUP, stage_cleanup, always=True),
     ]
     return result
 
@@ -697,7 +973,7 @@ def replace_stage(stages: list[Stage], name: str, run: StageFunction) -> list[St
 
 def _verdict(results: list[StageResult]) -> str:
     """Derive the verdict from the stage outcomes."""
-    statuses = {entry.outcome.status for entry in results}
+    statuses = {entry.outcome.status for entry in results}  # a warning changes nothing
     result = VERDICT_PASS
     if STATUS_FAILED in statuses:
         result = VERDICT_FAIL
@@ -719,6 +995,9 @@ def run_pipeline(context: RunContext, stages: list[Stage]) -> PipelineResult:
     assert isinstance(context, RunContext), type(context)
     assert isinstance(stages, list) and stages, stages
     results: list[StageResult] = []
+    context.state[STATE_STAGE_RESULTS] = results
+    context.state.setdefault(STATE_STARTED_UTC, _utc_now())
+    context.state.setdefault(STATE_STARTED_MONOTONIC, time.monotonic())
     failed_stage: str | None = None
     unexpected: BaseException | None = None
     for stage in stages:
