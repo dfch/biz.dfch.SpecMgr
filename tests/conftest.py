@@ -15,10 +15,17 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""Repo-root pytest configuration: ``.env`` loading + the PlantUML source-availability gate.
+"""Repo-root pytest configuration: git-hook environment guard, ``.env`` loading, PlantUML source-availability gate.
 
-Three responsibilities (feat-185-uc-diagrams, Phase 110 / Task 110.100; the
-render-proof helpers added in Phase 145):
+Four responsibilities (feat-185-uc-diagrams, Phase 110 / Task 110.100; the
+render-proof helpers added in Phase 145; the git-hook environment guard added by
+feat-245 Phase 220):
+
+0. **The git-hook environment guard** — :func:`drop_hook_git_environment` removes
+   the repository-locating variables a git hook exports (``GIT_DIR``,
+   ``GIT_INDEX_FILE``, ...) from ``os.environ`` at import time, so that no test
+   that shells out to git can act on the real repository when the suite runs as
+   the pre-commit ``pytest`` hook (see :data:`HOOK_GIT_VARIABLES`).
 
 1. **``.env`` loading** — the gitignored repo-root ``.env`` (the local
    configuration surface for ``SPECMGR_PLANTUML_*``; never committed) is
@@ -65,6 +72,52 @@ from typing import Any
 from dotenv import find_dotenv, load_dotenv
 
 from biz.dfch.specmgr.plantuml import backends, chain, url
+
+# ---------------------------------------------------------------------------
+# the git-hook environment guard (feat-245 Phase 220 correction)
+# ---------------------------------------------------------------------------
+
+#: The repository-locating variables git exports to the whole process tree of a
+#: hook (``git commit`` -> pre-commit -> ``pytest`` -> every subprocess). While one
+#: of them is set, a git command does NOT discover its repository from its working
+#: directory or ``-C``: ``git init <tmp repo>`` re-initializes the REAL repository
+#: (it set ``core.bare = true`` in the shared config of this repo) and
+#: ``git -C <tmp repo> add .`` rewrites the REAL index (every tracked file staged as
+#: deleted). A test that shells out to git would therefore act on the real
+#: repository whenever the suite runs as the pre-commit ``pytest`` hook -- and only
+#: then, which is why ``pre-commit run --all-files`` never shows it.
+HOOK_GIT_VARIABLES: tuple[str, ...] = (
+    "GIT_DIR",
+    "GIT_INDEX_FILE",
+    "GIT_WORK_TREE",
+    "GIT_PREFIX",
+    "GIT_COMMON_DIR",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_NAMESPACE",
+)
+
+
+def drop_hook_git_environment() -> list[str]:
+    """Remove every :data:`HOOK_GIT_VARIABLES` entry from ``os.environ``; return the removed names.
+
+    Called once at import time below, i.e. before any test module is imported, in
+    the pytest main process and in every pytest-xdist worker (each worker is its own
+    process that imports this conftest). It is the session-wide second layer: a test
+    that runs git must still pass its own sanitized environment (no ``GIT_*``
+    variable at all) and a ``cwd`` inside its temporary repository, because this
+    conftest is not loaded by a plain ``python -m unittest`` run. A read-only git
+    call on this repository (``tests/test_repo_doc_layout.py``'s ``git ls-files``)
+    keeps working: without these variables git discovers the repository from the
+    working directory, inside and outside a hook.
+    """
+    result = [name for name in HOOK_GIT_VARIABLES if name in os.environ]
+    for name in result:
+        del os.environ[name]
+    return result
+
+
+drop_hook_git_environment()
 
 # ---------------------------------------------------------------------------
 # .env loading (mirrors cli.py:_load_default_dotenv's dual lookup)
