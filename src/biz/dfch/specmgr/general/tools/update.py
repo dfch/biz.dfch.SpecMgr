@@ -21,7 +21,7 @@
 
 The generic, cross-domain whole-body *and* line-range replace tool for the
 whole-body document types (``req``/``uc``/``tsk``/``qa``/``prb``/
-``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the
+``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the
 explicit ``type`` parameter to a private per-domain adapter (``_update_<d>``),
 each a **verbatim port** of
 the corresponding per-domain ``update_<d>`` tool's function body (same
@@ -36,6 +36,16 @@ persisted verbatim instead of the raw fragment. ``sop`` is the first domain
 built dispatch-only from day one (DEC 36905d5b): its ``_update_sop`` adapter was
 written directly in this shape rather than ported from a retired
 per-domain tool.
+
+The ``svg`` adapter (``_update_svg``, feat-275-svg Task 150.100) has the shape
+of every UUID domain's adapter, but its body is the SVG file without the
+specmgr ``metadata`` block (the text ``get_svg(raw=True)`` returns), so the
+coordinates never address the block: one block inside the submitted content
+(or the spliced result) is removed unread, the new body is composed with the
+carried-over frontmatter in the canonical block, the complete text is
+validated in full and only then is the file replaced atomically; a line-range
+splice keeps every line outside the range and the body's final line break (or
+its absence) unchanged (feat-275 REQ-005, REQ-012, REQ-015, ACC-010).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects to
@@ -195,6 +205,15 @@ from ...sysrs.tools._io import read_sysrs
 from ...sysrs.tools._lock import sysrs_lock, sysrs_lock_key
 from ...sysrs.tools._paths import SysrsNotFoundError, sysrs_base_dir
 from ...sysrs.tools._write import write_sysrs_file
+from ...svg.models.v1 import SvgFrontmatter
+from ...svg.models.v1._block import discard_block
+from ...svg.tools._content import validate_body as validate_svg_body
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._io import read_svg
+from ...svg.tools._lock import svg_lock, svg_lock_key
+from ...svg.tools._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
+from ...svg.tools._splice import changed_range, splice_svg_body
+from ...svg.tools._write import compose_body, stored_body, write_svg_file
 from ...tsk.models.v1 import TskFrontmatter, parse_tsk_body
 from ...tsk.tools._io import load_by_id as load_tsk_by_id
 from ...tsk.tools._io import read_tsk
@@ -1408,6 +1427,83 @@ def _update_set(
     return _UpdateOutcome(frontmatter=new_frontmatter)
 
 
+def _update_svg(
+    id_: str, content: str, offset: int | None, limit: int | None, language: str = DEFAULT_LANGUAGE
+) -> _UpdateOutcome | ParseFailureResult | ValidateResult:
+    """Replace the body of the ``svg`` document identified by ``id_`` (whole-body or line-range mode).
+
+    The shape of :func:`_update_set` (same lock, ``load_by_id``, ``ParseFailureResult`` channel,
+    frontmatter carry-over with only ``updated`` bumped, ``ValidateResult`` channel, cache
+    warming; see :func:`_update_req` for the full semantics), with the differences the ``svg``
+    format forces (feat-275-svg Task 150.100, REQ-003, REQ-005, REQ-012, REQ-015):
+
+    - The body is the stored file without its specmgr block (``svg.tools._write.stored_body``, the
+      text ``get_svg(raw=True)`` returns), so the coordinates never address the block.
+    - Whole-body mode validates ``content`` before the lock with exactly the
+      ``validate(type="svg", full=False)`` check (``svg.tools._content.validate_body``: one block
+      in ``content`` removed unread, two blocks or ``id="specmgr"`` on another element a content
+      failure, the input form, the security profile and a non-empty root ``title``), so ``update``
+      accepts exactly what ``validate(full=False)`` accepts (ACC-012).
+    - Range mode splices with ``svg.tools._splice.splice_svg_body`` (the shared coordinates and
+      messages, but every line outside the range keeps its terminator and the body keeps its final
+      line break or its absence, ACC-010); one block in the spliced result is removed unread
+      (REQ-012), and the snippet then describes the range that actually changed.
+    - The new body is composed with the new frontmatter in the canonical block and the complete
+      text validated in full (``svg.tools._write.compose_body``, REQ-005 P1) before the file is
+      replaced atomically (``write_svg_file``); on any failure nothing is written.
+
+    **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+    value; default ``"en"``) selects the variant file: the id is scanned for in
+    ``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+    ``svg`` applies no heading mapping.
+    """
+    if offset is None:
+        try:
+            with wrap_tool_errors(domain="svg", tool="update", channel=BODY_CHANNEL):
+                validate_svg_body(content)
+        except _CAUGHT_EXCEPTIONS as ex:
+            message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
+            return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
+
+    base_dir = svg_base_dir(language)
+    with svg_lock(svg_lock_key(id_, language)):
+        try:
+            path, existing = load_svg_by_id(base_dir, id_)
+        except SvgNotFoundError:
+            parse_failure = find_parse_failure(base_dir, id_, read_svg, suffix=SVG_SUFFIX)
+            if parse_failure is None:
+                raise
+            failure_path, failure_error = parse_failure
+            assert_within(base_dir, failure_path)
+            return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
+        assert_within(base_dir, path)
+        if offset is None:
+            pre = None
+            submitted = content
+        else:
+            pre = stored_body(path)
+            submitted = splice_svg_body(pre, offset, limit, content)
+        now = now_timestamp()
+        fm_data = existing.frontmatter.model_dump()
+        fm_data["updated"] = now
+        try:
+            with wrap_tool_errors(domain="svg", tool="update", channel=BODY_CHANNEL):
+                new_frontmatter = SvgFrontmatter(**fm_data)
+                body = discard_block(submitted)
+                text = compose_body(body, new_frontmatter)
+        except _CAUGHT_EXCEPTIONS as ex:
+            message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
+            return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
+        write_svg_file(path, text)
+        read_svg(path)  # warm the cache with this write's own validated content
+    if pre is None or offset is None:
+        return _UpdateOutcome(frontmatter=new_frontmatter)
+    if body != submitted and not (offset == _WHOLE_BODY_OFFSET and limit is None):
+        # A block in the fragment was removed after the splice: describe the range that changed.
+        offset, limit = changed_range(pre, body)
+    return _UpdateOutcome(frontmatter=new_frontmatter, pre_body=pre, post_body=body, offset=offset, limit=limit)
+
+
 #: The domains the ``update`` tool supports: the registry minus the domains pending for its
 #: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
 #: so a domain registered before its adapter exists is absent from the adapter asserts, the
@@ -1441,6 +1537,7 @@ _ADAPTERS: dict[
     "sysrs": _update_sysrs,
     "txt": _update_txt,
     "set": _update_set,
+    "svg": _update_svg,
 }
 
 assert set(_ADAPTERS) == set(_UPDATE_DOMAINS), (
@@ -1469,6 +1566,7 @@ _LANGUAGE_ADAPTERS: dict[
     "sysrs": _update_sysrs,
     "txt": _update_txt,
     "set": _update_set,
+    "svg": _update_svg,
 }
 
 assert set(_LANGUAGE_ADAPTERS) == set(_UPDATE_LANGUAGE_DOMAINS), (
@@ -1519,7 +1617,13 @@ def _assemble_result(outcome: _UpdateOutcome) -> UpdateResult:
         "the raw on-disk `.md` file: the YAML frontmatter block is variable-length, so a raw file "
         "read's line numbers are never the same as body-line coordinates -- the only safe source of "
         "coordinates is a `get_<d>(id, raw=True)` read, never a raw file read minus an assumed "
-        "constant. A `get_<d>(raw=True, numbered=True)` read's numbered output must never be fed "
+        "constant. For `svg` the body is the SVG text of the file without its specmgr metadata block "
+        "(the text `get_svg(raw=True)` returns), so the block is never addressed: one specmgr block "
+        'inside `content` (or the spliced result) is removed unread, two blocks or `id="specmgr"` on '
+        "another element are a content failure, the result must keep a non-empty root `title`, and "
+        'whole-body `content` is accepted exactly when `validate(type="svg", full=False)` accepts it; '
+        "a line-range replace leaves every line outside the range, and the body's final line break or "
+        "its absence, unchanged. A `get_<d>(raw=True, numbered=True)` read's numbered output must never be fed "
         'back verbatim into `content` -- strip the `"<n>: "` prefix from each line first (it is '
         "likewise never a valid `edit` `old_str`). `status` is never settable -- use the generic "
         "`set_status` tool. A document that exists but fails to parse returns a `ParseFailureResult` "
@@ -1566,7 +1670,8 @@ def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     """Replace the body of an existing document, in whole-body or line-range mode.
 
     Cross-domain generic for the whole-body document types
-    (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``);
+    (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/
+    ``svg``; for ``svg`` the body is the file without its specmgr block, see the module docstring);
     dispatches on ``type`` to the domain's own ported adapter (same lock,
     same id resolution, same frontmatter carry-over, same verbatim
     persistence, same domain not-found error).
@@ -1626,7 +1731,7 @@ def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     type:
         The document type / domain: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     content:
         Whole-body mode: the replacement body markdown, with no
         frontmatter block. Range mode: the replacement fragment for the
@@ -1719,7 +1824,8 @@ def update(  # pylint: disable=too-many-arguments,too-many-positional-arguments
          Nothing is written in any of these cases.
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
     PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+    TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         The target id is truly absent (no file on disk matches it at all)
         -- the domain's own not-found error, unchanged from the per-domain
         tools. An existing-but-broken document returns the non-raising

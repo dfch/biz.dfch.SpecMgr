@@ -88,7 +88,7 @@ from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
 
 #: The shared domain-name source (feat-125-domain-lists): the whole-body
 #: document types the registration test's expected ``type`` enum derives from.
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.general.tools._splice import body_text
 from biz.dfch.specmgr.gol.models.v1 import GolDocument, GolFrontmatter
 from biz.dfch.specmgr.gol.tools._paths import GolNotFoundError, gol_base_dir
@@ -1421,9 +1421,9 @@ class TestEditRegistration(unittest.TestCase):
 
         schema = matching[0].input_schema
         type_prop = schema["properties"]["type"]
-        self.assertEqual(type_prop["enum"], list(integrated_domains("edit", WHOLE_BODY_DOMAINS)))
+        self.assertEqual(type_prop["enum"], list(WHOLE_BODY_DOMAINS))
         self.assertEqual(type_prop["type"], "string")
-        self.assertEqual(len(type_prop["enum"]), 14)
+        self.assertEqual(len(type_prop["enum"]), 15)
         self.assertEqual(schema["required"], ["id", "type", "old_str", "new_str"])
 
         replace_all_prop = schema["properties"]["replace_all"]

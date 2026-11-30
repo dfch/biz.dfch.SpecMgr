@@ -11,7 +11,7 @@ id-lookup adapter over the cache-backed ``load_by_id``.
 - ``raw=True`` returns the body: the file text with the specmgr block removed (REQ-003), split
   from the file text again (``_block.split``), with the ``offset``/``limit`` windowing and the
   ``numbered`` prefixes of every other ``get_<d>`` (the shared ``window_body``). The body is
-  the text the generic ``update``/``edit`` tools will address for ``svg`` (Phase 150).
+  the text the generic ``update``/``edit`` tools address for ``svg`` (since Phase 150).
 - A document that exists but fails to parse returns the non-raising ``ParseFailureResult``
   (``error``/``path``/``id``); its ``error`` is byte-identical to ``list_svg``'s failed row for
   the same file (DEC 9080b37c-82b3-4f63-81f1-79641d0bf14c). For a file without a specmgr block it

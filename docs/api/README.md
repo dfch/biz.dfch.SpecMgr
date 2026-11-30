@@ -417,6 +417,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.svg.tools._io`](biz.dfch.specmgr.svg.tools._io.md) — Thin file read helpers over ``parse_svg`` (feat-275-svg Phase 120).
 - [`biz.dfch.specmgr.svg.tools._lock`](biz.dfch.specmgr.svg.tools._lock.md) — Per-document in-process lock guarding ``svg`` document mutations (feat-275-svg Phase 120).
 - [`biz.dfch.specmgr.svg.tools._paths`](biz.dfch.specmgr.svg.tools._paths.md) — SVG (``svg``) base directory resolution and id -> path lookup (feat-275-svg Phase 120, REQ-002).
+- [`biz.dfch.specmgr.svg.tools._splice`](biz.dfch.specmgr.svg.tools._splice.md) — The line-range splice of an ``svg`` body for the generic ``update`` tool (feat-275-svg Task 150.100).
 - [`biz.dfch.specmgr.svg.tools._write`](biz.dfch.specmgr.svg.tools._write.md) — Compose, validate and write an ``svg`` document (feat-275-svg Phase 120, REQ-005).
 - [`biz.dfch.specmgr.svg.tools.adopt_svg`](biz.dfch.specmgr.svg.tools.adopt_svg.md) — ``@mcp.tool()`` wrapper: adopt_svg (feat-275-svg Phase 120, REQ-013).
 - [`biz.dfch.specmgr.svg.tools.create_svg`](biz.dfch.specmgr.svg.tools.create_svg.md) — ``@mcp.tool()`` wrapper: create_svg (feat-275-svg Phase 120, REQ-012).

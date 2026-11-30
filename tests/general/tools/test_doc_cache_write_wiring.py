@@ -75,9 +75,10 @@ feat one), so no test observes another test's cached state under
 a hand-listed tuple) with ``self.subTest(domain=...)``, so a future 13th
 flat domain is picked up by construction; the six dedicated feat classes use
 ``SPECMGR_FEAT_DIR`` plus the real ``create_feat`` lifecycle instead,
-mirroring the structural test's own flat/feat split. The generic-tool row classes of update and
-delete iterate the flat domains minus the domains pending for their tool's integration group
-(feat-275-svg Task 130.110, ``_domains.integrated_domains``); the set_status and
+mirroring the structural test's own flat/feat split. The generic-tool row class of delete
+iterates the flat domains minus the domains pending for its tool's integration group
+(feat-275-svg Task 130.110, ``_domains.integrated_domains``); the update rows (``svg`` included
+since feat-275 Phase 150, which changes its root ``title`` line instead of an H1), the set_status and
 set_classification rows (``svg`` included since feat-275 Phase 140), the create and the list rows
 cover every flat domain, ``svg`` included, whose fixtures are the packaged
 ``.svg`` template (the ``id:`` line inside the CDATA block, ``.svg`` file names, the body split off
@@ -267,8 +268,9 @@ _SVG = "svg"
 #: The flat domains of each generic-tool row type: the registry minus the domains pending for the
 #: tool's integration group (feat-275-svg Task 130.110). ``create`` and ``list`` are domain tools,
 #: so every flat domain has a row; ``set_status`` and ``set_classification`` support every flat
-#: domain since feat-275 Phase 140, so their rows iterate the plain registry.
-_UPDATE_FLAT_DOMAINS = integrated_domains("update", WHOLE_BODY_NO_FEAT_DOMAINS)
+#: domain since feat-275 Phase 140 and ``update`` since Phase 150, so their rows iterate the plain
+#: registry.
+_UPDATE_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _SET_STATUS_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _SET_CLASSIFICATION_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _DELETE_FLAT_DOMAINS = integrated_domains("delete", WHOLE_BODY_NO_FEAT_DOMAINS)
@@ -334,9 +336,32 @@ def _changed_h1(domain: str, body: str) -> str:
 
 def _body_with_changed_h1(domain: str, body: str) -> str:
     """Return ``body`` with its own H1 line replaced by :func:`_changed_h1`'s (the whole-body update rows' content)."""
+    if domain == _SVG:
+        offset, line = _changed_title_line(body)
+        lines = body.splitlines()
+        lines[offset - 1] = line
+        result = "\n".join(lines)
+        return result
     lines = body.splitlines()
     lines[0] = _changed_h1(domain, body)
     result = "\n".join(lines)
+    return result
+
+
+def _changed_title_line(body: str) -> tuple[int, str]:
+    """For an ``svg`` body: the 1-based number of its root ``title`` line and that line with the title changed."""
+    lines = body.splitlines()
+    index = next(i for i, line in enumerate(lines) if line.startswith("<title>"))
+    result = (index + 1, lines[index].replace("</title>", " (updated)</title>"))
+    return result
+
+
+def _range_update(domain: str, body: str) -> tuple[int, str]:
+    """The range update rows' ``offset`` and one-line ``content``: the H1 line, for ``svg`` the root ``title`` line."""
+    if domain == _SVG:
+        result = _changed_title_line(body)
+        return result
+    result = (1, _changed_h1(domain, body))
     return result
 
 
@@ -432,11 +457,11 @@ class TestAcc002UpdateWarmForEveryFlatDomain(_FlatDomainWiringTestCase):
             with self.subTest(domain=domain, mode="range-splice"):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)
-                new_h1 = _changed_h1(domain, _template_body(domain))
+                offset, new_line = _range_update(domain, _template_body(domain))
                 real_read = getattr(_UPDATE_MODULE, f"read_{domain}")
 
                 with mock.patch.object(_UPDATE_MODULE, f"read_{domain}", wraps=real_read) as spy:
-                    updated = update(id=fixture_id, type=domain, content=new_h1, offset=1, limit=1)
+                    updated = update(id=fixture_id, type=domain, content=new_line, offset=offset, limit=1)
 
                 # feat-153-off-by-n Phase 2: UpdateResult wrapper; range mode (limit given) -> snippet set.
                 self.assertIsInstance(updated, UpdateResult)

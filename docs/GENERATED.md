@@ -470,6 +470,7 @@ First-line docstrings from each module, organized by domain:
 - `svg/tools/_io.py` — Thin file read helpers over ``parse_svg`` (feat-275-svg Phase 120).
 - `svg/tools/_lock.py` — Per-document in-process lock guarding ``svg`` document mutations (feat-275-svg Phase 120).
 - `svg/tools/_paths.py` — SVG (``svg``) base directory resolution and id -> path lookup (feat-275-svg Phase 120, REQ-002).
+- `svg/tools/_splice.py` — The line-range splice of an ``svg`` body for the generic ``update`` tool (feat-275-svg Task 150.100).
 - `svg/tools/_write.py` — Compose, validate and write an ``svg`` document (feat-275-svg Phase 120, REQ-005).
 - `svg/tools/adopt_svg.py` — ``@mcp.tool()`` wrapper: adopt_svg (feat-275-svg Phase 120, REQ-013).
 - `svg/tools/create_svg.py` — ``@mcp.tool()`` wrapper: create_svg (feat-275-svg Phase 120, REQ-012).
@@ -666,4 +667,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 528
+**Test files**: 529

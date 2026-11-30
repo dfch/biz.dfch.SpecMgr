@@ -43,7 +43,9 @@ want to change before calling any write tool.
   `update(id, type="svg", content, offset=..., limit=...)` with only the
   replacement lines (strip the `"<n>: "` prefixes). For a **whole-body
   replace**, `content` is the complete new SVG text. The frontmatter is
-  preserved automatically; only `updated` changes.
+  preserved automatically; only `updated` changes. A specmgr block inside
+  `content` is removed unread; the result must keep a root `title`. A
+  line-range replace leaves every line outside the range unchanged.
 - A change to `status` -> `set_status(id, type="svg", status)`; `status`
   is one of: draft, review, final (draft -> review, review -> draft,
   review -> final, final -> draft). Do not call it unless the user asks.
@@ -53,10 +55,8 @@ want to change before calling any write tool.
   it).
 
 `set_status` and `set_classification` rewrite the specmgr block only; the
-body stays byte-identical. The generic `update` and `edit` tools accept
-`type="svg"` once a later phase of feat-275-svg adds their `svg` adapters;
-until a tool accepts `svg`, make a body change by importing the changed
-file again with `adopt_svg(path, id=$id)`.
+body stays byte-identical. `update` and `edit` change only the addressed
+part of the body and write the block in its canonical form.
 
 ## 4. Check the schema only for structural changes, and validate before writing if useful
 

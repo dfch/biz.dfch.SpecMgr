@@ -52,11 +52,20 @@ before it replaces the file. No frontmatter value may contain `]]>`.
 `set_status(type="svg")` and `set_classification(type="svg")` rewrite the
 block only, so the body stays byte-identical; a `classification` that
 contains `]]>` or a character XML 1.0 does not allow is rejected before any
-file access.
+file access. `update(type="svg")` (whole body or line range) and
+`edit(type="svg")` change only the addressed part of the body: a line-range
+replace keeps every line outside the range, and the body's final line break
+or its absence, unchanged, and `edit`'s `old_str` never matches inside the
+block. The result must keep a root `title`.
 
-Content submitted to `create_svg` and `adopt_svg` is the body: one block
-inside it is removed without looking at what it holds (invalid YAML and
-another document's `id` included), and a fresh block is written.
+Content submitted to `create_svg`, `adopt_svg` and `update` (and the result
+of an `edit`) is the body: one block inside it is removed without looking
+at what it holds (invalid YAML and another document's `id` included), and
+the block is written anew: a fresh frontmatter for `create_svg` and for a new
+document of `adopt_svg`, the stored frontmatter with `updated` bumped for
+`update`, `edit` and an `adopt_svg` import of an existing document. Content
+with more than one block, or with `id="specmgr"` on another element, is
+rejected.
 
 ## 2. The title
 

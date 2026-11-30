@@ -5,7 +5,7 @@ Compose, validate and write an ``svg`` document (feat-275-svg Phase 120, REQ-005
 Every write of an ``svg`` document has the same three steps, and this module is the one place
 that does them, for ``create_svg``, ``adopt_svg`` and the generic tools' ``svg`` adapters
 (``set_status`` and ``set_classification`` since feat-275 Phase 140, through
-:func:`recompose_stored`):
+:func:`recompose_stored`; ``update`` and ``edit`` since Phase 150, through :func:`compose_body`):
 
 1. :func:`frontmatter_text` serializes the frontmatter exactly as the markdown domains do
    (``python-frontmatter``'s YAML handler over ``model_dump()``, ``set.tools._write``), so the
@@ -27,7 +27,43 @@ the unchanged body with a new frontmatter (step 2). The body is therefore never 
 REQ-005 holds character for character, and a block that another tool rewrote (escaped text,
 another position, pretty-printed) is put into the canonical form by this write.
 
+:func:`compose_body` is step 2 with the P1 check, for a new body (the generic ``update`` and ``edit``
+tools' ``svg`` adapters, feat-275 Tasks 150.100 and 150.110), and :func:`stored_body` is the body of
+a stored file, the text those two tools address (the text ``get_svg(raw=True)`` returns).
+
 ## Functions
+
+### `compose_body(body: 'str', frontmatter_: 'SvgFrontmatter') -> 'str'`
+
+Return the complete file text of ``body`` with ``frontmatter_`` in the canonical block, validated in full.
+
+:func:`compose_document` plus the stronger P1 check of REQ-005: the composed text parses back to
+exactly ``frontmatter_`` (not only to the same ``id``). Nothing is written.
+
+Parameters
+----------
+body:
+    The body: the text of an ``svg`` file without a specmgr block.
+frontmatter_:
+    The frontmatter to write into the block, already constructed and validated.
+
+Returns
+-------
+str
+    The complete new file text, for :func:`write_svg_file`.
+
+Raises
+------
+SvgParseError
+    The composed text is not accepted (input form, security profile, root ``title``, a block
+    inside ``body``).
+pydantic.ValidationError
+    A frontmatter value fails validation when the composed text is parsed back.
+yaml.YAMLError
+    The frontmatter cannot be read back (never expected for a serialized model).
+AssertionError
+    The composed text does not give back ``frontmatter_`` (REQ-005 P1).
+
 
 ### `compose_document(body: 'str', frontmatter_: 'SvgFrontmatter') -> 'tuple[str, SvgDocument]'`
 
@@ -102,6 +138,32 @@ pydantic.ValidationError
     A frontmatter value fails validation when the composed text is parsed back.
 yaml.YAMLError
     The frontmatter cannot be read back (never expected for a serialized model).
+
+
+### `stored_body(path: 'Path') -> 'str'`
+
+Return the body of the stored file at ``path``: its text without the specmgr block (REQ-003).
+
+The file is read like every read surface (``read_text(encoding="utf-8")``) and split with
+``_block.split``; the result is the text ``get_svg(raw=True)`` returns, so the generic
+``update`` tool's coordinates and the generic ``edit`` tool's ``old_str`` address exactly this
+text and never the block.
+
+Parameters
+----------
+path:
+    The stored file of an existing ``svg`` document (already resolved and confined by the
+    caller, inside the document lock).
+
+Returns
+-------
+str
+    The body.
+
+Raises
+------
+SvgParseError
+    The stored file is no longer a valid ``svg`` document (it changed after the caller read it).
 
 
 ### `write_svg_file(path: 'Path', text: 'str') -> 'None'`

@@ -867,9 +867,20 @@ type or cross-cutting:
   replaced atomically — `svg/tools/_write.recompose_stored`), so the body
   stays byte-identical, and a `classification` containing `]]>` or a
   character XML 1.0 does not allow is a `ValueError` before any file
-  access. Every other generic tool
+  access. Since Phase 150 the generic `update` (whole body and line
+  range) and `edit` tools accept `type="svg"` too (EN and language
+  variants): they address the body only (the file without the block,
+  the text `get_svg(raw=True)` returns), a block inside the submitted
+  content is removed unread (two blocks or a foreign `id="specmgr"` are a
+  `ValidateResult`), whole-body `content` is accepted exactly when
+  `validate(type="svg", full=False)` accepts it, a line-range splice
+  (`svg/tools/_splice.splice_svg_body`) keeps every line outside the
+  range and the body's final line break or its absence unchanged, and the
+  new body is composed with the bumped frontmatter and validated in full
+  (`svg/tools/_write.compose_body`) before the atomic replace. Every
+  other generic tool
   and cross-domain consumer treats `svg` as pending until its phase
-  (Phases 150 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
+  (Phases 160 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
   temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
   closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
   derives its domain set, `type` `Literal` and asserts via

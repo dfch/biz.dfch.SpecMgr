@@ -5,7 +5,7 @@
 The generic, cross-domain, surgical exact-match string-replacement tool for
 the frontmatter-stripped body of the whole-body document types
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_edit_<d>``), each mirroring
 the generic ``update`` tool's own adapter shape (same domain lock, same
 ``load_by_id``, same frontmatter carry-over with only ``updated`` bumped,
@@ -22,6 +22,17 @@ every other domain's identical shape in how it resolves ``id``: via
 ``feat.tools._paths``'s bespoke folder-per-document shortcut, not a
 file-per-document directory scan (see
 ``.specmgr/feat/feat-31-feature/README.md`` Design Notes, "Addressing").
+
+The ``svg`` adapter (``_edit_svg``, feat-275-svg Task 150.110) has the shape of
+every UUID domain's adapter, but the body it matches against is the SVG file
+without the specmgr ``metadata`` block (the text ``get_svg(raw=True)``
+returns), so ``old_str`` never matches inside the block (``old_str=
+'id="specmgr"'`` finds no match); stage 2 removes one block the replacement
+may have brought in unread (feat-275 REQ-012), composes the edited body with
+the carried-over frontmatter in the canonical block and validates the complete
+text in full (a result without a root ``title`` is a ``ValidateResult``), and
+only then is the file replaced atomically (feat-275 REQ-005, REQ-015,
+ACC-010).
 
 The signature and the stage-1 runtime error strings mirror the OpenCode
 ``edit`` tool (parity pinned to opencode dev commit
@@ -312,6 +323,28 @@ is written -- the EN document (bytes, ``updated``, cache entry) is never touched
 non-default ``language`` call.
 
 
+### `_edit_svg(id_: 'str', old_str: 'str', new_str: 'str', replace_all: 'bool', language: 'str' = 'en') -> 'SvgFrontmatter | ParseFailureResult | ValidateResult'`
+
+Surgically replace exact occurrences of ``old_str`` in the body of the ``svg`` document ``id_``.
+
+The shape of :func:`_edit_set` (same lock, ``load_by_id``, ``ParseFailureResult`` channel,
+stage-1 match, frontmatter carry-over with only ``updated`` bumped, ``ValidateResult``
+channel, cache warming), with the differences the ``svg`` format forces (feat-275-svg Task
+150.110, REQ-003, REQ-005, REQ-012, REQ-015): stage 1 matches against the stored body, the file
+without its specmgr block (``svg.tools._write.stored_body``, the text ``get_svg(raw=True)``
+returns), so ``old_str`` never matches inside the block; stage 2 removes one block the edited
+body may hold unread (two blocks, or ``id="specmgr"`` on another element, are a content
+failure, exactly as for ``update``), composes the body with the new frontmatter in the
+canonical block and validates the complete text in full (``svg.tools._write.compose_body``);
+only then is the file replaced atomically (``write_svg_file``). The file differs from its
+previous text only in the block and in the replaced text (ACC-010).
+
+**Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+value; default ``"en"``) selects the variant file: the id is scanned for in
+``svg_base_dir(language)``, the lock is the variant's own, the match runs against that
+variant's body, and only that one file is written. ``svg`` applies no heading mapping.
+
+
 ### `_edit_sysrs(id_: 'str', old_str: 'str', new_str: 'str', replace_all: 'bool', language: 'str' = 'en') -> 'SysrsFrontmatter | ParseFailureResult | ValidateResult'`
 
 Surgically replace exact occurrences of ``old_str`` in the System Requirements Specification for ``id_``.
@@ -458,7 +491,8 @@ Surgically replace a byte-exact occurrence of ``old_str`` in an existing documen
 
 Cross-domain generic for the whole-body document types
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``; for ``svg`` the body is the file without its
+specmgr block, see the module docstring); dispatches on ``type`` to the domain's own
 private adapter (same lock, same id resolution, same frontmatter
 carry-over, same verbatim persistence, same domain not-found error).
 The signature and the stage-1 runtime error strings mirror the
@@ -525,7 +559,7 @@ id:
 type:
     The document type / domain: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 old_str:
     The exact text to find in the current frontmatter-stripped on-disk
     body (byte-exact, including whitespace, indentation, and line
@@ -557,7 +591,8 @@ Returns
 -------
 ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
 GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-VcrFrontmatter | SysrsFrontmatter | ParseFailureResult | ValidateResult
+VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+ParseFailureResult | ValidateResult
     On success, the updated document's frontmatter only (no body) of the
     dispatched domain type (``updated`` bumped); use the corresponding
     ``get_<d>`` tool to fetch the full document afterward. On a target
@@ -600,7 +635,8 @@ ValueError
     default ``language`` without a packaged heading-mapping table.
 ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
 PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+TxtNotFoundError / SetNotFoundError / SvgNotFoundError
     The target id is truly absent (no file on disk matches it at all) --
     the domain's own not-found error, unchanged from the per-domain tools.
     An existing-but-broken document returns the non-raising

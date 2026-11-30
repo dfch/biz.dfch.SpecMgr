@@ -80,14 +80,14 @@ _TOOLS: list[tuple[str, Callable[..., Any], Any, tuple[str, ...], Callable[..., 
         "update",
         update,
         update_module,
-        integrated_domains("update", WHOLE_BODY_DOMAINS),
+        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 150: no domain is pending for update
         lambda t, i, **kw: lambda: update(id=i, type=t, content="# T\n", **kw),
     ),
     (
         "edit",
         edit,
         edit_module,
-        integrated_domains("edit", WHOLE_BODY_DOMAINS),
+        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 150: no domain is pending for edit
         lambda t, i, **kw: lambda: edit(id=i, type=t, old_str="a", new_str="b", **kw),
     ),
     (

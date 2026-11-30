@@ -100,6 +100,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contains `]]>` or a character XML 1.0 does not allow with a `ValueError`
   before any file access (a blank value clears the field)
   (feat-275-svg Phase 140, GitHub issue #275).
+- The generic `update` (whole body and line range) and `edit` tools accept
+  `type="svg"` (their MCP `type` schemas now name `svg`), for the EN
+  document and for a language variant. They address the body only -- the
+  file without its specmgr block, the text `get_svg(raw=True)` returns --
+  so the block is never addressed (`edit` with `old_str='id="specmgr"'`
+  finds no match). One specmgr block inside the submitted content (or the
+  spliced or edited result) is removed unread; two blocks, `id="specmgr"`
+  on another element, or a result without a root `title` return the
+  non-raising `ValidateResult` with nothing written. Whole-body `content`
+  is accepted exactly when `validate(type="svg", full=False)` accepts it.
+  A line-range replace keeps every line outside the range, and the body's
+  final line break or its absence, unchanged. The new body is composed
+  with the stored frontmatter (`updated` bumped) in the canonical block
+  and the complete text is validated in full before the file is replaced
+  atomically (feat-275-svg Phase 150, GitHub issue #275).
 
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a

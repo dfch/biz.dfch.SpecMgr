@@ -534,8 +534,12 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    file), and since Phase 140 with the generic ``set_status`` and ``set_classification`` tools
    (``type="svg"``; they rewrite the specmgr block only, the body stays byte-identical, and a
    ``classification`` with ``]]>`` or a character XML 1.0 does not allow is a ``ValueError``
-   before any file access); the other generic tools gain their ``svg`` adapters, and the
-   cross-domain consumers their ``svg`` support, in Phases 150 to 180 -- until then they treat
+   before any file access), and since Phase 150 with the generic ``update`` (whole body and line
+   range) and ``edit`` tools (``type="svg"``; they address the body only -- the file without the
+   specmgr block, the text ``get_svg(raw=True)`` returns --, a block in the submitted content is
+   removed unread, and the complete new text is validated in full before the file is replaced);
+   the other generic tools gain their ``svg`` adapters, and the
+   cross-domain consumers their ``svg`` support, in Phases 160 to 180 -- until then they treat
    ``svg`` as pending
    (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
    direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
@@ -571,7 +575,7 @@ as does a malformed ``language`` or one without a packaged table. The generic
 General tools (``general/tools/``): ``mdformat`` -- format markdown files in place,
 preserving YAML frontmatter blocks; ``update`` -- whole-body or line-range replace of an
 existing document's content across the whole-body domains (``type`` is one of
-  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``;
+  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``;
   optional read-style
   ``offset``/``limit`` body-line coordinates -- ``offset`` = 1-based first line,
   ``limit`` = number of lines, omitted ``limit`` = through end of body, ``0`` =
@@ -596,7 +600,7 @@ existing document's content across the whole-body domains (``type`` is one of
   ``edit`` (feat-159-edit, GitHub issue #159) -- surgical, exact-match string
   replacement of an existing document's frontmatter-stripped body across the
    whole-body domains (``type`` is one of
-   ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``);
+   ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``);
    ``old_str`` must match
   the on-disk body byte-exactly (no line-ending normalization -- an
   ``old_str`` containing a ``\n`` will not match a CRLF body -- no BOM
