@@ -67,7 +67,7 @@ from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
 from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.general.models import InvalidStatusResult, InvalidStatusTransitionResult, ValidateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
-from biz.dfch.specmgr.general.tools._domains import integrated_domains
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS, whole_body_domain
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
 from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.gol.models.v1 import GolFrontmatter
@@ -94,6 +94,11 @@ from biz.dfch.specmgr.sop.models.v1 import SopFrontmatter
 from biz.dfch.specmgr.sop.models.v1.frontmatter import _ALLOWED_STATUSES as _SOP_ALLOWED_STATUSES
 from biz.dfch.specmgr.sop.models.v1.frontmatter import _STATUS_TRANSITIONS as _SOP_STATUS_TRANSITIONS
 from biz.dfch.specmgr.sop.tools.create_sop import create_sop
+from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter
+from biz.dfch.specmgr.svg.models.v1._block import split as split_svg
+from biz.dfch.specmgr.svg.models.v1.frontmatter import _ALLOWED_STATUSES as _SVG_ALLOWED_STATUSES
+from biz.dfch.specmgr.svg.models.v1.frontmatter import _STATUS_TRANSITIONS as _SVG_STATUS_TRANSITIONS
+from biz.dfch.specmgr.svg.tools.create_svg import create_svg
 from biz.dfch.specmgr.sysrs.models.v1 import SysrsFrontmatter
 from biz.dfch.specmgr.sysrs.models.v1.frontmatter import _ALLOWED_STATUSES as _SYSRS_ALLOWED_STATUSES
 from biz.dfch.specmgr.sysrs.models.v1.frontmatter import _STATUS_TRANSITIONS as _SYSRS_STATUS_TRANSITIONS
@@ -115,6 +120,7 @@ from biz.dfch.specmgr.vcr.models.v1.frontmatter import _ALLOWED_STATUSES as _VCR
 from biz.dfch.specmgr.vcr.models.v1.frontmatter import _STATUS_TRANSITIONS as _VCR_STATUS_TRANSITIONS
 from biz.dfch.specmgr.vcr.tools.create_vcr import create_vcr
 
+from ...svg.models.v1._fixtures import PLAIN_BODY as _SVG_MINIMAL_BODY
 from .test_set_status import (
     _DEC_MINIMAL_BODY,
     _FEAT_MINIMAL_BODY,
@@ -447,7 +453,36 @@ _SPECS: tuple[_FsmDomainSpec, ...] = (
         out_of_vocab="accepted",
         noop_state="done",
     ),
+    # feat-275-svg Task 140.120 (ACC-004): exactly draft -> review, review -> draft, review -> final and
+    # final -> draft (REQ-007); the frontmatter lives in the specmgr block (see ``_on_disk_metadata``).
+    _FsmDomainSpec(
+        doc_type="svg",
+        create=create_svg,
+        frontmatter_type=SvgFrontmatter,
+        minimal_body=_SVG_MINIMAL_BODY,
+        allowed_statuses=_SVG_ALLOWED_STATUSES,
+        status_transitions=_SVG_STATUS_TRANSITIONS,
+        start_status="draft",
+        walks_from_start={
+            "draft": (),
+            "review": ("review",),
+            "final": ("review", "final"),
+        },
+        cycle=("review", "draft", "review", "final", "draft"),
+        out_of_vocab="done",
+        noop_state="final",
+    ),
 )
+
+
+def _on_disk_metadata(spec: _FsmDomainSpec, path: Path) -> dict[str, Any]:
+    """The frontmatter of the stored file at ``path``: the leading YAML block of a markdown document, or
+    the YAML inside the specmgr ``metadata`` block of an ``svg`` file (feat-275-svg)."""
+    text = path.read_text(encoding="utf-8")
+    if spec.doc_type == "svg":
+        text, _body = split_svg(text)
+    result = frontmatter.loads(text).metadata
+    return result
 
 
 class TestFsmDomainSpecs(unittest.TestCase):
@@ -458,9 +493,8 @@ class TestFsmDomainSpecs(unittest.TestCase):
     genuinely foreign to its own domain while valid in another."""
 
     def test_specs_cover_exactly_the_remaining_whole_body_domains(self) -> None:
-        # feat-275-svg Task 130.110: the domains pending for the ``set_status`` integration group have no
-        # adapter yet (``svg`` until Phase 140), so the expectation is the registry minus them.
-        expected = tuple(domain for domain in integrated_domains("set_status") if domain != "req")
+        # feat-275-svg Task 140.120: ``svg`` left the pending set, so the expectation is the plain registry.
+        expected = tuple(domain for domain in WHOLE_BODY_DOMAINS if domain != "req")
 
         self.assertEqual(tuple(spec.doc_type for spec in _SPECS), expected)
 
@@ -548,7 +582,7 @@ class TempFsmDocsDirTestCase(unittest.TestCase):
         if spec.doc_type == "feat":
             result = self.feat_dir / doc_id / "README.md"
         else:
-            matches = list((self.docs_root / spec.doc_type).rglob("*.md"))
+            matches = list((self.docs_root / spec.doc_type).rglob(f"*{whole_body_domain(spec.doc_type).suffix}"))
             result = next(path for path in matches if doc_id in path.name)
         return result
 
@@ -562,7 +596,7 @@ class TempFsmDocsDirTestCase(unittest.TestCase):
                 result = set_status(id=doc_id, type=spec.doc_type, status=step)
                 self.assertIsInstance(result, spec.frontmatter_type)
                 self.assertEqual(result.status, step)
-                on_disk_metadata = frontmatter.loads(path.read_text(encoding="utf-8")).metadata
+                on_disk_metadata = _on_disk_metadata(spec, path)
                 self.assertEqual(on_disk_metadata["status"], step)
 
 
@@ -594,7 +628,7 @@ class TestSetStatusFsmDomainsMatrix(TempFsmDocsDirTestCase):
                         elif target in spec.status_transitions[current]:
                             self.assertIsInstance(result, spec.frontmatter_type)
                             self.assertEqual(result.status, target)
-                            on_disk_metadata = frontmatter.loads(path.read_text(encoding="utf-8")).metadata
+                            on_disk_metadata = _on_disk_metadata(spec, path)
                             self.assertEqual(on_disk_metadata["status"], target)
                         else:
                             self.assertIsInstance(result, InvalidStatusTransitionResult)
@@ -634,7 +668,7 @@ class TestSetStatusFsmDomainsCycles(TempFsmDocsDirTestCase):
                         result = set_status(id=doc_id, type=spec.doc_type, status=step)
                         self.assertIsInstance(result, spec.frontmatter_type)
                         self.assertEqual(result.status, step)
-                        on_disk_metadata = frontmatter.loads(path.read_text(encoding="utf-8")).metadata
+                        on_disk_metadata = _on_disk_metadata(spec, path)
                         self.assertEqual(on_disk_metadata["status"], step)
 
 
@@ -683,7 +717,7 @@ class TestSetStatusFsmDomainsNoop(TempFsmDocsDirTestCase):
                 doc_id = created.id
                 self._walk_to(spec, doc_id, spec.noop_state)
                 path = self._path_for(spec, doc_id)
-                metadata_before = frontmatter.loads(path.read_text(encoding="utf-8")).metadata
+                metadata_before = _on_disk_metadata(spec, path)
                 before = path.read_bytes()
                 mtime_before = path.stat().st_mtime_ns
 

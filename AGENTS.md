@@ -859,9 +859,17 @@ type or cross-cutting:
   `set`, with `suffix=".svg"`, and the generic `validate` tool accepts
   `type="svg"` (`full=False` a body, a block in it removed unread;
   `full=True` a stored file, a missing block `valid=False` with the
-  `adopt_svg` pointer; no shape `ValueError`). Every other generic tool
+  `adopt_svg` pointer; no shape `ValueError`). Since Phase 140 the generic
+  `set_status` and `set_classification` tools accept `type="svg"` too
+  (EN and language variants): they rewrite the specmgr block only (the
+  stored file split into block and body, the unchanged body composed with
+  the new frontmatter in the canonical block, validated in full, then
+  replaced atomically — `svg/tools/_write.recompose_stored`), so the body
+  stays byte-identical, and a `classification` containing `]]>` or a
+  character XML 1.0 does not allow is a `ValueError` before any file
+  access. Every other generic tool
   and cross-domain consumer treats `svg` as pending until its phase
-  (Phases 140 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
+  (Phases 150 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
   temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
   closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
   derives its domain set, `type` `Literal` and asserts via

@@ -21,10 +21,11 @@
   ``.svg`` suffix and listing, ``load_by_id``, the ``parse_text`` wrapper that ignores ``language``), its
   FSM registration, and ``_path_safety`` accepting ``svg`` ids through ``UUID_DOMAINS`` unchanged;
 - the pending mapping: every value names a known group, ``svg``'s pending set is exactly the groups of
-  Task 130.110 minus ``validate``;
+  Task 130.110 minus ``validate`` (Task 130.120) and minus ``set_status``/``set_classification`` (Task
+  140.120);
 - the derivation: a pending domain is absent from each tool's MCP ``type`` schema, from its adapter tables
   and from its behavior (a direct call is a caller-usage ``ValueError`` before any filesystem access), and
-  ``validate`` is the one generic tool whose schema names ``svg``;
+  ``validate``, ``set_status`` and ``set_classification`` are the generic tools whose schemas name ``svg``;
 - the similarity corpus ignores ``svg`` files while ``similarity`` is pending (valid, invalid-UTF-8 and
   truncated files; ``find_similar_text``, ``find_related`` and the startup warmup), and an explicit
   ``target_types=["svg"]`` or source ``type="svg"`` is rejected like an unknown name.
@@ -76,14 +77,13 @@ from ._similarity_helpers import SimilarityTestCase
 
 _SVG = "svg"
 
-#: The integration groups ``svg`` is pending for after Phase 130 (Task 130.110, minus ``validate``, which
-#: Task 130.120 removed in the same phase).
-_SVG_PENDING_AFTER_PHASE_130 = frozenset(
+#: The integration groups ``svg`` is pending for after Phase 140 (Task 130.110, minus ``validate``, which
+#: Task 130.120 removed in the same phase, and minus ``set_status`` and ``set_classification``, which Task
+#: 140.120 removed).
+_SVG_PENDING = frozenset(
     {
         "update",
         "edit",
-        "set_status",
-        "set_classification",
         "delete",
         "repair",
         "lint",
@@ -97,12 +97,13 @@ _SVG_PENDING_AFTER_PHASE_130 = frozenset(
     }
 )
 
-#: The generic tools whose MCP ``type`` schema is derived from their group, with that group.
+#: The groups ``svg`` is no longer pending for: their tools' schemas and adapter tables name ``svg``.
+_SVG_INTEGRATED_GROUPS = frozenset({"validate", "set_status", "set_classification"})
+
+#: The generic tools whose MCP ``type`` schema is derived from a group ``svg`` is still pending for.
 _TOOL_GROUPS: dict[str, str] = {
     "update": "update",
     "edit": "edit",
-    "set_status": "set_status",
-    "set_classification": "set_classification",
     "delete": "delete",
     "find_related": "similarity",
     "get_reference_diagram": "reference_graph",
@@ -134,17 +135,19 @@ class TestPendingMapping(unittest.TestCase):
 
     def test_the_group_names_are_distinct_and_the_plan_s_fifteen(self) -> None:
         self.assertEqual(len(INTEGRATION_GROUPS), len(set(INTEGRATION_GROUPS)))
-        self.assertEqual(set(INTEGRATION_GROUPS), _SVG_PENDING_AFTER_PHASE_130 | {"validate"})
+        self.assertEqual(set(INTEGRATION_GROUPS), _SVG_PENDING | _SVG_INTEGRATED_GROUPS)
 
-    def test_svg_is_pending_for_every_group_but_validate(self) -> None:
-        self.assertEqual(_INTEGRATION_PENDING, {_SVG: _SVG_PENDING_AFTER_PHASE_130})
-        self.assertNotIn("validate", _INTEGRATION_PENDING[_SVG])
+    def test_svg_is_pending_for_every_group_but_validate_set_status_and_set_classification(self) -> None:
+        self.assertEqual(_INTEGRATION_PENDING, {_SVG: _SVG_PENDING})
+        self.assertFalse(_INTEGRATION_PENDING[_SVG] & _SVG_INTEGRATED_GROUPS)
 
     def test_integrated_domains_drops_exactly_the_pending_domains(self) -> None:
         for group in INTEGRATION_GROUPS:
             with self.subTest(group=group):
                 expected = (
-                    WHOLE_BODY_DOMAINS if group == "validate" else tuple(d for d in WHOLE_BODY_DOMAINS if d != _SVG)
+                    WHOLE_BODY_DOMAINS
+                    if group in _SVG_INTEGRATED_GROUPS
+                    else tuple(d for d in WHOLE_BODY_DOMAINS if d != _SVG)
                 )
                 self.assertEqual(integrated_domains(group), expected)
                 self.assertEqual(
@@ -164,7 +167,13 @@ class TestPendingMapping(unittest.TestCase):
             str(ctx.exception),
             f"unknown document type 'svg'; expected one of {', '.join(integrated_domains('update'))}",
         )
-        for group, type_ in (("validate", _SVG), ("update", "req"), ("update", "bogus")):
+        for group, type_ in (
+            ("validate", _SVG),
+            ("set_status", _SVG),
+            ("set_classification", _SVG),
+            ("update", "req"),
+            ("update", "bogus"),
+        ):
             with self.subTest(group=group, type=type_):
                 reject_pending_domain(group, type_)
 
@@ -244,25 +253,32 @@ class TestDerivationFromThePendingMapping(unittest.TestCase):
     def assert_untouched(self) -> None:
         self.assertFalse(self.docs_root.exists(), "a rejected type touched the docs directory")
 
-    def test_no_generic_tool_schema_but_validate_names_svg(self) -> None:
+    def test_only_the_validate_set_status_and_set_classification_schemas_name_svg(self) -> None:
         schemas = _tool_schemas()
         for tool, group in _TOOL_GROUPS.items():
             with self.subTest(tool=tool):
                 enum = schemas[tool]["properties"]["type"]["enum"]
                 self.assertNotIn(_SVG, enum)
                 self.assertEqual(set(enum), set(integrated_domains(group, ALL_DOMAINS)))
-        self.assertEqual(schemas["validate"]["properties"]["type"]["enum"], list(WHOLE_BODY_DOMAINS))
+        for tool in sorted(_SVG_INTEGRATED_GROUPS):
+            with self.subTest(tool=tool):
+                self.assertEqual(schemas[tool]["properties"]["type"]["enum"], list(WHOLE_BODY_DOMAINS))
 
     def test_the_adapter_tables_leave_out_the_pending_domain(self) -> None:
-        for module_name in ("update", "edit", "set_status", "set_classification", "delete"):
+        for module_name in ("update", "edit", "delete"):
             with self.subTest(tool=module_name):
                 module = importlib.import_module(f"biz.dfch.specmgr.general.tools.{module_name}")
                 self.assertEqual(tuple(module._ADAPTERS), integrated_domains(module_name))
                 self.assertNotIn(_SVG, module._LANGUAGE_ADAPTERS)
+        for module_name in ("set_status", "set_classification"):
+            with self.subTest(tool=module_name):
+                module = importlib.import_module(f"biz.dfch.specmgr.general.tools.{module_name}")
+                self.assertEqual(tuple(module._ADAPTERS), WHOLE_BODY_DOMAINS)
+                self.assertEqual(tuple(module._LANGUAGE_ADAPTERS), LANGUAGE_AWARE_DOMAINS)
         validate_module = importlib.import_module("biz.dfch.specmgr.general.tools.validate")
         self.assertIn(_SVG, validate_module._ADAPTERS)
         set_status_module = importlib.import_module("biz.dfch.specmgr.general.tools.set_status")
-        self.assertNotIn(_SVG, set_status_module._ALLOWED_STATUSES_BY_TYPE)
+        self.assertIs(set_status_module._ALLOWED_STATUSES_BY_TYPE[_SVG], _SVG_ALLOWED_STATUSES)
         variants = importlib.import_module("biz.dfch.specmgr.general.tools._language_variants")
         self.assertNotIn(_SVG, variants._ADAPTERS)
         graph = importlib.import_module("biz.dfch.specmgr.general.tools._reference_graph")
@@ -280,16 +296,12 @@ class TestDerivationFromThePendingMapping(unittest.TestCase):
         from biz.dfch.specmgr.general.tools.get_reference_diagram import get_reference_diagram
         from biz.dfch.specmgr.general.tools.list_languages import list_languages
         from biz.dfch.specmgr.general.tools.list_references import list_references
-        from biz.dfch.specmgr.general.tools.set_classification import set_classification
-        from biz.dfch.specmgr.general.tools.set_status import set_status
         from biz.dfch.specmgr.general.tools.update import update
 
         calls = {
             "update": lambda: update(id=_MISSING_ID, type=_SVG, content="x"),
             "update (de)": lambda: update(id=_MISSING_ID, type=_SVG, content="x", language="de"),
             "edit": lambda: edit(id=_MISSING_ID, type=_SVG, old_str="a", new_str="b"),
-            "set_status": lambda: set_status(id=_MISSING_ID, type=_SVG, status="review"),
-            "set_classification": lambda: set_classification(id=_MISSING_ID, type=_SVG, classification="x"),
             "delete": lambda: delete(id=_MISSING_ID, type=_SVG),
             "delete (de)": lambda: delete(id=_MISSING_ID, type=_SVG, language="de"),
             "list_references": lambda: list_references(type=_SVG, id=_MISSING_ID),

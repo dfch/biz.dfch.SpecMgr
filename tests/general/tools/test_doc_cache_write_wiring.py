@@ -75,10 +75,11 @@ feat one), so no test observes another test's cached state under
 a hand-listed tuple) with ``self.subTest(domain=...)``, so a future 13th
 flat domain is picked up by construction; the six dedicated feat classes use
 ``SPECMGR_FEAT_DIR`` plus the real ``create_feat`` lifecycle instead,
-mirroring the structural test's own flat/feat split. The generic-tool row classes (update,
-set_status, set_classification, delete) iterate the flat domains minus the domains pending for
-their tool's integration group (feat-275-svg Task 130.110, ``_domains.integrated_domains``); the
-create and list rows cover every flat domain, ``svg`` included, whose fixtures are the packaged
+mirroring the structural test's own flat/feat split. The generic-tool row classes of update and
+delete iterate the flat domains minus the domains pending for their tool's integration group
+(feat-275-svg Task 130.110, ``_domains.integrated_domains``); the set_status and
+set_classification rows (``svg`` included since feat-275 Phase 140), the create and the list rows
+cover every flat domain, ``svg`` included, whose fixtures are the packaged
 ``.svg`` template (the ``id:`` line inside the CDATA block, ``.svg`` file names, the body split off
 with the ``svg`` block model).
 
@@ -265,10 +266,11 @@ _SVG = "svg"
 
 #: The flat domains of each generic-tool row type: the registry minus the domains pending for the
 #: tool's integration group (feat-275-svg Task 130.110). ``create`` and ``list`` are domain tools,
-#: so every flat domain has a row.
+#: so every flat domain has a row; ``set_status`` and ``set_classification`` support every flat
+#: domain since feat-275 Phase 140, so their rows iterate the plain registry.
 _UPDATE_FLAT_DOMAINS = integrated_domains("update", WHOLE_BODY_NO_FEAT_DOMAINS)
-_SET_STATUS_FLAT_DOMAINS = integrated_domains("set_status", WHOLE_BODY_NO_FEAT_DOMAINS)
-_SET_CLASSIFICATION_FLAT_DOMAINS = integrated_domains("set_classification", WHOLE_BODY_NO_FEAT_DOMAINS)
+_SET_STATUS_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
+_SET_CLASSIFICATION_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _DELETE_FLAT_DOMAINS = integrated_domains("delete", WHOLE_BODY_NO_FEAT_DOMAINS)
 
 

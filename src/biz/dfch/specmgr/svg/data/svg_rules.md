@@ -49,6 +49,10 @@ type: svg
 A write removes whatever block the file had and inserts the canonical one;
 it changes no character of the body, and it validates the complete new text
 before it replaces the file. No frontmatter value may contain `]]>`.
+`set_status(type="svg")` and `set_classification(type="svg")` rewrite the
+block only, so the body stays byte-identical; a `classification` that
+contains `]]>` or a character XML 1.0 does not allow is rejected before any
+file access.
 
 Content submitted to `create_svg` and `adopt_svg` is the body: one block
 inside it is removed without looking at what it holds (invalid YAML and

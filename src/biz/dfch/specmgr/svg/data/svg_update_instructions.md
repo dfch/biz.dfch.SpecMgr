@@ -48,10 +48,14 @@ want to change before calling any write tool.
   is one of: draft, review, final (draft -> review, review -> draft,
   review -> final, final -> draft). Do not call it unless the user asks.
 - A change to `classification` ->
-  `set_classification(id, type="svg", classification)`.
+  `set_classification(id, type="svg", classification)`; the value must not
+  contain `]]>` or a character XML 1.0 does not allow (a blank value clears
+  it).
 
-The generic tools accept `type="svg"` as the later phases of feat-275-svg
-add their `svg` adapters; until a tool accepts `svg`, import the changed
+`set_status` and `set_classification` rewrite the specmgr block only; the
+body stays byte-identical. The generic `update` and `edit` tools accept
+`type="svg"` once a later phase of feat-275-svg adds their `svg` adapters;
+until a tool accepts `svg`, make a body change by importing the changed
 file again with `adopt_svg(path, id=$id)`.
 
 ## 4. Check the schema only for structural changes, and validate before writing if useful

@@ -85,6 +85,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `language` with `validate_id`/`guard_language` (messages unchanged)
   (feat-275-svg Phase 130, GitHub issue #275).
 
+- The generic `set_status` and `set_classification` tools accept
+  `type="svg"` (their MCP `type` schemas now name `svg`), for the EN
+  document and for a language variant: they rewrite the specmgr block only
+  -- the stored file is split into its block and its body, the unchanged
+  body is composed with the new frontmatter in the canonical block, the
+  complete text is validated in full and only then is the file replaced
+  atomically -- so the body stays byte-identical and a block another tool
+  rewrote, moved or pretty-printed becomes canonical. `set_status` enforces
+  the `svg` state machine (`draft -> review`, `review -> draft`,
+  `review -> final`, `final -> draft`) with the existing
+  `InvalidStatusResult`/`InvalidStatusTransitionResult`/
+  `ParseFailureResult` channels; `set_classification` rejects a value that
+  contains `]]>` or a character XML 1.0 does not allow with a `ValueError`
+  before any file access (a blank value clears the field)
+  (feat-275-svg Phase 140, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

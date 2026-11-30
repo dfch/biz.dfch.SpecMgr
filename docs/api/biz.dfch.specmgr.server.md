@@ -531,8 +531,12 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    dispatch-only (DEC 36905d5b-8057-4294-8665-c7eed5534db0) and, since Phase 130 of
    feat-275-svg, in the domain registry (directly after ``set``, suffix ``.svg``) with the
    generic ``validate`` tool (``type="svg"``: ``full=False`` a body, ``full=True`` a stored
-   file); the other generic tools gain their ``svg`` adapters, and the cross-domain consumers
-   their ``svg`` support, in Phases 140 to 180 -- until then they treat ``svg`` as pending
+   file), and since Phase 140 with the generic ``set_status`` and ``set_classification`` tools
+   (``type="svg"``; they rewrite the specmgr block only, the body stays byte-identical, and a
+   ``classification`` with ``]]>`` or a character XML 1.0 does not allow is a ``ValueError``
+   before any file access); the other generic tools gain their ``svg`` adapters, and the
+   cross-domain consumers their ``svg`` support, in Phases 150 to 180 -- until then they treat
+   ``svg`` as pending
    (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
    direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
    ``language`` with the registry-aware ``validate_id``/``guard_language``.

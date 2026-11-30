@@ -94,14 +94,14 @@ _TOOLS: list[tuple[str, Callable[..., Any], Any, tuple[str, ...], Callable[..., 
         "set_status",
         set_status,
         set_status_module,
-        integrated_domains("set_status", ALL_DOMAINS),
+        ALL_DOMAINS,  # feat-275-svg Phase 140: no domain is pending for set_status
         lambda t, i, **kw: lambda: set_status(id=i, type=t, status=_status_for(t), **kw),
     ),
     (
         "set_classification",
         set_classification,
         set_classification_module,
-        integrated_domains("set_classification", WHOLE_BODY_DOMAINS),
+        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 140: no domain is pending
         lambda t, i, **kw: lambda: set_classification(id=i, type=t, classification="x", **kw),
     ),
     (
