@@ -1,9 +1,9 @@
 ---
 created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
-status: review
+status: progress
 type: feat
-updated: '2026-11-30T12:13:51.128+01:00'
+updated: '2026-11-30T15:10:45.551+01:00'
 version: 1.0.0
 ---
 
@@ -303,6 +303,18 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - [x] Task 180.145: A sweep for stale domain-count and vocabulary wording outside AGENTS.md: grep `src/`, `.opencode/` and `docs/` (generated files excluded) for "14 whole-body", "14-domain", "thirteen", "11-tag", "15-entry" and the hand-written domain and tag enumerations, and update every hit that now must include `svg` (the `_domains.py` docstrings, the create/validate wording, the rulebooks); a test that pins the current counts where a docstring states one, so the next domain cannot leave it stale.
 - [x] Task 180.150: Tests for ACC-015 (the variant, `list_languages` and drift parts), ACC-017 (every REQ-011 read surface exists from this phase on) and ACC-020; final regeneration; CHANGELOG `[Unreleased]` line for the phase; full local gate green, the result recorded in Progress (REQ-021, ACC-019).
 
+#### Phase 190: Review fixes (feat-reviewer findings on PR #276, 2026-11-30)
+
+- [ ] Task 190.100: The security profile rejects every processing instruction outside the specmgr block (an `xml-stylesheet` PI with a CSS or XSL `href` passed every check, review E1), as a closed rule named in `specmgr://svg/rules`; attack fixtures for a CSS PI and an XSL PI, before the root and inside it (REQ-010, ACC-006).
+- [ ] Task 190.110: CSS rule (d) is robust against escapes and string URLs: reject a CSS backslash escape in a `style` element's text and in every attribute value the CSS check scans (or decode the escapes before matching), and reject `image-set(` and `src(` unless every URL inside is a `#fragment` (`@\69mport`, `u\72l(` and `image-set('https://...')` passed, review E2); attack fixtures for each (REQ-010, ACC-006).
+- [ ] Task 190.120: A reference whose first two characters are both `/` or `\` (`//`, `\\`, `/\`, `\/`) is a network-path reference and is rejected everywhere (`/\evil.com` was accepted on `a`, review G2); an attack fixture (REQ-010, ACC-006).
+- [ ] Task 190.130: Failures found after the block is composed report line numbers of the caller's content, not of the composed text (a `<script>` on body line 4 was reported as line 15, review E3), on every surface that composes before checking (`validate(full=False)`, `create_svg`, `adopt_svg`, `update`, `edit`); tool-level tests assert the exact line (REQ-009, REQ-010, REQ-015).
+- [ ] Task 190.140: Every `svg` rejection message keeps its cause, its line and its fix within the 300-character `ValidateResult` cap (some `href` and `url()` findings were truncated inside the fix, review G5); a test over every rule asserts that the capped message still contains the complete fix (REQ-009, REQ-010).
+- [ ] Task 190.150: The repair route and the `specmgr-svg` skill: a stored file with more than one block or with `id="specmgr"` on another element goes to the raw-file repair (remove the extra block or rename the foreign `id`, then the `validate(type="svg", full=True)` loop), because `adopt_svg` rejects exactly those cases (review G1); restoring `final` after a fresh block is the two-step `draft -> review -> final` (review G4); regenerate the harness bundle (REQ-007, REQ-016, REQ-022).
+- [ ] Task 190.160: `adopt_svg` checks the source file's size with `stat()` against the body and block limits before reading it into memory (review I1) (REQ-009, REQ-013).
+- [ ] Task 190.170: Housekeeping (review D1 to D3, S1 to S4): Progress and Related PRs / Commits record PR #276 and its green CI, ACC-019 ticked; the stale `text_set` entry removed from `whitelist.py`; the leftover "pending" wording removed from the test comments; the per-phase `[Unreleased]` CHANGELOG entries folded into one `svg` entry; the invisible literal characters in `_content.py` and `_precheck.py` written as escapes; `WholeBodyDomain` reuses `_doc_paths._assert_suffix`; the extra blank line in `update.py` removed; `get_svg(raw=True)` and `stored_body` turn a file that changed between the two reads into the `ParseFailureResult` channel instead of a bare `SvgParseError`.
+- [ ] Task 190.180: Full local gate green, the result recorded in Progress; regenerate docs; then a second `feat-reviewer` pass over the branch (REQ-021, ACC-019).
+
 ## Progress
 
 ### Current Status
@@ -316,6 +328,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-30 15:10:45.551+01:00 - Phase 190 added after the feat-reviewer pass on PR #276
+
+PR #276's CI is green on bbf3df1f (build 3.11/3.12/3.13, plantuml-parser, CodeQL). A `feat-reviewer` pass on the same commit found 3 errors, 5 gaps, 3 discrepancies, 4 code smells and 3 improvements; E1 (an `xml-stylesheet` processing instruction passes the security profile), E2 (escaped CSS `@\69mport`/`u\72l(` and `image-set()` pass rule (d)), E3 (line numbers of the composed text instead of the caller's content) and G2 (`/\host` accepted as a relative reference) were reproduced by the orchestrator against `validate(type="svg", full=False)`. Phase 190 holds one task per finding; I2 (keep a readable block's frontmatter on import-again) and I3 (accept the `UTF8` alias) are deferred, because I2 changes REQ-013's behaviour. Status back to `progress` until Phase 190 is done.
 
 #### 2026-11-30 12:13:51.128+01:00 - Phase 180 implemented, full local gate green
 
