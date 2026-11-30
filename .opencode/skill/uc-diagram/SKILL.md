@@ -1,6 +1,6 @@
 ---
 name: uc-diagram
-description: Use when generating, regenerating, or validating PlantUML diagrams from a specmgr UC (use case) document -- a per-UC use case diagram, the multi-UC package diagram, or the agent-owned sequence diagram (the generate_uc_sequence_diagram prompt flow: skeleton, UNATTRIBUTED attribution, the question tool, the validate_plantuml loop) -- whether surfaced by an explicit /uc-diagram request or organically while working with specmgr use cases and diagrams.
+description: "Use when generating, regenerating, or validating PlantUML diagrams from a specmgr UC (use case) document -- a per-UC use case diagram, the multi-UC package diagram, or the agent-owned sequence diagram (the generate_uc_sequence_diagram prompt flow: skeleton, UNATTRIBUTED attribution, the question tool, the validate_plantuml loop) -- whether surfaced by an explicit /uc-diagram request or organically while working with specmgr use cases and diagrams."
 ---
 
 # UC Diagram

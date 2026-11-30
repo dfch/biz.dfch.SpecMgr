@@ -285,6 +285,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
+  indentation in the folded `description`) and of the `specmgr-set` and
+  `uc-diagram` skills (an unquoted `description` containing `: `) is valid
+  YAML again; OpenCode 2.2.5 silently skipped the `doc-repairer` agent. Found
+  by the pre-release agent acceptance test (feat-277-agent-test, GitHub issue
+  #277); `tests/opencode/test_frontmatter_yaml.py` now parses every harness
+  file's frontmatter with a real YAML parser.
+
 - The shared `models/md` engine's actionable error messages and the
   `_line` of every parsed child now report the correct 1-based line in
   the mdformat-normalized body. Before, they under-reported by one line

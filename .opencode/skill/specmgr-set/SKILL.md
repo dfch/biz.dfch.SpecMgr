@@ -1,6 +1,6 @@
 ---
 name: specmgr-set
-description: Use when bundling or grouping specmgr artifacts together -- "bundle these artifacts", "group these documents", "make a set of ...", "put these documents together", "create a set for the review" -- by creating a `set` document (the specmgr convenience-bundle type) through the `create_set` prompt flow: a `list_set` near-duplicate check first, the mixed-tag `## Items` list, and the grouping rationale in `## Description`.
+description: "Use when bundling or grouping specmgr artifacts together -- \"bundle these artifacts\", \"group these documents\", \"make a set of ...\", \"put these documents together\", \"create a set for the review\" -- by creating a `set` document (the specmgr convenience-bundle type) through the `create_set` prompt flow: a `list_set` near-duplicate check first, the mixed-tag `## Items` list, and the grouping rationale in `## Description`."
 ---
 
 # SpecMgr Set Bundling

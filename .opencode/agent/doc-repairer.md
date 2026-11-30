@@ -1,8 +1,8 @@
 ---
 description: >-
-   Repairs one specmgr whole-body document
-   (req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set) that currently
-   fails to parse.
+  Repairs one specmgr whole-body document
+  (req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set) that currently
+  fails to parse.
   Discovers the failure via the `get_<d>`/`list_<d>` MCP tools, reads the
   raw file and writes the repaired text back with its own host file
   tools -- never via the generic `update` (or `edit`) MCP tool, which is
