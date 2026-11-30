@@ -233,7 +233,12 @@ reference scan (`list_references`) read the root `title` text and the root
 drawing (`text` elements) and nested `title`/`desc` elements are not part
 of it. To reference another artifact from an image, write the reference
 (for example `REQ <uuid>`) into the root `desc`. A file that fails to parse
-contributes the failed-to-parse marker only, never its raw text.
+contributes the failed-to-parse marker only, never its raw text. Other
+documents reference an image with the `SVG` tag (`SVG <uuid>`, one of the 12
+reference tags; a `set` item may be an `SVG` bullet): the reference resolves
+to the image's root `title` and its path, and the reference graph
+(`specmgr://reference-graph`) draws the image with the `SVG` stereotype,
+coloured `Plum`.
 
 ## 6. Location and language variants
 

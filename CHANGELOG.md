@@ -135,6 +135,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `specmgr://config` lists the `svg` base directory (feat-275-svg Phase
   160, GitHub issue #275).
 
+- `svg` support in the cross-domain consumers. `SVG` joins the shared
+  reference-tag vocabulary (12 tags: `GOL`/`PRB`/`QA`/`UC`/`REQ`/`RSK`/
+  `DEC`/`VCR`/`SYSRS`/`TXT`/`SVG`/`FEAT`): `list_references` takes
+  `type="svg"` and scans an image's root `title` and root `desc` only
+  (never the raw file, nested `title` elements or `text` labels), an
+  `SVG <uuid>` reference resolves to the image's root `title` and path, and
+  `set` `## Items` accept `SVG` bullets. `find_related`/`find_similar_text`
+  embed an `svg` document from its root `title`, its non-bookkeeping
+  frontmatter and its root `desc`; an `svg` file that fails to parse, or is
+  not UTF-8, is a failed hit embedded from the marker only and never makes
+  the tools or the startup warmup raise. The reference-graph tools and
+  `specmgr diagram refs` take `type="svg"`: `svg` is the 15th domain of the
+  group order (after `set`) and the palette gains a 16th entry, `SVG`
+  coloured `Plum` (after `SET`, before `UNRESOLVED`; the
+  `specmgr://reference-graph` rulebook is amended). The OpenCode
+  `specmgr-refs` skill names `svg` and the new counts (feat-275-svg Phase
+  170, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

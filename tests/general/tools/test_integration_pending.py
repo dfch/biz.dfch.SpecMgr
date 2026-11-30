@@ -22,15 +22,17 @@
   FSM registration, and ``_path_safety`` accepting ``svg`` ids through ``UUID_DOMAINS`` unchanged;
 - the pending mapping: every value names a known group, ``svg``'s pending set is exactly the groups of
   Task 130.110 minus ``validate`` (Task 130.120), minus ``set_status``/``set_classification`` (Task
-  140.120), minus ``update``/``edit`` (Task 150.120) and minus ``delete``/``repair``/``lint``/``config``
-  (Task 160.140);
+  140.120), minus ``update``/``edit`` (Task 150.120), minus ``delete``/``repair``/``lint``/``config``
+  (Task 160.140) and minus ``references``/``similarity``/``reference_graph`` (Task 170.130);
 - the derivation: a pending domain is absent from each tool's MCP ``type`` schema, from its adapter tables
   and from its behavior (a direct call is a caller-usage ``ValueError`` before any filesystem access), and
-  ``validate``, ``update``, ``edit``, ``set_status``, ``set_classification`` and ``delete`` are the generic
-  tools whose schemas name ``svg``;
-- the similarity corpus ignores ``svg`` files while ``similarity`` is pending (valid, invalid-UTF-8 and
-  truncated files; ``find_similar_text``, ``find_related`` and the startup warmup), and an explicit
-  ``target_types=["svg"]`` or source ``type="svg"`` is rejected like an unknown name.
+  ``validate``, ``update``, ``edit``, ``set_status``, ``set_classification``, ``delete``,
+  ``list_references``, ``find_related`` and ``get_reference_diagram`` are the generic tools whose schemas
+  name ``svg``;
+- since ``similarity`` left the pending set (Task 170.130), the similarity corpus holds ``svg`` files
+  (valid, invalid-UTF-8 and truncated; ``find_similar_text``, ``find_related`` and the startup warmup
+  never raise for them, a broken file is a failed hit embedded from the marker only), and an explicit
+  ``target_types=["svg"]`` or source ``type="svg"`` is accepted.
 """
 
 from __future__ import annotations
@@ -67,6 +69,7 @@ from biz.dfch.specmgr.general.tools._similarity_search import warmup_similarity_
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE, _STATUS_VOCABULARIES_BY_TYPE
 from biz.dfch.specmgr.general.tools.find_related import find_related
 from biz.dfch.specmgr.general.tools.find_similar_text import find_similar_text
+from biz.dfch.specmgr.general.tools._listing import FAILED_TO_PARSE_MARKER
 from biz.dfch.specmgr.svg.models.v1 import SvgDocument
 from biz.dfch.specmgr.svg.models.v1.frontmatter import _ALLOWED_STATUSES as _SVG_ALLOWED_STATUSES
 from biz.dfch.specmgr.svg.models.v1.frontmatter import _STATUS_TRANSITIONS as _SVG_STATUS_TRANSITIONS
@@ -79,15 +82,13 @@ from ._similarity_helpers import SimilarityTestCase
 
 _SVG = "svg"
 
-#: The integration groups ``svg`` is pending for after Phase 160 (Task 130.110, minus ``validate``, which
+#: The integration groups ``svg`` is pending for after Phase 170 (Task 130.110, minus ``validate``, which
 #: Task 130.120 removed in the same phase, minus ``set_status`` and ``set_classification``, which Task
-#: 140.120 removed, minus ``update`` and ``edit``, which Task 150.120 removed, and minus ``delete``,
-#: ``repair``, ``lint`` and ``config``, which Task 160.140 removed).
+#: 140.120 removed, minus ``update`` and ``edit``, which Task 150.120 removed, minus ``delete``,
+#: ``repair``, ``lint`` and ``config``, which Task 160.140 removed, and minus ``references``,
+#: ``similarity`` and ``reference_graph``, which Task 170.130 removed).
 _SVG_PENDING = frozenset(
     {
-        "references",
-        "similarity",
-        "reference_graph",
         "list_languages",
         "translate",
         "i18n_drift",
@@ -96,20 +97,43 @@ _SVG_PENDING = frozenset(
 
 #: The groups ``svg`` is no longer pending for: their tools' schemas and adapter tables name ``svg``.
 _SVG_INTEGRATED_GROUPS = frozenset(
-    {"validate", "update", "edit", "set_status", "set_classification", "delete", "repair", "lint", "config"}
+    {
+        "validate",
+        "update",
+        "edit",
+        "set_status",
+        "set_classification",
+        "delete",
+        "repair",
+        "lint",
+        "config",
+        "references",
+        "similarity",
+        "reference_graph",
+    }
 )
 
-#: The integrated groups that are generic tools with a ``type`` schema (``repair`` is a prompt, ``lint``
-#: a CLI command and ``config`` a resource).
-_SVG_INTEGRATED_TOOLS = frozenset({"validate", "update", "edit", "set_status", "set_classification", "delete"})
+#: The generic tools of the integrated groups that have a ``type`` schema (``repair`` is a prompt, ``lint``
+#: a CLI command and ``config`` a resource; ``references`` is ``list_references``, ``similarity``
+#: ``find_related`` and ``reference_graph`` ``get_reference_diagram``).
+_SVG_INTEGRATED_TOOLS = frozenset(
+    {
+        "validate",
+        "update",
+        "edit",
+        "set_status",
+        "set_classification",
+        "delete",
+        "list_references",
+        "find_related",
+        "get_reference_diagram",
+    }
+)
 
 #: The generic tools whose MCP ``type`` schema is derived from a group ``svg`` is still pending for.
 _TOOL_GROUPS: dict[str, str] = {
-    "find_related": "similarity",
-    "get_reference_diagram": "reference_graph",
     "list_languages": "list_languages",
     "check_translation_drift": "i18n_drift",
-    "list_references": "references",
 }
 
 #: A canonical id that names no document.
@@ -162,17 +186,17 @@ class TestPendingMapping(unittest.TestCase):
 
     def test_reject_pending_domain_rejects_only_a_pending_domain(self) -> None:
         with self.assertRaises(ValueError) as ctx:
-            reject_pending_domain("references", _SVG)
+            reject_pending_domain("translate", _SVG)
         self.assertEqual(
             str(ctx.exception),
-            f"unknown document type 'svg'; expected one of {', '.join(integrated_domains('references'))}",
+            f"unknown document type 'svg'; expected one of {', '.join(integrated_domains('translate'))}",
         )
         for group in sorted(_SVG_INTEGRATED_GROUPS):
             with self.subTest(group=group, type=_SVG):
                 reject_pending_domain(group, _SVG)
         for group, type_ in (
-            ("references", "req"),
-            ("references", "bogus"),
+            ("translate", "req"),
+            ("translate", "bogus"),
         ):
             with self.subTest(group=group, type=type_):
                 reject_pending_domain(group, type_)
@@ -276,23 +300,20 @@ class TestDerivationFromThePendingMapping(unittest.TestCase):
         self.assertIs(set_status_module._ALLOWED_STATUSES_BY_TYPE[_SVG], _SVG_ALLOWED_STATUSES)
         variants = importlib.import_module("biz.dfch.specmgr.general.tools._language_variants")
         self.assertNotIn(_SVG, variants._ADAPTERS)
+        # Task 170.130: the reference graph, list_references and the similarity corpus know svg.
         graph = importlib.import_module("biz.dfch.specmgr.general.tools._reference_graph")
-        self.assertNotIn(_SVG, graph._SOURCE_LOADERS)
-        self.assertNotIn(_SVG, graph._SCAN_READERS)
-        self.assertNotIn(_SVG, graph.REFERENCE_GRAPH_DOMAINS)
+        self.assertIn(_SVG, graph._SOURCE_LOADERS)
+        self.assertIn(_SVG, graph._SCAN_READERS)
+        self.assertEqual(graph.REFERENCE_GRAPH_DOMAINS, ALL_DOMAINS)
         references = importlib.import_module("biz.dfch.specmgr.general.tools.list_references")
-        self.assertNotIn(_SVG, references._SOURCE_LOADERS)
-        self.assertNotIn(_SVG, SIMILARITY_DOMAINS)
+        self.assertEqual(tuple(references._SOURCE_LOADERS), ALL_DOMAINS)
+        self.assertEqual(SIMILARITY_DOMAINS, WHOLE_BODY_DOMAINS)
 
     def test_every_generic_tool_rejects_svg_before_any_filesystem_access(self) -> None:
         from biz.dfch.specmgr.general.tools.check_translation_drift import check_translation_drift
-        from biz.dfch.specmgr.general.tools.get_reference_diagram import get_reference_diagram
         from biz.dfch.specmgr.general.tools.list_languages import list_languages
-        from biz.dfch.specmgr.general.tools.list_references import list_references
 
         calls = {
-            "list_references": lambda: list_references(type=_SVG, id=_MISSING_ID),
-            "get_reference_diagram": lambda: get_reference_diagram(type=_SVG, id=_MISSING_ID),
             "list_languages": lambda: list_languages(type=_SVG, id=_MISSING_ID),
             "check_translation_drift": lambda: check_translation_drift(type=_SVG, id=_MISSING_ID, language="de"),
         }
@@ -328,8 +349,8 @@ class TestDerivationFromThePendingMapping(unittest.TestCase):
         self.assertIs(_domains.whole_body_domain(_SVG).suffix, SVG_SUFFIX)
 
 
-class TestSimilarityIgnoresSvgWhilePending(SimilarityTestCase):
-    """``svg`` files never enter the similarity corpus while ``similarity`` is pending (Task 130.130)."""
+class TestSimilarityIncludesSvg(SimilarityTestCase):
+    """``svg`` files are similarity candidates since ``similarity`` left the pending set (Task 170.130)."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -352,54 +373,59 @@ class TestSimilarityIgnoresSvgWhilePending(SimilarityTestCase):
             result.append(path)
         return result
 
-    def test_the_default_corpus_holds_no_svg_file(self) -> None:
-        self._place_svg_files()
+    def test_the_default_corpus_holds_the_svg_files(self) -> None:
+        paths = self._place_svg_files()
         self.seed_req("Some Doc", "alpha")
 
         candidates = list(iter_candidate_paths())
 
-        self.assertNotIn(_SVG, {domain for domain, _path in candidates})
-        self.assertEqual({domain for domain, _path in candidates}, {"req"})
+        self.assertEqual({domain for domain, _path in candidates}, {"req", _SVG})
+        self.assertEqual([path for domain, path in candidates if domain == _SVG], sorted(paths))
 
-    def test_find_similar_text_and_find_related_never_return_an_svg_hit(self) -> None:
-        self._place_svg_files()
+    def test_find_similar_text_and_find_related_do_not_raise_and_mark_the_broken_files(self) -> None:
+        valid, invalid_utf8, truncated = self._place_svg_files()
         source = self.seed_req("Some Doc", "alpha beta")
         self.seed_req("Other Doc", "alpha")
-        self.install_fake()
+        fake = self.install_fake()
 
         text_hits = find_similar_text(query="alpha beta gamma", top_k=100)
         related_hits = find_related(type="req", id=source.id, top_k=100)
 
-        self.assertIsInstance(text_hits, list)
-        self.assertIsInstance(related_hits, list)
-        self.assertEqual({hit.type for hit in text_hits}, {"req"})
-        self.assertEqual({hit.type for hit in related_hits}, {"req"})
-        self.assertNotIn(_SVG, {domain for domain, _path in embedding_cache_singleton._entries})
+        for hits in (text_hits, related_hits):
+            svg_hits = {Path(hit.path): hit for hit in hits if hit.type == _SVG}
+            self.assertEqual(svg_hits[valid.resolve()].id, "0f3a9c1e-5b7d-4e2a-9c41-7d1e2f3a4b5c")
+            self.assertEqual(svg_hits[valid.resolve()].title, "alpha beta")
+            for broken in (invalid_utf8, truncated):
+                self.assertIsNone(svg_hits[broken.resolve()].id)
+                self.assertEqual(svg_hits[broken.resolve()].title, FAILED_TO_PARSE_MARKER)
+        # the broken files are embedded from the marker only, never from their raw text
+        self.assertNotIn(" alpha gamma", "".join(fake.embed_inputs))
+        self.assertNotIn("<svg alpha", "".join(fake.embed_inputs))
 
-    def test_the_startup_warmup_does_not_raise_and_embeds_no_svg_file(self) -> None:
+    def test_the_startup_warmup_does_not_raise_and_embeds_the_svg_files(self) -> None:
         self._place_svg_files()
         self.seed_req("Some Doc", "alpha")
         fake = self.install_fake()
 
         warmup_similarity_cache()
 
-        self.assertEqual(fake.embed_calls, 1)  # the one req document, never an svg file
-        self.assertEqual({domain for domain, _path in embedding_cache_singleton._entries}, {"req"})
+        # the req document, the valid and the truncated svg file are embedded and cached; the
+        # invalid-UTF-8 file is embedded from the marker but never cached (the shared cache reads text)
+        self.assertEqual(fake.embed_calls, 4)
+        self.assertEqual(sorted(domain for domain, _path in embedding_cache_singleton._entries), ["req", _SVG, _SVG])
 
-    def test_an_explicit_svg_target_or_source_is_rejected_like_an_unknown_name(self) -> None:
+    def test_an_explicit_svg_target_or_source_is_accepted(self) -> None:
+        self._place_svg_files()
         self.install_fake()
         source = self.seed_req("Some Doc", "alpha")
 
-        for call in (
-            lambda: find_similar_text(query="alpha", target_types=[_SVG]),
-            lambda: find_similar_text(query="alpha", target_types=["req", _SVG]),
-            lambda: find_related(type="req", id=source.id, target_types=[_SVG]),
-            lambda: find_related(type=_SVG, id=_MISSING_ID),
-        ):
-            with self.subTest(call=call):
-                with self.assertRaises(ValueError) as ctx:
-                    call()
-                self.assertIn("unknown document type 'svg'", str(ctx.exception))
+        only_svg = find_similar_text(query="alpha", target_types=[_SVG])
+        related = find_related(type=_SVG, id="0f3a9c1e-5b7d-4e2a-9c41-7d1e2f3a4b5c", target_types=["req"])
+        mixed = find_related(type="req", id=source.id, target_types=[_SVG])
+
+        self.assertEqual({hit.type for hit in only_svg}, {_SVG})
+        self.assertEqual([hit.id for hit in related], [source.id])
+        self.assertEqual({hit.type for hit in mixed}, {_SVG})
 
 
 if __name__ == "__main__":

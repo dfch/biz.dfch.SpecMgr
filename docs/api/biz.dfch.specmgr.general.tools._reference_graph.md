@@ -8,7 +8,7 @@ Thin over the feat-144-ref-artifact reference machinery (``general.tools._refere
 tool's own per-domain source-scan legs (the ``(<d>_base_dir, load_<d>_by_id)``
 pairs the tool's ``_SOURCE_LOADERS`` table holds, here re-dispatched over
 ``general.tools._domains.ALL_DOMAINS``): the reference extraction and target
-resolution semantics are inherited verbatim -- the 11-tag ``<TYPE> <id>``
+resolution semantics are inherited verbatim -- the 12-tag ``<TYPE> <id>``
 vocabulary (the UUID tags with a canonical uuid id, plus ``FEAT`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), the code-fence
 extraction caveat, and the feat dual-spelling behaviour (rulebook §3.7).
@@ -99,7 +99,9 @@ The same per-domain derivation ``general.tools._references``'s target
 resolvers use (so a node reached via a reference and the same document
 loaded as a source or scanned in a full scan always carry the identical
 title): the ``feat`` H1 with its ``Feature: `` prefix stripped
-(:func:`feature_title`), every other domain's body H1 (``doc.body.text``).
+(:func:`feature_title`), an ``svg`` image's root ``title`` text
+(``doc.title``, feat-275-svg Task 170.120), every other domain's body
+H1 (``doc.body.text``).
 
 
 ### `_iter_source_documents() -> 'Iterator[tuple[str, Path, Any]]'`
@@ -176,6 +178,22 @@ Strict (type, id) equality for the UUID domains; for a full
 ``feat-NNN-slug`` source additionally the bare ``feat-NNN`` spelling
 (the feat dual-spelling rule -- the reverse side of the inherited
 extraction caveat, rulebook §3.7).
+
+
+### `_scan_references(type_: 'str', path: 'Path') -> 'list[tuple[str, str]] | None'`
+
+The EXTRACTION leg: the unique references of the document at ``path``, or ``None`` to skip it.
+
+The text is :func:`source_reference_text` -- the raw, frontmatter-stripped
+body for a markdown domain (``_splice.body_text``, unchanged), the REQ-017
+text set (root ``title`` + root ``desc``) for an ``svg`` document
+(feat-275-svg Task 170.120: an SVG file is never split as markdown).
+``None`` means the document vanished since the parse leg
+(``FileNotFoundError``, every domain) or -- for an ``svg`` document only,
+whose extraction is a full parse -- no longer parses (a concurrent
+change); the callers skip it exactly like a vanished document. A markdown
+domain's extraction errors other than ``FileNotFoundError`` propagate as
+before.
 
 
 ### `_unique_references(text: 'str') -> 'list[tuple[str, str]]'`

@@ -61,7 +61,7 @@ Resolves the source document (the registry's own ``load_by_id``,
 path-safety guards included), embeds it through the
 content-hash-validated embedding cache, and ranks every candidate
 document across the target whole-body domains (all of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set by default,
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg by default,
 or the caller-supplied ``target_types`` subset) against the source's own
 vector by cosine similarity (dot product on L2-normalized vectors),
 excluding the source document itself from the results (by

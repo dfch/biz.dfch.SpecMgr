@@ -238,7 +238,7 @@ class TestI18nNeverTranslateList(unittest.TestCase):
                 "`progress`",
                 "`done`",
                 "`review`",
-                "11 reference tags",
+                "12 reference tags",
             ),
         ),
     )

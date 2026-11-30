@@ -149,7 +149,7 @@ specmgr://ears --       The EARS (Easy Approach to Requirements Syntax) five
                         markdown domain-knowledge guidance.
 specmgr://reference-graph -- The frozen reference-graph rulebook: the deterministic
                               PlantUML component-diagram emission layout for the
-                               cross-reference network (the 15-entry palette, the bracketed
+                               cross-reference network (the 16-entry palette, the bracketed
                                alias/label/truncation rules, the title override + defaults,
                              the FEAT-exclusion rule, the bare-`feat-NNN` source-id
                              rejection with the `list_feat` discovery pointer, the SCC
@@ -495,9 +495,10 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
   ``delete`` tool (``type="txt"``), and dry-run content validation through the
    generic ``validate`` tool (``type="txt"``). A ``TXT <uuid>`` reference is both a
    reference source and a reference target (the shared tag vocabulary, feat-229-txt),
-   and the reference-graph palette's 15th entry colours a TXT node ``LightGrey``
-   (the 16th entry colours a SET node ``Wheat``, feat-173-req-iso29148-level-set
-   Phase 180, after ``TXT`` and before ``UNRESOLVED``).
+   and the reference-graph palette's 13th entry colours a TXT node ``LightGrey``
+   (the 14th entry colours a SET node ``Wheat``, feat-173-req-iso29148-level-set
+   Phase 180, after ``TXT``; the 15th an SVG node ``Plum``, feat-275-svg Phase 170,
+   after ``SET`` and before ``UNRESOLVED``, the 16th entry).
    Set tools (``set/tools/``): ``parse_set``, ``get_set`` (``raw=True`` returns the
    frontmatter-stripped body text verbatim instead of the parsed document, optionally
    windowed with read-style ``offset``/``limit`` (raw-only, clamping), and, with
@@ -509,7 +510,7 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    ``get_set_example``, ``get_set_schema``, ``get_set_template``, ``create_set``.
     ``set`` is the convenience-bundle domain: a mandatory opaque free-markdown
     ``## Description`` plus a mandatory ``## Items`` flat bullet list (any mix of the
-    shared 11-tag reference vocabulary, ``<TAG> <uuid>: <title>``, at least one item,
+    shared 12-tag reference vocabulary, ``<TAG> <uuid>: <title>``, at least one item,
    duplicate ``(tag, id)`` rejected; the items remain the source of truth and
    nothing in an item ever points back to the set -- ``SET`` is not a reference
     tag), and it is built dispatch-only from day one (DEC
@@ -556,8 +557,15 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    and since Phase 160 with the generic ``delete`` tool (``type="svg"``; it removes the one
    ``.svg`` file), the ``repair`` prompt (a missing or invalid block is repaired with
    ``adopt_svg(path, id=...)``, never by hand), ``specmgr lint`` (the suffix ``.svg``) and
-   ``specmgr://config``; the remaining generic tools and the cross-domain consumers gain their
-   ``svg`` support in Phases 170 and 180 -- until then they treat ``svg`` as pending
+   ``specmgr://config``, and since Phase 170 with the cross-domain consumers ``list_references``
+   (an ``svg`` source is scanned over its text set, the root ``title`` and root ``desc`` only; an
+   ``SVG <uuid>`` reference resolves to the image's root ``title`` and path; ``SVG`` is the 12th
+   reference tag and ``set`` items accept it), ``find_related``/``find_similar_text`` (embedded
+   from the root ``title``, the non-bookkeeping frontmatter and the root ``desc``; a file that
+   fails to parse, or is not UTF-8, is a failed hit embedded from the marker only) and the
+   reference-graph tools (the ``SVG`` stereotype coloured ``Plum``, ``svg`` after ``set`` in the
+   group order); the remaining generic tools gain their
+   ``svg`` support in Phase 180 -- until then they treat ``svg`` as pending
    (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
    direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
    ``language`` with the registry-aware ``validate_id``/``guard_language``.
@@ -677,7 +685,7 @@ caller-usage errors still raise);
 ``find_related`` -- find the documents most semantically related to an
 existing document, given its ``type``/``id``, across every whole-body domain
 (``type`` is one of ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/
-``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``),
+``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``),
 ranked by cosine similarity of local sentence embeddings (the ``similarity``
 extra, ``fastembed``/``bge-small``), excluding the source document itself;
 ``find_similar_text`` -- the same ranking for a free-form ``query`` text (the
@@ -694,11 +702,12 @@ load) -- the tools always register; availability is decided at call time
 ``list_references`` (feat-144-ref-artifact, GitHub issue #144) -- the
 generic, cross-domain cross-reference listing tool: takes a *source*
 document's ``type`` (one of
-``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``)
-and its ``id``, scans the source's frontmatter-stripped body for
+``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``)
+and its ``id``, scans the source's frontmatter-stripped body (an ``svg``
+source: its root ``title`` and root ``desc`` text only) for
 ``<TYPE> <id>`` references (the shared reference-tag vocabulary
 ``GOL``/``PRB``/``QA``/``UC``/``REQ``/``RSK``/``DEC``/``VCR``/``SYSRS``/``TXT``/
-``FEAT``: case-insensitive tag, one or more space/tab/dash separators,
+``SVG``/``FEAT``: case-insensitive tag, one or more space/tab/dash separators,
 anywhere in a line; the UUID tags carry a canonical uuid id, while
 ``FEAT`` carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN``
 number), dedupes repeated occurrences of the same reference
@@ -720,7 +729,7 @@ document that does not exist on disk raises the source domain's own
 ``get_reference_diagram`` (feat-207-reference-graph, Phase 120, REQ-004)
 -- the read-only, id-based reference-diagram tool: takes a *source*
 document's ``type`` (one of
-``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``)
+``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``)
 and its ``id``, plus ``depth`` (1..5, default 1, the forward BFS depth),
 ``reverse`` (additive, direct-only on the incoming side), ``include_feat``
 (the FEAT exclusion, applied last), and an optional ``title`` override;
@@ -739,13 +748,13 @@ a missing source raises the source domain's own ``XNotFoundError``
 (identical to ``get_<d>``); an existing-but-broken source returns the
 non-raising ``ParseFailureResult`` (``error``/``path``/``id``, the
 ``error`` text byte-identical to the domain's ``list_<d>`` failed-row
-``error`` for the same file (DEC 9080b37c) for the 14 whole-body domains --
+``error`` for the same file (DEC 9080b37c) for the 15 whole-body domains --
 time-qualified by DEC 3982712a-a46b-4b2b-809f-9c6925a49b44 for ``feat``
 (``get_feat`` the unconditional full-fidelity authority));
 ``get_reference_diagram_all`` (feat-207-reference-graph, Phase 120,
 REQ-005) -- the read-only, registry-wide reference-diagram tool: the same
 deterministic PlantUML component diagram over every parseable document of
-all 14 domains (broken documents are skipped -- the render never fails for
+all 15 domains (broken documents are skipped -- the render never fails for
 content), with the ``include_feat`` switch (the FEAT exclusion, applied
 last) and an optional ``title`` override (default: ``Reference Graph``;
 the diagram title is sanitized but never truncated, the node labels are

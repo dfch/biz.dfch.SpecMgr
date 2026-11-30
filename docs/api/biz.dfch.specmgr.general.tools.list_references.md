@@ -6,11 +6,14 @@ The generic, cross-domain cross-reference listing tool (DEC 36905d5b's
 dispatch-only convention: one ``general/tools/`` module, not a per-domain
 ``list_references_<d>``). It takes a *source* document's ``type``/``id`` --
 every whole-body domain (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/
-``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``) --
+``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) --
 reads
 the source as raw, frontmatter-stripped body text
 (``general.tools._splice.body_text``: the doc-cache does **not** apply to
-the source, since extraction needs the literal markdown), extracts every
+the source, since extraction needs the literal markdown; an ``svg`` source
+is read as its REQ-017 text set instead -- the root ``title`` and the root
+``desc`` only, ``_references.source_reference_text``, feat-275-svg Phase
+170), extracts every
 ``<TYPE> <id>`` cross-reference from it (via
 ``general.tools._references.find_references``: the UUID tags with a
 canonical 8-4-4-4-12 hex id, plus the ``FEAT`` tag carrying the full
@@ -64,11 +67,13 @@ List the cross-references of one source document, resolved and paged.
 
 The source is identified by ``type`` (every whole-body domain
 ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``) and its own
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) and its own
 ``id``, and is validated via ``_path_safety.validate_id`` before any
 filesystem access (ACC-005). The source is then read as raw, frontmatter-stripped
 body text (``_splice.body_text`` -- the doc-cache does not apply to it,
-since extraction needs the literal markdown), and every ``<TYPE> <id>``
+since extraction needs the literal markdown; an ``svg`` source is read
+as its text set, the root ``title`` and root ``desc`` text only --
+``_references.source_reference_text``, feat-275-svg REQ-017), and every ``<TYPE> <id>``
 cross-reference in that text is extracted
 (``_references.find_references``: the UUID tags with a canonical
 8-4-4-4-12 hex id, plus the ``FEAT`` tag carrying the full
@@ -102,7 +107,7 @@ Parameters
 type:
     The source document's type / domain: one of ``req``,
     ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``,
-    ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 id:
     The source document's specmgr-assigned identifier (the
     ``feat-NNN-slug`` folder name for ``feat``).
@@ -134,7 +139,7 @@ ReqNotFoundError / UcNotFoundError / TskNotFoundError /
 QaNotFoundError / PrbNotFoundError / GolNotFoundError /
 RskNotFoundError / DecNotFoundError / SopNotFoundError /
 FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError /
-TxtNotFoundError
+TxtNotFoundError / SetNotFoundError / SvgNotFoundError
     No document of the dispatched source ``type`` has this ``id`` --
     the source domain's own not-found error, propagated unchanged from
     the source domain's own ``load_by_id`` (identical to ``get_<d>``)

@@ -161,7 +161,7 @@ class TestTranslateArtifactRendering(unittest.TestCase):
             "<TAG> <uuid>: <title>",
             "timestamps",
             "`## Items`",
-            "11 reference tags",
+            "12 reference tags",
             "`review`",
         ):
             with self.subTest(token=token):

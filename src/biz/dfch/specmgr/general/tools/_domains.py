@@ -420,11 +420,13 @@ WholeBodyType: TypeAlias = Literal[WHOLE_BODY_DOMAINS]
 #: The closed set of integration-group names of the temporary pending mapping (feat-275-svg Task
 #: 130.110): one name per generic tool or cross-domain consumer that derives its domain set from the
 #: registry and may not yet support a newly registered domain. ``validate``, ``update``, ``edit``,
-#: ``set_status``, ``set_classification``, ``delete``, ``repair``, ``lint`` and ``config`` are groups
-#: although no domain is pending for them any more (feat-275 Task 130.120 removed ``svg`` from
-#: ``validate`` in the same phase that added the ``svg`` registry entry, Task 140.120 from
-#: ``set_status`` and ``set_classification``, Task 150.120 from ``update`` and ``edit``, Task 160.140
-#: from ``delete``, ``repair``, ``lint`` and ``config``); the names stay so the derivation is uniform. Task 180.120
+#: ``set_status``, ``set_classification``, ``delete``, ``repair``, ``lint``, ``config``, ``references``,
+#: ``similarity`` and ``reference_graph`` are groups although no domain is pending for them any more
+#: (feat-275 Task 130.120 removed ``svg`` from ``validate`` in the same phase that added the ``svg``
+#: registry entry, Task 140.120 from ``set_status`` and ``set_classification``, Task 150.120 from
+#: ``update`` and ``edit``, Task 160.140 from ``delete``, ``repair``, ``lint`` and ``config``, Task
+#: 170.130 from ``references``, ``similarity`` and ``reference_graph``); the names stay so the
+#: derivation is uniform. Task 180.120
 #: deletes this tuple together with :data:`_INTEGRATION_PENDING`.
 INTEGRATION_GROUPS: tuple[str, ...] = (
     "validate",
@@ -454,9 +456,6 @@ INTEGRATION_GROUPS: tuple[str, ...] = (
 _INTEGRATION_PENDING: dict[str, frozenset[str]] = {
     "svg": frozenset(
         {
-            "references",
-            "similarity",
-            "reference_graph",
             "list_languages",
             "translate",
             "i18n_drift",

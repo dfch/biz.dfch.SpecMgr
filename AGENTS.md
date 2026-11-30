@@ -760,10 +760,11 @@ type or cross-cutting:
   verbatim (keep them identical to the EN source; the drift check compares
   them as-is). `TXT <uuid>` is both a reference source and a
    reference target (free-floating tokens in the body; the shared tag
-   vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/FEAT`), and
+   vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT`), and
    the reference-graph palette carries a `TXT` entry coloured `LightGrey`
-   (the 14th entry, after `SYSRS`; the 15th `SET` entry, coloured `Wheat`,
-   follows it before `UNRESOLVED` — see the `set/` bullet below and the
+   (the 13th entry, after `SYSRS`; the 14th `SET` entry, coloured `Wheat`,
+   and the 15th `SVG` entry, coloured `Plum`, follow it before `UNRESOLVED`,
+   the 16th — see the `set/` bullet below and the
   `general/` bullet). See `.specmgr/feat/feat-229-txt/README.md`
   for the full design.
 - **`set/`** (Set) — same tools/resources/prompts shape as
@@ -771,7 +772,7 @@ type or cross-cutting:
   (feat-173-req-iso29148-level-set, GitHub issue #173, Phase 180): one
   set document bundles one or more already-existing specmgr artifacts of
    any (mixed) type via forward references only — `SET` is not a tag of
-   the shared 11-tag reference vocabulary and nothing in an item ever
+   the shared 12-tag reference vocabulary and nothing in an item ever
    points back to the set (the items remain the source of truth). 7 tools
   (`create_set`, `parse_set`, `list_set`, `get_set`,
   `get_set_example`, `get_set_template`, `get_set_schema`); the `get_set`
@@ -806,7 +807,7 @@ type or cross-cutting:
   the generic `validate` tool (`type="set"`). The body is strictly H1 ->
   `## Description` (mandatory, opaque free markdown — any blocks, nested
   H3–H6 included) -> `## Items` (mandatory flat bullet list, at least one
-  `<TAG> <uuid>: <title>` bullet — the shared 11-tag reference vocabulary
+  `<TAG> <uuid>: <title>` bullet — the shared 12-tag reference vocabulary
   in any mix, `FEAT` carrying a `feat-NNN-slug` or bare `feat-NNN` id —
   with an optional per-bullet notes paragraph; a duplicate `(tag, id)`
   pair is rejected by a root `model_validator`, the VCR `AC-NNN`
@@ -829,7 +830,8 @@ type or cross-cutting:
   (`.opencode/skill/specmgr-set/SKILL.md` + `tests/opencode/
   test_skill_set.py`; no dedicated `/set` command — the flow is the skill
   plus the prompts). The reference-graph palette carries a `SET` entry
-  coloured `Wheat` (the 15th entry, after `TXT`, before `UNRESOLVED`; see
+  coloured `Wheat` (the 14th entry, after `TXT`, before the `SVG` entry
+  coloured `Plum` and `UNRESOLVED`, feat-275-svg Phase 170; see
   the `general/` bullet below). See
   `.specmgr/feat/feat-173-req-iso29148-level-set/README.md` for the full
   design.
@@ -886,9 +888,20 @@ type or cross-cutting:
   `validate(type="svg", full=True)`; the three OpenCode repair files
   name the same route), `specmgr lint` lints `svg` like every other UUID
   domain with the suffix `.svg` (see the lint paragraph below), and
-  `specmgr://config` lists the `svg` base directory. Every other generic
-  tool and cross-domain consumer treats `svg` as pending until its phase
-  (Phases 170 and 180 of `.specmgr/feat/feat-275-svg/README.md`): the
+  `specmgr://config` lists the `svg` base directory. Since Phase 170 the
+  cross-domain consumers cover `svg`: `SVG` is the 12th reference tag
+  (`list_references` scans an `svg` source's text set only, the root
+  `title` and root `desc`, through `_references.source_reference_text`; an
+  `SVG <uuid>` reference resolves to the root `title` and path; `set`
+  items accept `SVG`, the hand-listed tag alternation pinned by
+  `tests/set/models/v1/test_items_tag_vocabulary.py`), the similarity
+  corpus embeds the root `title`, the non-bookkeeping frontmatter and the
+  root `desc` (`candidate_similarity_text`'s first branch; a file that
+  fails to parse, or is not UTF-8, is a failed hit embedded from the marker
+  only), and the reference graph orders `svg` after `set` and colours the
+  `SVG` stereotype `Plum` (the 16-entry palette). Every other generic
+  tool treats `svg` as pending until its phase
+  (Phase 180 of `.specmgr/feat/feat-275-svg/README.md`): the
   temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
   closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
   derives its domain set, `type` `Literal` and asserts via
@@ -1030,7 +1043,7 @@ type or cross-cutting:
     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set) + `id`,
     regex-scans the source's frontmatter-stripped body for `<TYPE>
     <id>` references (the reference-tag vocabulary
-    GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/FEAT; case-insensitive tag,
+    GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT; case-insensitive tag,
     space/tab/dash separator, anywhere in a line; the UUID tags
     carry a canonical uuid id, while FEAT carries the full
     `feat-NNN-slug` id or the bare `feat-NNN` number), dedupes repeated
@@ -1068,7 +1081,7 @@ type or cross-cutting:
     PlantUML component diagram of the frozen `specmgr://reference-graph`
     rulebook — one node per artifact (label = the document title,
     truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` label limit, default 40),
-    a stereotype + colour per artifact type (the frozen 15-entry palette),
+    a stereotype + colour per artifact type (the frozen 16-entry palette),
     nodes grouped into per-domain curly `component "TYPE" { … }` domain
     groups, one label-free edge per unique reference (`{src} --> {dst}`,
     the referenced item carries the incoming arrow), every edge on a cycle
@@ -1162,7 +1175,7 @@ type or cross-cutting:
     types may also want to reference, `specmgr://rasci` — the generic
     RASCI responsibility-assignment framework, REQ-011; motivated by `sop`
       but not scoped to it, `specmgr://reference-graph` — the frozen
-      reference-graph → PlantUML rulebook (the emission layout + 15-entry
+      reference-graph → PlantUML rulebook (the emission layout + 16-entry
       palette, the alias/label/truncation rules, the title override +
       defaults, the FEAT-exclusion + cycle + construction semantics, the
       CLI file layout; raw markdown passthrough, the `specmgr://uc/plantuml`

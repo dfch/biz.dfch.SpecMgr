@@ -61,10 +61,13 @@ parse>`` marker title/status), and both return the structured,
 non-raising ``{available: false, reason, message}`` result whenever the
 embedding feature is unavailable (``SPECMGR_SIMILARITY_DISABLED`` present
 or the backend/model failed to load) -- the tools always register,
-availability is decided at call time (REQ-003). ``list_references`` -- the
+availability is decided at call time (REQ-003); an ``svg`` image is
+embedded from its root ``title`` and root ``desc`` text (feat-275-svg).
+``list_references`` -- the
 generic, cross-domain cross-reference listing tool (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set): scans the source
-document's frontmatter-stripped body for ``<TYPE> <id>`` references (the
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg): scans the source
+document's frontmatter-stripped body (an ``svg`` source: its root ``title``
+and root ``desc`` text) for ``<TYPE> <id>`` references (the
 shared reference-tag vocabulary in ``general.tools._references`` --
 the UUID tags with a canonical uuid id, plus ``feat`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), dedupes
@@ -76,7 +79,7 @@ references that could not be resolved -- the shared ``list_*`` paging
 mechanism, DEC ec9f5262; feat-144-ref-artifact, the ``feat`` tag added
 by feat-177-list-ref-feat). ``get_reference_diagram`` -- the
 read-only, id-based reference-diagram tool (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set): renders one source
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg): renders one source
 document's reference neighbourhood as the deterministic PlantUML component
 diagram of the frozen ``specmgr://reference-graph`` rulebook (one node per
 artifact, a stereotype + colour per type, per-domain curly-brace component
