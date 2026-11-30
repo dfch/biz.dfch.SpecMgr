@@ -31,7 +31,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_test import plans, transcript
+from agent_test import expressions, plans, transcript
 from agent_test.driver import parse_result_event, read_events
 from agent_test.transcript import STATUS_MATCHED, STATUS_MISSING
 
@@ -42,6 +42,10 @@ _LIFECYCLE = FIXTURES_DIR / "real-dec-lifecycle.ndjson"
 _PLAN_DEC = FIXTURES_DIR / "plan-dec.ndjson"
 _PLAN_PROMPT = FIXTURES_DIR / "plan-prompt.ndjson"
 _PLAN_PROMPT_ERROR = FIXTURES_DIR / "plan-prompt-error.ndjson"
+#: Two MCP calls the agent made in parallel (one assistant message, two
+#: `assistant` events with the same message id, then the two results),
+#: trimmed from the `gol` transcript of the real full run 20261130T103204Z.
+_PARALLEL = FIXTURES_DIR / "real-parallel-calls.ndjson"
 
 
 def _tool_use_name(event: dict[str, object]) -> str | None:
@@ -382,6 +386,123 @@ class TestCheckPromptStep(_MatchCase):
         result = transcript.check_prompt_step("prompts.create_dec", self.prompt_step, "specmgr", None)
 
         self.assertEqual((result.status, result.check_ok), (STATUS_MISSING, False))
+
+
+class TestParallelCalls(unittest.TestCase):
+    """Phase 250 (B): how the matcher treats two tool calls the agent made in parallel.
+
+    Finding: Claude Code writes the `tool_use` blocks of one assistant message
+    as separate `assistant` events in the order the agent emitted them, and
+    the results follow; every result is paired by `tool_use_id`. So the
+    matching is deterministic: it follows the emission order, whatever order
+    the results come in. What the transcript does NOT record is the order in
+    which the parallel calls ran, and two calls of the same item bind to their
+    steps by emission order only; that is why the preamble keeps the
+    one-call-at-a-time rule (see `plans._RULES`).
+    """
+
+    _GOL_ID = "3869c97d-5af5-4492-8bbd-b8a68b7f4624"
+
+    def _steps(self) -> tuple[plans.Step, ...]:
+        update = plans.Step(
+            "gol.update-range",
+            plans.STEP_TOOL,
+            "update",
+            "update",
+            "a snippet",
+            (_expression({"is_error": False}), _expression({"contains": "+ 11: 15"})),
+        )
+        read = plans.Step(
+            "gol.get-raw-after-edit",
+            plans.STEP_TOOL,
+            "get_gol",
+            "read line 7",
+            "line 7",
+            (_expression({"is_error": False}), _expression({"contains": "support team"})),
+        )
+        return (update, read)
+
+    def _match(self, events: list[dict[str, object]], steps: tuple[plans.Step, ...] | None = None) -> list:
+        calls = transcript.calls_from_events(events)
+        return transcript.match_steps("gol", steps or self._steps(), calls, "specmgr")
+
+    def test_the_real_parallel_calls_are_two_events_of_one_message_in_emission_order(self) -> None:
+        events = read_events(_PARALLEL)
+
+        result = transcript.calls_from_events(events)
+
+        self.assertEqual(events[0]["message"]["id"], events[1]["message"]["id"])
+        self.assertEqual([call.tool for call in result], ["update", "get_gol"])
+        self.assertTrue(all(call.has_result and not call.is_error for call in result))
+
+    def test_two_parallel_calls_of_different_items_match_their_steps_and_their_own_results(self) -> None:
+        result = self._match(read_events(_PARALLEL))
+
+        self.assertEqual([step.status for step in result], [STATUS_MATCHED, STATUS_MATCHED])
+        self.assertEqual([step.call_index for step in result], [0, 1])
+        self.assertTrue(all(step.check_ok for step in result))
+        self.assertIn("+ 11: 15", result[0].actual.text)
+        self.assertIn("support team", result[1].actual.text)
+
+    def test_the_match_does_not_depend_on_the_order_of_the_results(self) -> None:
+        events = read_events(_PARALLEL)
+        swapped = [events[0], events[1], events[3], events[2]]
+        one_message = [
+            {
+                "type": "assistant",
+                "message": {
+                    "role": "assistant",
+                    "content": [*events[0]["message"]["content"], *events[1]["message"]["content"]],
+                },
+            },
+            events[3],
+            events[2],
+        ]
+
+        expected = [(step.step_id, step.call_index, step.actual.text) for step in self._match(events)]
+        for name, variant in {"results swapped": swapped, "one event, results swapped": one_message}.items():
+            with self.subTest(name):
+                result = [(step.step_id, step.call_index, step.actual.text) for step in self._match(variant)]
+
+                self.assertEqual(result, expected)
+
+    def test_two_parallel_calls_of_the_same_item_bind_to_the_steps_by_emission_order(self) -> None:
+        # why the one-call-at-a-time rule stays: emitted in the other order,
+        # the first step gets the call that was meant for the second
+        first = plans.Step(
+            "gol.get-line-7",
+            plans.STEP_TOOL,
+            "get_gol",
+            "line 7",
+            "line 7",
+            (_expression({"contains": "support team"}),),
+        )
+        second = plans.Step(
+            "gol.get-line-11", plans.STEP_TOOL, "get_gol", "line 11", "line 11", (_expression({"contains": "15"}),)
+        )
+        read = read_events(_PARALLEL)[1]["message"]["content"][0]
+
+        def use(tool_use_id: str, offset: int) -> dict[str, object]:
+            block = {**read, "id": tool_use_id, "input": {**read["input"], "offset": offset}}
+            return {"type": "assistant", "message": {"id": "msg_same", "role": "assistant", "content": [block]}}
+
+        def answer(tool_use_id: str, text: str) -> dict[str, object]:
+            block = {"type": "tool_result", "tool_use_id": tool_use_id, "content": json.dumps({"result": text})}
+            return {"type": "user", "message": {"role": "user", "content": [block]}}
+
+        in_step_order = [use("a", 7), use("b", 11), answer("a", "support team"), answer("b", "15")]
+        reversed_emission = [use("b", 11), use("a", 7), answer("a", "support team"), answer("b", "15")]
+
+        kept = self._match(in_step_order, (first, second))
+        swapped = self._match(reversed_emission, (first, second))
+
+        self.assertTrue(all(step.check_ok for step in kept))
+        self.assertEqual([step.tool_use_id for step in swapped], ["b", "a"])
+        self.assertEqual([step.check_ok for step in swapped], [False, False])
+
+
+def _expression(table: dict[str, object]) -> expressions.Expression:
+    return expressions.parse_expression(table, "test")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_test import pipeline
+from agent_test import checks, pipeline
 from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunConfig
 from agent_test.driver import StubDriver
 from agent_test.host import CommandResult
@@ -177,6 +177,30 @@ class TestRunPipelineWithStub(_PipelineCase):
         result = pipeline.run_pipeline(sut, stages)
 
         self.assertEqual(result.verdict, pipeline.VERDICT_INCOMPLETE)
+
+    def test_a_step_to_review_gives_pass_with_review_and_never_hides_a_failure_or_a_placeholder(self) -> None:
+        """Owner decision 2026-11-30: fail beats incomplete beats pass-with-review beats pass."""
+
+        def stage(status: str) -> pipeline.StageResult:
+            return pipeline.StageResult("x", pipeline.StageOutcome(status), 0.0)
+
+        def step(verdict: str) -> checks.StepVerdict:
+            return checks.StepVerdict("dec", "dec", "dec.get", "tool", "get_dec", "specmgr", verdict, "r", True)
+
+        review, passed, failed = step(checks.STEP_REVIEW), step(checks.STEP_PASS), step(checks.STEP_FAIL)
+        cases = [
+            ([pipeline.STATUS_OK], [passed], pipeline.VERDICT_PASS),
+            ([pipeline.STATUS_OK], [passed, failed], pipeline.VERDICT_PASS),  # the steps check fails the stage
+            ([pipeline.STATUS_OK, pipeline.STATUS_WARNING], [passed, review], pipeline.VERDICT_PASS_WITH_REVIEW),
+            ([pipeline.STATUS_OK, pipeline.STATUS_FAILED], [review], pipeline.VERDICT_FAIL),
+            ([pipeline.STATUS_OK, pipeline.STATUS_PLACEHOLDER], [review], pipeline.VERDICT_INCOMPLETE),
+            ([pipeline.STATUS_OK], None, pipeline.VERDICT_PASS),
+        ]
+        for statuses, verdicts, expected in cases:
+            with self.subTest(statuses=statuses, verdicts=verdicts and [item.verdict for item in verdicts]):
+                result = pipeline._verdict([stage(status) for status in statuses], verdicts)
+
+                self.assertEqual(result, expected)
 
     def test_a_warning_does_not_change_the_verdict(self) -> None:
         sut = self._context(_stub())

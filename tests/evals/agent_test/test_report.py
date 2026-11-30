@@ -154,8 +154,10 @@ class TestBuildReport(_ReportCase):
         self.assertIn({"part": "stage opencode_check", "reason": "--skip-opencode given"}, result["skipped"])
         self.assertIn({"part": "check proof_sse", "reason": "not in the scope"}, result["skipped"])
         self.assertEqual(
-            result["step_counts"], {"judged": True, "total": 3, "passed": 2, "failed": 1, "disagreements": 1}
+            result["step_counts"],
+            {"judged": True, "total": 3, "passed": 2, "review": 0, "failed": 1, "disagreements": 1},
         )
+        self.assertEqual(result["review_steps"], [])
         self.assertEqual([item["step"] for item in result["disagreements"]], ["dec.list"])
         self.assertEqual(result["prompts"][0]["result_line"], "RESULT: 123 created")
         self.assertTrue(result["prompts"][0]["invoked"])
@@ -206,6 +208,95 @@ class TestBuildReport(_ReportCase):
         self.assertIn("stages failed: area_calls", result)
         self.assertIn("checks: 1 failed, 1 skipped (failed: steps)", result)
         self.assertIn("run record: not written", result)
+
+
+class TestStepsToReview(_ReportCase):
+    """Owner decision 2026-11-30: an unconfirmed agent failure is visible but does not fail the run."""
+
+    def _review_input(self) -> report.ReportInput:
+        return self._input(
+            verdict="pass-with-review",
+            stages=[report.StageRecord("preflight", "ok", "commit x", 0.1)],
+            step_verdicts=[
+                _verdict("dec.get", "dec"),
+                _verdict(
+                    "dec.list",
+                    "dec",
+                    verdict="review",
+                    reason="unconfirmed_agent_failure",
+                    disagreement="unconfirmed_agent_failure",
+                    check_ok=True,
+                    agent_result="FAIL",
+                    agent_actual="ran in parallel with dec.get, which the rules forbid",
+                    actual_text='{"total": 2}',
+                ),
+            ],
+            checks=[checkbase.CheckOutcome("steps", "ok", "1 of 2 steps passed, 1 to review", where="transcripts")],
+        )
+
+    def test_the_report_counts_and_lists_the_step_to_review(self) -> None:
+        result = report.build_report(self._review_input())
+
+        self.assertEqual(result["verdict"], "pass-with-review")
+        self.assertEqual(
+            result["step_counts"],
+            {"judged": True, "total": 2, "passed": 1, "review": 1, "failed": 0, "disagreements": 1},
+        )
+        self.assertEqual([item["step"] for item in result["review_steps"]], ["dec.list"])
+        self.assertEqual(result["failed_steps"], [])
+        areas = {row["area"]: row for row in result["areas"]}
+        self.assertEqual(
+            (areas["dec"]["status"], areas["dec"]["review"], areas["dec"]["failed"]), ("pass-with-review", 1, 0)
+        )
+
+    def test_the_markdown_shows_the_review_at_the_top_and_in_its_own_section(self) -> None:
+        result = report.render_markdown(report.build_report(self._review_input()))
+
+        self.assertTrue(
+            result.startswith(
+                "# Agent acceptance test of specmgr: PASS-WITH-REVIEW\n\n> **1 disagreement(s) to review.**"
+            )
+        )
+        self.assertIn("`dec.list` the agent reported FAIL while the check held", result)
+        self.assertIn("- Steps: 1 of 2 passed, 1 to review, 0 failed, 1 disagreements", result)
+        section = result.split("## Disagreements to review\n", 1)[1].split("## Stages", 1)[0]
+        self.assertIn(
+            "| dec.list | dec | get_dec | ran in parallel with dec.get, which the rules forbid | "
+            'is_error false; {"total": 2} | is_error false |',
+            section,
+        )
+        self.assertLess(result.index("## Disagreements to review"), result.index("## Stages"))
+        self.assertIn("| dec.list | get_dec | review (unconfirmed_agent_failure) |", result)
+
+    def test_without_a_step_to_review_the_section_says_none(self) -> None:
+        result = report.render_markdown(report.build_report(self._input()))
+
+        self.assertIn("## Disagreements to review\n\nNone.\n", result)
+        self.assertNotIn("to review.**", result)
+
+    def test_the_summary_names_the_verdict_and_every_step_to_review(self) -> None:
+        result = report.summary_lines(report.build_report(self._review_input()), Path("r.md"), None)
+
+        self.assertEqual(result[0], "=== PASS-WITH-REVIEW === full run: all 3 areas")
+        self.assertEqual(
+            result[1],
+            "TO REVIEW: 1 step(s) where every check held but the agent reported FAIL: dec.list "
+            "(see 'Disagreements to review' in report.md)",
+        )
+        self.assertIn("steps: 1 of 2 passed, 1 to review, 0 failed, 1 disagreements", result)
+
+    def test_the_record_keeps_the_ids_of_the_steps_to_review_and_no_agent_text(self) -> None:
+        result = report.build_run_record(report.build_report(self._review_input()))
+
+        self.assertEqual(result["verdict"], "pass-with-review")
+        self.assertEqual(
+            result["steps"]["review_steps"], [{"step": "dec.list", "call": "dec", "kind": "unconfirmed_agent_failure"}]
+        )
+        self.assertEqual(
+            result["steps"]["disagreement_steps"], [{"step": "dec.list", "kind": "unconfirmed_agent_failure"}]
+        )
+        self.assertEqual((result["steps"]["review"], result["steps"]["failed"]), (1, 0))
+        self.assertNotIn("which the rules forbid", json.dumps(result))
 
 
 class TestRunRecord(_ReportCase):
@@ -419,7 +510,7 @@ class TestDisagreementsThroughThePipeline(_PipelineCase):
             self._record()["steps"]["disagreement_steps"], [{"step": "dec.cli-version", "kind": "agent_false_pass"}]
         )
 
-    def test_an_agent_failure_the_check_does_not_confirm_fails_the_step_with_a_disagreement(self) -> None:
+    def test_an_agent_failure_the_check_does_not_confirm_is_a_review_and_the_run_passes_with_review(self) -> None:
         old = '\\"step\\": \\"dec.get\\", \\"result\\": \\"PASS\\"'
         new = '\\"step\\": \\"dec.get\\", \\"result\\": \\"FAIL\\"'
         unconfirmed = self._transcript("plan-dec.ndjson", old, new)
@@ -427,15 +518,47 @@ class TestDisagreementsThroughThePipeline(_PipelineCase):
 
         result = self._run(sut)
 
-        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        statuses = self._statuses(result)
+        self.assertEqual(result.verdict, pipeline.VERDICT_PASS_WITH_REVIEW)
+        self.assertEqual(statuses["checks"].status, pipeline.STATUS_OK)
+        self.assertNotIn(pipeline.STATUS_FAILED, {outcome.status for outcome in statuses.values()})
         verdicts = {item.step_id: item for item in sut.state[pipeline.STATE_STEP_VERDICTS]}
         step = verdicts["dec.get"]
         self.assertEqual(step.check_ok, True)
         self.assertEqual(
-            (step.verdict, step.disagreement, step.agent_result), ("fail", "unconfirmed_agent_failure", "FAIL")
+            (step.verdict, step.disagreement, step.agent_result), ("review", "unconfirmed_agent_failure", "FAIL")
         )
         document = json.loads((sut.results_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["verdict"], "pass-with-review")
         self.assertEqual([item["step"] for item in document["disagreements"]], ["dec.get"])
+        self.assertEqual([item["step"] for item in document["review_steps"]], ["dec.get"])
+        self.assertEqual({row["item"]: row["result"] for row in document["items"]}["get_dec"], "review")
+        self.assertEqual({row["area"]: row["status"] for row in document["areas"]}["dec"], "pass-with-review")
+        markdown = (sut.results_dir / "report.md").read_text(encoding="utf-8")
+        self.assertTrue(markdown.startswith("# Agent acceptance test of specmgr: PASS-WITH-REVIEW\n"))
+        record = self._record()
+        self.assertEqual(record["verdict"], "pass-with-review")
+        self.assertEqual([item["step"] for item in record["steps"]["review_steps"]], ["dec.get"])
+        summary = sut.state[pipeline.STATE_SUMMARY]
+        self.assertEqual(summary[0], "=== PASS-WITH-REVIEW === full run: all 3 areas")
+        self.assertTrue(summary[1].startswith("TO REVIEW: 1 step(s)"))
+
+    def test_a_step_to_review_never_hides_a_false_pass_in_the_same_run(self) -> None:
+        old = '\\"step\\": \\"dec.get\\", \\"result\\": \\"PASS\\"'
+        new = '\\"step\\": \\"dec.get\\", \\"result\\": \\"FAIL\\"'
+        both = self.tmp / "both.ndjson"
+        text = self._transcript("plan-dec.ndjson", old, new).read_text(encoding="utf-8")
+        assert "0.38.0\\nEXIT=0" in text
+        both.write_text(text.replace("0.38.0\\nEXIT=0", "0.38.0\\nEXIT=3"), encoding="utf-8")
+        sut = self._context(StubDriver(_PASS, {**stub_transcripts(), "dec.ndjson": both}))
+
+        result = self._run(sut)
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        self.assertEqual(self._statuses(result)["checks"].status, pipeline.STATUS_FAILED)
+        verdicts = {item.step_id: item.verdict for item in sut.state[pipeline.STATE_STEP_VERDICTS]}
+        self.assertEqual((verdicts["dec.get"], verdicts["dec.cli-version"]), ("review", "fail"))
+        self.assertEqual(self._record()["verdict"], "fail")
 
     def test_the_steps_of_a_call_after_a_failed_call_are_still_judged(self) -> None:
         error = self._transcript("plan-prompt.ndjson", '"is_error": false', '"is_error": true')

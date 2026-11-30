@@ -4,7 +4,7 @@ created: '2026-11-26T17:44:26.354+01:00'
 id: aed61f42-d131-4188-ac58-66de3cfcf9b8
 status: done
 type: qa
-updated: '2026-11-28T16:16:14.214+01:00'
+updated: '2026-11-30T17:51:03.000+01:00'
 version: 1.0.0
 ---
 
@@ -95,6 +95,8 @@ Revised 2026-11-28 (Phase 100 spike): OpenCode does show MCP prompts, as command
 > **1.0060**: How is a pass/fail verdict decided: by the agent's own judgment, by deterministic checks after the run (files on disk, `specmgr lint`, expected outputs), or both?
 
 Both: the agent reports a per-function result, and deterministic post-run checks (coverage of the registered surface, files on disk, `specmgr lint`) confirm it.
+
+Revised 2026-11-30 (owner decision during feat-277 Phase 250, "relaxed but visible"): the deterministic checks decide, and the agent's own result no longer has to confirm them. A step fails when its check fails, whatever the agent reports. A step whose check holds while the agent reports FAIL is a disagreement for review: it does not fail the run, but the run's verdict is `pass-with-review` (exit code 3) instead of `pass`, and the report, the terminal summary and the run record name each such step with the agent's reason and the value from the transcript.
 
 > **1.0070**: Should optional features be tested too: the `similarity` extra (`find_related`/`find_similar_text`, needs the fastembed model download), PlantUML validation with a jar/bin/server backend, and the SSE transport of `specmgr mcp`?
 

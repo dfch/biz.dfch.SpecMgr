@@ -20,7 +20,9 @@
 `build_report` turns everything a run recorded into one JSON document,
 `report.json` in the results directory. `render_markdown` renders the
 same document as `report.md` for a human: the verdict and the scope at
-the top, then the stages (which failed, which were skipped and why), the
+the top, then the disagreements to review (the steps whose check held
+while the agent reported FAIL; they make the verdict `pass-with-review`),
+the stages (which failed, which were skipped and why), the
 checks, the areas, every disagreement, the failed steps with expected
 and actual, the prompts (ACC-016), every registered item with its result
 and where it was exercised (ACC-003), and one row per step with expected
@@ -28,7 +30,8 @@ and actual (ACC-004).
 
 `build_run_record` keeps the small part that is committed to compare
 releases (`results/<date>-<short-sha>.json`): the verdict, the scope, the
-result per area, the skipped parts with reasons, the commit, the
+result per area, the ids of the failed, the disagreeing and the
+to-review steps, the skipped parts with reasons, the commit, the
 versions, the image ids, the limits, the `_envregistry` states, wall time
 and token usage per call and in total, and the counts. It holds no
 transcript, no agent text, no secret, and no host path: `scrub` replaces
@@ -48,7 +51,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .checkbase import CHECK_FAILED, CHECK_SKIPPED, CheckOutcome
-from .checks import STEP_FAIL, STEP_PASS, StepVerdict
+from .checks import STEP_FAIL, STEP_PASS, STEP_REVIEW, StepVerdict
 from .config import RunConfig
 from .coverage import CoverageResult
 from .driver import AgentResult
@@ -72,6 +75,7 @@ SHORT_SHA_CHARS: int = 8
 
 #: The results of an area and of an item.
 AREA_PASS: str = "pass"
+AREA_PASS_WITH_REVIEW: str = "pass-with-review"
 AREA_FAIL: str = "fail"
 AREA_SKIPPED: str = "skipped"
 AREA_NOT_JUDGED: str = "not judged"
@@ -242,7 +246,10 @@ def _area_rows(data: ReportInput, calls: list[dict[str, object]]) -> list[dict[s
             continue
         verdicts = [item for item in data.step_verdicts or [] if item.area == plan.area]
         failed = [item for item in verdicts if item.verdict == STEP_FAIL]
-        status = AREA_NOT_JUDGED if data.step_verdicts is None else (AREA_FAIL if failed else AREA_PASS)
+        review = [item for item in verdicts if item.verdict == STEP_REVIEW]
+        status = AREA_NOT_JUDGED
+        if data.step_verdicts is not None:
+            status = AREA_FAIL if failed else (AREA_PASS_WITH_REVIEW if review else AREA_PASS)
         row.update(
             {
                 "status": status,
@@ -250,7 +257,8 @@ def _area_rows(data: ReportInput, calls: list[dict[str, object]]) -> list[dict[s
                 if data.step_verdicts is not None
                 else "the steps were not judged (the checks did not run)",
                 "steps": len(verdicts),
-                "passed": len(verdicts) - len(failed),
+                "passed": sum(1 for item in verdicts if item.verdict == STEP_PASS),
+                "review": len(review),
                 "failed": len(failed),
                 "disagreements": sum(1 for item in verdicts if item.disagreement is not None),
             }
@@ -273,7 +281,8 @@ def _item_rows(data: ReportInput) -> list[dict[str, object]]:
         elif not judged:
             status = ITEM_EXERCISED
         else:
-            status = STEP_FAIL if any(verdict.verdict == STEP_FAIL for verdict in judged) else STEP_PASS
+            found = {verdict.verdict for verdict in judged}
+            status = STEP_FAIL if STEP_FAIL in found else (STEP_REVIEW if STEP_REVIEW in found else STEP_PASS)
         result.append(
             {
                 "kind": item.kind,
@@ -392,6 +401,7 @@ def build_report(data: ReportInput) -> dict[str, object]:
         _add(tokens, part)
     verdicts = data.step_verdicts or []
     failed_steps = [item for item in verdicts if item.verdict == STEP_FAIL]
+    review_steps = [item for item in verdicts if item.verdict == STEP_REVIEW]
     selected = [plan.area for plan in data.plan_set.selected(config.area)] if data.plan_set is not None else []
     result: dict[str, object] = {
         "schema": REPORT_SCHEMA,
@@ -447,11 +457,13 @@ def build_report(data: ReportInput) -> dict[str, object]:
         "step_counts": {
             "judged": data.step_verdicts is not None,
             "total": len(verdicts),
-            "passed": len(verdicts) - len(failed_steps),
+            "passed": sum(1 for item in verdicts if item.verdict == STEP_PASS),
+            "review": len(review_steps),
             "failed": len(failed_steps),
             "disagreements": sum(1 for item in verdicts if item.disagreement is not None),
         },
         "disagreements": [item.to_json() for item in verdicts if item.disagreement is not None],
+        "review_steps": [item.to_json() for item in review_steps],
         "failed_steps": [item.to_json() for item in failed_steps],
         "prompts": _prompt_rows(data),
         "items": _item_rows(data),
@@ -489,7 +501,8 @@ def build_run_record(report: dict[str, object]) -> dict[str, object]:
         }
     disagreements = report.get("disagreements") or []
     failed_steps = report.get("failed_steps") or []
-    assert isinstance(disagreements, list) and isinstance(failed_steps, list)
+    review_steps = report.get("review_steps") or []
+    assert isinstance(disagreements, list) and isinstance(failed_steps, list) and isinstance(review_steps, list)
     result: dict[str, object] = {
         "schema": RECORD_SCHEMA,
         "run_id": report.get("run_id"),
@@ -526,6 +539,11 @@ def build_run_record(report: dict[str, object]) -> dict[str, object]:
             "disagreement_steps": [
                 {"step": item.get("step"), "kind": item.get("disagreement")}
                 for item in disagreements
+                if isinstance(item, dict)
+            ],
+            "review_steps": [
+                {"step": item.get("step"), "call": item.get("call"), "kind": item.get("disagreement")}
+                for item in review_steps
                 if isinstance(item, dict)
             ],
         },
@@ -749,7 +767,17 @@ def render_markdown(report: dict[str, object]) -> str:
     wall = report.get("wall_time_s") if isinstance(report.get("wall_time_s"), dict) else {}
     assert isinstance(wall, dict)
     coverage = report.get("coverage") if isinstance(report.get("coverage"), dict) else None
+    review_steps = [item for item in report.get("review_steps") or [] if isinstance(item, dict)]
     lines = [f"# Agent acceptance test of specmgr: {str(report.get('verdict')).upper()}", ""]
+    if review_steps:
+        named_steps = ", ".join(f"`{item.get('step')}`" for item in review_steps)
+        lines += [
+            f"> **{len(review_steps)} disagreement(s) to review.** Every check passed, but for "
+            f"{named_steps} the agent reported FAIL while the check "
+            "held. These steps do not fail the run; read the agent's reason and the transcript value in "
+            '"Disagreements to review" below.',
+            "",
+        ]
     lines += [
         f"- Scope: {scope.get('statement')}",
         f"- Run: `{report.get('run_id')}`, ref `{report.get('ref')}`, commit `{report.get('commit_sha')}`",
@@ -760,8 +788,8 @@ def render_markdown(report: dict[str, object]) -> str:
         f"Python in the container {versions.get('python')}, fastembed {versions.get('fastembed')}",
         f"- Images: Claude Code `{(images.get('claude_code') or {}).get('id')}`, "
         f"PlantUML `{(images.get('plantuml') or {}).get('id')}`",
-        f"- Steps: {counts.get('passed')} of {counts.get('total')} passed, {counts.get('failed')} failed, "
-        f"{counts.get('disagreements')} disagreements"
+        f"- Steps: {counts.get('passed')} of {counts.get('total')} passed, {counts.get('review', 0)} to review, "
+        f"{counts.get('failed')} failed, {counts.get('disagreements')} disagreements"
         + ("" if counts.get("judged") else " (the steps were NOT judged: the checks did not run)"),
         _coverage_line(coverage),
         f"- Agent calls: {len(report.get('calls') or [])}, tokens {tokens.get('total', 0)} "
@@ -782,6 +810,32 @@ def render_markdown(report: dict[str, object]) -> str:
             f"- Failed checks: {', '.join(failed_checks) or 'none'}",
             "",
         ]
+    lines += ["## Disagreements to review", ""]
+    if review_steps:
+        lines += [
+            "The check of each step below held (its actual value from the transcript matched the expected "
+            "result), but the agent reported FAIL. Such a step does not fail the step, the check or the run "
+            "(owner decision 2026-11-30); it makes the verdict `pass-with-review` (exit code 3). Decide per "
+            "step whether the agent saw a real problem the expressions miss.",
+            "",
+        ]
+        lines += _table(
+            ["step", "call", "item", "agent's reason", "actual from the transcript", "expected"],
+            [
+                [
+                    item["step"],
+                    item["call"],
+                    item.get("item") or "-",
+                    item.get("agent_actual") or "-",
+                    _actual_text(item),
+                    "; ".join(item.get("expected") or []) or "-",
+                ]
+                for item in review_steps
+            ],
+        )
+        lines.append("")
+    else:
+        lines += ["None.", ""]
     lines += ["## Stages", ""]
     lines += _table(
         ["stage", "status", "s", "detail"],
@@ -811,13 +865,14 @@ def render_markdown(report: dict[str, object]) -> str:
     lines += _opencode_lines(report.get("opencode"))
     lines += ["", "## Areas", ""]
     lines += _table(
-        ["area", "result", "steps", "passed", "failed", "disagreements", "calls", "turns", "s", "tokens"],
+        ["area", "result", "steps", "passed", "to review", "failed", "disagreements", "calls", "turns", "s", "tokens"],
         [
             [
                 item["area"],
                 item["status"] + (f" ({item['reason']})" if item.get("reason") else ""),
                 item.get("steps", 0),
                 item.get("passed", "-"),
+                item.get("review", "-"),
                 item.get("failed", "-"),
                 item.get("disagreements", "-"),
                 item["calls"],
@@ -942,7 +997,8 @@ def summary_lines(report: dict[str, object], report_md: Path, record: Path | Non
         f"stages failed: {', '.join(report.get('failed_stages') or []) or 'none'}",
         f"checks: {', '.join(f'{count} {status}' for status, count in sorted(by_status.items())) or 'none'}"
         + (f" (failed: {', '.join(report.get('failed_checks') or [])})" if report.get("failed_checks") else ""),
-        f"steps: {counts.get('passed')} of {counts.get('total')} passed, {counts.get('disagreements')} disagreements",
+        f"steps: {counts.get('passed')} of {counts.get('total')} passed, {counts.get('review', 0)} to review, "
+        f"{counts.get('failed')} failed, {counts.get('disagreements')} disagreements",
         f"coverage: {covered.get('covered')} of {covered.get('in_scope')} items (scope: {coverage.get('scope')})",
         f"agent calls: {len(report.get('calls') or [])}, {wall.get('agent_calls')} s; run {wall.get('total')} s; "
         f"tokens {tokens.get('total', 0)}",
@@ -955,4 +1011,11 @@ def summary_lines(report: dict[str, object], report_md: Path, record: Path | Non
         f"report: {report_md}",
         f"run record: {record if record is not None else 'not written'}",
     ]
+    review_steps = [item for item in report.get("review_steps") or [] if isinstance(item, dict)]
+    if review_steps:
+        result[1:1] = [
+            f"TO REVIEW: {len(review_steps)} step(s) where every check held but the agent reported FAIL: "
+            f"{', '.join(str(item.get('step')) for item in review_steps)} "
+            "(see 'Disagreements to review' in report.md)"
+        ]
     return result

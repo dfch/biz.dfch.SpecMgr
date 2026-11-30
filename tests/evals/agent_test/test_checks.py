@@ -95,11 +95,34 @@ class TestJudgeStep(unittest.TestCase):
         self.assertEqual(result.disagreement, checks.REASON_AGENT_FALSE_PASS)
         self.assertEqual(result.failed_checks, ("is_error false: is_error was true",))
 
-    def test_unconfirmed_agent_failure_fails_the_step_with_a_disagreement(self) -> None:
+    def test_unconfirmed_agent_failure_is_a_step_to_review_not_a_failure(self) -> None:
+        """Owner decision 2026-11-30, "relaxed but visible": the check held, the agent said FAIL."""
         result = checks.judge_step(_result("dec.a", check_ok=True, agent="FAIL"), "dec")
 
-        self.assertEqual(result.verdict, "fail")
+        self.assertEqual(result.verdict, checks.STEP_REVIEW)
+        self.assertNotEqual(result.verdict, checks.STEP_FAIL)
+        self.assertEqual(result.reason, checks.REASON_UNCONFIRMED_AGENT_FAILURE)
         self.assertEqual(result.disagreement, checks.REASON_UNCONFIRMED_AGENT_FAILURE)
+        self.assertEqual((result.agent_result, result.agent_actual), ("FAIL", "as expected"))
+        self.assertTrue(result.check_ok)
+
+    def test_every_row_but_the_unconfirmed_agent_failure_stays_strict(self) -> None:
+        """A failed check, a false pass, no report, a missing step: each still fails the step."""
+        cases = {
+            "check failed, agent PASS": (_result("dec.a", check_ok=False, agent="PASS"), "agent_false_pass"),
+            "check failed, agent FAIL": (_result("dec.a", check_ok=False, agent="FAIL"), "check_failed"),
+            "check failed, no report": (_result("dec.a", check_ok=False, agent=None), "check_failed"),
+            "check held, no report": (_result("dec.a", agent=None), "no_agent_report"),
+            "check held, other value": (_result("dec.a", agent="SKIPPED"), "no_agent_report"),
+            "missing, agent PASS": (_result("dec.a", status=STATUS_MISSING, agent="PASS"), "agent_false_pass"),
+            "missing, agent FAIL": (_result("dec.a", status=STATUS_MISSING, agent="FAIL"), "missing"),
+            "missing, no report": (_result("dec.a", status=STATUS_MISSING, agent=None), "missing"),
+        }
+        for name, (step, reason) in cases.items():
+            with self.subTest(name):
+                result = checks.judge_step(step, "dec")
+
+                self.assertEqual((result.verdict, result.reason), (checks.STEP_FAIL, reason))
 
     def test_a_check_failure_the_agent_also_reports_is_no_disagreement(self) -> None:
         result = checks.judge_step(_result("dec.a", check_ok=False, agent="FAIL"), "dec")
@@ -218,7 +241,7 @@ class TestStepsCheck(_ContextCase):
         result = checks.check_steps(sut)
 
         self.assertEqual(result.status, checkbase.CHECK_OK)
-        self.assertEqual(result.detail, "1 of 1 steps passed, 0 disagreements")
+        self.assertEqual(result.detail, "1 of 1 steps passed, 0 to review, 0 failed, 0 disagreements")
         written = json.loads((self.results_dir / checks.STEP_VERDICTS_FILE_NAME).read_text(encoding="utf-8"))
         self.assertEqual([item["verdict"] for item in written], ["pass"])
         self.assertEqual(len(sut.cache[checks.CACHE_STEP_VERDICTS]), 1)
@@ -237,6 +260,48 @@ class TestStepsCheck(_ContextCase):
         self.assertIn("1 disagreements", result.detail)
         self.assertIn("seed.dec_main (agent_false_pass)", result.detail)
         self.assertEqual(result.data["disagreements"][0]["disagreement"], "agent_false_pass")
+
+    def test_a_step_to_review_does_not_fail_the_check_and_is_named(self) -> None:
+        spec = self._spec("seed", "seed", self.plan_set.seed.steps)
+        sut = self._context(
+            plan_set=plans.PlanSet((self.plan_set.seed,)),
+            specs={"seed": spec},
+            evidence=[self._evidence(spec, [_result("seed.dec_main", agent="FAIL")])],
+        )
+
+        result = checks.check_steps(sut)
+
+        self.assertEqual(result.status, checkbase.CHECK_OK)
+        self.assertEqual(
+            result.detail,
+            "0 of 1 steps passed, 1 to review, 0 failed, 1 disagreements; "
+            "to review: seed.dec_main (unconfirmed_agent_failure)",
+        )
+        self.assertEqual((result.data["review"], result.data["failed"]), (1, 0))
+        self.assertEqual(
+            result.data["review_steps"],
+            [{"step": "seed.dec_main", "call": "dec", "reason": "unconfirmed_agent_failure"}],
+        )
+        written = json.loads((self.results_dir / checks.STEP_VERDICTS_FILE_NAME).read_text(encoding="utf-8"))
+        self.assertEqual([item["verdict"] for item in written], ["review"])
+
+    def test_a_step_to_review_next_to_a_failed_step_still_fails_the_check(self) -> None:
+        spec = self._spec("dec", "dec", self.plan_set.plan("dec").steps[:2])
+        steps = self.plan_set.plan("dec").steps[:2]
+        sut = self._context(
+            plan_set=plans.PlanSet((self.plan_set.plan("dec"),)),
+            specs={"dec": spec},
+            evidence=[
+                self._evidence(
+                    spec, [_result(steps[0].id, agent="FAIL"), _result(steps[1].id, check_ok=False, agent="FAIL")]
+                )
+            ],
+        )
+
+        result = checks.check_steps(sut)
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertEqual((result.data["review"], result.data["failed"]), (1, 1))
 
     def test_without_plans_the_check_is_skipped(self) -> None:
         result = checks.check_steps(self._context(plan_set=None))

@@ -51,9 +51,11 @@ soon as it is known (`surface.json`, `plans.json`, `prompts/<call>.txt`,
 the mounted run directory.
 
 The verdict: a run with a failed stage is `fail`, a run in which a
-placeholder stage ran is `incomplete`, and only a run with neither is
-`pass`; a `warning` (the run directory could not be removed) does not
-change it. A stage fails by raising `RuntimeError`/`OSError` or by
+placeholder stage ran is `incomplete`; a run with neither is
+`pass-with-review` when at least one step is to review (an unconfirmed
+agent failure: the check held, the agent reported FAIL; owner decision
+2026-11-30), else `pass`; a `warning` (the run directory could not be
+removed) does not change it. A stage fails by raising `RuntimeError`/`OSError` or by
 returning a `failed` outcome; after a failure only the stages marked
 `always` (coverage, checks, teardown, opencode_check, final_checks, report, cleanup)
 still run, so the steps of every call that ran are still judged and the
@@ -106,6 +108,8 @@ DETAIL_INTERRUPTED: str = "interrupted"
 VERDICT_PASS: str = "pass"
 VERDICT_FAIL: str = "fail"
 VERDICT_INCOMPLETE: str = "incomplete"
+#: Every check passed, but at least one step is to review (`checks.STEP_REVIEW`).
+VERDICT_PASS_WITH_REVIEW: str = "pass-with-review"
 
 STAGE_PREFLIGHT: str = "preflight"
 STAGE_PREPARE_RUN: str = "prepare_run"
@@ -854,7 +858,7 @@ def stage_report(context: RunContext) -> StageOutcome:
     """
     assert isinstance(context, RunContext), type(context)
     stage_results = context.state.get(STATE_STAGE_RESULTS)
-    verdict = _verdict(stage_results if isinstance(stage_results, list) else [])
+    verdict = _verdict(stage_results if isinstance(stage_results, list) else [], _step_verdicts(context))
     data = report_input(context, verdict)
     record: Path | None = None
     if data.commit_sha is not None:
@@ -1027,14 +1031,28 @@ def replace_stage(stages: list[Stage], name: str, run: StageFunction) -> list[St
     return result
 
 
-def _verdict(results: list[StageResult]) -> str:
-    """Derive the verdict from the stage outcomes."""
+def _step_verdicts(context: RunContext) -> list[checks.StepVerdict]:
+    """Return the step verdicts the `checks` stage left, or an empty list."""
+    found = context.state.get(STATE_STEP_VERDICTS)
+    result = [item for item in found if isinstance(item, checks.StepVerdict)] if isinstance(found, list) else []
+    return result
+
+
+def _verdict(results: list[StageResult], step_verdicts: list[checks.StepVerdict] | None = None) -> str:
+    """Derive the verdict from the stage outcomes and the step verdicts.
+
+    `fail` beats `incomplete`, which beats `pass-with-review`: a step to
+    review never hides a failure, and it only turns a `pass` into a
+    `pass-with-review`.
+    """
     statuses = {entry.outcome.status for entry in results}  # a warning changes nothing
     result = VERDICT_PASS
     if STATUS_FAILED in statuses:
         result = VERDICT_FAIL
     elif STATUS_PLACEHOLDER in statuses:
         result = VERDICT_INCOMPLETE
+    elif any(item.verdict == checks.STEP_REVIEW for item in step_verdicts or []):
+        result = VERDICT_PASS_WITH_REVIEW
     return result
 
 
@@ -1079,5 +1097,5 @@ def run_pipeline(context: RunContext, stages: list[Stage]) -> PipelineResult:
             failed_stage = stage.name
     if unexpected is not None:
         raise unexpected
-    result = PipelineResult(verdict=_verdict(results), stages=results)
+    result = PipelineResult(verdict=_verdict(results, _step_verdicts(context)), stages=results)
     return result

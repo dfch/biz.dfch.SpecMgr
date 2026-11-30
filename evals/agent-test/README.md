@@ -18,8 +18,10 @@ deterministic checks (see "Checks"), tears the environment down, writes
 and removes the run directory; between the teardown and the report it runs the
 OpenCode existence check on the oc-farm host (see "The OpenCode part"). The
 shipped plans own every registered item (216 at the commit of Phase 230), so a
-full run needs no `--no-enforce-ownership`. A run ends `pass` (exit code 0) or
-`fail` (exit code 1), with or without `--skip-opencode`.
+full run needs no `--no-enforce-ownership`. A run ends `pass` (exit code 0),
+`fail` (exit code 1) or `pass-with-review` (exit code 3: every check passed, but
+the agent reported FAIL for at least one step whose check held; see "Step
+verdicts"), with or without `--skip-opencode`.
 
 ## Layout
 
@@ -89,8 +91,10 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
 ```
 
-Exit codes: `0` pass, `1` fail or incomplete, `2` usage error. A run with
-`--area` that passes also exits `0`; its summary, report and run record say
+Exit codes: `0` pass, `1` fail or incomplete, `2` usage error, `3`
+pass-with-review (nothing failed, but at least one disagreement is to review:
+the terminal summary has a `TO REVIEW:` line and `report.md` a "Disagreements
+to review" section). A run with `--area` that passes also exits `0`; its summary, report and run record say
 that it is a partial run ("NOT a full run").
 
 `--keep-run-dir` keeps `work/<run-id>/` (the two checkouts with their
@@ -119,7 +123,7 @@ the run directory, never mounted into the container) as soon as it is known:
 | `steps.json` | `coverage` | one entry per step: expected, actual (from the transcript), the outcome per expression, the agent's own report |
 | `coverage.json` | `coverage` | per kind the covered items (with the call, the server entry and the step that exercised each) and the missing items, each with its owner |
 | `checks/<check>.json` | `checks`, `final_checks`, `report` | one file per check, written when the check is done: status, detail, where it ran, its area, the recorded facts |
-| `step-verdicts.json` | `checks` (`steps`) | the verdict of every step with its reason and, for a disagreement, its kind |
+| `step-verdicts.json` | `checks` (`steps`) | the verdict of every step (`pass`, `review` or `fail`) with its reason and, for a disagreement, its kind |
 | `checks.json` | `checks` | the outcomes of the checks of the `checks` stage |
 | `report.json`, `report.md` | `report` | the report (see "Report and run record") |
 
@@ -135,7 +139,7 @@ a failed check, and the next one still runs.
 
 | Check | Where | What must hold |
 | --- | --- | --- |
-| `steps` | transcripts | every step of the selected plans passes (see "Step verdicts") |
+| `steps` | transcripts | no step of the selected plans fails (see "Step verdicts"); a step to review does not fail the check, its detail names it |
 | `mcp_connected` | transcripts | the `init` event of every call shows its server entry `connected` |
 | `seed_set` | server, host | every seed document is listed once with its seed id and parses with `get_<d>`; the data directory holds the seed files and nothing else (outside the language directories) |
 | `leftover_fixtures` | host | no file under `<run>/data/` has the fixed id of a parse-failure fixture in its name or text |
@@ -170,14 +174,17 @@ already).
 ### Step verdicts
 
 REQ-007: the actual value of a step comes from the transcript, never from the
-agent's report. A plan-text step passes only when its check passes (it matched
-a call of its item and every expression held) **and** the agent reported
-`PASS` for it:
+agent's report. A plan-text step passes when its check passes (it matched a
+call of its item and every expression held) and the agent reported `PASS` for
+it. A failed check fails the step whatever the agent says. When the check
+holds and the agent reports `FAIL`, the step is a disagreement to review: it
+does not fail the step, the check or the run, and the run's verdict becomes
+`pass-with-review` (owner decision 2026-11-30, "relaxed but visible"):
 
 | Check | Agent | Verdict | Reason | Disagreement |
 | --- | --- | --- | --- | --- |
 | holds | `PASS` | pass | `ok` | no |
-| holds | `FAIL` | fail | `unconfirmed_agent_failure` | yes |
+| holds | `FAIL` | review | `unconfirmed_agent_failure` | yes, to review |
 | holds | no line, or another value | fail | `no_agent_report` | no |
 | fails or step missing | `PASS` | fail | `agent_false_pass` | yes |
 | fails | `FAIL` or none | fail | `check_failed` | no |
@@ -193,10 +200,13 @@ was never planned because an earlier stage failed, is `not_run`.
 
 ### The verdict
 
-The run's verdict comes from the stages: `fail` when a stage failed (a failed
-check fails the `checks` stage; the host repository fails `final_checks`; the
-token scan fails `report`), `incomplete` when a placeholder stage ran (only
-a stage replaced by a test stub), else `pass`. A failed OpenCode check fails
+The run's verdict comes from the stages and the step verdicts: `fail` when a
+stage failed (a failed check fails the `checks` stage; the host repository
+fails `final_checks`; the token scan fails `report`), `incomplete` when a
+placeholder stage ran (only a stage replaced by a test stub), else
+`pass-with-review` when at least one step is to review, else `pass`. A step to
+review never fails a stage, and it never hides a failure: a run with a step to
+review and any failed check is `fail`. A failed OpenCode check fails
 the `opencode_check` stage and so the run; a skipped OpenCode part leaves the
 verdict to the Claude Code part. A `warning` (the run directory could not be
 removed) does not change it.
@@ -204,31 +214,39 @@ removed) does not change it.
 ## Report and run record
 
 `report.md` (for a human) and `report.json` (the same content) in the results
-directory: the verdict and the scope at the top; the versions (specmgr, Claude
+directory: the verdict and the scope at the top (for `pass-with-review` a
+quoted line under the title names every step to review); "Disagreements to
+review" right after the top section (per step: the call, the item, the agent's
+reason, the actual value from the transcript and the expected result; "None."
+when there is none); the versions (specmgr, Claude
 Code, the container's Python, fastembed), the image ids, the wall time and the
 tokens; "What failed" (the failed stages and checks); every stage with its
 status and detail; every check; the skipped parts with their reasons (skipped
-stages, checks out of scope, areas not run); one row per area (steps, passed,
-failed, disagreements, calls, turns, seconds, tokens); every disagreement with
+stages, checks out of scope, areas not run); one row per area (result `pass`,
+`pass-with-review` or `fail`; steps, passed, to review, failed, disagreements,
+calls, turns, seconds, tokens); every disagreement with
 what the agent said and what the transcript shows; every failed step with
 expected and actual; one row per prompt (invoked, result, `RESULT:` line);
-every registered item with its result (`pass`, `fail`, `exercised`, `missing`)
+every registered item with its result (`pass`, `review`, `fail`, `exercised`, `missing`)
 and the steps and areas that exercised it; one row per step with expected and
 actual, per area; the `_envregistry` variables.
 
 The run record `results/<yyyy-MM-dd>-<short sha>.json` is the small part that
 is committed to compare releases: the verdict, the scope, the commit, the
 versions, the image ids, the limits, the allowlist, the variables (name, rule,
-state), the surface counts, the coverage counts, the step counts with the ids
-of the failed and the disagreeing steps, the result per area, wall time and
+state), the surface counts, the coverage counts, the step counts (passed, to review,
+failed) with the ids of the failed, the disagreeing and the to-review steps
+(`review_steps`), the result per area, wall time and
 tokens per call and in total, the stages, the checks, the token scan and the
 skipped parts. It holds no transcript and no agent or tool text, and every
 host directory is replaced by a placeholder (`<run>`, `<results>`, `<repo>`,
-`~`, ...). A partial run is named `<date>-<sha>-area-<area>.json` and its
+`~`, ...); `report.json` has the same `review_steps` with the full step
+verdicts. A partial run is named `<date>-<sha>-area-<area>.json` and its
 `scope` says `full_run: false`; a second run of the same name gets the run id
 appended (`<date>-<sha>-<run id>.json`). A record that holds the token is
 deleted by the token scan. The terminal summary repeats the verdict, the scope,
-the failed stages and checks, the step and coverage counts, the calls, the wall
+a `TO REVIEW:` line with every step to review (only when there is one), the
+failed stages and checks, the step and coverage counts, the calls, the wall
 time, the tokens, the skipped parts and the paths of the report and the record.
 
 ## The OpenCode part
@@ -588,7 +606,9 @@ For every other plan, the agent gets one text per call: a fixed preamble, the
 steps, and the report instruction. The preamble names the area, the
 `description` and the server entry, and gives the rules (work in order, one
 call per step, no retry, no parallel calls, run a Bash command exactly as
-written, an expected error is a PASS, use nothing the steps do not name). Each
+written, an expected error is a PASS, the reported PASS or FAIL is about the
+step's result only and never about the agent's own procedure, use nothing the
+steps do not name). Each
 step is rendered as
 
     Step dec.get -- tool get_dec
@@ -618,6 +638,18 @@ earlier, the note says "out of order"). Two steps for the same item therefore
 need two calls, in step order. The agent's own PASS or FAIL is recorded next
 to the check (`steps.json`), and the `steps` check weighs the two (see "Step
 verdicts").
+
+Parallel calls (checked on 2026-11-30 with the transcripts of the real runs):
+Claude Code writes the `tool_use` blocks of one assistant message as separate
+`assistant` events in the order the agent emitted them, and each result is
+paired with its call by `tool_use_id`, so the matching of parallel calls is
+deterministic (it follows the emission order, whatever order the results
+come in). The transcript does not record the order in which parallel calls
+ran, though, so a step that reads what the step before it changed could see
+either state, and two calls of the same item in one message bind to their
+steps by emission order only. The preamble therefore keeps the
+one-call-at-a-time rule, and it tells the agent that a broken rule is never a
+reason to report FAIL (`test_transcript.TestParallelCalls`).
 
 ### Coverage
 

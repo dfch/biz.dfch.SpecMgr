@@ -184,8 +184,27 @@ class TestMain(unittest.TestCase):
         self.assertIn("[seed_call] ok", output)
         self.assertIn("[coverage] ok: 8 of 8 items covered (scope: all)", output)
         self.assertIn("=== PASS === full run: all 3 areas", output)
-        self.assertIn("steps: 10 of 10 passed, 0 disagreements", output)
+        self.assertIn("steps: 10 of 10 passed, 0 to review, 0 failed, 0 disagreements", output)
         self.assertEqual(len(list((self.tmp / "records").glob("*.json"))), 1)
+
+    def test_a_run_with_a_step_to_review_prints_it_and_exits_3(self) -> None:
+        old = '\\"step\\": \\"dec.get\\", \\"result\\": \\"PASS\\"'
+        new = '\\"step\\": \\"dec.get\\", \\"result\\": \\"FAIL\\"'
+        text = (FIXTURES_DIR / "plan-dec.ndjson").read_text(encoding="utf-8")
+        assert old in text
+        changed = self.tmp / "review-dec.ndjson"
+        changed.write_text(text.replace(old, new), encoding="utf-8")
+        transcripts = {**stub_transcripts(), "dec.ndjson": changed}
+
+        result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", transcripts))
+
+        self.assertEqual(result, cli.EXIT_PASS_WITH_REVIEW)
+        self.assertEqual(result, 3)
+        self.assertIn("=== PASS-WITH-REVIEW === full run: all 3 areas", output)
+        self.assertIn("TO REVIEW: 1 step(s) where every check held but the agent reported FAIL: dec.get", output)
+        self.assertIn("steps: 9 of 10 passed, 1 to review, 0 failed, 1 disagreements", output)
+        self.assertIn("verdict: pass-with-review (run ", output)
+        self.assertIn("review them (see 'Disagreements to review' in report.md); exit code 3", output)
 
     def test_without_skip_opencode_the_opencode_part_runs_and_its_failure_fails_the_run(self) -> None:
         self.argv = [arg for arg in self.argv if arg != "--skip-opencode"] + ["--oc-host", "oc-test"]

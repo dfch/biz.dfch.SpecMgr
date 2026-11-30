@@ -166,6 +166,14 @@ EXPECTED_EXIT_SENTENCE: str = (
 )
 
 #: The fixed preamble of a plan text (`{area}`, `{description}`, `{server}`).
+#: The one-call-at-a-time rule stays (Phase 250, 2026-11-30): a transcript
+#: records the order in which the agent emitted parallel calls, and the
+#: matcher pairs every result by `tool_use_id`, so the matching itself is
+#: deterministic; but the transcript does not record the order in which
+#: parallel calls RAN, so a step that reads what the step before it changed
+#: could see either state, and two calls of the same item in one message
+#: bind to their steps by emission order only. The rule after the PASS rule
+#: keeps a broken procedure out of the agent's step results.
 _PREAMBLE_HEAD: str = 'You are executing a scripted acceptance test of specmgr, area "{area}": {description}'
 _RULES: tuple[str, ...] = (
     "Do the steps in the given order. Do not skip, repeat, reorder or add steps, and do not ask questions.",
@@ -180,6 +188,9 @@ _RULES: tuple[str, ...] = (
     "Do not retry a step, whatever its result is.",
     "A step PASSES when its actual result matches its expected result. "
     "When the expected result is an error, the error is the PASS result.",
+    "The PASS or FAIL you report for a step is about the step's result only, never about how you did the steps. "
+    "If you broke a rule (for example, you made two calls in parallel), do not report FAIL for that reason and "
+    "do not repeat the step: report each step's result as it is.",
     "Use no specmgr tool, resource or command that the steps do not name.",
 )
 _PREAMBLE: str = _PREAMBLE_HEAD + "\n\nRules:\n" + "".join(f"- {rule}\n" for rule in _RULES) + "\nSteps:\n"

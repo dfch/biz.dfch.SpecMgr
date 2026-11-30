@@ -21,7 +21,7 @@ They run in the `checks` stage, after the coverage and before the
 teardown (several need the running container). In order:
 
 - `steps` -- the verdict of every step with the rule of REQ-007 (see
-  `judge_step`);
+  `judge_step`); a step to review (`STEP_REVIEW`) does not fail it;
 - `mcp_connected` -- every agent call had its MCP server entry connected;
 - `seed_set` -- the seed set still exists and parses through the server,
   and the data directory holds the seed documents and nothing else;
@@ -97,9 +97,13 @@ HARNESS_INSTALL_CHECK: str = "harness_install"
 OPENCODE_SETUP_SNAPSHOT_NAME: str = "harness-setup"
 OPENCODE_BUNDLE_MANIFEST_NAME: str = "harness-bundle.json"
 
-#: The verdict of one step.
+#: The verdict of one step. `STEP_REVIEW` is the relaxed-but-visible verdict
+#: of an `unconfirmed_agent_failure` (the check held, the agent reported FAIL;
+#: owner decision 2026-11-30): it does not fail the step, the check or the
+#: run, and it makes the run's verdict `pass-with-review` instead of `pass`.
 STEP_PASS: str = "pass"
 STEP_FAIL: str = "fail"
+STEP_REVIEW: str = "review"
 
 #: Why a step has its verdict.
 REASON_OK: str = "ok"
@@ -211,7 +215,7 @@ class StepVerdict:
         kind: The step kind.
         item: The exercised item.
         server: The MCP server entry of the call.
-        verdict: `STEP_PASS` or `STEP_FAIL`.
+        verdict: `STEP_PASS`, `STEP_REVIEW` or `STEP_FAIL`.
         reason: Why (one of the `REASON_*` values).
         check_ok: True when the step matched and every expression held.
         agent_result: The agent's reported result (`PASS`, `FAIL`, other), or None.
@@ -286,9 +290,11 @@ def judge_step(step: StepResult, area: str) -> StepVerdict:
     agent reported `PASS` for it. A check failure fails the step whatever
     the agent says; when the agent said `PASS` anyway, that is a
     disagreement (`agent_false_pass`). An agent `FAIL` that the check does
-    not confirm also fails the step, as a disagreement
-    (`unconfirmed_agent_failure`). A step the agent did not report fails
-    (`no_agent_report`).
+    not confirm is a disagreement (`unconfirmed_agent_failure`) that does
+    NOT fail the step: its verdict is `STEP_REVIEW` (owner decision
+    2026-11-30, "relaxed but visible"), and the run's verdict becomes
+    `pass-with-review` when nothing else fails. A step the agent did not
+    report fails (`no_agent_report`).
 
     A prompt step has no agent report by design (the call is the slash
     command, not a plan text): its check is the whole verdict. The step
@@ -332,7 +338,7 @@ def judge_step(step: StepResult, area: str) -> StepVerdict:
         kind=step.kind,
         item=step.item,
         server=step.server,
-        verdict=STEP_PASS if reason == REASON_OK else STEP_FAIL,
+        verdict=_STEP_VERDICT_BY_REASON.get(reason, STEP_FAIL),
         reason=reason,
         check_ok=step.check_ok,
         agent_result=agent,
@@ -346,6 +352,10 @@ def judge_step(step: StepResult, area: str) -> StepVerdict:
         note=step.note,
     )
     return result
+
+
+#: The step verdict of each reason that does not fail the step; every other reason fails it.
+_STEP_VERDICT_BY_REASON: dict[str, str] = {REASON_OK: STEP_PASS, REASON_UNCONFIRMED_AGENT_FAILURE: STEP_REVIEW}
 
 
 def _not_run(
@@ -402,7 +412,11 @@ def judge_steps(context: CheckContext) -> list[StepVerdict]:
 
 
 def check_steps(context: CheckContext) -> CheckOutcome:
-    """Judge every step; fail when one step fails (REQ-007, ACC-004, ACC-005)."""
+    """Judge every step; fail when one step fails (REQ-007, ACC-004, ACC-005).
+
+    A step to review (`STEP_REVIEW`, an unconfirmed agent failure) does not
+    fail the check; it is listed in `review_steps` and named in the detail.
+    """
     if context.plan_set is None:
         result = outcome(CHECK_SKIPPED, "no plans were loaded (an earlier stage failed)")
         return result
@@ -411,19 +425,28 @@ def check_steps(context: CheckContext) -> CheckOutcome:
     path = context.results_dir / STEP_VERDICTS_FILE_NAME
     path.write_text(json.dumps([item.to_json() for item in verdicts], indent=2, ensure_ascii=False) + "\n", "utf-8")
     failed = [item for item in verdicts if item.verdict == STEP_FAIL]
+    review = [item for item in verdicts if item.verdict == STEP_REVIEW]
+    passed = [item for item in verdicts if item.verdict == STEP_PASS]
     disagreements = [item for item in verdicts if item.disagreement is not None]
     reasons: dict[str, int] = {}
     for item in failed:
         reasons[item.reason] = reasons.get(item.reason, 0) + 1
     data: dict[str, object] = {
         "steps": len(verdicts),
-        "passed": len(verdicts) - len(failed),
+        "passed": len(passed),
+        "review": len(review),
         "failed": len(failed),
         "reasons": reasons,
         "disagreements": [item.to_json() for item in disagreements],
+        "review_steps": [{"step": item.step_id, "call": item.call, "reason": item.reason} for item in review],
         "failed_steps": [{"step": item.step_id, "call": item.call, "reason": item.reason} for item in failed],
     }
-    detail = f"{len(verdicts) - len(failed)} of {len(verdicts)} steps passed, {len(disagreements)} disagreements"
+    detail = (
+        f"{len(passed)} of {len(verdicts)} steps passed, {len(review)} to review, {len(failed)} failed, "
+        f"{len(disagreements)} disagreements"
+    )
+    if review:
+        detail = f"{detail}; to review: {named([f'{item.step_id} ({item.reason})' for item in review])}"
     if failed:
         detail = f"{detail}; failed: {named([f'{item.step_id} ({item.reason})' for item in failed])}"
         result = outcome(CHECK_FAILED, detail, data)

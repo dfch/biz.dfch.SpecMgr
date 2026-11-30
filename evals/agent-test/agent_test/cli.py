@@ -54,6 +54,9 @@ Exit codes:
   placeholder, so nothing was proven).
 - ``2`` -- a usage error (argparse, or ``--oc-host`` missing without
   ``--skip-opencode``).
+- ``3`` -- ``pass-with-review``: every check passed, but at least one step
+  is a disagreement to review (the check held, the agent reported FAIL);
+  the summary and ``report.md`` name each such step.
 """
 
 from __future__ import annotations
@@ -74,6 +77,13 @@ RUN_ID_FORMAT: str = "%Y%m%dT%H%M%SZ"
 
 EXIT_PASS: int = 0
 EXIT_FAIL: int = 1
+EXIT_PASS_WITH_REVIEW: int = 3
+
+#: The exit code of each verdict; any other verdict exits `EXIT_FAIL`.
+_EXIT_CODES: dict[str, int] = {
+    pipeline.VERDICT_PASS: EXIT_PASS,
+    pipeline.VERDICT_PASS_WITH_REVIEW: EXIT_PASS_WITH_REVIEW,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -192,7 +202,12 @@ def main(
     print(f"verdict: {outcome.verdict} (run {context.run_id}, ref {config.ref}, {scope})")
     if outcome.verdict == pipeline.VERDICT_INCOMPLETE:
         print("the run is incomplete: at least one stage is still a placeholder, so nothing was proven")
-    result = EXIT_PASS if outcome.verdict == pipeline.VERDICT_PASS else EXIT_FAIL
+    if outcome.verdict == pipeline.VERDICT_PASS_WITH_REVIEW:
+        print(
+            "every check passed, but the agent reported FAIL for steps whose checks held: "
+            "review them (see 'Disagreements to review' in report.md); exit code 3"
+        )
+    result = _EXIT_CODES.get(outcome.verdict, EXIT_FAIL)
     return result
 
 

@@ -427,6 +427,20 @@ class TestRendering(_PlansCase):
             [text.index(f"Step {step.id} ") < text.index("When all steps are done") for step in sut.steps], [True] * 8
         )
 
+    def test_the_preamble_keeps_one_call_at_a_time_and_separates_the_result_from_the_procedure(self) -> None:
+        """Phase 250 (B): the rule stays; a broken rule is never a step FAIL."""
+        text = plans.build_calls(self._load().plan("dec"), SEED_VALUES)[0].prompt
+        rules = text.split("Rules:\n", 1)[1].split("\nSteps:\n", 1)[0]
+
+        self.assertIn("never run two tool calls in parallel", rules)
+        self.assertIn(
+            "- The PASS or FAIL you report for a step is about the step's result only, never about how you did the "
+            "steps. If you broke a rule (for example, you made two calls in parallel), do not report FAIL for that "
+            "reason and do not repeat the step: report each step's result as it is.\n",
+            rules,
+        )
+        self.assertLess(rules.index("A step PASSES when"), rules.index("The PASS or FAIL you report"))
+
     def test_a_step_that_expects_an_error_says_so(self) -> None:
         text = plans.build_calls(self._load().plan("dec"), SEED_VALUES)[0].prompt
 
