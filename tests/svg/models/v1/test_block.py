@@ -378,8 +378,29 @@ class TestSplit(unittest.TestCase):
 
         message = str(ctx.exception)
         self.assertIn("the file has 2 specmgr blocks", message)
-        self.assertIn("lines 2, 14", message)
-        self.assertIn("fix: keep the one block", message)
+        # feat-275-svg Task 200.130 (review 2 S2): every line is named once
+        self.assertIn('id="specmgr"; the other on line 2) (file line 14); fix: keep the one block', message)
+
+    def test_several_blocks_name_every_line_once(self) -> None:
+        # feat-275-svg Task 200.130 (review 2 S2): before, two blocks on line 3 read "lines 3, 3) (file line 3)"
+        cases = {
+            "both on one line": (
+                f'{SVG_OPEN}\n<title>a</title>\n<metadata id="specmgr"/><metadata id="specmgr"/>\n</svg>',
+                'id="specmgr") (file line 3)',
+            ),
+            "three blocks": (
+                f"{SVG_OPEN}\n{_BLOCK}\n<title>a</title>\n{_BLOCK}\n{_BLOCK}\n</svg>",
+                'id="specmgr"; the others on lines 2, 25) (file line 14)',
+            ),
+        }
+        for name, (text, expected) in cases.items():
+            with self.subTest(case=name):
+                with self.assertRaises(SvgBlockError) as ctx:
+                    split(text)
+
+                message = str(ctx.exception)
+                self.assertIn(expected, message)
+                self.assertNotIn("lines 3, 3", message)
 
     def test_another_element_with_the_id_is_rejected_with_the_fix(self) -> None:
         cases = {

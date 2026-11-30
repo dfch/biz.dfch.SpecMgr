@@ -34,10 +34,18 @@ The rules, checked in one expat pass with names by namespace URI and local name:
     packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster
     type of the packaged list.
 (d) CSS, in SVG ``style`` elements and in every attribute value: ``url()`` is accepted only
-    with a ``#fragment``, and ``@import`` is rejected. CSS backslash escapes (``@\\69mport``,
-    ``u\\72l(``) are decoded before the text is matched, and every string in an ``image-set()``,
-    ``image()`` or ``src()`` function (any vendor prefix) is a URL that is accepted only as a
-    ``#fragment`` (feat-275-svg Task 190.110).
+    with a ``#fragment``, and ``@import`` is rejected. The CSS is read the way a browser reads
+    it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`, feat-275-svg Task 200.100) cuts it
+    into tokens, so a comment outside a string is dropped and every backslash escape is decoded
+    inside its own token (``@\\69mport`` is the at-keyword ``import``, ``u\\72l(`` a ``url``
+    token), and every check runs over the tokens: an ``import`` at-keyword is rejected; a
+    ``url`` token (an unquoted URL) and every string directly inside a ``url()``,
+    ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that is
+    accepted only as a ``#fragment``; a ``url`` token, a string or one of these functions
+    without its end is rejected.
+(d') The text of an SVG ``style`` element is its direct character data only, so the element
+    holds no child element: a browser joins the text around a child, so ``@imp<style/>ort``
+    is an ``@import`` (Task 200.110).
 (e) Processing instructions: a processing instruction outside the specmgr block is accepted only
     when its target is on the packaged list (the ``plantuml``/``plantuml-src`` instructions of
     the PlantUML exports); ``xml-stylesheet`` and every other target are rejected (Task 190.100).
@@ -56,12 +64,14 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from importlib import resources
 from xml.parsers import expat
 
 from ._block import NAMESPACE_SEPARATOR, SVG_NAMESPACE, split_name
+from ._css import KIND_AT_KEYWORD, KIND_BAD_URL, KIND_CLOSE, KIND_FUNCTION, KIND_OPEN, KIND_STRING, KIND_URL
+from ._css import css_tokens, preprocess
 from ._errors import SvgSecurityError, describe, syntax_error
 from ._precheck import ENCODING, precheck
 
@@ -92,6 +102,7 @@ RULE_URL_ATTRIBUTE = "url-attribute"
 RULE_HREF = "href"
 RULE_CSS_URL = "css-url"
 RULE_CSS_IMPORT = "css-import"
+RULE_STYLE_CHILD = "style-child"
 RULE_PROCESSING_INSTRUCTION = "processing-instruction"
 
 _ALLOWLIST_PACKAGE = "biz.dfch.specmgr.svg"
@@ -110,21 +121,17 @@ _STYLE_ELEMENT = "style"
 _BLOCK_ELEMENT = "metadata"
 _ID_ATTRIBUTE = "id"
 _BLOCK_ID = "specmgr"
-_CSS_IMPORT = "@import"
-_CSS_URL_OPEN = "url("
-_CSS_URL_CLOSE = ")"
+_CSS_IMPORT = "import"
+_CSS_URL = "url"
 _FRAGMENT_PREFIX = "#"
 _SLASHES = "/\\"
+_PAREN_OPEN = "("
+_PAREN_CLOSE = ")"
+_AT = "@"
 _NETWORK_PATH_LENGTH = 2
-_QUOTES = "\"'"
 _MAX_SHOWN = 40
 _MAX_NAME = 32
-_NOT_FOUND = -1
 _ELLIPSIS = "..."
-_REPLACEMENT_CHARACTER = "\N{REPLACEMENT CHARACTER}"
-_MAX_CODE_POINT = 0x10FFFF
-_SURROGATES = range(0xD800, 0xE000)
-_HEX = 16
 
 #: The kinds :func:`_classify_url` returns.
 _KIND_FRAGMENT = "a same-document fragment"
@@ -140,17 +147,16 @@ _KIND_UNTERMINATED_FUNCTION = "an unterminated function"
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.\-]*):")
 _WHITESPACE = re.compile(r"\s+")
-_URL_FUNCTION = re.compile(r"url\(", re.IGNORECASE)
 
-#: The CSS functions whose strings are URLs (any vendor prefix): ``image-set()``, ``image()``, ``src()``.
-_STRING_URL_FUNCTION = re.compile(r"(image-set|image|src)\(", re.IGNORECASE)
+#: The CSS functions whose direct strings are URLs, matched by the end of the function's name, so
+#: every vendor prefix (``-webkit-image-set``) is included: ``image-set()``, ``image()``, ``src()``.
+_STRING_URL_FUNCTIONS = ("image-set", "image", "src")
 
-#: One CSS backslash escape (CSS Syntax 3, 4.3.7): up to six hex digits and one optional whitespace,
-#: an escaped line break (removed), any other character, or a backslash at the end of the text.
-_CSS_ESCAPE = re.compile(r"\\(?:([0-9a-fA-F]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\r\n\f])|(.)|$)", re.DOTALL)
+#: The closing bracket of each CSS block (CSS Syntax 3, 5.4.8 "Consume a simple block").
+_CLOSING_BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
-#: The signature of the closure that records one finding: rule, cause, fix, line.
-_Add = Callable[[str, str, str, int], None]
+#: The signature of the closure that records one finding: rule, cause, fix, line, byte index.
+_Add = Callable[[str, str, str, int, int], None]
 
 _FIX_REMOVE = "remove it, or export the image without it (specmgr rejects, it never sanitizes)"
 _FIX_REFERENCE = "embed the content and refer to it as `#id`, or remove the reference"
@@ -185,12 +191,62 @@ class SecurityFinding:
         cause: What was found, as one clause.
         fix: What the author does about it, as one clause.
         line: The 1-based file line of the element the finding is on.
+        index: The byte index of the element (or processing instruction) the finding is on, in
+            the checked bytes; it places the finding exactly when a block was removed from the
+            middle of the line (Task 200.120).
     """
 
     rule: str
     cause: str
     fix: str
     line: int
+    index: int | None = None
+
+
+@dataclass
+class _Open:
+    """One open element of the expat pass.
+
+    Attributes:
+        line: The 1-based file line of the start tag.
+        index: The byte index of the start tag.
+        is_block: Whether the element is the specmgr block.
+        is_style: Whether the element is an SVG ``style`` element.
+        parts: The direct character data of a ``style`` element, in document order.
+    """
+
+    line: int
+    index: int
+    is_block: bool
+    is_style: bool
+    parts: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class _Place:
+    """The element an attribute is checked on: its name and where its start tag is."""
+
+    uri: str
+    local: str
+    line: int
+    index: int
+
+
+@dataclass
+class _CssBlock:
+    """One open function or block of a CSS text.
+
+    Attributes:
+        closer: The bracket that closes it.
+        function: For a function whose direct strings are URLs, the name a message shows; else ``None``.
+        start: The index of the function or block in the preprocessed CSS text.
+        reported: Whether an unterminated string inside it was reported already.
+    """
+
+    closer: str
+    function: str | None
+    start: int
+    reported: bool = False
 
 
 @lru_cache(maxsize=1)
@@ -262,7 +318,7 @@ def raise_for_findings(findings: list[SecurityFinding]) -> None:
     first = findings[0]
     further = len(findings) - 1
     note = f" (and {further} more finding(s) of the security profile)" if further else ""
-    raise SvgSecurityError(describe(first.cause, first.fix, line=first.line, note=note))
+    raise SvgSecurityError(describe(first.cause, first.fix, line=first.line, index=first.index, note=note))
 
 
 def security_findings(data: bytes) -> list[SecurityFinding]:
@@ -289,42 +345,52 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
     allowlist = load_allowlist()
     result: list[SecurityFinding] = []
     parser = expat.ParserCreate(namespace_separator=NAMESPACE_SEPARATOR)
-    stack: list[tuple[str, str, int, bool]] = []
-    style_parts: list[str] = []
+    stack: list[_Open] = []
 
-    def add(rule: str, cause: str, fix: str, line: int) -> None:
-        result.append(SecurityFinding(rule=rule, cause=cause, fix=fix, line=line))
+    def add(rule: str, cause: str, fix: str, line: int, index: int) -> None:
+        result.append(SecurityFinding(rule=rule, cause=cause, fix=fix, line=line, index=index))
 
     def start(name: str, attrs: dict[str, str]) -> None:
         uri, local = split_name(name)
         line = parser.CurrentLineNumber
-        is_block = uri == SVG_NAMESPACE and local == _BLOCK_ELEMENT and attrs.get(_ID_ATTRIBUTE) == _BLOCK_ID
-        stack.append((uri, local, line, is_block))
-        if uri == SVG_NAMESPACE and local not in allowlist.svg_elements:
+        index = parser.CurrentByteIndex
+        if stack and stack[-1].is_style:
+            cause = (
+                f"the `style` element holds the element `{_name(local)}`; a style sheet is text only "
+                "(a browser joins the text around it)"
+            )
+            add(RULE_STYLE_CHILD, cause, "write the style sheet as text, without child elements", line, index)
+        is_svg = uri == SVG_NAMESPACE
+        is_block = is_svg and local == _BLOCK_ELEMENT and attrs.get(_ID_ATTRIBUTE) == _BLOCK_ID
+        stack.append(_Open(line=line, index=index, is_block=is_block, is_style=is_svg and local == _STYLE_ELEMENT))
+        if is_svg and local not in allowlist.svg_elements:
             add(
                 RULE_SVG_ELEMENT,
                 f"the SVG element `{_name(local)}` is not on the allowlist of drawing elements",
                 _FIX_REMOVE,
                 line,
+                index,
             )
         elif uri == XHTML_NAMESPACE:
             cause = f"the XHTML element `{_name(local)}` is not accepted (no XHTML content, no `foreignObject`)"
-            add(RULE_XHTML_ELEMENT, cause, "export the labels as SVG `text` elements, without `foreignObject`", line)
+            fix = "export the labels as SVG `text` elements, without `foreignObject`"
+            add(RULE_XHTML_ELEMENT, cause, fix, line, index)
         for attr_name, value in attrs.items():
-            _check_attribute(allowlist, uri, local, attr_name, value, line, add)
+            _check_attribute(allowlist, _Place(uri, local, line, index), attr_name, value, add)
 
     def end(_name: str) -> None:
-        uri, local, line, _is_block = stack.pop()
-        if uri == SVG_NAMESPACE and local == _STYLE_ELEMENT:
-            _check_css("".join(style_parts), "the `style` element", line, add)
-            style_parts.clear()
+        element = stack.pop()
+        if element.is_style:
+            _check_css("".join(element.parts), "the `style` element", element.line, element.index, add)
 
     def chars(text: str) -> None:
-        if stack and stack[-1][0] == SVG_NAMESPACE and stack[-1][1] == _STYLE_ELEMENT:
-            style_parts.append(text)
+        # Only the direct character data of a `style` element is its style sheet (CDATA sections and the text
+        # around a comment or a processing instruction are joined, as a browser joins them).
+        if stack and stack[-1].is_style:
+            stack[-1].parts.append(text)
 
     def instruction(target: str, _data: str) -> None:
-        if any(entry[3] for entry in stack) or target in allowlist.processing_instruction_targets:
+        if any(entry.is_block for entry in stack) or target in allowlist.processing_instruction_targets:
             return
         targets = ", ".join(f"`{name}`" for name in sorted(allowlist.processing_instruction_targets))
         cause = (
@@ -332,7 +398,7 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             f"(accepted targets: {targets})"
         )
         fix = "remove it (an `xml-stylesheet` instruction loads a style sheet or a transformation)"
-        add(RULE_PROCESSING_INSTRUCTION, cause, fix, parser.CurrentLineNumber)
+        add(RULE_PROCESSING_INSTRUCTION, cause, fix, parser.CurrentLineNumber, parser.CurrentByteIndex)
 
     parser.StartElementHandler = start
     parser.EndElementHandler = end
@@ -341,35 +407,29 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
     try:
         parser.Parse(data, True)
     except expat.ExpatError as error:
-        raise syntax_error(error) from error
+        raise syntax_error(error, index=parser.ErrorByteIndex) from error
     return result
 
 
-def _check_attribute(  # pylint: disable=too-many-arguments,too-many-positional-arguments
-    allowlist: Allowlist,
-    uri: str,
-    local: str,
-    attr_name: str,
-    value: str,
-    line: int,
-    add: _Add,
-) -> None:
-    """Apply the rules (b), (c) and (d) to one attribute of the element ``{uri}local``."""
+def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: str, value: str, add: _Add) -> None:
+    """Apply the rules (b), (c) and (d) to one attribute of the element at ``place``."""
+    uri, local, line, index = place.uri, place.local, place.line, place.index
     attr_uri, attr_local = split_name(attr_name)
     lowered = attr_local.lower()
     where = f"the attribute `{_name(attr_local)}` of the `{_name(local)}` element"
 
     if lowered.startswith(_EVENT_PREFIX):
-        add(RULE_EVENT_ATTRIBUTE, f"{where} is an event handler (its name starts with `on`)", _FIX_REMOVE, line)
+        add(RULE_EVENT_ATTRIBUTE, f"{where} is an event handler (its name starts with `on`)", _FIX_REMOVE, line, index)
     if attr_uri == XML_NAMESPACE and attr_local == _BASE_ATTRIBUTE:
         add(
             RULE_XML_BASE,
             f"the `xml:base` attribute of the `{_name(local)}` element changes where references point",
             _FIX_REMOVE,
             line,
+            index,
         )
     if lowered in allowlist.forbidden_attributes:
-        add(RULE_URL_ATTRIBUTE, f"{where} can load a resource and is not accepted", _FIX_REMOVE, line)
+        add(RULE_URL_ATTRIBUTE, f"{where} can load a resource and is not accepted", _FIX_REMOVE, line, index)
 
     if lowered == _HREF_ATTRIBUTE and attr_uri in (_NO_NAMESPACE, XLINK_NAMESPACE):
         kind = _classify_url(value, allowlist)
@@ -385,102 +445,75 @@ def _check_attribute(  # pylint: disable=too-many-arguments,too-many-positional-
             accepted = f"accepted on `image`: `#fragment`, `data:image/{types}`"
         if kind not in allowed:
             cause = f"`{_name(attr_local)}` of the `{_name(local)}` element is {kind} (`{_shown(value)}`); {accepted}"
-            add(RULE_HREF, cause, _FIX_REFERENCE, line)
+            add(RULE_HREF, cause, _FIX_REFERENCE, line, index)
 
-    _check_css(value, where, line, add)
+    _check_css(value, where, line, index, add)
 
 
-def _check_css(css: str, where: str, line: int, add: _Add) -> None:
-    """Apply rule (d) to one CSS text: no ``@import``, and every URL only as a ``#fragment``.
+def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None:  # pylint: disable=too-many-branches
+    """Apply rule (d) to one CSS text, over the tokens of one CSS Syntax 3 tokenizer pass (Task 200.100).
 
-    The CSS backslash escapes are decoded first (:func:`_decode_css_escapes`), so ``@\\69mport``
-    and ``u\\72l(`` are matched as ``@import`` and ``url(``. The URLs are the arguments of
-    ``url()`` and the strings in ``image-set()``, ``image()`` and ``src()``.
+    An ``import`` at-keyword is rejected. A ``url`` token and every string directly inside a
+    ``url()``, ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that
+    is accepted only as a ``#fragment``. A ``url`` token or a string without its end, and one of
+    these functions that is still open at the end of the text, are rejected. Brackets are matched
+    as CSS matches them: a ``)`` closes only a function or a ``(`` block, so a ``}`` inside a
+    function does not end it.
     """
-    if "\\" in css:
-        css = _decode_css_escapes(css)
-    lowered = css.lower()
-    if _CSS_IMPORT in lowered:
-        add(
-            RULE_CSS_IMPORT,
-            f"{where} holds a CSS `@import`",
-            "remove the `@import` and put the rules into the file",
-            line,
-        )
-    if _CSS_URL_OPEN in lowered:
-        _check_css_urls(css, where, line, add)
-    for match in _STRING_URL_FUNCTION.finditer(css):
-        function = match.group(1).lower()
-        for kind, value in _function_strings(css, match.end()):
-            cause = f"a string in a CSS `{function}()` in {where} is {kind} (`{_shown(value)}`); accepted: `#fragment`"
-            add(RULE_CSS_URL, cause, _FIX_REFERENCE, line)
-
-
-def _check_css_urls(css: str, where: str, line: int, add: _Add) -> None:
-    """Report every CSS ``url()`` of ``css`` that is not a ``#fragment``."""
+    if _PAREN_OPEN not in css and _AT not in css:
+        # No function, `url` token or at-keyword without a literal `(` or `@` (an escape never makes one).
+        return
     allowlist = load_allowlist()
-    for match in _URL_FUNCTION.finditer(css):
-        close = css.find(_CSS_URL_CLOSE, match.end())
-        if close == _NOT_FOUND:
-            kind, value = _KIND_UNTERMINATED, css[match.start() :]
-        else:
-            value = css[match.end() : close].strip().strip(_QUOTES).strip()
-            kind = _classify_url(value, allowlist)
-        if kind != _KIND_FRAGMENT:
-            cause = f"a CSS `url()` in {where} is {kind} (`{_shown(value)}`); accepted: `url(#fragment)`"
-            add(RULE_CSS_URL, cause, _FIX_REFERENCE, line)
+    text = preprocess(css)
+    stack: list[_CssBlock] = []
+    for token in css_tokens(text):
+        if token.kind == KIND_AT_KEYWORD:
+            if token.value.lower() == _CSS_IMPORT:
+                fix = "remove the `@import` and put the rules into the file"
+                add(RULE_CSS_IMPORT, f"{where} holds a CSS `@import`", fix, line, index)
+        elif token.kind in (KIND_URL, KIND_BAD_URL):
+            kind = _classify_url(token.value, allowlist) if token.terminated else _KIND_UNTERMINATED
+            if kind != _KIND_FRAGMENT:
+                value = token.value if token.terminated else text[token.start :]
+                cause = f"a CSS `url()` in {where} is {kind} (`{_shown(value)}`); accepted: `url(#fragment)`"
+                add(RULE_CSS_URL, cause, _FIX_REFERENCE, line, index)
+        elif token.kind == KIND_FUNCTION:
+            stack.append(_CssBlock(closer=_PAREN_CLOSE, function=_url_function(token.value), start=token.start))
+        elif token.kind == KIND_OPEN:
+            stack.append(_CssBlock(closer=_CLOSING_BRACKETS[token.value], function=None, start=token.start))
+        elif token.kind == KIND_CLOSE:
+            if stack and stack[-1].closer == token.value:
+                stack.pop()
+        elif token.kind == KIND_STRING and stack and stack[-1].function is not None:
+            block = stack[-1]
+            if token.terminated:
+                kind, value = _classify_url(token.value, allowlist), token.value
+            else:
+                kind, value = _KIND_UNTERMINATED_FUNCTION, text[token.start :]
+                block.reported = True
+            if kind != _KIND_FRAGMENT:
+                add(RULE_CSS_URL, _string_cause(block.function, where, kind, value), _FIX_REFERENCE, line, index)
+    for block in stack:
+        if block.function is not None and not block.reported:
+            cause = _string_cause(block.function, where, _KIND_UNTERMINATED_FUNCTION, text[block.start :])
+            add(RULE_CSS_URL, cause, _FIX_REFERENCE, line, index)
 
 
-def _function_strings(css: str, start: int) -> list[tuple[str, str]]:
-    """Return ``(kind, value)`` for every string of the function whose arguments start at ``start`` that is no fragment.
-
-    Only the strings directly inside the function are read (a nested ``url()`` is checked as a
-    ``url()``). A function or a string without its end is reported as unterminated.
-    """
-    allowlist = load_allowlist()
-    result: list[tuple[str, str]] = []
-    depth = 1
-    index = start
-    while index < len(css):
-        char = css[index]
-        if char in _QUOTES:
-            close = css.find(char, index + 1)
-            if close == _NOT_FOUND:
-                result.append((_KIND_UNTERMINATED_FUNCTION, css[index:]))
-                return result
-            if depth == 1:
-                kind = _classify_url(css[index + 1 : close], allowlist)
-                if kind != _KIND_FRAGMENT:
-                    result.append((kind, css[index + 1 : close]))
-            index = close + 1
-            continue
-        if char == "(":
-            depth += 1
-        elif char == _CSS_URL_CLOSE:
-            depth -= 1
-            if depth == 0:
-                return result
-        index += 1
-    result.append((_KIND_UNTERMINATED_FUNCTION, css[start:]))
+def _url_function(name: str) -> str | None:
+    """Return the name a message shows for a function whose direct strings are URLs, or ``None`` for another one."""
+    lowered = name.lower()
+    if lowered == _CSS_URL:
+        return _CSS_URL
+    result = next((base for base in _STRING_URL_FUNCTIONS if lowered.endswith(base)), None)
     return result
 
 
-def _decode_css_escapes(css: str) -> str:
-    """Return ``css`` with every CSS backslash escape replaced by the character it stands for (CSS Syntax 3)."""
-
-    def decode(match: re.Match[str]) -> str:
-        digits, line_break, char = match.groups()
-        if digits is not None:
-            code_point = int(digits, _HEX)
-            valid = 0 < code_point <= _MAX_CODE_POINT and code_point not in _SURROGATES
-            result_char = chr(code_point) if valid else _REPLACEMENT_CHARACTER
-            return result_char
-        if line_break is not None:
-            return ""
-        result_other = _REPLACEMENT_CHARACTER if char is None else char
-        return result_other
-
-    result = _CSS_ESCAPE.sub(decode, css)
+def _string_cause(function: str, where: str, kind: str, value: str) -> str:
+    """Return the cause for a string of the URL function ``function`` that is not a ``#fragment``."""
+    if function == _CSS_URL:
+        result_url = f"a CSS `url()` in {where} is {kind} (`{_shown(value)}`); accepted: `url(#fragment)`"
+        return result_url
+    result = f"a string in a CSS `{function}()` in {where} is {kind} (`{_shown(value)}`); accepted: `#fragment`"
     return result
 
 

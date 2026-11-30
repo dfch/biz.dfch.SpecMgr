@@ -411,6 +411,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.svg.models`](biz.dfch.specmgr.svg.models.md) — SVG (``svg``) models -- the versioned schema and parser of ``svg`` documents.
 - [`biz.dfch.specmgr.svg.models.v1`](biz.dfch.specmgr.svg.models.v1.md) — SVG (``svg``) models v1 -- the frontmatter model, the document model and the parser.
 - [`biz.dfch.specmgr.svg.models.v1._block`](biz.dfch.specmgr.svg.models.v1._block.md) — The specmgr block and the body of an ``svg`` file (feat-275-svg Phase 100, REQ-003 to REQ-005, REQ-008, REQ-009).
+- [`biz.dfch.specmgr.svg.models.v1._css`](biz.dfch.specmgr.svg.models.v1._css.md) — A CSS tokenizer for rule (d) of the security profile (feat-275-svg Task 200.100).
 - [`biz.dfch.specmgr.svg.models.v1._errors`](biz.dfch.specmgr.svg.models.v1._errors.md) — The failure exceptions of the ``svg`` parser (feat-275-svg Phase 100).
 - [`biz.dfch.specmgr.svg.models.v1._lines`](biz.dfch.specmgr.svg.models.v1._lines.md) — Map the lines of a composed text back to the lines of the caller's text (feat-275-svg Task 190.130).
 - [`biz.dfch.specmgr.svg.models.v1._precheck`](biz.dfch.specmgr.svg.models.v1._precheck.md) — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).

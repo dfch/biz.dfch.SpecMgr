@@ -450,6 +450,7 @@ First-line docstrings from each module, organized by domain:
 - `svg/models/__init__.py` — SVG (``svg``) models -- the versioned schema and parser of ``svg`` documents.
 - `svg/models/v1/__init__.py` — SVG (``svg``) models v1 -- the frontmatter model, the document model and the parser.
 - `svg/models/v1/_block.py` — The specmgr block and the body of an ``svg`` file (feat-275-svg Phase 100, REQ-003 to REQ-005, REQ-008, REQ-009).
+- `svg/models/v1/_css.py` — A CSS tokenizer for rule (d) of the security profile (feat-275-svg Task 200.100).
 - `svg/models/v1/_errors.py` — The failure exceptions of the ``svg`` parser (feat-275-svg Phase 100).
 - `svg/models/v1/_lines.py` — Map the lines of a composed text back to the lines of the caller's text (feat-275-svg Task 190.130).
 - `svg/models/v1/_precheck.py` — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
@@ -670,4 +671,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 537
+**Test files**: 539

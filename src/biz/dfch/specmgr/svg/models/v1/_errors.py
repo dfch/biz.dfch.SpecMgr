@@ -82,18 +82,19 @@ _ELLIPSIS = "..."
 _MIN_CAUSE_CHARS = 40
 
 #: The mapping from a line of the checked text to a line of the caller's text, when one is active.
-_LINE_MAP: ContextVar[Callable[[int], int] | None] = ContextVar("svg_line_map", default=None)
+_LINE_MAP: ContextVar[Callable[[int, int | None], int] | None] = ContextVar("svg_line_map", default=None)
 
 
 @contextmanager
-def reported_lines(line_map: Callable[[int], int] | None) -> Iterator[None]:
+def reported_lines(line_map: Callable[[int, int | None], int] | None) -> Iterator[None]:
     """Map every line :func:`describe` writes inside the context through ``line_map`` (Task 190.130).
 
     Parameters
     ----------
     line_map:
-        Maps a 1-based line of the text being checked to the 1-based line of the text the caller
-        submitted; ``None`` reports the lines unchanged.
+        Maps a 1-based line of the text being checked (and the byte index of the cause, when
+        known) to the 1-based line of the text the caller submitted; ``None`` reports the lines
+        unchanged.
 
     Yields
     ------
@@ -107,13 +108,16 @@ def reported_lines(line_map: Callable[[int], int] | None) -> Iterator[None]:
         _LINE_MAP.reset(token)
 
 
-def reported_line(line: int) -> int:
+def reported_line(line: int, index: int | None = None) -> int:
     """Return ``line`` as it is reported: mapped by the active :func:`reported_lines` context, if any.
 
     Parameters
     ----------
     line:
         A 1-based line of the text being checked.
+    index:
+        The byte index of the cause in the text being checked, or ``None``; it places a cause on a
+        line from which a block was removed (feat-275-svg Task 200.120).
 
     Returns
     -------
@@ -121,9 +125,10 @@ def reported_line(line: int) -> int:
         The 1-based line of the caller's text.
     """
     assert isinstance(line, int) and line >= _FIRST_LINE, line
+    assert index is None or (isinstance(index, int) and index >= 0), index
 
     line_map = _LINE_MAP.get()
-    result = line if line_map is None else line_map(line)
+    result = line if line_map is None else line_map(line, index)
     assert result >= _FIRST_LINE, result
     return result
 
@@ -160,7 +165,7 @@ class SvgTitleError(SvgParseError):
     """The root ``title`` element is missing, empty, or present where none may be."""
 
 
-def describe(cause: str, fix: str, *, line: int | None = None, note: str = "") -> str:
+def describe(cause: str, fix: str, *, line: int | None = None, index: int | None = None, note: str = "") -> str:
     """Build one failure message: the cause, the file line when known, and the fix.
 
     The message is at most :data:`MAX_MESSAGE_CHARS` long: a cause that does not fit is shortened
@@ -176,6 +181,9 @@ def describe(cause: str, fix: str, *, line: int | None = None, note: str = "") -
     line:
         The 1-based line the cause is on in the checked text, or ``None`` when no single line
         applies.
+    index:
+        The byte index of the cause in the checked text, or ``None``; passed on to
+        :func:`reported_line` with ``line``.
     note:
         A remark kept whole after the cause (for example the number of further findings).
 
@@ -190,7 +198,7 @@ def describe(cause: str, fix: str, *, line: int | None = None, note: str = "") -
     assert line is None or (isinstance(line, int) and line >= _FIRST_LINE), line
     assert isinstance(note, str), type(note)
 
-    where = "" if line is None else f" (file line {reported_line(line)})"
+    where = "" if line is None else f" (file line {reported_line(line, index)})"
     tail = f"{note}{where}{_FIX_SEPARATOR}{fix}"
     room = MAX_MESSAGE_CHARS - len(_PREFIX) - len(tail)
     assert room >= _MIN_CAUSE_CHARS, (room, tail)
@@ -200,7 +208,7 @@ def describe(cause: str, fix: str, *, line: int | None = None, note: str = "") -
     return result
 
 
-def syntax_error(error: expat.ExpatError) -> SvgSyntaxError:
+def syntax_error(error: expat.ExpatError, *, index: int | None = None) -> SvgSyntaxError:
     """Build the :class:`SvgSyntaxError` for an expat error (raise it ``from`` that error).
 
     The expat error itself is not kept on the result: its text, line and column are copied into
@@ -210,6 +218,8 @@ def syntax_error(error: expat.ExpatError) -> SvgSyntaxError:
     ----------
     error:
         The error ``xml.parsers.expat`` raised for text that is not well-formed XML.
+    index:
+        The byte index of the error (the parser's ``ErrorByteIndex``), or ``None``.
 
     Returns
     -------
@@ -221,5 +231,6 @@ def syntax_error(error: expat.ExpatError) -> SvgSyntaxError:
     reason = expat.ErrorString(error.code)
     cause = f"the text is not well-formed XML: {reason}, at column {error.offset + 1}"
     fix = "export the image again, or repair the file; a truncated file ends before the closing `</svg>`"
-    result = SvgSyntaxError(describe(cause, fix, line=error.lineno))
+    position = None if index is None or index < 0 else index
+    result = SvgSyntaxError(describe(cause, fix, line=error.lineno, index=position))
     return result

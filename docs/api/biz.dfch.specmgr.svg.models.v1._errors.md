@@ -151,7 +151,7 @@ The root ``title`` element is missing, empty, or present where none may be.
 
 ## Functions
 
-### `describe(cause: 'str', fix: 'str', *, line: 'int | None' = None, note: 'str' = '') -> 'str'`
+### `describe(cause: 'str', fix: 'str', *, line: 'int | None' = None, index: 'int | None' = None, note: 'str' = '') -> 'str'`
 
 Build one failure message: the cause, the file line when known, and the fix.
 
@@ -168,6 +168,9 @@ fix:
 line:
     The 1-based line the cause is on in the checked text, or ``None`` when no single line
     applies.
+index:
+    The byte index of the cause in the checked text, or ``None``; passed on to
+    :func:`reported_line` with ``line``.
 note:
     A remark kept whole after the cause (for example the number of further findings).
 
@@ -178,7 +181,7 @@ str
     ``line`` is ``None``.
 
 
-### `reported_line(line: 'int') -> 'int'`
+### `reported_line(line: 'int', index: 'int | None' = None) -> 'int'`
 
 Return ``line`` as it is reported: mapped by the active :func:`reported_lines` context, if any.
 
@@ -186,6 +189,9 @@ Parameters
 ----------
 line:
     A 1-based line of the text being checked.
+index:
+    The byte index of the cause in the text being checked, or ``None``; it places a cause on a
+    line from which a block was removed (feat-275-svg Task 200.120).
 
 Returns
 -------
@@ -193,15 +199,16 @@ int
     The 1-based line of the caller's text.
 
 
-### `reported_lines(line_map: 'Callable[[int], int] | None') -> 'Iterator[None]'`
+### `reported_lines(line_map: 'Callable[[int, int | None], int] | None') -> 'Iterator[None]'`
 
 Map every line :func:`describe` writes inside the context through ``line_map`` (Task 190.130).
 
 Parameters
 ----------
 line_map:
-    Maps a 1-based line of the text being checked to the 1-based line of the text the caller
-    submitted; ``None`` reports the lines unchanged.
+    Maps a 1-based line of the text being checked (and the byte index of the cause, when
+    known) to the 1-based line of the text the caller submitted; ``None`` reports the lines
+    unchanged.
 
 Yields
 ------
@@ -209,7 +216,7 @@ None
     The context in which the mapping is active.
 
 
-### `syntax_error(error: 'expat.ExpatError') -> 'SvgSyntaxError'`
+### `syntax_error(error: 'expat.ExpatError', *, index: 'int | None' = None) -> 'SvgSyntaxError'`
 
 Build the :class:`SvgSyntaxError` for an expat error (raise it ``from`` that error).
 
@@ -220,6 +227,8 @@ Parameters
 ----------
 error:
     The error ``xml.parsers.expat`` raised for text that is not well-formed XML.
+index:
+    The byte index of the error (the parser's ``ErrorByteIndex``), or ``None``.
 
 Returns
 -------

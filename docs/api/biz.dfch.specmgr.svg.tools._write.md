@@ -182,7 +182,9 @@ Returns
 -------
 str | ParseFailureResult
     The body; or, when the file no longer parses (it changed after the caller's lookup), the
-    non-raising ``ParseFailureResult`` whose ``error`` is the ``list_svg`` failed row's.
+    non-raising ``ParseFailureResult`` whose ``error`` is the ``list_svg`` failed row's; a file
+    that is no longer valid UTF-8 is a ``ParseFailureResult`` whose ``error`` is the text of
+    the ``UnicodeDecodeError`` (Task 200.130).
 
 
 ### `submitted_body(content: 'str') -> 'tuple[str, LineMap]'`

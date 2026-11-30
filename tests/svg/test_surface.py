@@ -165,6 +165,8 @@ class TestRulesResource(unittest.TestCase):
         rules = read_packaged_text("svg", "rules")
 
         self.assertIn("not a sanitizer", rules)
+        self.assertIn("rule `style-child`", rules)  # feat-275-svg Task 200.110
+        self.assertIn("tokenizer of CSS Syntax Module Level 3", rules)  # feat-275-svg Task 200.100
         self.assertIn("adopt_svg", rules)
         self.assertIn("root `desc`", rules)
         self.assertIn("structure of two", rules)
@@ -242,8 +244,12 @@ class TestRulesResourceReviewFixes(unittest.TestCase):
         self.assertIn(
             "an `xml-stylesheet` instruction that loads a CSS style sheet or an XSL transformation", self.rules
         )
-        self.assertIn("CSS backslash escapes are decoded before the text is checked", self.rules)
-        self.assertIn("Every string in an `image-set()`, `image()` or `src()` function", self.rules)
+        # feat-275-svg Tasks 200.100 and 200.110: rule (d) over CSS tokens, and the `style` element rule
+        self.assertIn("a backslash escape is decoded inside its own token", self.rules)
+        self.assertIn(
+            "every string directly inside a `url()`, `image-set()`, `image()` or `src()` function", self.rules
+        )
+        self.assertIn("(d') An SVG `style` element holds text only", self.rules)
         self.assertIn("`//`, `\\\\`, `/\\` and `\\/`", self.rules)
         self.assertIn("The line is the line of the text you submitted", self.rules)
 

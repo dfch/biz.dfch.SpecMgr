@@ -36,6 +36,7 @@ from biz.dfch.specmgr.svg.models.v1._security import (
     RULE_EVENT_ATTRIBUTE,
     RULE_HREF,
     RULE_PROCESSING_INSTRUCTION,
+    RULE_STYLE_CHILD,
     RULE_SVG_ELEMENT,
     RULE_URL_ATTRIBUTE,
     RULE_XHTML_ELEMENT,
@@ -58,6 +59,7 @@ _ALL_RULES = {
     RULE_HREF,
     RULE_CSS_URL,
     RULE_CSS_IMPORT,
+    RULE_STYLE_CHILD,
     RULE_PROCESSING_INSTRUCTION,
 }
 
@@ -126,6 +128,15 @@ _ATTACKS: dict[str, str] = {
     "style-attr-url-escaped.svg": RULE_CSS_URL,
     "style-attr-image-set.svg": RULE_CSS_URL,
     "style-src-function.svg": RULE_CSS_URL,
+    # (d) a quote inside a CSS comment hid the real string, feat-275-svg Task 200.100 (review 2 E1)
+    "style-image-set-comment-quote.svg": RULE_CSS_URL,
+    "style-attr-image-set-comment-quote.svg": RULE_CSS_URL,
+    "style-webkit-image-set-comment-quote.svg": RULE_CSS_URL,
+    "style-font-face-src-comment-quote.svg": RULE_CSS_URL,
+    # (d') a child element split the text of a `style` element, feat-275-svg Task 200.110 (review 2 E2)
+    "style-nested-import.svg": RULE_STYLE_CHILD,
+    "style-nested-url.svg": RULE_STYLE_CHILD,
+    "style-nested-image-set.svg": RULE_STYLE_CHILD,
     # (e) processing instructions, feat-275-svg Task 190.100 (review E1)
     "pi-stylesheet-css.svg": RULE_PROCESSING_INSTRUCTION,
     "pi-stylesheet-xsl.svg": RULE_PROCESSING_INSTRUCTION,
@@ -409,7 +420,9 @@ class TestCssRule(unittest.TestCase):
             "<style>@\\000069mport 'a.css';</style>": [RULE_CSS_IMPORT],
             "<style>@i\\mport 'a.css';</style>": [RULE_CSS_IMPORT],
             "<style>@IM\\PORT 'a.css';</style>": [RULE_CSS_IMPORT],
-            "<style>@im\\\nport 'a.css';</style>": [RULE_CSS_IMPORT],
+            # An escaped line break is no escape outside a string (CSS Syntax 3, 4.3.8): a browser reads the
+            # at-rule `@im`, which it ignores, so this text holds no `@import` (feat-275-svg Task 200.100).
+            "<style>@im\\\nport 'a.css';</style>": [],
             '<rect style="fill:u\\72l(https://example.org/x)"/>': [RULE_CSS_URL],
             '<rect style="fill:\\75 rl(https://example.org/x)"/>': [RULE_CSS_URL],
             '<rect fill="u\\rl(https://example.org/x)"/>': [RULE_CSS_URL],
@@ -441,6 +454,122 @@ class TestCssRule(unittest.TestCase):
 
     def test_text_outside_style_elements_is_not_css(self) -> None:
         self.assertEqual(_rules("<text>@import url(https://example.org/)</text><desc>url(x)</desc>"), [])
+
+
+class TestCssIsReadAsABrowserReadsIt(unittest.TestCase):
+    """Rule (d) over the tokens of one CSS Syntax 3 tokenizer pass (feat-275-svg Task 200.100, review 2 E1)."""
+
+    def test_a_quote_inside_a_comment_starts_no_string(self) -> None:
+        # Before: the scan read `'#*/"https://...` as one string starting with `#`, and accepted it.
+        for function in ("image-set", "-webkit-image-set", "image", "src", "url"):
+            css = f"{function}(/*'#*/\"https://example.org/x.png\"/*'*/ 1x)"
+            with self.subTest(function=function, where="style element"):
+                self.assertEqual(_rules(f"<style>.a {{ mask: {css} }}</style>"), [RULE_CSS_URL])
+            with self.subTest(function=function, where="style attribute"):
+                attribute = css.replace('"', "&quot;")
+                self.assertEqual(_rules(f'<rect style="mask: {attribute}"/>'), [RULE_CSS_URL])
+        self.assertEqual(
+            _rules("<style>@font-face { src: src(/*'#*/\"https://example.org/f.woff\"/*'*/) }</style>"),
+            [RULE_CSS_URL],
+        )
+
+    def test_a_comment_is_dropped_everywhere_outside_a_string(self) -> None:
+        cases = {
+            "<style>/* x */@import 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>.a { fill: /*)*/url(https://example.org/x) }</style>": [RULE_CSS_URL],
+            "<style>.a { mask: image-set(/*)*/'https://example.org/x.png' 1x) }</style>": [RULE_CSS_URL],
+            # A comment inside a string is text of the string, and a string inside a comment is no string.
+            "<style>.a::before { content: '/* url(https://example.org/x) */' }</style>": [],
+            "<style>/* @import 'a.css'; url(https://example.org/x) */</style>": [],
+            # `ur/**/l(` is the identifier `ur` and the function `l(`: no URL a browser loads.
+            "<style>.a { fill: ur/**/l(https://example.org/x) }</style>": [],
+        }
+        for content, rules in cases.items():
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content), rules)
+
+    def test_a_string_ends_where_css_ends_it(self) -> None:
+        cases = {
+            # An escaped quote does not end the string, so the second string starts later.
+            "<style>.a { mask: image-set('#\\'' 1x, 'https://example.org/x.png' 2x) }</style>": [RULE_CSS_URL],
+            "<style>.a { mask: image-set(\"#a\" 1x, 'x.png' 2x) }</style>": [RULE_CSS_URL],
+            # A `)` inside a string closes no function.
+            "<style>.a { mask: image-set('#)' 1x, 'https://example.org/x.png' 2x) }</style>": [RULE_CSS_URL],
+            # A `}` inside a function closes no block, so the string after it is still the function's.
+            "<style>.a { mask: image-set(} 'https://example.org/x.png' 1x) }</style>": [RULE_CSS_URL],
+        }
+        for content, rules in cases.items():
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content), rules)
+
+    def test_every_string_of_a_quoted_url_is_checked(self) -> None:
+        # Before: the text up to the first `)` was the URL, so `url('#)' '...')` passed (a browser drops the
+        # declaration, so this is a stricter reading, not a bypass).
+        self.assertEqual(_rules("<style>.a { fill: url('#)' 'https://example.org/x') }</style>"), [RULE_CSS_URL])
+        self.assertEqual(_rules("<style>.a { fill: url( '#a' ) }</style>"), [])
+
+    def test_an_unquoted_url_is_one_url_token(self) -> None:
+        cases = {
+            "<style>.a { fill: url( #a ) }</style>": [],
+            "<style>.a { fill: url(#a\\)b) }</style>": [],
+            "<style>.a { fill: url(https://example.org/x\\)) }</style>": [RULE_CSS_URL],
+            # A bad URL (a space inside it) is checked by its raw text.
+            "<style>.a { fill: url(#a b) }</style>": [],
+            "<style>.a { fill: url(https://example.org/ x) }</style>": [RULE_CSS_URL],
+            # A number with the unit `url` is no `url(` (a dimension token `1url`, then a `(`).
+            "<style>.a { fill: 1url(https://example.org/x) }</style>": [],
+        }
+        for content, rules in cases.items():
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content), rules)
+
+    def test_only_the_import_at_keyword_is_rejected(self) -> None:
+        cases = {
+            "<style>@IMPORT 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>@media print { @import 'a.css'; }</style>": [RULE_CSS_IMPORT],
+            # A string or an identifier that reads `@import` is no at-keyword.
+            "<style>.a::before { content: '@import' }</style>": [],
+            # The `@namespace` string is a namespace name, which a browser never loads.
+            '<style>@namespace x "https://example.org/ns";</style>': [],
+            "<style>@font-face { font-family: f; src: local(f) }</style>": [],
+        }
+        for content, rules in cases.items():
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content), rules)
+
+    def test_a_string_in_a_nested_other_function_is_not_a_url(self) -> None:
+        self.assertEqual(_rules("<style>.a { mask: image-set(type('image/png') '#a' 1x) }</style>"), [])
+
+
+class TestStyleElementChildRule(unittest.TestCase):
+    """Rule (d'): an SVG ``style`` element holds text only (feat-275-svg Task 200.110, review 2 E2)."""
+
+    def test_every_child_element_is_rejected(self) -> None:
+        for child in ("<style>x{}</style>", "<g/>", '<f:x xmlns:f="urn:example"/>', "<script/>"):
+            with self.subTest(child=child):
+                self.assertIn(RULE_STYLE_CHILD, _rules(f"<style>.a {{ fill: red }}{child}</style>"))
+
+    def test_the_text_around_a_child_is_joined_as_a_browser_joins_it(self) -> None:
+        # Before: the inner `style` cleared the outer one's text, so `@imp` + `ort` were checked apart.
+        self.assertEqual(_rules('<style>@imp<g/>ort "a.css";</style>'), [RULE_STYLE_CHILD, RULE_CSS_IMPORT])
+        self.assertEqual(
+            _rules("<style>svg { fill: u<g/>rl(https://example.org/x) }</style>"), [RULE_STYLE_CHILD, RULE_CSS_URL]
+        )
+
+    def test_comments_cdata_and_instructions_are_joined_and_accepted(self) -> None:
+        self.assertEqual(_rules('<style>@imp<!-- x -->ort "a.css";</style>'), [RULE_CSS_IMPORT])
+        self.assertEqual(_rules('<style>@imp<![CDATA[ort "a.css";]]></style>'), [RULE_CSS_IMPORT])
+        self.assertEqual(_rules('<style>@imp<?plantuml x?>ort "a.css";</style>'), [RULE_CSS_IMPORT])
+        self.assertEqual(_rules("<style><!-- x --><![CDATA[.a { fill: url(#g) }]]></style>"), [])
+
+    def test_a_style_element_of_another_namespace_may_hold_elements(self) -> None:
+        self.assertEqual(_rules('<f:style xmlns:f="urn:example"><f:x/></f:style>'), [])
+
+    def test_the_finding_names_the_child_and_its_line(self) -> None:
+        findings = security_findings(precheck(f"{_OPEN}\n<style>\n.a {{}}\n<g/></style></svg>"))
+
+        self.assertEqual([(finding.rule, finding.line) for finding in findings], [(RULE_STYLE_CHILD, 4)])
+        self.assertIn("the `style` element holds the element `g`", findings[0].cause)
 
 
 class TestProcessingInstructionRule(unittest.TestCase):

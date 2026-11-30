@@ -243,15 +243,19 @@ def stored_body(path: Path, id_: str) -> str | ParseFailureResult:
     -------
     str | ParseFailureResult
         The body; or, when the file no longer parses (it changed after the caller's lookup), the
-        non-raising ``ParseFailureResult`` whose ``error`` is the ``list_svg`` failed row's.
+        non-raising ``ParseFailureResult`` whose ``error`` is the ``list_svg`` failed row's; a file
+        that is no longer valid UTF-8 is a ``ParseFailureResult`` whose ``error`` is the text of
+        the ``UnicodeDecodeError`` (Task 200.130).
     """
     assert isinstance(path, Path), type(path)
     assert isinstance(id_, str), type(id_)
 
-    text = path.read_text(encoding="utf-8")
     try:
+        # Inside the failure channel: a file that became undecodable after the caller's lookup is a
+        # parse failure too, never a bare `UnicodeDecodeError` (feat-275-svg Task 200.130, review 2 S3).
+        text = path.read_text(encoding="utf-8")
         read_svg_text(path, text)
-    except _CAUGHT_EXCEPTIONS as error:
+    except (*_CAUGHT_EXCEPTIONS, UnicodeDecodeError) as error:
         result_failure = ParseFailureResult(error=str(error), path=str(path.resolve()), id=id_)
         return result_failure
     _stored_frontmatter, result = split(text)

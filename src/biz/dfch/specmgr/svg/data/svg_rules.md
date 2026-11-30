@@ -136,11 +136,23 @@ with one of the link schemes below; on an `image` element also as a
 
 (d) CSS, in `style` elements and in every attribute value: `url()` is
 accepted only with a `#fragment`, and `@import` is rejected (so a font
-embedded in CSS is rejected too). CSS backslash escapes are decoded before
-the text is checked, so `@\69mport` is an `@import` and `u\72l(` a `url(`.
-Every string in an `image-set()`, `image()` or `src()` function (also with a
-vendor prefix such as `-webkit-image-set()`) is a URL and is accepted only
-as a `#fragment`.
+embedded in CSS is rejected too). The CSS is read the way a browser reads
+it: it is cut into tokens by the tokenizer of CSS Syntax Module Level 3,
+and every check runs over the tokens. So a comment outside a string is
+dropped (a quote inside a comment starts no string, and `ur/**/l(` is no
+`url(`), and a backslash escape is decoded inside its own token (`@\69mport`
+is an `@import`, `u\72l(` a `url(`). An unquoted `url(...)` and every string
+directly inside a `url()`, `image-set()`, `image()` or `src()` function
+(also with a vendor prefix such as `-webkit-image-set()`) is a URL and is
+accepted only as a `#fragment`. A `url(...)`, a string or one of these
+functions that is not closed before the end of the CSS text is rejected.
+
+(d') An SVG `style` element holds text only: an element inside it, of any
+namespace, is rejected (rule `style-child`). A browser reads the direct
+text of the `style` element as one style sheet and joins the text around a
+child element, so `@imp<style>x{}</style>ort` is an `@import`. Comments,
+CDATA sections and processing instructions inside a `style` element are
+accepted; the text around them is joined and checked as one style sheet.
 
 (e) Processing instructions: a processing instruction (`<?target ...?>`)
 outside the specmgr block is accepted only when its target is one of the

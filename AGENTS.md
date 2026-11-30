@@ -849,14 +849,21 @@ type or cross-cutting:
   only; a pre-check rejects a DOCTYPE/ENTITY, a body over 4 MiB, a block
   over 64 KiB, a non-UTF-8 encoding declaration, a prefixed or
   self-closing root; a closed security allowlist in
-  `svg/data/svg_allowlist.json` — elements, attributes, `href`, CSS with
-  its backslash escapes decoded and the strings of `image-set()`/`image()`/
-  `src()` checked as URLs, every network-path reference (`//`, `\\`, `/\`,
+  `svg/data/svg_allowlist.json` — elements, attributes, `href`, CSS read
+  the way a browser reads it (one CSS Syntax 3 tokenizer pass,
+  `svg/models/v1/_css.py`: comments outside strings dropped, escapes
+  decoded per token; the `import` at-keyword rejected, `url` tokens and
+  the direct strings of `url()`/`image-set()`/`image()`/`src()` accepted
+  only as `#fragment`, feat-275-svg Task 200.100), an SVG `style` element
+  holding text only (rule `style-child`: no child element, Task 200.110),
+  every network-path reference (`//`, `\\`, `/\`,
   `\/`), and processing instructions outside the block only with a listed
   target (`plantuml`/`plantuml-src`, never `xml-stylesheet`)) and
   maintains SVG files other tools produce. Every rejection names the line
   of the caller's text (the `svg/models/v1/_lines.LineMap` of the
-  composition steps, applied through `_errors.reported_lines`) and fits the
+  composition steps, applied through `_errors.reported_lines`, with the
+  byte index of the cause, so a cause after a block removed from the
+  middle of a line names the line the block ends on) and fits the
   300-character `ValidateResult` cap with its fix whole
   (`_errors.MAX_MESSAGE_CHARS`). Model and parser at `svg/models/v1/` (`parse_svg`,
   `SvgDocument` — frontmatter, root `title`/`desc`, text set, no body —

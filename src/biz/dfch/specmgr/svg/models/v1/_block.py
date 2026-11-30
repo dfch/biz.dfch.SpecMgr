@@ -346,7 +346,7 @@ def locate_bytes(data: bytes) -> Located:  # pylint: disable=too-many-statements
     try:
         parser.Parse(data, True)
     except expat.ExpatError as error:
-        raise syntax_error(error) from error
+        raise syntax_error(error, index=parser.ErrorByteIndex) from error
 
     root = roots[0]
     root_start_tag_end = _check_root(data, root)
@@ -431,13 +431,13 @@ def single_block(located: Located) -> _Element:
     ):
         if count:
             cause = f"the specmgr block holds {what}; it may hold only character data (the YAML frontmatter)"
-            raise SvgBlockError(describe(cause, _FIX_REIMPORT, line=result.line))
+            raise SvgBlockError(describe(cause, _FIX_REIMPORT, line=result.line, index=result.start))
 
     size = result.end - _removal_start(located, result)
     if size > MAX_BLOCK_BYTES:
         cause = f"the specmgr block is {size} bytes, more than the limit of {MAX_BLOCK_BYTES} bytes"
         fix = "shorten the frontmatter values (the block holds the frontmatter only)"
-        raise SvgBlockError(describe(cause, fix, line=result.line))
+        raise SvgBlockError(describe(cause, fix, line=result.line, index=result.start))
     return result
 
 
@@ -449,19 +449,24 @@ def _reject_foreign_marked(located: Located) -> None:
                 f'the `{element.local}` element carries id="{BLOCK_ID}", which is reserved for the specmgr block '
                 f"(an SVG `{BLOCK_ELEMENT}` element)"
             )
-            raise SvgBlockError(describe(cause, "give that element another id", line=element.line))
+            raise SvgBlockError(describe(cause, "give that element another id", line=element.line, index=element.start))
 
 
 def _reject_several_blocks(blocks: tuple[_Element, ...]) -> None:
     """Raise when a text holds more than one specmgr block (REQ-004)."""
     if len(blocks) > _SINGLE_BLOCK:
-        lines = ", ".join(str(reported_line(element.line)) for element in blocks)
-        cause = (
-            f'the file has {len(blocks)} specmgr blocks (`{BLOCK_ELEMENT}` elements with id="{BLOCK_ID}", '
-            f"lines {lines})"
-        )
+        # The message names the line of the second block as its file line, and every other line once
+        # (feat-275-svg Task 200.130, review 2 S2).
+        reported = blocks[_SINGLE_BLOCK]
+        shown = reported_line(reported.line, reported.start)
+        others = sorted({reported_line(element.line, element.start) for element in blocks} - {shown})
+        where = ""
+        if others:
+            noun = "the other on line" if len(others) == _SINGLE_BLOCK else "the others on lines"
+            where = f"; {noun} {', '.join(str(line) for line in others)}"
+        cause = f'the file has {len(blocks)} specmgr blocks (`{BLOCK_ELEMENT}` elements with id="{BLOCK_ID}"{where})'
         fix = "keep the one block that holds this document's frontmatter and remove the others"
-        raise SvgBlockError(describe(cause, fix, line=blocks[_SINGLE_BLOCK].line))
+        raise SvgBlockError(describe(cause, fix, line=reported.line, index=reported.start))
 
 
 def discard_block(text: str) -> str:
@@ -724,7 +729,9 @@ def compose_edit(body: str, frontmatter_text: str) -> tuple[str, LineEdit]:
     if located.marked:
         element = located.marked[0]
         cause = f'the body already carries an element with id="{BLOCK_ID}" (`{element.local}`)'
-        raise SvgBlockError(describe(cause, "remove that element from the body first", line=element.line))
+        raise SvgBlockError(
+            describe(cause, "remove that element from the body first", line=element.line, index=element.start)
+        )
     result = _insert_after_root_start_tag(located, block)
     return result
 
@@ -788,7 +795,7 @@ def insert_title_edit(body: str, title: str) -> tuple[str, LineEdit]:
     if located.title is not None:
         cause = "the image already has a root `title` element, so no title can be inserted"
         fix = "leave the title out, or change the existing root `title` in the image"
-        raise SvgTitleError(describe(cause, fix, line=located.title.line))
+        raise SvgTitleError(describe(cause, fix, line=located.title.line, index=located.title.start))
     element = f"<{_TITLE_ELEMENT}>{_escape(title)}</{_TITLE_ELEMENT}>"
     result = _insert_after_root_start_tag(located, element)
     return result

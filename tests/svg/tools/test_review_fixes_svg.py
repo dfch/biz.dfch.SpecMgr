@@ -52,6 +52,7 @@ from biz.dfch.specmgr.svg.models.v1._security import (
     RULE_EVENT_ATTRIBUTE,
     RULE_HREF,
     RULE_PROCESSING_INSTRUCTION,
+    RULE_STYLE_CHILD,
     RULE_SVG_ELEMENT,
     RULE_URL_ATTRIBUTE,
     RULE_XHTML_ELEMENT,
@@ -201,6 +202,7 @@ _WORST_CASES = {
     RULE_CSS_URL: f'<{_FOREIGN} {_LONG}="fill: url(https://{"é" * 300})"/>',
     RULE_CSS_IMPORT: f'<{_FOREIGN} {_LONG}="@import x"/>',
     RULE_PROCESSING_INSTRUCTION: f"<?{_LONG} x?>",
+    RULE_STYLE_CHILD: f"<style><{_FOREIGN}/></style>",  # feat-275-svg Task 200.110
 }
 
 
@@ -226,6 +228,7 @@ class TestEveryMessageKeepsItsFix(TempDocsTestCase):
                 RULE_CSS_URL,
                 RULE_CSS_IMPORT,
                 RULE_PROCESSING_INSTRUCTION,
+                RULE_STYLE_CHILD,
             },
         )
         for rule, element in _WORST_CASES.items():

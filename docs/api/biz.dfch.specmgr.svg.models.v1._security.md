@@ -19,10 +19,18 @@ The rules, checked in one expat pass with names by namespace URI and local name:
     packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster
     type of the packaged list.
 (d) CSS, in SVG ``style`` elements and in every attribute value: ``url()`` is accepted only
-    with a ``#fragment``, and ``@import`` is rejected. CSS backslash escapes (``@\69mport``,
-    ``u\72l(``) are decoded before the text is matched, and every string in an ``image-set()``,
-    ``image()`` or ``src()`` function (any vendor prefix) is a URL that is accepted only as a
-    ``#fragment`` (feat-275-svg Task 190.110).
+    with a ``#fragment``, and ``@import`` is rejected. The CSS is read the way a browser reads
+    it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`, feat-275-svg Task 200.100) cuts it
+    into tokens, so a comment outside a string is dropped and every backslash escape is decoded
+    inside its own token (``@\69mport`` is the at-keyword ``import``, ``u\72l(`` a ``url``
+    token), and every check runs over the tokens: an ``import`` at-keyword is rejected; a
+    ``url`` token (an unquoted URL) and every string directly inside a ``url()``,
+    ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that is
+    accepted only as a ``#fragment``; a ``url`` token, a string or one of these functions
+    without its end is rejected.
+(d') The text of an SVG ``style`` element is its direct character data only, so the element
+    holds no child element: a browser joins the text around a child, so ``@imp<style/>ort``
+    is an ``@import`` (Task 200.110).
 (e) Processing instructions: a processing instruction outside the specmgr block is accepted only
     when its target is on the packaged list (the ``plantuml``/``plantuml-src`` instructions of
     the PlantUML exports); ``xml-stylesheet`` and every other target are rejected (Task 190.100).
@@ -59,45 +67,61 @@ Attributes:
     cause: What was found, as one clause.
     fix: What the author does about it, as one clause.
     line: The 1-based file line of the element the finding is on.
+    index: The byte index of the element (or processing instruction) the finding is on, in
+        the checked bytes; it places the finding exactly when a block was removed from the
+        middle of the line (Task 200.120).
+
+
+### `_CssBlock`
+
+One open function or block of a CSS text.
+
+Attributes:
+    closer: The bracket that closes it.
+    function: For a function whose direct strings are URLs, the name a message shows; else ``None``.
+    start: The index of the function or block in the preprocessed CSS text.
+    reported: Whether an unterminated string inside it was reported already.
+
+
+### `_Open`
+
+One open element of the expat pass.
+
+Attributes:
+    line: The 1-based file line of the start tag.
+    index: The byte index of the start tag.
+    is_block: Whether the element is the specmgr block.
+    is_style: Whether the element is an SVG ``style`` element.
+    parts: The direct character data of a ``style`` element, in document order.
+
+
+### `_Place`
+
+The element an attribute is checked on: its name and where its start tag is.
 
 
 ## Functions
 
-### `_check_attribute(allowlist: 'Allowlist', uri: 'str', local: 'str', attr_name: 'str', value: 'str', line: 'int', add: '_Add') -> 'None'`
+### `_check_attribute(allowlist: 'Allowlist', place: '_Place', attr_name: 'str', value: 'str', add: '_Add') -> 'None'`
 
-Apply the rules (b), (c) and (d) to one attribute of the element ``{uri}local``.
-
-
-### `_check_css(css: 'str', where: 'str', line: 'int', add: '_Add') -> 'None'`
-
-Apply rule (d) to one CSS text: no ``@import``, and every URL only as a ``#fragment``.
-
-The CSS backslash escapes are decoded first (:func:`_decode_css_escapes`), so ``@\69mport``
-and ``u\72l(`` are matched as ``@import`` and ``url(``. The URLs are the arguments of
-``url()`` and the strings in ``image-set()``, ``image()`` and ``src()``.
+Apply the rules (b), (c) and (d) to one attribute of the element at ``place``.
 
 
-### `_check_css_urls(css: 'str', where: 'str', line: 'int', add: '_Add') -> 'None'`
+### `_check_css(css: 'str', where: 'str', line: 'int', index: 'int', add: '_Add') -> 'None'`
 
-Report every CSS ``url()`` of ``css`` that is not a ``#fragment``.
+Apply rule (d) to one CSS text, over the tokens of one CSS Syntax 3 tokenizer pass (Task 200.100).
+
+An ``import`` at-keyword is rejected. A ``url`` token and every string directly inside a
+``url()``, ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that
+is accepted only as a ``#fragment``. A ``url`` token or a string without its end, and one of
+these functions that is still open at the end of the text, are rejected. Brackets are matched
+as CSS matches them: a ``)`` closes only a function or a ``(`` block, so a ``}`` inside a
+function does not end it.
 
 
 ### `_classify_url(value: 'str', allowlist: 'Allowlist') -> 'str'`
 
 Return the kind of a URL value, one of the ``_KIND_*`` constants.
-
-
-### `_decode_css_escapes(css: 'str') -> 'str'`
-
-Return ``css`` with every CSS backslash escape replaced by the character it stands for (CSS Syntax 3).
-
-
-### `_function_strings(css: 'str', start: 'int') -> 'list[tuple[str, str]]'`
-
-Return ``(kind, value)`` for every string of the function whose arguments start at ``start`` that is no fragment.
-
-Only the strings directly inside the function are read (a nested ``url()`` is checked as a
-``url()``). A function or a string without its end is reported as unterminated.
 
 
 ### `_name(name: 'str') -> 'str'`
@@ -108,6 +132,16 @@ Return an element, attribute or target name of the content, shortened for a mess
 ### `_shown(value: 'str', limit: 'int' = 40) -> 'str'`
 
 Return ``value`` for a message: control and non-ASCII characters made visible, at most ``limit`` characters.
+
+
+### `_string_cause(function: 'str', where: 'str', kind: 'str', value: 'str') -> 'str'`
+
+Return the cause for a string of the URL function ``function`` that is not a ``#fragment``.
+
+
+### `_url_function(name: 'str') -> 'str | None'`
+
+Return the name a message shows for a function whose direct strings are URLs, or ``None`` for another one.
 
 
 ### `check_security(text: 'str') -> 'None'`

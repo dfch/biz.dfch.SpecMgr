@@ -36,7 +36,8 @@ Read the `specmgr://svg/rules` resource for the full rules. In short:
 - The security profile is a closed allowlist: no `script`, no
   `foreignObject`, no animation element, no `on*` attribute, and only
   same-document `#fragment` references (plus plain links on `a` and embedded
-  raster images on `image`), no CSS `@import` (escaped or not), and no
+  raster images on `image`), no CSS `@import` (escaped or not), no element
+  inside a `style` element (a style sheet is text only), and no
   processing instruction such as `<?xml-stylesheet ...?>` (the PlantUML
   `<?plantuml ...?>` instructions are accepted). specmgr rejects; it never
   removes content for you. A rejection names the line in the text you

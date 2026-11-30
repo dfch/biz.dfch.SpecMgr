@@ -35,8 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `script`, `foreignObject` or animation element, no XHTML, no event
     handler, `xml:base` or URL-loading attribute, `href` and CSS `url()`
     only as a `#fragment` (plus links on `a` and raster `data:` images on
-    `image`), no `@import`, CSS backslash escapes decoded before matching,
-    the strings of `image-set()`/`image()`/`src()` checked as URLs, every
+    `image`), no `@import`, CSS read the way a browser reads it (one CSS
+    Syntax 3 tokenizer pass: comments dropped, backslash escapes decoded per
+    token, the strings of `url()`/`image-set()`/`image()`/`src()` checked
+    as URLs), an SVG `style` element with text only (no child element), every
     network-path reference (`//`, `\\`, `/\`, `\/`) rejected, and a
     processing instruction outside the block accepted only with a listed
     target (`plantuml`/`plantuml-src`; `xml-stylesheet` is rejected).

@@ -25,7 +25,10 @@ the caller's text to the checked text; called with a line of the checked text it
 of the caller's text, so a rejection names the line the caller sees (REQ-009, REQ-010, REQ-015).
 
 A line that the edits inserted (the new block or the new title) maps to the line the insertion
-starts on, the line of the root start tag; a line that a removal joined maps to the line the
+starts on, the line of the root start tag. A line that a removal joined holds the text before the
+removed span and the text after it: called with the byte index of the finding as well, the map
+returns the line the removed span ends on for a finding after the span, and the line it starts on
+for one before it (feat-275-svg Task 200.120); called with the line alone, it returns the line the
 removal starts on.
 """
 
@@ -47,39 +50,63 @@ class LineEdit:
         line: The 1-based line of the text before the edit on which the replaced span starts.
         removed: The number of line breaks in the removed span.
         inserted: The number of line breaks in the inserted span.
+        start: The byte index at which the replaced span starts (the same in both texts).
+        removed_bytes: The length of the removed span in bytes.
+        inserted_bytes: The length of the inserted span in bytes.
     """
 
     line: int
     removed: int
     inserted: int
+    start: int = 0
+    removed_bytes: int = 0
+    inserted_bytes: int = 0
 
     def __post_init__(self) -> None:
         """Assert the shape: a 1-based line and counts that are not negative."""
         assert self.line >= _FIRST_LINE, self.line
         assert self.removed >= 0, self.removed
         assert self.inserted >= 0, self.inserted
+        assert self.start >= 0, self.start
+        assert self.removed_bytes >= 0, self.removed_bytes
+        assert self.inserted_bytes >= 0, self.inserted_bytes
 
-    def back(self, line: int) -> int:
-        """Return the line of the text before the edit for ``line`` of the text after it.
+    def back(self, line: int, index: int | None = None) -> tuple[int, int | None]:
+        """Return the position in the text before the edit for a position in the text after it.
 
         Parameters
         ----------
         line:
             A 1-based line of the text after the edit.
+        index:
+            The byte index on that line in the text after the edit, or ``None`` when only the line
+            is known.
 
         Returns
         -------
-        int
-            The 1-based line of the text before the edit.
+        tuple[int, int | None]
+            The 1-based line and the byte index (``None`` when ``index`` is) in the text before the
+            edit. A position inside the inserted span maps to the start of the span.
         """
         assert line >= _FIRST_LINE, line
+        assert index is None or index >= 0, index
 
+        if index is not None:
+            if index < self.start:
+                result_before = (line, index)
+                return result_before
+            inserted_end = self.start + self.inserted_bytes
+            if index >= inserted_end:
+                result_after = (line - self.inserted + self.removed, index - self.inserted_bytes + self.removed_bytes)
+                return result_after
+            result_inside = (self.line, self.start)
+            return result_inside
         if line <= self.line:
-            result = line
+            result = (line, None)
         elif line > self.line + self.inserted:
-            result = line - self.inserted + self.removed
+            result = (line - self.inserted + self.removed, None)
         else:
-            result = self.line
+            result = (self.line, None)
         return result
 
 
@@ -110,6 +137,9 @@ def line_edit(data: bytes, start: int, end: int, inserted: bytes) -> LineEdit:
         line=_FIRST_LINE + data.count(_LINE_BREAK, 0, start),
         removed=data.count(_LINE_BREAK, start, end),
         inserted=inserted.count(_LINE_BREAK),
+        start=start,
+        removed_bytes=end - start,
+        inserted_bytes=len(inserted),
     )
     return result
 
@@ -145,11 +175,18 @@ class LineMap:
         result = self if edit is None else LineMap(edits=(*self.edits, edit))
         return result
 
-    def __call__(self, line: int) -> int:
-        """Return the 1-based line of the caller's text for ``line`` of the checked text."""
+    def __call__(self, line: int, index: int | None = None) -> int:
+        """Return the 1-based line of the caller's text for ``line`` of the checked text.
+
+        ``index``, the byte index of the finding in the checked text, places a finding on a line
+        that a removal joined (Task 200.120); without it, such a finding maps to the line the
+        removal starts on.
+        """
         assert isinstance(line, int) and line >= _FIRST_LINE, line
+        assert index is None or (isinstance(index, int) and index >= 0), index
 
         result = line
+        position = index
         for edit in reversed(self.edits):
-            result = edit.back(result)
+            result, position = edit.back(result, position)
         return result

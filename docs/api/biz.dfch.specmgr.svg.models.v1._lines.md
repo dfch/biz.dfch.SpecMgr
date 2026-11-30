@@ -10,7 +10,10 @@ the caller's text to the checked text; called with a line of the checked text it
 of the caller's text, so a rejection names the line the caller sees (REQ-009, REQ-010, REQ-015).
 
 A line that the edits inserted (the new block or the new title) maps to the line the insertion
-starts on, the line of the root start tag; a line that a removal joined maps to the line the
+starts on, the line of the root start tag. A line that a removal joined holds the text before the
+removed span and the text after it: called with the byte index of the finding as well, the map
+returns the line the removed span ends on for a finding after the span, and the line it starts on
+for one before it (feat-275-svg Task 200.120); called with the line alone, it returns the line the
 removal starts on.
 
 ## Classes
@@ -23,21 +26,28 @@ Attributes:
     line: The 1-based line of the text before the edit on which the replaced span starts.
     removed: The number of line breaks in the removed span.
     inserted: The number of line breaks in the inserted span.
+    start: The byte index at which the replaced span starts (the same in both texts).
+    removed_bytes: The length of the removed span in bytes.
+    inserted_bytes: The length of the inserted span in bytes.
 
 **Methods:**
 
-- `back(self, line: 'int') -> 'int'`
-  Return the line of the text before the edit for ``line`` of the text after it.
+- `back(self, line: 'int', index: 'int | None' = None) -> 'tuple[int, int | None]'`
+  Return the position in the text before the edit for a position in the text after it.
 
   Parameters
   ----------
   line:
       A 1-based line of the text after the edit.
+  index:
+      The byte index on that line in the text after the edit, or ``None`` when only the line
+      is known.
 
   Returns
   -------
-  int
-      The 1-based line of the text before the edit.
+  tuple[int, int | None]
+      The 1-based line and the byte index (``None`` when ``index`` is) in the text before the
+      edit. A position inside the inserted span maps to the start of the span.
 
 
 ### `LineMap`

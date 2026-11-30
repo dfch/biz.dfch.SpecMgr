@@ -172,7 +172,12 @@ def _require_title(located: Located) -> str:
         assert located.title is not None
         cause = "the root `title` element is empty; the root `title` is the artifact title"
         raise SvgTitleError(
-            describe(cause, "write the title text into the root `title` element", line=located.title.line)
+            describe(
+                cause,
+                "write the title text into the root `title` element",
+                line=located.title.line,
+                index=located.title.start,
+            )
         )
     result = title
     return result
