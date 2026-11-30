@@ -318,3 +318,13 @@ def compare_harness(expected: dict[str, list[str]], listed: dict[str, list[str]]
         data[f"{kind}s_listed"] = sum(1 for name in names if name in present)
     result = Compared(problems, data)
     return result
+
+
+def skill_path_problems(names: list[str], paths: dict[str, str], root: str) -> list[str]:
+    """Every installed skill OpenCode lists was loaded from the clone's `.opencode/skill/` (not a global copy)."""
+    result = [
+        f"installed skill {name}: loaded from {paths[name]}, not from {root}"
+        for name in names
+        if name in paths and not paths[name].startswith(f"{root}{name}/")
+    ]
+    return result

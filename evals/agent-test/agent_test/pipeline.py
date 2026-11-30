@@ -55,7 +55,7 @@ placeholder stage ran is `incomplete`, and only a run with neither is
 `pass`; a `warning` (the run directory could not be removed) does not
 change it. A stage fails by raising `RuntimeError`/`OSError` or by
 returning a `failed` outcome; after a failure only the stages marked
-`always` (coverage, checks, teardown, final_checks, report, cleanup)
+`always` (coverage, checks, teardown, opencode_check, final_checks, report, cleanup)
 still run, so the steps of every call that ran are still judged and the
 report says which stages failed and which were skipped. Any other
 exception type is a harness bug, and a `KeyboardInterrupt` is the owner
@@ -99,6 +99,9 @@ STATUS_FAILED: str = "failed"
 STATUS_SKIPPED: str = "skipped"
 STATUS_PLACEHOLDER: str = "placeholder"
 STATUS_WARNING: str = "warning"
+
+#: The detail of a stage that the owner stopped with Ctrl-C.
+DETAIL_INTERRUPTED: str = "interrupted"
 
 VERDICT_PASS: str = "pass"
 VERDICT_FAIL: str = "fail"
@@ -925,11 +928,40 @@ def stage_opencode_check(context: RunContext) -> StageOutcome:
     and the local repository only (see `opencode.py`); every result is
     written to `checks/opencode_*.json` and its summary is kept for the
     report.
+
+    It is an `always` stage, so a failed step of the Claude Code part
+    (e.g. an agent disagreement) does not hide the OpenCode result; it
+    runs whenever the `harness_install` check verified the setup snapshot.
+    It is skipped with the reason after Ctrl-C, and after an earlier failed
+    stage that left no verified snapshot; without a verified snapshot and
+    without an earlier failure it fails.
     """
     assert isinstance(context, RunContext), type(context)
     reason = opencode.skip_reason(context.config)
     if reason is not None:
         result = StageOutcome(STATUS_SKIPPED, reason)
+        return result
+    stage_results = context.state.get(STATE_STAGE_RESULTS)
+    earlier = (
+        [item for item in stage_results if isinstance(item, StageResult)] if isinstance(stage_results, list) else []
+    )
+    if any(item.outcome.detail == DETAIL_INTERRUPTED for item in earlier):
+        result = StageOutcome(STATUS_SKIPPED, "not run: the run was interrupted")
+        return result
+    outcomes_so_far = context.state.get(STATE_CHECKS)
+    verified = any(
+        isinstance(item, checkbase.CheckOutcome)
+        and item.name == checks.HARNESS_INSTALL_CHECK
+        and item.status == checkbase.CHECK_OK
+        for item in (outcomes_so_far if isinstance(outcomes_so_far, list) else [])
+    )
+    if not verified:
+        failed = [item.name for item in earlier if item.outcome.status == STATUS_FAILED]
+        detail = f"no setup snapshot verified by the {checks.HARNESS_INSTALL_CHECK} check"
+        if failed:
+            result = StageOutcome(STATUS_SKIPPED, f"not run: {detail} (stage {failed[0]} failed)")
+            return result
+        result = StageOutcome(STATUS_FAILED, detail)
         return result
     commit_sha = context.state.get(STATE_COMMIT_SHA)
     if not isinstance(commit_sha, str) or not commit_sha:
@@ -964,7 +996,7 @@ def default_stages() -> list[Stage]:
         Stage(STAGE_COVERAGE, stage_coverage, always=True),
         Stage(STAGE_CHECKS, make_checks_stage(), always=True),
         Stage(STAGE_TEARDOWN, stage_teardown, always=True),
-        Stage(STAGE_OPENCODE_CHECK, stage_opencode_check),
+        Stage(STAGE_OPENCODE_CHECK, stage_opencode_check, always=True),
         Stage(STAGE_FINAL_CHECKS, stage_final_checks, always=True),
         Stage(STAGE_REPORT, stage_report, always=True),
         Stage(STAGE_CLEANUP, stage_cleanup, always=True),
@@ -1036,7 +1068,7 @@ def run_pipeline(context: RunContext, stages: list[Stage]) -> PipelineResult:
         except (RuntimeError, OSError) as exc:
             outcome = StageOutcome(STATUS_FAILED, f"{type(exc).__name__}: {exc}")
         except KeyboardInterrupt as exc:  # the owner stopped the run: tear down, then re-raise
-            outcome = StageOutcome(STATUS_FAILED, "interrupted")
+            outcome = StageOutcome(STATUS_FAILED, DETAIL_INTERRUPTED)
             unexpected = unexpected or exc
         except Exception as exc:  # noqa: BLE001 -- a harness bug: finish the `always` stages, then re-raise
             outcome = StageOutcome(STATUS_FAILED, f"harness bug: {type(exc).__name__}: {exc}")

@@ -71,8 +71,11 @@ evals/agent-test/
   with `stat` only.
 - For the OpenCode part only: non-interactive ssh and scp access to the
   oc-farm host (`--oc-host`, an ssh host name or alias), with oc-farm 0.2.0
-  or later installed there (`oc-farm` on the `PATH` of a non-interactive
-  shell). Without it, give `--skip-opencode`.
+  or later installed there as a uv tool in `~/.local/bin` (every remote
+  command puts that directory on its `PATH`, because a non-interactive ssh
+  shell does not read `~/.profile`), and `OC_FARM_GOLDEN_DIR` exported in that
+  host's `~/.bashrc` or given with `--oc-golden-dir`. Without it, give
+  `--skip-opencode`.
 
 ## How to run
 
@@ -245,7 +248,9 @@ commit under test from the local repository (through a throwaway bare
 repository that borrows the local object store, so no ref is created in the
 local repository) and a tar of the setup copy, and scans every file it will
 copy for the token (`opencode_inputs`; a hit stops the part before any remote
-command). On the oc-farm host, each step is one non-interactive ssh command
+command; a snapshot that differs from the bundle fails `opencode_inputs` but
+the remote part still runs, so the report also shows what OpenCode lists for
+it). On the oc-farm host, each step is one non-interactive ssh command
 (recorded in `<results>/opencode/commands.json`): `oc-farm launch --repo
 https://github.com/dfch/biz.dfch.SpecMgr.git --mcp-variant test` with
 `OC_FARM_GOLDEN_DIR` set in the command (the value of `--oc-golden-dir`, else
@@ -253,7 +258,10 @@ the `export OC_FARM_GOLDEN_DIR=...` line of the oc-farm host's `~/.bashrc`,
 read at run time and recorded in `opencode_golden_dir`; without either the
 part fails and names the option); the instance id is the one of the
 `launched instance <id>` line and its container and network are `oc-<id>`;
-scp of the bundle and the tar into
+the part waits until the instance's OpenCode API answers (the instance clones
+the repository before it starts its server, so the clone exists only then;
+curl answers HTTP 000 for some seconds after the launch); scp of the bundle and
+the tar into
 `runs/<id>/agent-test-input/`; in the clone `runs/<id>/src/biz.dfch.SpecMgr`
 `git fetch` of the bundle and `git checkout --detach <sha>`, then the clone's
 `.opencode/agent`, `command` and `skill` are replaced by the installed setup
@@ -283,7 +291,10 @@ its `id` in `GET /api/agent` and `GET /api/skill`, never by their display
 that no model call was made (`opencode_sessions`); every `specmgr ... mcp`
 process in the instance started after the checkout, so the entry serves the
 commit under test and not the launch-time `dev` head
-(`opencode_server_process`); `docker inspect` of the instance is recorded
+(`opencode_server_process`; only processes that run in the clone count — the
+default `specmgr` entry runs a separately installed `specmgr`); every installed
+skill OpenCode lists was loaded from the clone's `.opencode/skill/` (its
+`path`); `docker inspect` of the instance is recorded
 (image id, `CapDrop`, `no-new-privileges`, read-only root, limits, published
 ports, the variable NAMES only) and a PyPI publishing variable (`PYPI_*`,
 `TWINE_*`, `UV_PUBLISH_TOKEN`) fails `opencode_inspect`.
@@ -297,9 +308,15 @@ system is read-only); the staging directory `runs/<id>/agent-test-input/` is a
 sibling of `src/`, outside the clone's git tree. The
 `--force` is needed: `rm --purge` refuses an instance whose clone holds work
 that exists only there, and this part puts exactly such content there on
-purpose (the commit from the bundle, which may be on no pushed ref, and the
-installed setup); both come from the dev host and still exist there, so
-nothing is lost. Every result is `checks/opencode_<name>.json`; the report,
+purpose (the commit from the bundle, on a local ref that is on no
+remote-tracking ref, and the installed setup); both come from the dev host and
+still exist there, so nothing is lost. In oc-farm 0.2.0 `--force` also
+overrides the busy refusal (it would interrupt a running turn); the part makes
+no model call, and the `oc-farm list` row (with its `BUSY` column) right
+before the `rm` and the `rm` summary line (`forced=yes`) are recorded. `rm`
+always writes a final archive first: `archive/<id>` (the OpenCode database,
+not `src/`) and the `farm.db` rows stay on the oc-farm host by oc-farm's
+design. Every result is `checks/opencode_<name>.json`; the report,
 `report.md` ("OpenCode part"), the run record (`opencode`, without the
 command list) and the terminal summary show the section, or the skipped
 entry with its reason.

@@ -31,6 +31,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -107,7 +108,9 @@ class FakeFarm:
         self.networks = ["bridge", OTHER_CONTAINER]
         self.instances = [OTHER_INSTANCE_ID]
         self.bashrc = f'export OC_FARM_GOLDEN_DIR="{GOLDEN_DIR}"\n'
+        # the first answer is read by the wait for the API, the rest by the poll after the reconnect
         self.mcp_answers: list[object] = [
+            [],
             [],
             [_entry("asdste100", "connected"), _entry("specmgr-test", "pending")],
         ]
@@ -131,9 +134,13 @@ class FakeFarm:
             {"name": "init", "description": ""},
         ]
         self.agents: list[object] = [{"id": "build", "name": "Build"}, {"id": "doc-repairer", "name": "Doc Repairer"}]
-        self.skills: list[object] = [{"id": "repair", "name": "OpenCode"}]
+        self.skills: list[object] = [
+            {"id": "opencode", "name": "OpenCode", "path": "/builtin/opencode.md"},
+            {"id": "repair", "name": "repair", "path": "/home/oc/src/biz.dfch.SpecMgr/.opencode/skill/repair/SKILL.md"},
+        ]
         self.sessions: list[object] = []
         self.disconnect_code = 204
+        self.api_down_answers = 1  # the server answers only some seconds after the launch (HTTP 000)
         self.env = [
             "BRANCH=dev",
             "GIT_TOKEN=",
@@ -160,6 +167,8 @@ class FakeFarm:
         if argv[0] != "ssh":
             return None
         command = argv[-1]
+        assert command.startswith(opencode.REMOTE_PATH_PREFIX), command
+        command = command.removeprefix(opencode.REMOTE_PATH_PREFIX)
         self.ssh_commands.append(command)
         if command.startswith("cd "):
             command = command.split(" && ", 1)[1]
@@ -181,6 +190,10 @@ class FakeFarm:
 
     def _api(self, remote: list[str]) -> CommandResult:
         method, routes = remote[7], remote[9:]
+        if self.api_down_answers:
+            self.api_down_answers -= 1
+            down = "".join(f"@@agent-test-begin {route}\n\n@@agent-test-status 000\n" for route in routes)
+            return CommandResult(7, down, "curl: (7) Failed to connect to 127.0.0.1 port 4096")
         bodies: list[str] = []
         for route in routes:
             code, body = 200, ""
@@ -222,7 +235,14 @@ class FakeFarm:
         if remote[:2] == ["docker", "exec"] and remote[3:5] == ["sh", "-c"]:
             return self._api(remote)
         if remote[:2] == ["docker", "exec"] and remote[3] == "python3":
-            found = [{"pid": 7, "args": ["uv", "run", "specmgr", "mcp"], "started_epoch": self.process_epoch}]
+            clone = "/home/oc/src/biz.dfch.SpecMgr"
+            found = [
+                {
+                    "pid": 7,
+                    "args": ["uv", "run", "--directory", clone, "specmgr", "mcp"],
+                    "started_epoch": self.process_epoch,
+                }
+            ]
             return CommandResult(0, json.dumps(found) + "\n")
         if remote[:2] == ["docker", "inspect"]:
             inspected = {
@@ -246,7 +266,10 @@ class FakeFarm:
             self.networks = [item for item in self.networks if item != f"oc-{target}"]
             return CommandResult(0)
         if remote[:2] == ["oc-farm", "list"]:
-            return CommandResult(0, "".join(f"{item} running\n" for item in self.instances))
+            header = "SLOT  UUID  REPO  BRANCH  STATE  BUSY\n"
+            return CommandResult(
+                0, header + "".join(f"01    {item}  {opencode.REPO_URL}  -  running  idle\n" for item in self.instances)
+            )
         if remote[:2] == ["ls", "-1"]:
             return CommandResult(0, "".join(f"{item}\n" for item in self.instances))
         if remote == ["sh", "-c", "cd && pwd"]:
@@ -339,7 +362,12 @@ class TestPassingPart(_Case):
             ],
         )
         self.assertEqual(found.mcp["polls"], 3)
-        self.assertEqual(self.sleeps, [opencode.POLL_INTERVAL_S, opencode.POLL_INTERVAL_S])
+        self.assertEqual(self.sleeps, [opencode.POLL_INTERVAL_S] * 3)  # the API down once, then the list twice
+        self.assertEqual(found.instance["api_polls"], 2)
+        first_api = next(i for i, argv in enumerate(self.farm.remote_argvs) if argv[:2] == ["docker", "exec"])
+        fetch = next(i for i, argv in enumerate(self.farm.remote_argvs) if argv[:2] == ["git", "fetch"])
+        self.assertLess(first_api, fetch)  # the clone exists only once the API answers
+        self.assertIn("running  idle", found.cleanup["list_before_rm"][INSTANCE_ID])
         self.assertEqual(found.counts["resources_served"], 2)
         self.assertEqual(found.counts["templates_served"], 1)
         self.assertEqual(found.counts["prompts_served"], 2)
@@ -405,7 +433,7 @@ class TestPassingPart(_Case):
 
 class TestFailures(_Case):
     def test_a_failed_test_entry_ends_the_wait_and_fails(self) -> None:
-        self.farm.mcp_answers = [[_entry("specmgr-test", "failed", "Connection closed: spawn uv ENOENT")]]
+        self.farm.mcp_answers = [[], [_entry("specmgr-test", "failed", "Connection closed: spawn uv ENOENT")]]
 
         found = self._run()
 
@@ -413,7 +441,7 @@ class TestFailures(_Case):
         self.assertIn("specmgr-test is failed after", self._detail(found, "opencode_mcp"))
         self.assertIn("connect answered 204): Connection closed: spawn uv ENOENT", self._detail(found, "opencode_mcp"))
         self.assertEqual(found.mcp["error"], "Connection closed: spawn uv ENOENT")
-        self.assertEqual(self.sleeps, [])
+        self.assertEqual(self.sleeps, [opencode.POLL_INTERVAL_S])  # only the wait for the API
         self.assertEqual(self._status(found)["opencode_cleanup"], checkbase.CHECK_OK)
 
     def test_a_timeout_fails_with_the_bound(self) -> None:
@@ -448,7 +476,7 @@ class TestFailures(_Case):
     def test_a_missing_installed_command_agent_and_skill_fail(self) -> None:
         self.farm.commands = [item for item in self.farm.commands if item["name"] != "repair"]  # type: ignore[index]
         self.farm.agents = [{"id": "build", "name": "doc-repairer"}]  # a display name never counts
-        self.farm.skills = []
+        self.farm.skills = [item for item in self.farm.skills if item["id"] != "repair"]  # type: ignore[index]
 
         found = self._run()
 
@@ -461,15 +489,23 @@ class TestFailures(_Case):
     def test_a_skill_removed_from_the_snapshot_fails_on_both_sides(self) -> None:
         shutil.rmtree(self.results / checks.OPENCODE_INPUT_DIR_NAME / checks.OPENCODE_SETUP_SNAPSHOT_NAME)
         self._inputs({path: text for path, text in SETUP.items() if not path.startswith("skill/")})
+        # what the real instance then shows: the skill is neither in the clone nor listed
+        self.farm.skills = [item for item in self.farm.skills if item["id"] != "repair"]  # type: ignore[index]
+        self.farm.clone_files = {
+            path: sha for path, sha in self.farm.clone_files.items() if not path.startswith("skill/")
+        }
 
         found = self._run()
 
-        self.assertEqual(self._status(found)["opencode_inputs"], checkbase.CHECK_FAILED)
+        status = self._status(found)
+        self.assertEqual(status["opencode_inputs"], checkbase.CHECK_FAILED)
         self.assertIn(
             "skill/repair/SKILL.md: in the bundle but not in the setup snapshot", self._detail(found, "opencode_inputs")
         )
-        self.assertEqual(self._status(found)["opencode_cleanup"], checkbase.CHECK_SKIPPED)
-        self.assertEqual(self.farm.remote_argvs, [])
+        self.assertIn("skill/repair/SKILL.md: not in the clone's .opencode/", self._detail(found, "opencode_checkout"))
+        self.assertIn("installed skill repair: not listed by OpenCode", self._detail(found, "opencode_harness"))
+        self.assertEqual(status["opencode_cleanup"], checkbase.CHECK_OK)
+        self.assertEqual(self.farm.instances, [OTHER_INSTANCE_ID])
 
     def test_a_session_that_is_not_zero_fails(self) -> None:
         self.farm.sessions = [{"id": "ses_1"}]
@@ -582,7 +618,13 @@ class TestFailures(_Case):
 
         def bare(remote: list[str]) -> CommandResult:
             answer = original(remote)
-            return CommandResult(0, answer.stdout.replace(json.dumps({"location": LOCATION, "data": []}), "[]"))
+            prefix = json.dumps({"location": LOCATION, "data": None})[:-5]  # '{"location": {...}, "data": '
+            text = answer.stdout
+            while prefix in text:
+                start = text.index(prefix)
+                end = text.index("\n@@agent-test-status", start)
+                text = text[:start] + text[start + len(prefix) : end - 1] + text[end:]
+            return CommandResult(0, text)
 
         self.farm._api = bare  # type: ignore[method-assign]  # noqa: SLF001
 
@@ -638,6 +680,36 @@ class TestFailures(_Case):
         self.assertIn(f"the network {CONTAINER} is left", self._detail(found, "opencode_cleanup"))
         self.assertIn(OTHER_CONTAINER, self.farm.containers)
         self.assertNotIn(f"the container {OTHER_CONTAINER} is left", self._detail(found, "opencode_cleanup"))
+
+    def test_a_skill_loaded_from_elsewhere_than_the_clone_fails(self) -> None:
+        self.farm.skills = [
+            {"id": "repair", "name": "repair", "path": "/home/oc/.config/opencode/skill/repair/SKILL.md"}
+        ]
+
+        found = self._run()
+
+        self.assertIn(
+            "installed skill repair: loaded from /home/oc/.config/opencode/skill/repair/SKILL.md, not from "
+            "/home/oc/src/biz.dfch.SpecMgr/.opencode/skill/",
+            self._detail(found, "opencode_harness"),
+        )
+
+    def test_an_api_that_never_answers_fails_with_the_bound(self) -> None:
+        self.farm.api_down_answers = 10_000
+
+        found = self._run()
+
+        self.assertIn("the OpenCode API did not answer within", self._detail(found, "opencode_step"))
+        self.assertEqual(self._status(found)["opencode_cleanup"], checkbase.CHECK_OK)
+
+    def test_the_process_probe_counts_only_servers_in_the_clone(self) -> None:
+        self.assertIn("/home/oc/src/biz.dfch.SpecMgr", opencode.PROCESS_PROBE_SCRIPT)
+        proc = subprocess.run(  # noqa: S603 -- the probe over this machine's /proc
+            [sys.executable, "-I", "-c", opencode.PROCESS_PROBE_SCRIPT], capture_output=True, text=True, check=False
+        )
+
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(json.loads(proc.stdout), [])  # no process here runs in /home/oc/src/biz.dfch.SpecMgr
 
 
 class TestParsing(unittest.TestCase):
@@ -722,8 +794,10 @@ class TestSkipAndPipeline(_Case):
 
     def test_the_stage_keeps_the_section_and_the_checks(self) -> None:
         self.farm.mcp_answers = []  # connected at the first poll: the stage uses the real clock
+        self.farm.api_down_answers = 0
         context = pipeline.RunContext(config=self.config, host=self.host, driver=None, run_id="run")  # type: ignore[arg-type]
         context.state[pipeline.STATE_COMMIT_SHA] = FAKE_SHA
+        context.state[pipeline.STATE_CHECKS] = [checkbase.CheckOutcome("harness_install", checkbase.CHECK_OK)]
         self.assertEqual(context.results_dir, self.results)
 
         outcome = pipeline.stage_opencode_check(context)
@@ -732,6 +806,44 @@ class TestSkipAndPipeline(_Case):
         self.assertEqual(context.state[pipeline.STATE_OPENCODE]["status"], "ok")  # type: ignore[index]
         names = [item.name for item in context.state[pipeline.STATE_CHECKS]]  # type: ignore[union-attr]
         self.assertIn("opencode_cleanup", names)
+
+    def test_the_stage_runs_after_a_failed_checks_stage_when_the_snapshot_is_verified(self) -> None:
+        self.farm.mcp_answers = []
+        self.farm.api_down_answers = 0
+        context = pipeline.RunContext(config=self.config, host=self.host, driver=None, run_id="run")  # type: ignore[arg-type]
+        context.state[pipeline.STATE_COMMIT_SHA] = FAKE_SHA
+        context.state[pipeline.STATE_CHECKS] = [
+            checkbase.CheckOutcome("steps", checkbase.CHECK_FAILED, "4 disagreements"),
+            checkbase.CheckOutcome("harness_install", checkbase.CHECK_OK),
+        ]
+        failed = pipeline.StageResult("checks", pipeline.StageOutcome(pipeline.STATUS_FAILED, "1 failed"), 0.0)
+        context.state[pipeline.STATE_STAGE_RESULTS] = [failed]
+
+        outcome = pipeline.stage_opencode_check(context)
+
+        self.assertEqual(outcome.status, pipeline.STATUS_OK, outcome.detail)
+        self.assertTrue(any(argv[:3] == ["oc-farm", "rm", "--purge"] for argv in self.farm.remote_argvs))
+
+    def test_the_stage_is_skipped_without_a_verified_snapshot_after_a_failure_and_after_ctrl_c(self) -> None:
+        context = pipeline.RunContext(config=self.config, host=self.host, driver=None, run_id="run")  # type: ignore[arg-type]
+        context.state[pipeline.STATE_COMMIT_SHA] = FAKE_SHA
+        failed = pipeline.StageResult("seed_call", pipeline.StageOutcome(pipeline.STATUS_FAILED, "error"), 0.0)
+        context.state[pipeline.STATE_STAGE_RESULTS] = [failed]
+
+        after_failure = pipeline.stage_opencode_check(context)
+        interrupted = pipeline.StageResult(
+            "area_calls", pipeline.StageOutcome(pipeline.STATUS_FAILED, "interrupted"), 0.0
+        )
+        context.state[pipeline.STATE_STAGE_RESULTS] = [interrupted]
+        context.state[pipeline.STATE_CHECKS] = [checkbase.CheckOutcome("harness_install", checkbase.CHECK_OK)]
+        after_ctrl_c = pipeline.stage_opencode_check(context)
+
+        self.assertEqual(after_failure.status, pipeline.STATUS_SKIPPED)
+        self.assertIn("(stage seed_call failed)", after_failure.detail)
+        self.assertEqual(
+            after_ctrl_c, pipeline.StageOutcome(pipeline.STATUS_SKIPPED, "not run: the run was interrupted")
+        )
+        self.assertEqual(self.farm.remote_argvs, [])
 
     def test_the_stage_is_skipped_under_another_area(self) -> None:
         context = pipeline.RunContext(

@@ -112,7 +112,9 @@ class TestDefaultStages(unittest.TestCase):
     def test_teardown_and_report_also_run_after_a_failure(self) -> None:
         result = [stage.name for stage in pipeline.default_stages() if stage.always]
 
-        self.assertEqual(result, ["coverage", "checks", "teardown", "final_checks", "report", "cleanup"])
+        self.assertEqual(
+            result, ["coverage", "checks", "teardown", "opencode_check", "final_checks", "report", "cleanup"]
+        )
 
     def test_replace_stage_keeps_order_and_flags(self) -> None:
         stages = pipeline.default_stages()

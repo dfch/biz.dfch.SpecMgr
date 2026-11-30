@@ -36,13 +36,14 @@ On the oc-farm host (every step is one non-interactive `ssh` command whose
 argument vector is quoted with `shlex.join`; the remote sequence is
 recorded in `opencode/commands.json`):
 
-1. `oc-farm launch --repo <public URL> --mcp-variant test`, with
+1. (after the inputs) `oc-farm launch --repo <public URL> --mcp-variant test`, with
    `OC_FARM_GOLDEN_DIR` set in the command (a non-interactive ssh command
    does not read `~/.bashrc`): the value of `--oc-golden-dir`, else the
    `export OC_FARM_GOLDEN_DIR=...` line of the remote `~/.bashrc`, read at
    run time (`opencode_golden_dir`); the instance id is the one of the
    `launched instance <id>` line, and its container is `oc-<id>`;
-2. the bundle and a tar of the setup are copied with `scp` into a staging
+2. wait until the instance's OpenCode API answers (then its clone exists);
+   the bundle and a tar of the setup are copied with `scp` into a staging
    directory of the instance's own run directory (removed by the purge);
 3. in the clone `runs/<id>/src/<repo>`: `git fetch` of the bundle,
    `git checkout --detach <sha>`, then the clone's `.opencode/agent`,
@@ -59,28 +60,40 @@ recorded in `opencode/commands.json`):
    checkout;
 6. `docker inspect` of the instance (facts and variable names only);
 7. `oc-farm rm --purge --force` of exactly this instance, then
-   `oc-farm list`, `docker ps -a` and the runs directory must no longer
-   show it. This step runs also after a failure in any earlier step, for
-   every instance this part launched, and never for another one.
+   `oc-farm list`, `docker ps -a`, `docker network ls` and the runs
+   directory must no longer show it (full id and full name `oc-<id>`).
+   This step runs also after a failure in any earlier step, for every
+   instance this part launched, and never for another one.
 
-`--force` is needed and safe: `rm --purge` refuses an instance whose clone
-holds work that exists only there (uncommitted or untracked changes,
-commits on no pushed ref); this check put exactly such content there on
-purpose (the commit from the bundle and the installed setup), and both
-come from the dev host, where they still exist.
+`--force` is needed and safe. In oc-farm 0.2.0 (`rm.py`) it overrides two
+refusals: the unclean clone of `rm --purge` (uncommitted or untracked
+changes, a commit reachable from a local ref that is on no remote-tracking
+ref, a stash, ...) and a busy instance (it would interrupt a running
+turn). This part puts exactly such content into the clone on purpose (the
+`refs/heads/agent-test-commit` ref of the bundle and the installed setup),
+and both come from the dev host, where they still exist; there is no turn
+to interrupt, because the part makes no model call (`GET /api/session` is
+empty, and the `BUSY` column of `oc-farm list` right before the `rm` is
+recorded). `rm` always writes a final archive first: `archive/<id>` (the
+OpenCode database dump, not `src/`) and the `farm.db` rows stay on the
+oc-farm host by oc-farm's design.
 
 Each result is written to `checks/opencode_<name>.json` when it is known.
 
-Facts: the instance id line of `launch`, the container and network name
-`oc-<id>`, the clone `~/src/oc-farm/runs/<id>/src/biz.dfch.SpecMgr`, the
-API base, user and secret file, the response envelope and the payload
-shapes, the 204 of `connect`, the instance's `docker inspect` and its
-read-only root file system were verified on the oc-farm host by the owner
-(oc-farm 0.1.0/0.2.0, OpenCode 2.2.5, 2026-11-28/29). Still to confirm in
-the first real run: the shape of a resource-template item (`uriTemplate`
-or `uri` is accepted, anything else fails loudly), the `disconnect` route
-in use (a non-2xx answer is recorded and the part goes on), the output of
-`oc-farm list`, and the meaning of `rm --force` in oc-farm's `rm.py`.
+Verified live on the oc-farm host (oc-farm 0.2.0, OpenCode 2.2.5,
+2026-11-30): `oc-farm` is a uv tool in `~/.local/bin`, which a
+non-interactive ssh shell does not have on its PATH (hence
+`REMOTE_PATH_PREFIX`); the `launched instance <id>` line, `oc-<id>` for the
+container and the network; the clone exists only once the API answers (the
+instance clones before it starts `opencode serve`), and the API answers
+HTTP 000 for some seconds after the launch; the response envelope and the
+payload shapes; a template item is `{server, name, uriTemplate,
+description, mimeType}`; `disconnect` answers 204 and leaves the entry
+`disabled`, `connect` answers 204 and restarts the server process (it took
+8 s to 46 s, the commit's environment being synced); the default `specmgr`
+entry runs `/opt/tools/bin/specmgr mcp`, so the process probe counts only
+processes that run in the clone; installed skills have a `path` under the
+clone's `.opencode/skill/`; `oc-farm list` prints the full id.
 """
 
 from __future__ import annotations
@@ -120,6 +133,14 @@ MCP_ENTRY: str = "specmgr-test"
 OC_FARM_PROGRAM: str = "oc-farm"
 OC_FARM_ROOT: str = "~/src/oc-farm"
 OC_FARM_GOLDEN_VARIABLE: str = "OC_FARM_GOLDEN_DIR"
+
+#: The fixed shell text in front of every remote command: oc-farm is a uv tool in
+#: `~/.local/bin`, which only `~/.profile` puts on the PATH (a non-interactive
+#: ssh command does not read it). Secret-free; the only unquoted text besides `cd`.
+REMOTE_PATH_PREFIX: str = 'PATH="$HOME/.local/bin:$PATH"; export PATH; '
+
+#: The clone inside the instance (the working directory of the test entry's server).
+CONTAINER_CLONE: str = f"/home/oc/src/{REPO_NAME}"
 
 #: The option that gives the golden directory, named in the failure without one.
 GOLDEN_DIR_OPTION: str = "--oc-golden-dir"
@@ -161,6 +182,9 @@ ROUTE_DISCONNECT: str = f"/api/experimental/mcp/{MCP_ENTRY}/disconnect"
 #: the dependencies, 45 s to 90 s), in seconds.
 GET_MAX_TIME_S: int = 30
 CONNECT_MAX_TIME_S: int = 300
+
+#: The HTTP status of a successful GET.
+HTTP_OK: int = 200
 
 #: The bound of the wait for the test entry, the pause between two polls.
 CONNECT_TIMEOUT_S: float = 420.0
@@ -218,6 +242,7 @@ PROCESS_PROBE_SCRIPT: str = (
     "        args=open(f'/proc/{pid}/cmdline','rb').read().split(b'\\0')\n"
     "        args=[a.decode('utf-8','replace') for a in args if a]\n"
     "        if 'specmgr' not in ' '.join(args) or 'mcp' not in args: continue\n"
+    f"        if not any(a.startswith('{CONTAINER_CLONE}') for a in args): continue\n"
     "        start=int(open(f'/proc/{pid}/stat').read().rsplit(')',1)[1].split()[19])/tick\n"
     "        found.append({'pid':int(pid),'args':args,'started_epoch':round(now-up+start,1)})\n"
     "    except OSError: pass\n"
@@ -319,6 +344,10 @@ class StepFailed(RuntimeError):
     """One step of the part failed; the message names it."""
 
 
+class StepRecorded(StepFailed):
+    """A step failed and its own check already says so (no second `opencode_step` entry)."""
+
+
 class Remote:
     """The commands on the oc-farm host, each one ssh call, every one recorded.
 
@@ -348,7 +377,7 @@ class Remote:
             The command result.
         """
         assert isinstance(argv, list) and argv, argv
-        command = f"{shell_prefix}{shlex.join(argv)}"
+        command = f"{REMOTE_PATH_PREFIX}{shell_prefix}{shlex.join(argv)}"
         start = time.monotonic()
         result = self.host.ssh(self.oc_host, [command], timeout=timeout)
         self.log.append(
@@ -588,9 +617,9 @@ class InstanceApi:
         """Call routes with one method; every answer is also written to `opencode/api/`."""
         argv = ["docker", "exec", self.container, "sh", "-c", API_READER_SCRIPT, "sh", method, str(max_time), *routes]
         proc = self.remote.run(argv, timeout=timeout)
-        if not proc.ok:
-            raise StepFailed(f"the API call {method} {' '.join(routes)} failed: {_tail(proc)}")
         result = parse_api_output(proc.stdout)
+        if not proc.ok and len(result) != len(routes):
+            raise StepFailed(f"the API call {method} {' '.join(routes)} failed: {_tail(proc)}")
         self.api_dir.mkdir(parents=True, exist_ok=True)
         for route, (code, body) in result.items():
             name = f"{method.lower()}{route.replace('/', '_')}.json"
@@ -694,7 +723,7 @@ class _Part:
                 f"oc-farm host's ~/.bashrc (found: {value!r} from {source})"
             )
             self.record("golden_dir", CHECK_FAILED, detail, {"value": value, "source": source})
-            raise StepFailed(detail)
+            raise StepRecorded(detail)
         self.record("golden_dir", CHECK_OK, f"{value} (from {source})", {"value": value, "source": source})
         return value
 
@@ -789,6 +818,25 @@ class _Part:
             {"head": head.stdout.strip(), "files": len(served), "problems": problems},
         )
 
+    def wait_api_up(self, api: InstanceApi) -> None:
+        """Wait until the instance's OpenCode API answers (bounded).
+
+        The instance clones the repository BEFORE its supervisor starts
+        `opencode serve` (oc-farm `agentrun`), so an answering API also
+        means that the clone `runs/<id>/src/<repo>` exists.
+        """
+        started = self.clock()
+        polls = 0
+        while True:  # curl answers HTTP 000 until the server listens
+            polls += 1
+            if api.call("GET", [ROUTE_MCP])[ROUTE_MCP][0] == HTTP_OK:
+                break
+            if CONNECT_TIMEOUT_S <= self.clock() - started:
+                raise StepFailed(f"the OpenCode API did not answer within {CONNECT_TIMEOUT_S} s ({polls} polls)")
+            self.sleep(POLL_INTERVAL_S)
+        self.found.instance["api_up_after_s"] = round(self.clock() - started, 1)
+        self.found.instance["api_polls"] = polls
+
     def wait_connected(self, api: InstanceApi) -> object:
         """Reconnect the test entry and poll `GET /api/mcp` until it is connected (bounded).
 
@@ -855,6 +903,9 @@ class _Part:
             commands = opencode_facts.item_names(answers[ROUTE_COMMANDS], ROUTE_COMMANDS, "name")
             agents = opencode_facts.item_names(answers[ROUTE_AGENTS], ROUTE_AGENTS, "id")
             skills = opencode_facts.item_names(answers[ROUTE_SKILLS], ROUTE_SKILLS, "id")
+            skill_paths = dict(
+                zip(skills, opencode_facts.item_names(answers[ROUTE_SKILLS], ROUTE_SKILLS, "path"), strict=True)
+            )
         except opencode_facts.ShapeError as exc:
             raise StepFailed(f"unknown answer shape: {exc}") from exc
         problems = opencode_facts.compare_set("resource", inputs.resources, resources)
@@ -891,6 +942,11 @@ class _Part:
             opencode_facts.HARNESS_KIND_SKILL: skills,
         }
         harness = opencode_facts.compare_harness(expected, listed)
+        harness.problems.extend(
+            opencode_facts.skill_path_problems(
+                expected[opencode_facts.HARNESS_KIND_SKILL], skill_paths, f"{CONTAINER_CLONE}/.opencode/skill/"
+            )
+        )
         counts.update(harness.data)
         self.record(
             "harness",
@@ -974,8 +1030,15 @@ class _Part:
             self.record("cleanup", CHECK_SKIPPED, "no instance was launched")
             return
         problems: list[str] = []
+        rows: dict[str, str] = {}
+        listed = self.remote.run([OC_FARM_PROGRAM, "list"])
+        for instance_id in self.launched_ids:
+            rows[instance_id] = next((line.strip() for line in listed.stdout.splitlines() if instance_id in line), "")
+        self.found.cleanup = {"list_before_rm": rows}
         for instance_id in self.launched_ids:
             proc = self.remote.run([OC_FARM_PROGRAM, "rm", "--purge", "--force", instance_id], timeout=RM_TIMEOUT_S)
+            done = [line.strip() for line in proc.stdout.splitlines() if line.strip().startswith(f"rm {instance_id}:")]
+            self.found.cleanup.setdefault("rm_output", {})[instance_id] = done[-1] if done else _tail(proc)  # type: ignore[index]
             if not proc.ok:
                 problems.append(f"oc-farm rm --purge --force {instance_id}: {_tail(proc)}")
             problems += self.leftovers(instance_id)
@@ -985,16 +1048,14 @@ class _Part:
             else f"removed {', '.join(self.launched_ids)}: not in oc-farm list, no container, no network, "
             "no run directory"
         )
-        self.found.cleanup = {
-            "status": CHECK_FAILED if problems else CHECK_OK,
-            "detail": detail,
-            "instances": list(self.launched_ids),
-        }
+        self.found.cleanup.update(
+            {"status": CHECK_FAILED if problems else CHECK_OK, "detail": detail, "instances": list(self.launched_ids)}
+        )
         self.record(
             "cleanup",
             CHECK_FAILED if problems else CHECK_OK,
             detail,
-            {"instances": list(self.launched_ids), "problems": problems},
+            {"instances": list(self.launched_ids), "list_before_rm": rows, "problems": problems},
         )
 
     def leftovers(self, instance_id: str) -> list[str]:
@@ -1028,9 +1089,9 @@ class _Part:
             except StepFailed as exc:
                 self.record("inputs", CHECK_FAILED, str(exc))
                 return self.found
+            # a snapshot that differs from the bundle is a failure, but the remote part still runs, so the
+            # report also shows what OpenCode lists for it (a token hit or a missing input stops above)
             self.keep(CheckOutcome(prepared.name, prepared.status, prepared.detail, prepared.data, where="host"))
-            if prepared.status == CHECK_FAILED:
-                return self.found
             self.instance = self.launch(self.golden_dir())
             self.found.instance.update(
                 {"id": self.instance.id, "container": self.instance.container, "clone": self.instance.clone}
@@ -1041,12 +1102,15 @@ class _Part:
                 f"instance {self.instance.id}, container {self.instance.container}",
                 dict(self.found.instance),
             )
-            self.place_commit_and_setup(inputs, self.instance)
             api = InstanceApi(self.remote, self.instance.container, self.results_dir / OPENCODE_DIR_NAME / API_DIR_NAME)
+            self.wait_api_up(api)
+            self.place_commit_and_setup(inputs, self.instance)
             self.wait_connected(api)
             self.check_surface(inputs, api)
             self.check_server_process(self.instance)
             self.check_inspect(self.instance)
+        except StepRecorded:
+            pass
         except StepFailed as exc:
             self.record("step", CHECK_FAILED, str(exc))
         finally:

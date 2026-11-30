@@ -91,6 +91,9 @@ from .workspace import (
 #: `harness_install`, read by `opencode.py`): the snapshot of the installed
 #: setup and the bundle's `path`/`sha256` list.
 OPENCODE_INPUT_DIR_NAME: str = "opencode-input"
+
+#: The check that writes and verifies the OpenCode part's setup snapshot.
+HARNESS_INSTALL_CHECK: str = "harness_install"
 OPENCODE_SETUP_SNAPSHOT_NAME: str = "harness-setup"
 OPENCODE_BUNDLE_MANIFEST_NAME: str = "harness-bundle.json"
 
@@ -1165,7 +1168,7 @@ def default_checks() -> list[Check]:
         Check("proof_similarity", check_proof_similarity, WHERE_TRANSCRIPTS, AREA_SIMILARITY),
         Check("proof_sse", check_proof_sse, WHERE_TRANSCRIPTS, AREA_TRANSPORTS),
         Check("proof_http", check_proof_http, WHERE_TRANSCRIPTS, AREA_TRANSPORTS),
-        Check("harness_install", check_harness_install, WHERE_HOST, AREA_HARNESS, needs_environment=True),
+        Check(HARNESS_INSTALL_CHECK, check_harness_install, WHERE_HOST, AREA_HARNESS, needs_environment=True),
         *container_checks.default_container_checks(),
     ]
     return result

@@ -193,11 +193,10 @@ class TestMain(unittest.TestCase):
 
         result, output = self._main(driver=StubDriver(FIXTURES_DIR / "stub-pass.ndjson", stub_transcripts()))
 
-        # the stub run has no harness_install check, so the setup snapshot is missing
+        # the stub run has no harness_install check, so no verified setup snapshot exists
         self.assertEqual(result, 1)
         self.assertIn("verdict: fail", output)
-        self.assertIn("[opencode opencode_inputs] failed: the input opencode-input/harness-setup is missing", output)
-        self.assertIn("[opencode_check] failed: 2 checks, failed: opencode_inputs", output)
+        self.assertIn("[opencode_check] failed: no setup snapshot verified by the harness_install check", output)
         self.assertNotIn("incomplete", output)
 
     def test_under_another_area_the_opencode_part_is_skipped_with_its_reason(self) -> None:
