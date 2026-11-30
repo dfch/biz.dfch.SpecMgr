@@ -16,7 +16,9 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Content**, raised in the shared channels and returned by the tools as the non-raising
   ``ValidateResult``: :func:`prepare_body` removes one specmgr block from the submitted content
   without reading it and applies the title rules of REQ-012; :func:`validate_body` is the
-  ``validate(type="svg", full=False)`` check of a body (REQ-015).
+  ``validate(type="svg", full=False)`` check of a body (REQ-015). Both report every rejection
+  with the line of the submitted content, not of the text composed from it (feat-275-svg Task
+  190.130, the ``LineMap`` of ``_write.submitted_body``).
 
 ``guard_language`` is imported inside :func:`check_language`, not at module level: its module
 imports the domain registry, which imports this package's ``_io`` module, and the first import of
@@ -111,7 +113,7 @@ ValueError
     ``value`` contains the CDATA end marker ``]]>`` or a character XML 1.0 does not allow.
 
 
-### `prepare_body(content: 'str', title: 'str | None', *, fallback_title: 'str | None' = None) -> 'str'`
+### `prepare_body(content: 'str', title: 'str | None', *, fallback_title: 'str | None' = None) -> 'tuple[str, LineMap]'`
 
 Return the body to compose: the content without its block, with the title rules applied (REQ-012).
 
@@ -137,13 +139,15 @@ fallback_title:
 
 Returns
 -------
-str
-    The body.
+tuple[str, LineMap]
+    The body, and the map from its lines to the lines of ``content`` (for
+    ``compose_document``'s ``line_map``).
 
 Raises
 ------
 SvgParseError
-    A content failure (see above, and the input-form checks of the pre-check and the root).
+    A content failure (see above, and the input-form checks of the pre-check and the root);
+    its line is a line of ``content``.
 
 
 ### `validate_body(content: 'str') -> 'None'`

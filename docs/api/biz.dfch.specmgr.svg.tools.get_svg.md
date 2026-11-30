@@ -9,7 +9,9 @@ id-lookup adapter over the cache-backed ``load_by_id``.
 - ``raw=False`` returns the parsed :class:`SvgDocument`: the frontmatter, the title, the
   ``desc`` and the text set, never the body (the model holds no body).
 - ``raw=True`` returns the body: the file text with the specmgr block removed (REQ-003), split
-  from the file text again (``_block.split``), with the ``offset``/``limit`` windowing and the
+  from the file text again (``_write.stored_body``: one read, validated through the cache, so a
+  file that changed after the lookup is the ``ParseFailureResult`` below, feat-275-svg Task
+  190.170), with the ``offset``/``limit`` windowing and the
   ``numbered`` prefixes of every other ``get_<d>`` (the shared ``window_body``). The body is
   the text the generic ``update``/``edit`` tools address for ``svg`` (since Phase 150).
 - A document that exists but fails to parse returns the non-raising ``ParseFailureResult``

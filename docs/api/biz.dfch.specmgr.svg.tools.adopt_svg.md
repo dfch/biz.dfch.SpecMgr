@@ -31,7 +31,10 @@ like every write. A new EN document (no ``id``) gets a fresh id and takes no loc
 ``create_svg``.
 
 The id and language are checked with the registry-aware ``validate_id``/``guard_language``
-(``svg.tools._content``), before any file access.
+(``svg.tools._content``), before any file access. The source file's size is checked with
+``stat()`` against the body and block limits together before the file is read into memory
+(feat-275-svg Task 190.160): a larger file is the non-raising ``ValidateResult``, and nothing
+is read.
 
 ## Functions
 

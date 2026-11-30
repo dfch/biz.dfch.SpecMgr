@@ -80,43 +80,42 @@ _TOOLS: list[tuple[str, Callable[..., Any], Any, tuple[str, ...], Callable[..., 
         "update",
         update,
         update_module,
-        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 150: no domain is pending for update
+        WHOLE_BODY_DOMAINS,
         lambda t, i, **kw: lambda: update(id=i, type=t, content="# T\n", **kw),
     ),
     (
         "edit",
         edit,
         edit_module,
-        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 150: no domain is pending for edit
+        WHOLE_BODY_DOMAINS,
         lambda t, i, **kw: lambda: edit(id=i, type=t, old_str="a", new_str="b", **kw),
     ),
     (
         "set_status",
         set_status,
         set_status_module,
-        ALL_DOMAINS,  # feat-275-svg Phase 140: no domain is pending for set_status
+        ALL_DOMAINS,
         lambda t, i, **kw: lambda: set_status(id=i, type=t, status=_status_for(t), **kw),
     ),
     (
         "set_classification",
         set_classification,
         set_classification_module,
-        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 140: no domain is pending
+        WHOLE_BODY_DOMAINS,
         lambda t, i, **kw: lambda: set_classification(id=i, type=t, classification="x", **kw),
     ),
     (
         "delete",
         delete,
         delete_module,
-        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 160: no domain is pending for delete
+        WHOLE_BODY_DOMAINS,
         lambda t, i, **kw: lambda: delete(id=i, type=t, **kw),
     ),
 ]
 
 
 def _aware(tool_name: str) -> tuple[str, ...]:
-    """The language-aware domains the tool supports: every one (feat-275-svg Phase 160: no domain is pending for any
-    of the five tools any more)."""
+    """The language-aware domains the tool supports: every one."""
     assert tool_name in _DEFAULT_ADAPTER_ARGS, tool_name
     result = LANGUAGE_AWARE_DOMAINS
     return result

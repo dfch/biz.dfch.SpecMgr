@@ -46,7 +46,10 @@ like every write. A new EN document (no ``id``) gets a fresh id and takes no loc
 ``create_svg``.
 
 The id and language are checked with the registry-aware ``validate_id``/``guard_language``
-(``svg.tools._content``), before any file access.
+(``svg.tools._content``), before any file access. The source file's size is checked with
+``stat()`` against the body and block limits together before the file is read into memory
+(feat-275-svg Task 190.160): a larger file is the non-raising ``ValidateResult``, and nothing
+is read.
 """
 
 from __future__ import annotations
@@ -65,6 +68,7 @@ from ...models.md._markdown import snippet
 from ...server import mcp
 from ..models.v1 import AdoptSvgResult, SvgFrontmatter, SvgParseError
 from ..models.v1._block import locate
+from ..models.v1._precheck import check_raw_size
 from ._cache import read_svg
 from ._content import check_id, check_language, check_title_argument, prepare_body
 from ._io import load_by_id
@@ -166,6 +170,12 @@ def adopt_svg(
         )
     check_title_argument(title)
 
+    try:
+        with wrap_tool_errors(domain=SVG_TYPE_NAME, tool=_TOOL, channel=BODY_CHANNEL):
+            check_raw_size(source.stat().st_size, "the file")
+    except _CAUGHT_EXCEPTIONS as ex:
+        result_too_large = _invalid(ex)
+        return result_too_large
     content = source.read_text(encoding="utf-8")
     if id is None:
         result = _adopt_new(content, title)
@@ -200,7 +210,8 @@ def _adopt_new(content: str, title: str | None) -> AdoptSvgResult | ValidateResu
     new_frontmatter = _fresh_frontmatter(str(uuid.uuid4()))
     try:
         with wrap_tool_errors(domain=SVG_TYPE_NAME, tool=_TOOL, channel=BODY_CHANNEL):
-            text, doc = compose_document(prepare_body(content, title), new_frontmatter)
+            body, line_map = prepare_body(content, title)
+            text, doc = compose_document(body, new_frontmatter, line_map=line_map)
     except _CAUGHT_EXCEPTIONS as ex:
         result_invalid = _invalid(ex)
         return result_invalid
@@ -221,8 +232,8 @@ def _adopt_for_id(content: str, title: str | None, id_: str, language: str) -> A
         stored_path, frontmatter_, fallback_title = _stored_state(base_dir, id_, is_variant)
         try:
             with wrap_tool_errors(domain=SVG_TYPE_NAME, tool=_TOOL, channel=BODY_CHANNEL):
-                body = prepare_body(content, title, fallback_title=fallback_title)
-                text, _doc = compose_document(body, frontmatter_)
+                body, line_map = prepare_body(content, title, fallback_title=fallback_title)
+                text, _doc = compose_document(body, frontmatter_, line_map=line_map)
         except _CAUGHT_EXCEPTIONS as ex:
             result_invalid = _invalid(ex)
             return result_invalid

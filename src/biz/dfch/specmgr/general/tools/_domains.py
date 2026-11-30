@@ -134,7 +134,7 @@ from ...uc.tools._paths import uc_base_dir
 from ...vcr.models.v1.parser import parse_vcr
 from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._paths import vcr_base_dir
-from ._doc_paths import DEFAULT_DOC_SUFFIX, iter_doc_paths
+from ._doc_paths import DEFAULT_DOC_SUFFIX, _assert_suffix, iter_doc_paths
 
 __all__ = [
     "FEAT",
@@ -252,11 +252,8 @@ class WholeBodyDomain:
     suffix: str = DEFAULT_DOC_SUFFIX
 
     def __post_init__(self) -> None:
-        """Assert the suffix shape (a program invariant: a leading dot, no path separator)."""
-        assert isinstance(self.suffix, str), type(self.suffix)
-        assert self.suffix.startswith("."), self.suffix
-        assert len(self.suffix) > 1, self.suffix
-        assert "/" not in self.suffix and "\\" not in self.suffix, self.suffix
+        """Assert the suffix shape (a program invariant): the shared ``_doc_paths._assert_suffix`` check."""
+        _assert_suffix(self.suffix)
 
 
 def _parse_svg_text(text: str, *, language: str | None = None) -> Any:

@@ -20,8 +20,9 @@ Repair a failing specmgr document. My input:
    addresses, loop `validate` with `full=True`, raw write-back, post-write
    confirmation) to this `<type> [id]` pair. For `svg`, a missing or
    invalid specmgr block is repaired with `adopt_svg(path, id=...)` on the
-   stored file, never by writing a block by hand; only a defect in the body
-   goes through the raw-file loop.
+   stored file, never by writing a block by hand; a defect in the body, more
+   than one block and `id="specmgr"` on another element (which `adopt_svg`
+   rejects) go through the raw-file loop.
 3. Report the document's `path`, the original error, the fix you applied,
    and the post-write confirmation outcome -- the repair counts as done
    only once `get_<type>(id)` (or `list_<type>()` again) parses the file

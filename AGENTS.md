@@ -849,8 +849,16 @@ type or cross-cutting:
   only; a pre-check rejects a DOCTYPE/ENTITY, a body over 4 MiB, a block
   over 64 KiB, a non-UTF-8 encoding declaration, a prefixed or
   self-closing root; a closed security allowlist in
-  `svg/data/svg_allowlist.json`) and maintains SVG files other tools
-  produce. Model and parser at `svg/models/v1/` (`parse_svg`,
+  `svg/data/svg_allowlist.json` — elements, attributes, `href`, CSS with
+  its backslash escapes decoded and the strings of `image-set()`/`image()`/
+  `src()` checked as URLs, every network-path reference (`//`, `\\`, `/\`,
+  `\/`), and processing instructions outside the block only with a listed
+  target (`plantuml`/`plantuml-src`, never `xml-stylesheet`)) and
+  maintains SVG files other tools produce. Every rejection names the line
+  of the caller's text (the `svg/models/v1/_lines.LineMap` of the
+  composition steps, applied through `_errors.reported_lines`) and fits the
+  300-character `ValidateResult` cap with its fix whole
+  (`_errors.MAX_MESSAGE_CHARS`). Model and parser at `svg/models/v1/` (`parse_svg`,
   `SvgDocument` — frontmatter, root `title`/`desc`, text set, no body —
   the `SvgParseError(AssertionError)` hierarchy, so every failure rides the
   shared `AssertionError` channels). Status vocabulary `draft`/`review`/
@@ -887,7 +895,9 @@ type or cross-cutting:
   `svg/tools/_write.compose_body` before the atomic replace); `delete`
   removes the one `.svg` file. The `repair` prompt routes a missing or
   invalid block to `adopt_svg(path, id=...)` on the stored file, never a
-  hand edit (only a body defect goes through the raw-file loop);
+  hand edit (a body defect, more than one block and `id="specmgr"` on
+  another element — which `adopt_svg` rejects — go through the raw-file
+  loop);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
   paragraph below); `specmgr://config` lists its base directory. The
   cross-domain consumers cover it: `SVG` is the 12th reference tag

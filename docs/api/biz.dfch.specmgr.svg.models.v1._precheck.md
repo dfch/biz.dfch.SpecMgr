@@ -42,6 +42,26 @@ SvgPrecheckError
     ``size`` is larger than the limit.
 
 
+### `check_raw_size(size: 'int', what: 'str' = 'the text') -> 'None'`
+
+Reject a raw text (or file) larger than the body limit and the block limit together.
+
+``adopt_svg`` calls it with the size of the source file from ``stat()`` before it reads the
+file into memory (feat-275-svg Task 190.160); :func:`precheck` with the size of the text.
+
+Parameters
+----------
+size:
+    The size in bytes.
+what:
+    What is measured, named in the message (``"the text"`` or ``"the file"``).
+
+Raises
+------
+SvgPrecheckError
+    ``size`` is larger than :data:`MAX_BODY_BYTES` and :data:`MAX_BLOCK_BYTES` together.
+
+
 ### `precheck(text: 'str') -> 'bytes'`
 
 Check the raw text of an ``svg`` file or body before any XML parsing.

@@ -15,7 +15,17 @@ carries the expat error only through ``__cause__`` and copies the line and the c
 message.
 
 Every message has the same shape, built by :func:`describe`: what was found, where (a 1-based
-file line, when one is known), and the fix.
+file line, when one is known), and the fix. A message is never longer than
+:data:`MAX_MESSAGE_CHARS`, so the 300-character cap of the non-raising ``ValidateResult`` (with
+the longest tool label in front) never cuts into the line or the fix (feat-275-svg Task 190.140):
+when a cause is too long (an element name or a URL of the content), the cause is shortened, never
+the line or the fix.
+
+The line is the line of the text the caller submitted. A tool that composes a new text from it
+(removes one specmgr block, inserts a root ``title``, inserts the block) before the checks run
+reports through :func:`reported_lines`: inside that context every line :func:`describe` writes is
+mapped back to the caller's text (feat-275-svg Task 190.130). The mapping is a context variable,
+so concurrent tool calls in other threads are not affected.
 
 ## Classes
 
@@ -141,9 +151,13 @@ The root ``title`` element is missing, empty, or present where none may be.
 
 ## Functions
 
-### `describe(cause: 'str', fix: 'str', *, line: 'int | None' = None) -> 'str'`
+### `describe(cause: 'str', fix: 'str', *, line: 'int | None' = None, note: 'str' = '') -> 'str'`
 
 Build one failure message: the cause, the file line when known, and the fix.
+
+The message is at most :data:`MAX_MESSAGE_CHARS` long: a cause that does not fit is shortened
+(ending in ``...``); ``note``, the line and the fix are always kept whole. The line is mapped by
+the active :func:`reported_lines` context, if any.
 
 Parameters
 ----------
@@ -152,13 +166,47 @@ cause:
 fix:
     What the author does about it, as one clause without a final full stop.
 line:
-    The 1-based file line the cause is on, or ``None`` when no single line applies.
+    The 1-based line the cause is on in the checked text, or ``None`` when no single line
+    applies.
+note:
+    A remark kept whole after the cause (for example the number of further findings).
 
 Returns
 -------
 str
-    ``"svg: {cause} (file line {line}); fix: {fix}"``, without the line part when ``line`` is
-    ``None``.
+    ``"svg: {cause}{note} (file line {line}); fix: {fix}"``, without the line part when
+    ``line`` is ``None``.
+
+
+### `reported_line(line: 'int') -> 'int'`
+
+Return ``line`` as it is reported: mapped by the active :func:`reported_lines` context, if any.
+
+Parameters
+----------
+line:
+    A 1-based line of the text being checked.
+
+Returns
+-------
+int
+    The 1-based line of the caller's text.
+
+
+### `reported_lines(line_map: 'Callable[[int], int] | None') -> 'Iterator[None]'`
+
+Map every line :func:`describe` writes inside the context through ``line_map`` (Task 190.130).
+
+Parameters
+----------
+line_map:
+    Maps a 1-based line of the text being checked to the 1-based line of the text the caller
+    submitted; ``None`` reports the lines unchanged.
+
+Yields
+------
+None
+    The context in which the mapping is active.
 
 
 ### `syntax_error(error: 'expat.ExpatError') -> 'SvgSyntaxError'`

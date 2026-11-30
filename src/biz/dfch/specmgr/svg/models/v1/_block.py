@@ -31,6 +31,10 @@ This module finds the two parts and puts them together again:
 - :func:`compose` inserts the block, in its one canonical form, into a body.
 - :func:`insert_title` inserts a root ``title`` element into a body that has none.
 
+:func:`discard_block_edit`, :func:`insert_title_edit` and :func:`compose_edit` return the same
+texts together with the :class:`~._lines.LineEdit` of the change, so a tool that checks the
+composed text can report the lines of the text its caller submitted (feat-275-svg Task 190.130).
+
 The block is read by its XML meaning: a CDATA section and the equivalent escaped character data
 give the same frontmatter text, and the block may be at any position. It is written in one form
 at one place: ``<metadata id="specmgr"><![CDATA[`` + line break + the YAML + line break +
@@ -53,7 +57,16 @@ import re
 from dataclasses import dataclass, field
 from xml.parsers import expat
 
-from ._errors import SvgBlockError, SvgNotAdoptedError, SvgRootError, SvgTitleError, describe, syntax_error
+from ._errors import (
+    SvgBlockError,
+    SvgNotAdoptedError,
+    SvgRootError,
+    SvgTitleError,
+    describe,
+    reported_line,
+    syntax_error,
+)
+from ._lines import LineEdit, line_edit
 from ._precheck import ENCODING, MAX_BLOCK_BYTES, check_body_size, precheck
 from ._text import normalize_text
 from .frontmatter import CDATA_END
@@ -66,8 +79,11 @@ __all__ = [
     "SVG_NAMESPACE",
     "Located",
     "compose",
+    "compose_edit",
     "discard_block",
+    "discard_block_edit",
     "insert_title",
+    "insert_title_edit",
     "locate",
     "render_block",
     "split",
@@ -439,7 +455,7 @@ def _reject_foreign_marked(located: Located) -> None:
 def _reject_several_blocks(blocks: tuple[_Element, ...]) -> None:
     """Raise when a text holds more than one specmgr block (REQ-004)."""
     if len(blocks) > _SINGLE_BLOCK:
-        lines = ", ".join(str(element.line) for element in blocks)
+        lines = ", ".join(str(reported_line(element.line)) for element in blocks)
         cause = (
             f'the file has {len(blocks)} specmgr blocks (`{BLOCK_ELEMENT}` elements with id="{BLOCK_ID}", '
             f"lines {lines})"
@@ -481,14 +497,40 @@ def discard_block(text: str) -> str:
     """
     assert isinstance(text, str), type(text)
 
+    result, _edit = discard_block_edit(text)
+    return result
+
+
+def discard_block_edit(text: str) -> tuple[str, LineEdit | None]:
+    """Return :func:`discard_block`'s body and the edit that removed the block (``None`` without one).
+
+    Parameters
+    ----------
+    text:
+        The submitted content.
+
+    Returns
+    -------
+    tuple[str, LineEdit | None]
+        The body and the :class:`~._lines.LineEdit` of the removal.
+
+    Raises
+    ------
+    SvgParseError
+        As :func:`discard_block`.
+    """
+    assert isinstance(text, str), type(text)
+
     located = locate(text)
     _reject_foreign_marked(located)
     blocks = located.marked
     if not blocks:
-        result = text
-        return result
+        result_unchanged = (text, None)
+        return result_unchanged
     _reject_several_blocks(blocks)
-    result = remove_block(located, blocks[0]).decode(ENCODING)
+    block = blocks[0]
+    body = remove_block(located, block).decode(ENCODING)
+    result = (body, line_edit(located.data, _removal_start(located, block), block.end, b""))
     return result
 
 
@@ -650,6 +692,33 @@ def compose(body: str, frontmatter_text: str) -> str:
     assert isinstance(body, str), type(body)
     assert isinstance(frontmatter_text, str), type(frontmatter_text)
 
+    result, _edit = compose_edit(body, frontmatter_text)
+    return result
+
+
+def compose_edit(body: str, frontmatter_text: str) -> tuple[str, LineEdit]:
+    """Return :func:`compose`'s file text and the edit that inserted the block.
+
+    Parameters
+    ----------
+    body:
+        The text of an ``svg`` file without a specmgr block.
+    frontmatter_text:
+        The ``---`` delimited YAML frontmatter, without whitespace around it.
+
+    Returns
+    -------
+    tuple[str, LineEdit]
+        The complete file text and the :class:`~._lines.LineEdit` of the insertion.
+
+    Raises
+    ------
+    SvgParseError
+        As :func:`compose`.
+    """
+    assert isinstance(body, str), type(body)
+    assert isinstance(frontmatter_text, str), type(frontmatter_text)
+
     block = render_block(frontmatter_text)
     located = locate(body)
     if located.marked:
@@ -686,6 +755,33 @@ def insert_title(body: str, title: str) -> str:
     assert isinstance(body, str), type(body)
     assert isinstance(title, str), type(title)
 
+    result, _edit = insert_title_edit(body, title)
+    return result
+
+
+def insert_title_edit(body: str, title: str) -> tuple[str, LineEdit]:
+    """Return :func:`insert_title`'s body and the edit that inserted the ``title`` element.
+
+    Parameters
+    ----------
+    body:
+        The text of an ``svg`` file whose root has no ``title`` child element.
+    title:
+        The title text; it is XML-escaped.
+
+    Returns
+    -------
+    tuple[str, LineEdit]
+        The body with the root ``title`` and the :class:`~._lines.LineEdit` of the insertion.
+
+    Raises
+    ------
+    SvgParseError
+        As :func:`insert_title`.
+    """
+    assert isinstance(body, str), type(body)
+    assert isinstance(title, str), type(title)
+
     if not normalize_text(title):
         raise SvgTitleError(describe("the title to insert is empty", "pass a title that is not empty"))
     located = locate(body)
@@ -698,11 +794,12 @@ def insert_title(body: str, title: str) -> str:
     return result
 
 
-def _insert_after_root_start_tag(located: Located, element: str) -> str:
-    """Return the located text with a line break and ``element`` inserted after the root start tag."""
+def _insert_after_root_start_tag(located: Located, element: str) -> tuple[str, LineEdit]:
+    """Return the located text with a line break and ``element`` inserted after the root start tag, and the edit."""
     at = located.root_start_tag_end
     data = located.data
-    result = (data[:at] + _LINE_BREAK_BYTES + element.encode(ENCODING) + data[at:]).decode(ENCODING)
+    inserted = _LINE_BREAK_BYTES + element.encode(ENCODING)
+    result = ((data[:at] + inserted + data[at:]).decode(ENCODING), line_edit(data, at, at, inserted))
     return result
 
 

@@ -30,14 +30,28 @@ carries the expat error only through ``__cause__`` and copies the line and the c
 message.
 
 Every message has the same shape, built by :func:`describe`: what was found, where (a 1-based
-file line, when one is known), and the fix.
+file line, when one is known), and the fix. A message is never longer than
+:data:`MAX_MESSAGE_CHARS`, so the 300-character cap of the non-raising ``ValidateResult`` (with
+the longest tool label in front) never cuts into the line or the fix (feat-275-svg Task 190.140):
+when a cause is too long (an element name or a URL of the content), the cause is shortened, never
+the line or the fix.
+
+The line is the line of the text the caller submitted. A tool that composes a new text from it
+(removes one specmgr block, inserts a root ``title``, inserts the block) before the checks run
+reports through :func:`reported_lines`: inside that context every line :func:`describe` writes is
+mapped back to the caller's text (feat-275-svg Task 190.130). The mapping is a context variable,
+so concurrent tool calls in other threads are not affected.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from xml.parsers import expat
 
 __all__ = [
+    "MAX_MESSAGE_CHARS",
     "SvgBlockError",
     "SvgNotAdoptedError",
     "SvgParseError",
@@ -47,11 +61,71 @@ __all__ = [
     "SvgSyntaxError",
     "SvgTitleError",
     "describe",
+    "reported_line",
+    "reported_lines",
     "syntax_error",
 ]
 
 #: The first file line; line references are 1-based.
 _FIRST_LINE = 1
+
+#: The longest message :func:`describe` builds. The generic ``validate`` tool and every write tool
+#: cap a ``ValidateResult`` message at 300 characters, and the longest tool label they put in front
+#: (``"svg set_classification (frontmatter): "``) has 38, so 260 keep every message whole.
+MAX_MESSAGE_CHARS = 260
+
+_PREFIX = "svg: "
+_FIX_SEPARATOR = "; fix: "
+_ELLIPSIS = "..."
+
+#: The shortest cause :func:`describe` keeps when it has to shorten one.
+_MIN_CAUSE_CHARS = 40
+
+#: The mapping from a line of the checked text to a line of the caller's text, when one is active.
+_LINE_MAP: ContextVar[Callable[[int], int] | None] = ContextVar("svg_line_map", default=None)
+
+
+@contextmanager
+def reported_lines(line_map: Callable[[int], int] | None) -> Iterator[None]:
+    """Map every line :func:`describe` writes inside the context through ``line_map`` (Task 190.130).
+
+    Parameters
+    ----------
+    line_map:
+        Maps a 1-based line of the text being checked to the 1-based line of the text the caller
+        submitted; ``None`` reports the lines unchanged.
+
+    Yields
+    ------
+    None
+        The context in which the mapping is active.
+    """
+    token = _LINE_MAP.set(line_map)
+    try:
+        yield
+    finally:
+        _LINE_MAP.reset(token)
+
+
+def reported_line(line: int) -> int:
+    """Return ``line`` as it is reported: mapped by the active :func:`reported_lines` context, if any.
+
+    Parameters
+    ----------
+    line:
+        A 1-based line of the text being checked.
+
+    Returns
+    -------
+    int
+        The 1-based line of the caller's text.
+    """
+    assert isinstance(line, int) and line >= _FIRST_LINE, line
+
+    line_map = _LINE_MAP.get()
+    result = line if line_map is None else line_map(line)
+    assert result >= _FIRST_LINE, result
+    return result
 
 
 class SvgParseError(AssertionError):
@@ -86,8 +160,12 @@ class SvgTitleError(SvgParseError):
     """The root ``title`` element is missing, empty, or present where none may be."""
 
 
-def describe(cause: str, fix: str, *, line: int | None = None) -> str:
+def describe(cause: str, fix: str, *, line: int | None = None, note: str = "") -> str:
     """Build one failure message: the cause, the file line when known, and the fix.
+
+    The message is at most :data:`MAX_MESSAGE_CHARS` long: a cause that does not fit is shortened
+    (ending in ``...``); ``note``, the line and the fix are always kept whole. The line is mapped by
+    the active :func:`reported_lines` context, if any.
 
     Parameters
     ----------
@@ -96,20 +174,29 @@ def describe(cause: str, fix: str, *, line: int | None = None) -> str:
     fix:
         What the author does about it, as one clause without a final full stop.
     line:
-        The 1-based file line the cause is on, or ``None`` when no single line applies.
+        The 1-based line the cause is on in the checked text, or ``None`` when no single line
+        applies.
+    note:
+        A remark kept whole after the cause (for example the number of further findings).
 
     Returns
     -------
     str
-        ``"svg: {cause} (file line {line}); fix: {fix}"``, without the line part when ``line`` is
-        ``None``.
+        ``"svg: {cause}{note} (file line {line}); fix: {fix}"``, without the line part when
+        ``line`` is ``None``.
     """
     assert isinstance(cause, str) and cause.strip(), cause
     assert isinstance(fix, str) and fix.strip(), fix
     assert line is None or (isinstance(line, int) and line >= _FIRST_LINE), line
+    assert isinstance(note, str), type(note)
 
-    where = "" if line is None else f" (file line {line})"
-    result = f"svg: {cause}{where}; fix: {fix}"
+    where = "" if line is None else f" (file line {reported_line(line)})"
+    tail = f"{note}{where}{_FIX_SEPARATOR}{fix}"
+    room = MAX_MESSAGE_CHARS - len(_PREFIX) - len(tail)
+    assert room >= _MIN_CAUSE_CHARS, (room, tail)
+    if len(cause) > room:
+        cause = cause[: room - len(_ELLIPSIS)].rstrip() + _ELLIPSIS
+    result = f"{_PREFIX}{cause}{tail}"
     return result
 
 

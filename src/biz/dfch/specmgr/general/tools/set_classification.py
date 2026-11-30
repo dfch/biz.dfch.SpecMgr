@@ -857,7 +857,9 @@ def _set_classification_svg(
         fm_data["updated"] = now
         with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):
             new_frontmatter = SvgFrontmatter(**fm_data)
-            text = recompose_stored(path, new_frontmatter)
+            text = recompose_stored(path, new_frontmatter, id_)
+        if isinstance(text, ParseFailureResult):
+            return text
         write_svg_file(path, text)
         read_svg(path)  # warm the cache with this write's own validated content
     return new_frontmatter

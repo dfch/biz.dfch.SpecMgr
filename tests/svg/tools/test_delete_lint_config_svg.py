@@ -159,6 +159,30 @@ class TestRepairSvg(unittest.TestCase):
         self.assertLess(text.index("## 1a. `svg` only"), text.index("## 2. Read the raw file"))
         self.assertNotIn("$", text.replace("$type", ""))
 
+    def test_two_blocks_and_a_foreign_id_go_to_the_raw_file_repair(self) -> None:
+        # feat-275-svg Task 190.150 (review G1): `adopt_svg` rejects exactly these two cases
+        text = " ".join(repair(_SVG, _ID).split())
+
+        self.assertIn(
+            '**More than one block, or `id="specmgr"` on another element** -- the `error` says the file has more '
+            "than one specmgr block",
+            text,
+        )
+        self.assertIn("`adopt_svg` rejects exactly these two cases (like `create_svg`), so do NOT call it", text)
+        self.assertIn("remove the extra block (keep the one block that holds this document's frontmatter", text)
+        self.assertIn("or give the other element another `id`", text)
+        route = text[text.index("## 1a.") : text.index("## 2. Read the raw file")]
+        invalid_block = route[route.index("**A missing or invalid block**") : route.index("**A defect in the body**")]
+        self.assertNotIn("more than one block", invalid_block)
+        self.assertNotIn('`id="specmgr"` on another element', invalid_block)
+
+    def test_restoring_final_takes_two_steps(self) -> None:
+        # feat-275-svg Task 190.150 (review G4): the svg state machine has no `draft -> final`
+        text = " ".join(repair(_SVG, _ID).split())
+
+        self.assertIn("The `svg` status machine has no `draft -> final`", text)
+        self.assertIn("call `set_status` twice, first with `review`, then with `final`", text)
+
     def test_every_other_domain_has_no_svg_route(self) -> None:
         for domain in WHOLE_BODY_DOMAINS:
             if domain == _SVG:

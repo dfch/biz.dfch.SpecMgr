@@ -10,188 +10,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
-  917cd16a-6509-4428-b196-a3f250b379ca; summary of the entries below): an
-  SVG image produced by another tool (Structurizr, PlantUML, ...) is stored
-  as a specmgr document whose frontmatter lives inside the image, in one
-  `<metadata id="specmgr">` element; the body is the file without it.
-  Documents live at `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`. New
-  tools `create_svg`, `adopt_svg` (store or re-import an SVG file by path),
-  `parse_svg`, `list_svg`, `get_svg`, `get_svg_example`,
-  `get_svg_template`, `get_svg_schema`; resources `specmgr://svg/example`,
-  `specmgr://svg/template` and the rulebook `specmgr://svg/rules` (the
-  input form and a closed security allowlist: specmgr rejects, it never
-  sanitizes); prompts `create_svg`/`update_svg`. Every generic tool
-  (`validate`, `update`, `edit`, `set_status`, `set_classification`,
-  `delete`, `list_languages`, `check_translation_drift`, `list_references`,
-  `find_related`, `get_reference_diagram`) takes `type="svg"`, as do
-  `specmgr lint`, `specmgr diagram refs`, the `repair` and
-  `translate_artifact` prompts and `specmgr://config`; `SVG` is the 12th
-  reference tag and the reference-graph palette's 16th entry (`Plum`). The
-  OpenCode host surface is the `specmgr-svg` skill and the
-  `/svg-adopt <path>` command.
-
-- The pure library of the new `svg` document type (an SVG image that
-  carries the specmgr frontmatter inside the SVG itself; the first
-  non-markdown domain, DEC 917cd16a-6509-4428-b196-a3f250b379ca), under
-  `svg/models/v1/`: `SvgFrontmatter` (status `draft`/`review`/`final`, its
-  state machine table, a mandatory canonical-UUID `id`, no value with
-  `]]>`), the raw-text pre-check (UTF-8 only, no `<!DOCTYPE`/`<!ENTITY`,
-  4 MiB for the body and 64 KiB for the block), the block operations
-  `locate`/`split`/`compose`/`insert_title` (the block is the one SVG
-  `metadata` element with `id="specmgr"`, read by its XML meaning and
-  written in one canonical form as the first child of the root), the
-  closed security allowlist with the packaged
-  `svg/data/svg_allowlist.json` (no `script`, no `foreignObject`, no
-  animation element, no event-handler or URL-loading attribute, `href` and
-  CSS `url()` only as a `#fragment`), the text set (root `title` and root
-  `desc`), and `parse_svg(text)` returning `SvgDocument`. Every failure is
-  an `SvgParseError` (an `AssertionError`), a `pydantic.ValidationError`
-  or a `yaml.YAMLError`, with a message that names the cause and the fix.
-  Standard library only (`xml.parsers.expat`). No tool, resource or prompt
-  is registered yet and `svg` is not in the domain registry; the fixtures
-  are `tests/fixtures/svg/corpus/` (20 Structurizr and PlantUML exports,
-  16 input forms) and `tests/fixtures/svg/attacks/` (53 attack samples)
-  (feat-275-svg Phase 100, GitHub issue #275).
-
-- A per-domain document file suffix for the shared sharded-layout helpers
-  and `specmgr lint` (behavior-preserving; every markdown domain keeps
-  `.md`): `sharded_doc_path`, `sharded_variant_path`, `new_variant_path`,
-  `assert_variant_absent`, `iter_doc_paths`, `iter_doc_paths_all_languages`,
-  `find_doc_path_by_id` and `find_parse_failure` in
-  `general/tools/_doc_paths.py` take a keyword-only `suffix` (default the
-  new `DEFAULT_DOC_SUFFIX`, `.md`; shape-asserted), the domain registry's
-  `WholeBodyDomain` gains a `suffix` field (default `.md`, the one place a
-  domain's suffix is stated), and `specmgr lint` reads it for the
-  root-name-independent sharded shape, the `--type`/`--all` sweeps and the
-  `--dir` classification (its probe and its messages); the docs-anchored
-  placement validator stays suffix-independent. The prerequisite for the
-  `.svg` documents of the `svg` domain (feat-275-svg Phase 110, GitHub
-  issue #275).
-
-- The standalone `svg` domain's MCP surface (registered in `server.py`; not
-  yet in the domain registry, so the generic tools do not accept
-  `type="svg"` yet): the tools `create_svg(content, title, id, language)`
-  (stores SVG text as a new document with a fresh specmgr block, one block
-  in the content discarded unread, the root `title` from the content or the
-  `title` parameter, the complete text validated before an atomic write to
-  `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`),
-  `adopt_svg(path, title, id, language)` (`create_svg` for an SVG file; with
-  an existing document's `id` it imports the file again, keeping the id,
-  the path, the file name and, for a healthy document, the frontmatter;
-  returns `AdoptSvgResult`), `parse_svg`, `list_svg`, `get_svg` (`raw=True`
-  returns the body, the file without the block),
-  `get_svg_example`/`get_svg_template`/`get_svg_schema`; the resources
-  `specmgr://svg/example`, `specmgr://svg/template` and the rulebook
-  `specmgr://svg/rules`; the prompts `create_svg`/`update_svg`; the packaged
-  `svg/data/` files (shipped through a new `pyproject.toml` package-data
-  entry, the allowlist included) and `docs/svg_schema.json` with its
-  `specmgr-schema-svg-package` pre-commit hook and CI step
-  (feat-275-svg Phase 120, GitHub issue #275).
-
-- `svg` in the domain registry (`general/tools/_domains.py`, directly
-  after `set`, `suffix=".svg"`, its status state machine registered in
-  `_status_fsm.py`), so `svg` is a UUID and a language-aware domain, and
-  the generic `validate` tool accepts `type="svg"`: `full=False` checks a
-  body (one specmgr block in it is removed unread, then the input form,
-  the security profile and a non-empty root `title`; exactly what
-  `create_svg` accepts without a `title`), `full=True` a complete stored
-  file (a missing block is `valid=False` pointing at `adopt_svg`); neither
-  raises a shape `ValueError`. Every other generic tool and cross-domain
-  consumer treats `svg` as pending until its phase (the temporary
-  `_INTEGRATION_PENDING` mapping and its closed `INTEGRATION_GROUPS`): its
-  `type` schema does not name `svg`, a direct call is an unknown-type
-  `ValueError`, `specmgr lint`, `specmgr://config`, `repair` and
-  `translate_artifact` leave it out, and the similarity corpus and the
-  startup warmup never read an `svg` file. The `svg` tools now check `id`
-  and `language` with `validate_id`/`guard_language` (messages unchanged)
-  (feat-275-svg Phase 130, GitHub issue #275).
-
-- The generic `set_status` and `set_classification` tools accept
-  `type="svg"` (their MCP `type` schemas now name `svg`), for the EN
-  document and for a language variant: they rewrite the specmgr block only
-  -- the stored file is split into its block and its body, the unchanged
-  body is composed with the new frontmatter in the canonical block, the
-  complete text is validated in full and only then is the file replaced
-  atomically -- so the body stays byte-identical and a block another tool
-  rewrote, moved or pretty-printed becomes canonical. `set_status` enforces
-  the `svg` state machine (`draft -> review`, `review -> draft`,
-  `review -> final`, `final -> draft`) with the existing
-  `InvalidStatusResult`/`InvalidStatusTransitionResult`/
-  `ParseFailureResult` channels; `set_classification` rejects a value that
-  contains `]]>` or a character XML 1.0 does not allow with a `ValueError`
-  before any file access (a blank value clears the field)
-  (feat-275-svg Phase 140, GitHub issue #275).
-- The generic `update` (whole body and line range) and `edit` tools accept
-  `type="svg"` (their MCP `type` schemas now name `svg`), for the EN
-  document and for a language variant. They address the body only -- the
-  file without its specmgr block, the text `get_svg(raw=True)` returns --
-  so the block is never addressed (`edit` with `old_str='id="specmgr"'`
-  finds no match). One specmgr block inside the submitted content (or the
-  spliced or edited result) is removed unread; two blocks, `id="specmgr"`
-  on another element, or a result without a root `title` return the
-  non-raising `ValidateResult` with nothing written. Whole-body `content`
-  is accepted exactly when `validate(type="svg", full=False)` accepts it.
-  A line-range replace keeps every line outside the range, and the body's
-  final line break or its absence, unchanged. The new body is composed
-  with the stored frontmatter (`updated` bumped) in the canonical block
-  and the complete text is validated in full before the file is replaced
-  atomically (feat-275-svg Phase 150, GitHub issue #275).
-
-- `svg` support in the generic `delete` tool, the `repair` prompt,
-  `specmgr lint` and `specmgr://config`. `delete(type="svg")` removes the
-  one `.svg` file of the EN document (with `language`, only that variant)
-  and invalidates its document and embedding cache entries; its MCP `type`
-  schema now names `svg`. The `repair` prompt for `svg` (and the OpenCode
-  `/repair` command, `repair` skill and `doc-repairer` agent) repairs a
-  missing or invalid specmgr block with `adopt_svg(path, id=...)` on the
-  stored file, never by writing a block by hand; only a defect in the body
-  goes through the raw-file loop with `validate(type="svg", full=True)`.
-  `specmgr lint` lints `docs/svg/<lang>/<2-hex>/<file>.svg` with the full
-  `parse_svg` (through the registry's `parse_text`), reports
-  `/repair svg <id>` for a failure, reports every other position under
-  `docs/svg/` as a layout violation (exit 2, never parsed), and the
-  `--type svg`/`--all` sweeps enumerate the sharded `.svg` files; the
-  `specmgr-lint` pre-commit hook and the CI step select `.svg` files under
-  `docs/svg/` only (the artifact pattern gains `docs/svg/.+\.svg`).
-  `specmgr://config` lists the `svg` base directory (feat-275-svg Phase
-  160, GitHub issue #275).
-
-- `svg` support in the cross-domain consumers. `SVG` joins the shared
-  reference-tag vocabulary (12 tags: `GOL`/`PRB`/`QA`/`UC`/`REQ`/`RSK`/
-  `DEC`/`VCR`/`SYSRS`/`TXT`/`SVG`/`FEAT`): `list_references` takes
-  `type="svg"` and scans an image's root `title` and root `desc` only
-  (never the raw file, nested `title` elements or `text` labels), an
-  `SVG <uuid>` reference resolves to the image's root `title` and path, and
-  `set` `## Items` accept `SVG` bullets. `find_related`/`find_similar_text`
-  embed an `svg` document from its root `title`, its non-bookkeeping
-  frontmatter and its root `desc`; an `svg` file that fails to parse, or is
-  not UTF-8, is a failed hit embedded from the marker only and never makes
-  the tools or the startup warmup raise. The reference-graph tools and
-  `specmgr diagram refs` take `type="svg"`: `svg` is the 15th domain of the
-  group order (after `set`) and the palette gains a 16th entry, `SVG`
-  coloured `Plum` (after `SET`, before `UNRESOLVED`; the
-  `specmgr://reference-graph` rulebook is amended). The OpenCode
-  `specmgr-refs` skill names `svg` and the new counts (feat-275-svg Phase
-  170, GitHub issue #275).
-
-- `svg` in the language tools and the host surface, and the end of the
-  temporary pending mapping. `list_languages` lists `svg` variants (the
-  shared variant lookup reads each domain's registry file suffix), and
-  `check_translation_drift(type="svg")` reports staleness (the two
-  frontmatters' `updated`, read from each side's specmgr block) and the
-  `unparseable` finding for a side that fails to parse, never a `missing`,
-  `extra` or `reordered` finding: an image has no heading skeleton, which
-  the tool description, `specmgr://i18n` (new section 5.3: translate the
-  root `title`, the root `desc` and the visible text, never the block,
-  `id` attributes or the structure) and `specmgr://svg/rules` state; the
-  result model is unchanged. The `translate_artifact` prompt and the
-  OpenCode `/translate`, `/translation-status` and their skills accept
-  `svg`. The temporary `_INTEGRATION_PENDING` mapping and its derivation
-  are deleted: every generic tool's `type` schema names `svg` again
-  through the shared `WholeBodyType` (`edit` and `list_references` through
-  their registry `Literal`s). New OpenCode skill `specmgr-svg` (every
-  `svg` task and the adopt flow) and command `/svg-adopt <path>`, both in
-  the harness bundle (feat-275-svg Phase 180, GitHub issue #275).
+  917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
+  tool (Structurizr, PlantUML, ...) is stored as a specmgr document whose
+  frontmatter lives inside the image, in one `<metadata id="specmgr">`
+  element (the specmgr block, YAML in a CDATA section, read by its XML
+  meaning and written in one canonical form as the first child of the
+  root); the body is the file without the block. Documents live at
+  `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`; the status vocabulary
+  is `draft`/`review`/`final` (`draft -> review`, `review -> draft`,
+  `review -> final`, `final -> draft`).
+  - **Tools, resources, prompts**: `create_svg`, `adopt_svg` (store an SVG
+    file by path, or import it again for an existing document, keeping its
+    id, path, file name and, when it still parses, its frontmatter; the
+    source file's size is checked before it is read), `parse_svg`,
+    `list_svg`, `get_svg` (`raw=True` returns the body), `get_svg_example`,
+    `get_svg_template`, `get_svg_schema`; resources `specmgr://svg/example`,
+    `specmgr://svg/template` and the rulebook `specmgr://svg/rules`;
+    prompts `create_svg`/`update_svg`; the packaged `svg/data/` files and
+    `docs/svg_schema.json`.
+  - **Input form and security profile** (standard library only,
+    `xml.parsers.expat`): UTF-8, no `<!DOCTYPE`/`<!ENTITY`, at most 4 MiB
+    for the body and 64 KiB for the block, an unprefixed `svg` root with
+    content; a closed allowlist in `svg/data/svg_allowlist.json` -- no
+    `script`, `foreignObject` or animation element, no XHTML, no event
+    handler, `xml:base` or URL-loading attribute, `href` and CSS `url()`
+    only as a `#fragment` (plus links on `a` and raster `data:` images on
+    `image`), no `@import`, CSS backslash escapes decoded before matching,
+    the strings of `image-set()`/`image()`/`src()` checked as URLs, every
+    network-path reference (`//`, `\\`, `/\`, `\/`) rejected, and a
+    processing instruction outside the block accepted only with a listed
+    target (`plantuml`/`plantuml-src`; `xml-stylesheet` is rejected).
+    specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
+    (an `AssertionError`), a `pydantic.ValidationError` or a
+    `yaml.YAMLError` whose message names the cause, the line of the text the
+    caller submitted, and the fix, within the 300-character `ValidateResult`
+    cap.
+  - **Generic tools**: `svg` is in the domain registry
+    (`general/tools/_domains.py`, after `set`) with a per-domain document
+    file suffix (`WholeBodyDomain.suffix`, `.svg`; every markdown domain
+    keeps `.md`, and the shared sharded-layout helpers take a keyword-only
+    `suffix`). `validate` (`full=False` a body, one block in it removed
+    unread; `full=True` a stored file, a missing block `valid=False`
+    pointing at `adopt_svg`), `set_status`/`set_classification` (the block
+    only, the body byte-identical), `update`/`edit` (the body only, never
+    the block; a line-range replace keeps every other line and the final
+    line break), `delete`, `list_languages` and `check_translation_drift`
+    (staleness and `unparseable` only, no heading findings) accept
+    `type="svg"`, EN and language variants, with their unchanged contracts.
+  - **Cross-domain consumers**: `SVG` is the 12th reference tag
+    (`list_references` scans an image's root `title` and root `desc` only;
+    `set` items accept `SVG`), `find_related`/`find_similar_text` embed the
+    root `title`, the non-bookkeeping frontmatter and the root `desc`, and
+    the reference-graph tools and `specmgr diagram refs` draw `SVG` in
+    `Plum` (the palette's 16th entry). `specmgr lint` lints
+    `docs/svg/<lang>/<2-hex>/<file>.svg` with the full parse (other
+    positions are layout violations), `specmgr://config` lists the base
+    directory, and the `repair` and `translate_artifact` prompts accept
+    `svg` (a missing or unreadable block is imported again with
+    `adopt_svg`; more than one block, `id="specmgr"` on another element and
+    a body defect are repaired in the raw file).
+  - **OpenCode**: the `specmgr-svg` skill and the `/svg-adopt <path>`
+    command, in the harness bundle; the `repair`, `specmgr-refs`,
+    `translate-artifact` and `translation-status` surfaces name `svg`.
 
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a

@@ -76,5 +76,9 @@
     "jpeg",
     "gif",
     "webp"
+  ],
+  "processing_instruction_targets": [
+    "plantuml",
+    "plantuml-src"
   ]
 }

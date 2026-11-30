@@ -1,0 +1,90 @@
+# `biz.dfch.specmgr.svg.models.v1._lines`
+
+Map the lines of a composed text back to the lines of the caller's text (feat-275-svg Task 190.130).
+
+The write tools do not check the text the caller submitted as it is: they remove one specmgr
+block from it, may insert a root ``title`` and then insert the canonical block, and the complete
+result is checked. Each of these steps replaces one contiguous span of the text (a removal or an
+insertion), recorded as one :class:`LineEdit`. A :class:`LineMap` is the sequence of edits from
+the caller's text to the checked text; called with a line of the checked text it returns the line
+of the caller's text, so a rejection names the line the caller sees (REQ-009, REQ-010, REQ-015).
+
+A line that the edits inserted (the new block or the new title) maps to the line the insertion
+starts on, the line of the root start tag; a line that a removal joined maps to the line the
+removal starts on.
+
+## Classes
+
+### `LineEdit`
+
+One replaced span of a text, counted in lines.
+
+Attributes:
+    line: The 1-based line of the text before the edit on which the replaced span starts.
+    removed: The number of line breaks in the removed span.
+    inserted: The number of line breaks in the inserted span.
+
+**Methods:**
+
+- `back(self, line: 'int') -> 'int'`
+  Return the line of the text before the edit for ``line`` of the text after it.
+
+  Parameters
+  ----------
+  line:
+      A 1-based line of the text after the edit.
+
+  Returns
+  -------
+  int
+      The 1-based line of the text before the edit.
+
+
+### `LineMap`
+
+The edits from the caller's text to a checked text, in the order they were made.
+
+Calling the map with a line of the checked text returns the line of the caller's text. The
+empty map is the identity.
+
+Attributes:
+    edits: The edits, the first one made on the caller's text.
+
+**Methods:**
+
+- `then(self, edit: 'LineEdit | None') -> 'LineMap'`
+  Return the map extended by ``edit`` (made on the text this map leads to); ``None`` is no edit.
+
+  Parameters
+  ----------
+  edit:
+      The next edit, or ``None``.
+
+  Returns
+  -------
+  LineMap
+      The extended map.
+
+
+## Functions
+
+### `line_edit(data: 'bytes', start: 'int', end: 'int', inserted: 'bytes') -> 'LineEdit'`
+
+Return the :class:`LineEdit` of replacing ``data[start:end]`` with ``inserted``.
+
+Parameters
+----------
+data:
+    The text before the edit, as UTF-8 bytes.
+start:
+    The byte index at which the replaced span starts.
+end:
+    The byte index after the replaced span (``start`` for a pure insertion).
+inserted:
+    The inserted bytes (empty for a pure removal).
+
+Returns
+-------
+LineEdit
+    The edit, counted in lines.
+

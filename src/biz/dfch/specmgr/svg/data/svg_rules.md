@@ -136,10 +136,25 @@ with one of the link schemes below; on an `image` element also as a
 
 (d) CSS, in `style` elements and in every attribute value: `url()` is
 accepted only with a `#fragment`, and `@import` is rejected (so a font
-embedded in CSS is rejected too).
+embedded in CSS is rejected too). CSS backslash escapes are decoded before
+the text is checked, so `@\69mport` is an `@import` and `u\72l(` a `url(`.
+Every string in an `image-set()`, `image()` or `src()` function (also with a
+vendor prefix such as `-webkit-image-set()`) is a URL and is accepted only
+as a `#fragment`.
 
-A URL with a control character, and a reference that starts with `//` or
-`\\`, is rejected everywhere; schemes are compared case-insensitively.
+(e) Processing instructions: a processing instruction (`<?target ...?>`)
+outside the specmgr block is accepted only when its target is one of the
+processing instruction targets below (the `plantuml` and `plantuml-src`
+instructions PlantUML writes into its exports); every other one, an
+`xml-stylesheet` instruction that loads a CSS style sheet or an XSL
+transformation included, is rejected, before the root element and inside
+it. The XML declaration (`<?xml version="1.0"?>`) is not a processing
+instruction. A processing instruction inside the specmgr block is rejected
+by the block rule (section 1).
+
+A URL with a control character, and a network-path reference (one whose
+first two characters are each `/` or `\`: `//`, `\\`, `/\` and `\/`), is
+rejected everywhere; schemes are compared case-insensitively.
 
 The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 
@@ -225,6 +240,17 @@ The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 - `gif`
 - `webp`
 
+### Processing instruction targets
+
+- `plantuml`
+- `plantuml-src`
+
+Every rejection names its cause, the line and the fix. The line is the line
+of the text you submitted (for `update` in line-range mode and for `edit`,
+of the resulting body), not of the text specmgr composes from it, and a
+message is never cut inside its fix: a name or a URL of the image that is
+too long is shortened in the message instead.
+
 ## 5. The text set
 
 The similarity search (`find_related`, `find_similar_text`) and the
@@ -269,15 +295,21 @@ shows it as a failed row, `get_svg` returns a `ParseFailureResult`, and
 `specmgr lint` fails it (with the pointer `/repair svg <id>`). The recovery
 is to import the file again: call `adopt_svg` with the file's own path and,
 to keep the document's `id`, with the `id` from its file name
-(`<uuid>-<slug>.svg`). The same holds for a block that is invalid (two
-blocks, `id="specmgr"` on another element, a block that holds anything but
-the frontmatter, a frontmatter that does not validate): never write or edit
-the block by hand; `adopt_svg` with the `id` writes a fresh block when the
-stored one cannot be read (status `draft`, version `1.0.0`; restore the
-status and the classification with `set_status` and `set_classification`
-afterwards). The `repair` prompt follows this route; only a defect in the
-body is repaired in the raw file, checked with
-`validate(type="svg", full=True)`. The same call imports a
+(`<uuid>-<slug>.svg`). The same holds for a block that is invalid (a block
+that holds anything but the frontmatter, a frontmatter that does not
+validate): never write or edit the block by hand; `adopt_svg` with the `id`
+writes a fresh block when the stored one cannot be read (status `draft`,
+version `1.0.0`; restore the status and the classification with
+`set_status` and `set_classification` afterwards -- the state machine has
+no `draft -> final`, so `final` is restored in two steps, `draft -> review`
+and then `review -> final`). Two cases are not imported again, because
+`adopt_svg` rejects them like `create_svg`: a file with more than one block,
+and a file in which another element carries `id="specmgr"`. Repair them in
+the raw file -- remove the extra block (keep the one that holds this
+document's frontmatter), or give the other element another `id` -- and
+check the file with `validate(type="svg", full=True)` until it passes. The
+`repair` prompt follows this route; a defect in the body is repaired in the
+raw file the same way. The same call imports a
 regenerated image for an existing document: the frontmatter, the id, the
 path and the file name are kept, and the stored title is carried over when
 the new file has no root `title`.

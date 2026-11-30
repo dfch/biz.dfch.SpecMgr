@@ -147,8 +147,8 @@ def create_svg(
     )
     try:
         with wrap_tool_errors(domain=SVG_TYPE_NAME, tool="create_svg", channel=BODY_CHANNEL):
-            body = prepare_body(content, title)
-            text, doc = compose_document(body, new_frontmatter)
+            body, line_map = prepare_body(content, title)
+            text, doc = compose_document(body, new_frontmatter, line_map=line_map)
     except _CAUGHT_EXCEPTIONS as ex:
         message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
         return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])

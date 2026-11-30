@@ -35,6 +35,7 @@ from biz.dfch.specmgr.svg.models.v1._security import (
     RULE_CSS_URL,
     RULE_EVENT_ATTRIBUTE,
     RULE_HREF,
+    RULE_PROCESSING_INSTRUCTION,
     RULE_SVG_ELEMENT,
     RULE_URL_ATTRIBUTE,
     RULE_XHTML_ELEMENT,
@@ -57,6 +58,7 @@ _ALL_RULES = {
     RULE_HREF,
     RULE_CSS_URL,
     RULE_CSS_IMPORT,
+    RULE_PROCESSING_INSTRUCTION,
 }
 
 #: Every attack sample and the rule that must reject it (a file may violate further rules).
@@ -108,6 +110,7 @@ _ATTACKS: dict[str, str] = {
     "use-external.svg": RULE_HREF,
     "use-network-path.svg": RULE_HREF,
     "use-backslash-network-path.svg": RULE_HREF,
+    "a-slash-backslash-network-path.svg": RULE_HREF,  # feat-275-svg Task 190.120 (review G2)
     # (d) CSS
     "style-import.svg": RULE_CSS_IMPORT,
     "style-import-uppercase.svg": RULE_CSS_IMPORT,
@@ -118,6 +121,16 @@ _ATTACKS: dict[str, str] = {
     "style-attr-url-unterminated.svg": RULE_CSS_URL,
     "attr-url-external.svg": RULE_CSS_URL,
     "attr-url-uppercase.svg": RULE_CSS_URL,
+    # (d) CSS escapes and string URLs, feat-275-svg Task 190.110 (review E2)
+    "style-import-escaped.svg": RULE_CSS_IMPORT,
+    "style-attr-url-escaped.svg": RULE_CSS_URL,
+    "style-attr-image-set.svg": RULE_CSS_URL,
+    "style-src-function.svg": RULE_CSS_URL,
+    # (e) processing instructions, feat-275-svg Task 190.100 (review E1)
+    "pi-stylesheet-css.svg": RULE_PROCESSING_INSTRUCTION,
+    "pi-stylesheet-xsl.svg": RULE_PROCESSING_INSTRUCTION,
+    "pi-stylesheet-css-inside.svg": RULE_PROCESSING_INSTRUCTION,
+    "pi-stylesheet-xsl-inside.svg": RULE_PROCESSING_INSTRUCTION,
 }
 
 #: Room for a tool prefix below the 300 characters at which the generic `validate` tool cuts a message.
@@ -200,11 +213,21 @@ class TestAllowlistData(unittest.TestCase):
 
         sut = load_allowlist()
 
-        self.assertEqual(sorted(raw), ["forbidden_attributes", "image_data_types", "link_schemes", "svg_elements"])
+        self.assertEqual(
+            sorted(raw),
+            [
+                "forbidden_attributes",
+                "image_data_types",
+                "link_schemes",
+                "processing_instruction_targets",
+                "svg_elements",
+            ],
+        )
         self.assertEqual(sut.svg_elements, frozenset(raw["svg_elements"]))
         self.assertEqual(sut.forbidden_attributes, frozenset(raw["forbidden_attributes"]))
         self.assertEqual(sut.link_schemes, frozenset(raw["link_schemes"]))
         self.assertEqual(sut.image_data_types, frozenset(raw["image_data_types"]))
+        self.assertEqual(sut.processing_instruction_targets, frozenset(raw["processing_instruction_targets"]))
 
     def test_the_list_holds_no_active_element(self) -> None:
         sut = load_allowlist()
@@ -225,6 +248,7 @@ class TestAllowlistData(unittest.TestCase):
         )
         self.assertEqual(sut.link_schemes, frozenset({"http", "https", "mailto"}))
         self.assertEqual(sut.image_data_types, frozenset({"png", "jpeg", "gif", "webp"}))
+        self.assertEqual(sut.processing_instruction_targets, frozenset({"plantuml", "plantuml-src"}))
 
 
 class TestElementRule(unittest.TestCase):
@@ -323,7 +347,8 @@ class TestHrefRule(unittest.TestCase):
         self.assertEqual(_rules('<use href="data:image/png;base64,AAAA"/>'), [RULE_HREF])
 
     def test_a_network_path_reference_is_rejected_on_a_link_element_too(self) -> None:
-        for href in ("//example.org/x", "\\\\server\\share"):
+        # feat-275-svg Task 190.120: any two of `/` and `\` (`/\` and `\/` were accepted as relative references)
+        for href in ("//example.org/x", "\\\\server\\share", "/\\evil.example", "\\/evil.example", " /\\evil.example"):
             with self.subTest(href=href):
                 self.assertEqual(_rules(f'<a href="{href}"><rect/></a>'), [RULE_HREF])
 
@@ -376,8 +401,92 @@ class TestCssRule(unittest.TestCase):
     def test_a_style_element_in_cdata_is_checked(self) -> None:
         self.assertEqual(_rules("<style><![CDATA[@import url(a.css);]]></style>"), [RULE_CSS_IMPORT, RULE_CSS_URL])
 
+    def test_css_escapes_are_decoded_before_matching(self) -> None:
+        # feat-275-svg Task 190.110 (review E2): every form of a CSS escape (CSS Syntax 3, 4.3.7)
+        cases = {
+            '<style>@\\69mport "a.css";</style>': [RULE_CSS_IMPORT],
+            "<style>@\\69 mport 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>@\\000069mport 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>@i\\mport 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>@IM\\PORT 'a.css';</style>": [RULE_CSS_IMPORT],
+            "<style>@im\\\nport 'a.css';</style>": [RULE_CSS_IMPORT],
+            '<rect style="fill:u\\72l(https://example.org/x)"/>': [RULE_CSS_URL],
+            '<rect style="fill:\\75 rl(https://example.org/x)"/>': [RULE_CSS_URL],
+            '<rect fill="u\\rl(https://example.org/x)"/>': [RULE_CSS_URL],
+            '<rect style="fill:url(\\68ttps://example.org/x)"/>': [RULE_CSS_URL],
+        }
+        for content, rules in cases.items():
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content), rules)
+
+    def test_a_backslash_that_decodes_to_nothing_harmful_is_accepted(self) -> None:
+        self.assertEqual(_rules('<style>.a::before { content: "\\2192" } .b { fill: url(\\#g) }</style>'), [])
+        self.assertEqual(_rules('<text font-family="a\\ b">x</text><desc>C:\\temp</desc>'), [])
+
+    def test_the_strings_of_image_set_image_and_src_are_urls(self) -> None:
+        # feat-275-svg Task 190.110 (review E2): `image-set('https://...')` passed as a string URL
+        for function in ("image-set", "-webkit-image-set", "IMAGE-SET", "image", "src"):
+            with self.subTest(function=function):
+                self.assertEqual(
+                    _rules(f"<rect style=\"mask: {function}('https://example.org/x.png' 1x)\"/>"), [RULE_CSS_URL]
+                )
+                self.assertEqual(_rules(f'<style>.a {{ mask: {function}("x.png" 1x) }}</style>'), [RULE_CSS_URL])
+                self.assertEqual(_rules(f"<rect style=\"mask: {function}('#m' 1x, '#n' 2x)\"/>"), [])
+
+    def test_a_url_inside_image_set_is_reported_once_and_unterminated_strings_are_rejected(self) -> None:
+        self.assertEqual(_rules("<rect style=\"mask: image-set(url('x.png') 1x)\"/>"), [RULE_CSS_URL])
+        self.assertEqual(_rules('<rect style="mask: image-set(url(#m) 1x, linear-gradient(red, blue) 2x)"/>'), [])
+        self.assertEqual(_rules("<rect style=\"mask: image-set('#m' 1x\"/>"), [RULE_CSS_URL])
+        self.assertEqual(_rules('<rect style="mask: src(\'x.png"/>'), [RULE_CSS_URL])
+
     def test_text_outside_style_elements_is_not_css(self) -> None:
         self.assertEqual(_rules("<text>@import url(https://example.org/)</text><desc>url(x)</desc>"), [])
+
+
+class TestProcessingInstructionRule(unittest.TestCase):
+    """Rule (e), feat-275-svg Task 190.100 (review E1): processing instructions outside the specmgr block."""
+
+    def test_an_xml_stylesheet_instruction_is_rejected_before_the_root_and_inside_it(self) -> None:
+        for kind in ("text/css", "text/xsl"):
+            instruction = f'<?xml-stylesheet type="{kind}" href="https://example.org/x"?>'
+            with self.subTest(kind=kind, where="before the root"):
+                findings = security_findings(precheck(f"{instruction}\n{_OPEN}</svg>"))
+                self.assertEqual(
+                    [(finding.rule, finding.line) for finding in findings], [(RULE_PROCESSING_INSTRUCTION, 1)]
+                )
+            with self.subTest(kind=kind, where="inside the root"):
+                findings = security_findings(precheck(f"{_OPEN}\n<g>\n{instruction}</g></svg>"))
+                self.assertEqual(
+                    [(finding.rule, finding.line) for finding in findings], [(RULE_PROCESSING_INSTRUCTION, 3)]
+                )
+
+    def test_the_listed_targets_are_accepted_and_the_targets_are_compared_case_sensitively(self) -> None:
+        self.assertEqual(
+            _rules("<?plantuml 1.2026.6?><?plantuml-src SoWkIImgAStDuNBAJrBGjLDmpCbCJbMmKiX8pSd9vt98pKi1IW80?>"), []
+        )
+        self.assertEqual(_rules("<?PlantUML 1.2026.6?>"), [RULE_PROCESSING_INSTRUCTION])
+        self.assertEqual(_rules("<?tool data?>"), [RULE_PROCESSING_INSTRUCTION])
+
+    def test_the_xml_declaration_is_not_a_processing_instruction(self) -> None:
+        self.assertEqual(security_findings(precheck(f'<?xml version="1.0" encoding="UTF-8"?>\n{_OPEN}</svg>')), [])
+
+    def test_an_instruction_inside_the_specmgr_block_is_left_to_the_block_rule(self) -> None:
+        block = '<metadata id="specmgr"><![CDATA[x]]><?xml-stylesheet href="x.css"?></metadata>'
+        other = '<metadata id="other"><?xml-stylesheet href="x.css"?></metadata>'
+
+        self.assertEqual(_rules(block), [])
+        self.assertEqual(_rules(other), [RULE_PROCESSING_INSTRUCTION])
+
+    def test_the_message_names_the_target_the_accepted_targets_and_the_fix(self) -> None:
+        with self.assertRaises(SvgSecurityError) as ctx:
+            check_security(f'<?xml-stylesheet type="text/xsl" href="x.xsl"?>\n{_OPEN}</svg>')
+
+        message = str(ctx.exception)
+        self.assertIn(
+            "the processing instruction `<?xml-stylesheet` is not accepted outside the specmgr block", message
+        )
+        self.assertIn("(accepted targets: `plantuml`, `plantuml-src`)", message)
+        self.assertIn("(file line 1); fix: remove it", message)
 
 
 class TestCheckSecurity(unittest.TestCase):

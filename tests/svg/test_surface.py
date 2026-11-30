@@ -60,12 +60,13 @@ _TOOLS = frozenset(
 _RESOURCES = frozenset({"specmgr://svg/example", "specmgr://svg/template", "specmgr://svg/rules"})
 _PROMPTS = frozenset({"create_svg", "update_svg"})
 
-#: The rulebook sections that hold the four allowlist lists, keyed by the allowlist file's keys.
+#: The rulebook sections that hold the five allowlist lists, keyed by the allowlist file's keys.
 _RULES_SECTIONS = {
     "svg_elements": "### Accepted SVG elements",
     "forbidden_attributes": "### Rejected attributes",
     "link_schemes": "### Link schemes on `a`",
     "image_data_types": "### Raster types on `image`",
+    "processing_instruction_targets": "### Processing instruction targets",
 }
 
 _BULLET = re.compile(r"^- `([^`]+)`$")
@@ -226,6 +227,42 @@ class TestPackaging(unittest.TestCase):
         )
         unmatched = [name for name in files if not any(fnmatch.fnmatch(name, pattern) for pattern in globs)]
         self.assertEqual(unmatched, [])
+
+
+class TestRulesResourceReviewFixes(unittest.TestCase):
+    """feat-275-svg Phase 190: the rulebook states the new rules and the raw-file repair of two cases."""
+
+    def setUp(self) -> None:
+        self.rules = " ".join(read_packaged_text("svg", "rules").split())
+
+    def test_the_rulebook_states_the_processing_instruction_rule_and_the_css_rules(self) -> None:
+        self.assertIn(
+            "(e) Processing instructions: a processing instruction (`<?target ...?>`) outside the specmgr", self.rules
+        )
+        self.assertIn(
+            "an `xml-stylesheet` instruction that loads a CSS style sheet or an XSL transformation", self.rules
+        )
+        self.assertIn("CSS backslash escapes are decoded before the text is checked", self.rules)
+        self.assertIn("Every string in an `image-set()`, `image()` or `src()` function", self.rules)
+        self.assertIn("`//`, `\\\\`, `/\\` and `\\/`", self.rules)
+        self.assertIn("The line is the line of the text you submitted", self.rules)
+
+    def test_the_recovery_section_sends_two_blocks_and_a_foreign_id_to_the_raw_file(self) -> None:
+        self.assertIn(
+            "Two cases are not imported again, because `adopt_svg` rejects them like `create_svg`", self.rules
+        )
+        self.assertIn("`final` is restored in two steps, `draft -> review` and then `review -> final`", self.rules)
+
+
+class TestSourcesAreAscii(unittest.TestCase):
+    """feat-275-svg Task 190.170 (review S1): no invisible literal character in the ``svg`` sources."""
+
+    def test_every_svg_source_file_is_ascii(self) -> None:
+        sources = sorted((_REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / "svg").rglob("*.py"))
+        self.assertGreater(len(sources), 20)
+        for path in sources:
+            with self.subTest(path=path.name):
+                self.assertTrue(path.read_text(encoding="utf-8").isascii())
 
 
 if __name__ == "__main__":

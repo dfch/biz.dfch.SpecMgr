@@ -83,19 +83,23 @@ read and the write-back must be host-native.
    - **For `svg`, route by the defect.** An `svg` document is an SVG file
      whose frontmatter lives in one specmgr block, `<metadata
      id="specmgr">` (the `specmgr://svg/rules` resource). When the `error`
-     says the file has no specmgr block, or names the specmgr block, its
-     frontmatter or a frontmatter field (more than one block,
-     `id="specmgr"` on another element, a block holding an element, a
-     comment or a processing instruction, no `---` delimited YAML, a YAML
-     error, a wrong frontmatter value), NEVER write or edit the block by
-     hand: call the `adopt_svg` MCP tool with `path` (the absolute stored
+     says the file has more than one specmgr block, or that another element
+     carries `id="specmgr"`, `adopt_svg` rejects the file: repair the raw
+     file with steps 2 to 6 (remove the extra block, keeping the one with
+     this document's frontmatter byte-for-byte, or give the other element
+     another `id`). When the `error` says the file has no specmgr block, or
+     names the specmgr block, its frontmatter or a frontmatter field (a
+     block holding an element, a comment or a processing instruction, no
+     `---` delimited YAML, a YAML error, a wrong frontmatter value), NEVER
+     write or edit the block by hand: call the `adopt_svg` MCP tool with `path` (the absolute stored
      path) and `id` (the given id, or the UUID at the start of the file
      name `<uuid>-<slug>.svg`), plus `language` when the file lies in a
      language directory other than `en`. It keeps the id, path, file name
      and title. When the stored block could not be read it writes a fresh
      block (status `draft`, version `1.0.0`): tell the user which values
      the broken block held and, if they want them back, restore them with
-     `set_status`/`set_classification` (`type="svg"`). If it returns a
+     `set_status`/`set_classification` (`type="svg"`; `final` takes two
+     steps, `review` then `final`, as there is no `draft -> final`). If it returns a
      `ValidateResult`, relay the message verbatim (ask for a title with the
      `question` tool when it names the `title` parameter). Then skip to
      step 6. Every other `svg` error is a body defect: continue with step

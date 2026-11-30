@@ -235,12 +235,11 @@ from ...sysrs.tools._lock import sysrs_lock, sysrs_lock_key
 from ...sysrs.tools._paths import SysrsNotFoundError, sysrs_base_dir
 from ...sysrs.tools._write import write_sysrs_file
 from ...svg.models.v1 import SvgFrontmatter
-from ...svg.models.v1._block import discard_block
 from ...svg.tools._io import load_by_id as load_svg_by_id
 from ...svg.tools._io import read_svg
 from ...svg.tools._lock import svg_lock, svg_lock_key
 from ...svg.tools._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
-from ...svg.tools._write import compose_body, stored_body, write_svg_file
+from ...svg.tools._write import compose_body, stored_body, submitted_body, write_svg_file
 from ...tsk.models.v1 import TskFrontmatter, parse_tsk_body
 from ...tsk.tools._io import load_by_id as load_tsk_by_id
 from ...tsk.tools._io import read_tsk
@@ -1054,14 +1053,18 @@ def _edit_svg(
             assert_within(base_dir, failure_path)
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
-        edited = _match_and_replace(stored_body(path), old_str, new_str, replace_all)
+        stored = stored_body(path, id_)
+        if isinstance(stored, ParseFailureResult):
+            return stored
+        edited = _match_and_replace(stored, old_str, new_str, replace_all)
         now = now_timestamp()
         fm_data = existing.frontmatter.model_dump()
         fm_data["updated"] = now
         try:
             with wrap_tool_errors(domain="svg", tool="edit", channel=BODY_CHANNEL):
                 new_frontmatter = SvgFrontmatter(**fm_data)
-                text = compose_body(discard_block(edited), new_frontmatter)
+                body, line_map = submitted_body(edited)
+                text = compose_body(body, new_frontmatter, line_map=line_map)
         except _CAUGHT_EXCEPTIONS as ex:
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])

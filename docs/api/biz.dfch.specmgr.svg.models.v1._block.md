@@ -16,6 +16,10 @@ This module finds the two parts and puts them together again:
 - :func:`compose` inserts the block, in its one canonical form, into a body.
 - :func:`insert_title` inserts a root ``title`` element into a body that has none.
 
+:func:`discard_block_edit`, :func:`insert_title_edit` and :func:`compose_edit` return the same
+texts together with the :class:`~._lines.LineEdit` of the change, so a tool that checks the
+composed text can report the lines of the text its caller submitted (feat-275-svg Task 190.130).
+
 The block is read by its XML meaning: a CDATA section and the equivalent escaped character data
 give the same frontmatter text, and the block may be at any position. It is written in one form
 at one place: ``<metadata id="specmgr"><![CDATA[`` + line break + the YAML + line break +
@@ -76,9 +80,9 @@ Check the form of the root element and return the index after its start tag (REQ
 Escape character data for XML element content.
 
 
-### `_insert_after_root_start_tag(located: 'Located', element: 'str') -> 'str'`
+### `_insert_after_root_start_tag(located: 'Located', element: 'str') -> 'tuple[str, LineEdit]'`
 
-Return the located text with a line break and ``element`` inserted after the root start tag.
+Return the located text with a line break and ``element`` inserted after the root start tag, and the edit.
 
 
 ### `_reject_foreign_marked(located: 'Located') -> 'None'`
@@ -148,6 +152,28 @@ SvgParseError
     ``id="specmgr"``, or the frontmatter text cannot be written.
 
 
+### `compose_edit(body: 'str', frontmatter_text: 'str') -> 'tuple[str, LineEdit]'`
+
+Return :func:`compose`'s file text and the edit that inserted the block.
+
+Parameters
+----------
+body:
+    The text of an ``svg`` file without a specmgr block.
+frontmatter_text:
+    The ``---`` delimited YAML frontmatter, without whitespace around it.
+
+Returns
+-------
+tuple[str, LineEdit]
+    The complete file text and the :class:`~._lines.LineEdit` of the insertion.
+
+Raises
+------
+SvgParseError
+    As :func:`compose`.
+
+
 ### `discard_block(text: 'str') -> 'str'`
 
 Return the body of submitted content: ``text`` with its one specmgr block removed unread (REQ-012).
@@ -181,6 +207,26 @@ SvgPrecheckError
     The body without the block is larger than the body limit.
 
 
+### `discard_block_edit(text: 'str') -> 'tuple[str, LineEdit | None]'`
+
+Return :func:`discard_block`'s body and the edit that removed the block (``None`` without one).
+
+Parameters
+----------
+text:
+    The submitted content.
+
+Returns
+-------
+tuple[str, LineEdit | None]
+    The body and the :class:`~._lines.LineEdit` of the removal.
+
+Raises
+------
+SvgParseError
+    As :func:`discard_block`.
+
+
 ### `insert_title(body: 'str', title: 'str') -> 'str'`
 
 Insert a root ``title`` element, as the first child of the root, into a body that has none (REQ-008).
@@ -204,6 +250,28 @@ SvgParseError
     The body is not in the accepted input form.
 SvgTitleError
     The body already has a root ``title``, or ``title`` is empty.
+
+
+### `insert_title_edit(body: 'str', title: 'str') -> 'tuple[str, LineEdit]'`
+
+Return :func:`insert_title`'s body and the edit that inserted the ``title`` element.
+
+Parameters
+----------
+body:
+    The text of an ``svg`` file whose root has no ``title`` child element.
+title:
+    The title text; it is XML-escaped.
+
+Returns
+-------
+tuple[str, LineEdit]
+    The body with the root ``title`` and the :class:`~._lines.LineEdit` of the insertion.
+
+Raises
+------
+SvgParseError
+    As :func:`insert_title`.
 
 
 ### `locate(text: 'str') -> 'Located'`

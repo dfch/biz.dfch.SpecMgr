@@ -56,6 +56,13 @@ Use it for every SVG file the user points at.
    - another tool damaged the stored file's block, or
    - the user regenerated the image of an existing document.
 
+   Not for a stored file with more than one specmgr block, or with
+   `id="specmgr"` on another element: `adopt_svg` rejects both. Repair that
+   file in the raw text instead (the `repair` prompt's route: remove the
+   extra block, keeping the one with this document's frontmatter, or give
+   the other element another `id`, then loop
+   `validate(type="svg", full=True)` until it passes).
+
    The document keeps its id, its path and its file name. When the stored
    document still parses, its frontmatter is kept and only `updated` is
    bumped. When the stored file does not parse (its block is missing or
@@ -64,7 +71,8 @@ Use it for every SVG file the user points at.
    now, and drops the `classification` -- tell the user plainly which
    values were lost, and restore the status with `set_status` and the
    classification with `set_classification` (both `type="svg"`) when they
-   want them back. When the new file has no root `title` and you pass no
+   want them back (there is no `draft -> final`: restore `final` in two
+   steps, `review` first, then `final`). When the new file has no root `title` and you pass no
    `title`, the stored document's title is carried over; if the stored file
    gives no title either, the `ValidateResult` names the `title` parameter:
    ask the user with the `question` tool and call again with it.

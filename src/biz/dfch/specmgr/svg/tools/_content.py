@@ -31,7 +31,9 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Content**, raised in the shared channels and returned by the tools as the non-raising
   ``ValidateResult``: :func:`prepare_body` removes one specmgr block from the submitted content
   without reading it and applies the title rules of REQ-012; :func:`validate_body` is the
-  ``validate(type="svg", full=False)`` check of a body (REQ-015).
+  ``validate(type="svg", full=False)`` check of a body (REQ-015). Both report every rejection
+  with the line of the submitted content, not of the text composed from it (feat-275-svg Task
+  190.130, the ``LineMap`` of ``_write.submitted_body``).
 
 ``guard_language`` is imported inside :func:`check_language`, not at module level: its module
 imports the domain registry, which imports this package's ``_io`` module, and the first import of
@@ -48,12 +50,13 @@ from ...general.tools._path_safety import DEFAULT_LANGUAGE, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...models.md import CURRENT_SCHEMA_VERSION
 from ..models.v1 import SvgFrontmatter, SvgTitleError
-from ..models.v1._block import discard_block, insert_title, locate
-from ..models.v1._errors import describe
+from ..models.v1._block import insert_title_edit, locate
+from ..models.v1._errors import describe, reported_lines
+from ..models.v1._lines import LineMap
 from ..models.v1._text import normalize_text
 from ..models.v1.frontmatter import CDATA_END
 from ._paths import SVG_TYPE_NAME
-from ._write import compose_document
+from ._write import compose_document, submitted_body
 
 __all__ = [
     "check_id",
@@ -67,7 +70,7 @@ __all__ = [
 
 #: A character XML 1.0 does not allow (its ``Char`` production is #x9, #xA, #xD, #x20-#xD7FF,
 #: #xE000-#xFFFD and #x10000-#x10FFFF).
-_XML_ILLEGAL_CHARACTER = re.compile("[^\t\n\r\x20-퟿-�\U00010000-\U0010ffff]")
+_XML_ILLEGAL_CHARACTER = re.compile("[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")
 
 
 def check_xml_writable(name: str, value: str) -> None:
@@ -196,7 +199,7 @@ def check_id_and_language(id_: str | None, language: str) -> None:
         )
 
 
-def prepare_body(content: str, title: str | None, *, fallback_title: str | None = None) -> str:
+def prepare_body(content: str, title: str | None, *, fallback_title: str | None = None) -> tuple[str, LineMap]:
     """Return the body to compose: the content without its block, with the title rules applied (REQ-012).
 
     1. One specmgr block in ``content`` is removed without reading it; two blocks, or
@@ -221,33 +224,35 @@ def prepare_body(content: str, title: str | None, *, fallback_title: str | None 
 
     Returns
     -------
-    str
-        The body.
+    tuple[str, LineMap]
+        The body, and the map from its lines to the lines of ``content`` (for
+        ``compose_document``'s ``line_map``).
 
     Raises
     ------
     SvgParseError
-        A content failure (see above, and the input-form checks of the pre-check and the root).
+        A content failure (see above, and the input-form checks of the pre-check and the root);
+        its line is a line of ``content``.
     """
     assert isinstance(content, str), type(content)
     assert title is None or isinstance(title, str), type(title)
     assert fallback_title is None or isinstance(fallback_title, str), type(fallback_title)
 
-    body = discard_block(content)
-    if title is not None:
-        result = insert_title(body, title)
-        return result
-    if locate(body).title is not None:
-        result = body
-        return result
-    if fallback_title is None:
-        cause = "the image has no root `title` element (the artifact title) and no `title` parameter was passed"
-        fix = (
-            "pass the artifact title as the `title` parameter (it is inserted as the root `title`), or add "
-            "`<title>...</title>` as a child of the root `svg` element"
-        )
-        raise SvgTitleError(describe(cause, fix))
-    result = insert_title(body, fallback_title)
+    body, line_map = submitted_body(content)
+    with reported_lines(line_map):
+        inserted = title if title is not None else fallback_title
+        if title is None and locate(body).title is not None:
+            result_unchanged = (body, line_map)
+            return result_unchanged
+        if inserted is None:
+            cause = "the image has no root `title` element (the artifact title) and no `title` parameter was passed"
+            fix = (
+                "pass the artifact title as the `title` parameter (it is inserted as the root `title`), or add "
+                "`<title>...</title>` as a child of the root `svg` element"
+            )
+            raise SvgTitleError(describe(cause, fix))
+        body_with_title, edit = insert_title_edit(body, inserted)
+    result = (body_with_title, line_map.then(edit))
     return result
 
 
@@ -280,7 +285,7 @@ def validate_body(content: str) -> None:
     """
     assert isinstance(content, str), type(content)
 
-    body = discard_block(content)
+    body, line_map = submitted_body(content)
     now = now_timestamp()
     placeholder = SvgFrontmatter(
         id=_VALIDATE_PLACEHOLDER_ID,
@@ -290,4 +295,4 @@ def validate_body(content: str) -> None:
         updated=now,
         version=CURRENT_SCHEMA_VERSION,
     )
-    compose_document(body, placeholder)
+    compose_document(body, placeholder, line_map=line_map)

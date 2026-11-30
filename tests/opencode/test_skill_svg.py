@@ -174,6 +174,18 @@ class TestSkillHoldsTheAdoptFlow(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.body)
 
+    def test_two_blocks_and_a_foreign_id_are_not_imported_again(self) -> None:
+        # feat-275-svg Task 190.150 (reviews G1 and G4)
+        for phrase in (
+            'Not for a stored file with more than one specmgr block, or with `id="specmgr"` on another element: '
+            "`adopt_svg` rejects both",
+            "remove the extra block, keeping the one with this document's frontmatter, or give the other element "
+            "another `id`",
+            "there is no `draft -> final`: restore `final` in two steps, `review` first, then `final`",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.body)
+
     def test_the_new_file_case_precedes_the_import_again_case(self) -> None:
         self.assertLess(self.body.index("adopt_svg(path, title)"), self.body.index("adopt_svg(path, id="))
 

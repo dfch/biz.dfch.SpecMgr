@@ -24,7 +24,9 @@ id-lookup adapter over the cache-backed ``load_by_id``.
 - ``raw=False`` returns the parsed :class:`SvgDocument`: the frontmatter, the title, the
   ``desc`` and the text set, never the body (the model holds no body).
 - ``raw=True`` returns the body: the file text with the specmgr block removed (REQ-003), split
-  from the file text again (``_block.split``), with the ``offset``/``limit`` windowing and the
+  from the file text again (``_write.stored_body``: one read, validated through the cache, so a
+  file that changed after the lookup is the ``ParseFailureResult`` below, feat-275-svg Task
+  190.170), with the ``offset``/``limit`` windowing and the
   ``numbered`` prefixes of every other ``get_<d>`` (the shared ``window_body``). The body is
   the text the generic ``update``/``edit`` tools address for ``svg`` (since Phase 150).
 - A document that exists but fails to parse returns the non-raising ``ParseFailureResult``
@@ -45,10 +47,10 @@ from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_within
 from ...general.tools._splice import validate_read_args, window_body
 from ...server import mcp
 from ..models.v1 import SvgDocument
-from ..models.v1._block import split
 from ._content import check_id, check_language
 from ._io import load_by_id, read_svg
 from ._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
+from ._write import stored_body
 
 
 @mcp.tool(
@@ -137,7 +139,9 @@ def get_svg(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id)
     assert_within(base_dir, path)
     if raw:
-        _frontmatter_text, body = split(path.read_text(encoding="utf-8"))
+        body = stored_body(path, id)
+        if isinstance(body, ParseFailureResult):
+            return body
         if offset is None and limit is None and not numbered:
             result: SvgDocument | str = body
             return result

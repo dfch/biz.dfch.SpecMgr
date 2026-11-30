@@ -493,7 +493,7 @@ class TestFsmDomainSpecs(unittest.TestCase):
     genuinely foreign to its own domain while valid in another."""
 
     def test_specs_cover_exactly_the_remaining_whole_body_domains(self) -> None:
-        # feat-275-svg Task 140.120: ``svg`` left the pending set, so the expectation is the plain registry.
+        # Every registered domain but ``req`` (``svg`` included since feat-275-svg Task 140.120).
         expected = tuple(domain for domain in WHOLE_BODY_DOMAINS if domain != "req")
 
         self.assertEqual(tuple(spec.doc_type for spec in _SPECS), expected)

@@ -51,6 +51,28 @@ SvgDocument
     The cached or freshly parsed, validated document.
 
 
+### `read_svg_text(path: 'Path', text: 'str') -> 'SvgDocument'`
+
+Parse ``text``, already read from ``path``, through the cache (feat-275-svg Task 190.170).
+
+The same hit/miss semantics as :func:`read_svg` (``DocCache.read_preloaded``), for a caller
+that needs the text itself as well: the body it splits from ``text`` is then the body of
+exactly the content that was validated, and a failure is the cached failure whose message is
+byte-identical to the ``list_svg`` failed row for the same content.
+
+Parameters
+----------
+path:
+    The filesystem path ``text`` was read from.
+text:
+    The complete file text.
+
+Returns
+-------
+SvgDocument
+    The cached or freshly parsed, validated document.
+
+
 ### `reconcile_svg_cache(live_paths: 'Iterable[Path]') -> 'None'`
 
 Drop every cached entry whose path is not in ``live_paths``.

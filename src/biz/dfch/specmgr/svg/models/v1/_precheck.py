@@ -47,6 +47,7 @@ __all__ = [
     "MAX_BLOCK_BYTES",
     "MAX_BODY_BYTES",
     "check_body_size",
+    "check_raw_size",
     "precheck",
 ]
 
@@ -60,7 +61,7 @@ MAX_BODY_BYTES = 4 * 1024 * 1024
 MAX_BLOCK_BYTES = 64 * 1024
 
 #: The byte order mark as a character; a leading one is kept.
-_BOM = "﻿"
+_BOM = "\ufeff"
 
 #: The markers that are rejected anywhere in the raw text.
 _FORBIDDEN_MARKERS = ("<!DOCTYPE", "<!ENTITY")
@@ -103,14 +104,7 @@ def precheck(text: str) -> bytes:
         cause = f"the text cannot be encoded as UTF-8 (character at index {error.start})"
         raise SvgPrecheckError(describe(cause, "save the file as UTF-8 text")) from error
 
-    max_bytes = MAX_BODY_BYTES + MAX_BLOCK_BYTES
-    if len(result) > max_bytes:
-        cause = (
-            f"the text is {len(result)} bytes, more than the limits of the body ({MAX_BODY_BYTES} bytes) and "
-            f"the specmgr block ({MAX_BLOCK_BYTES} bytes) together"
-        )
-        fix = "reduce the image, for example embed smaller raster images or simplify the paths"
-        raise SvgPrecheckError(describe(cause, fix))
+    check_raw_size(len(result))
 
     for marker in _FORBIDDEN_MARKERS:
         index = text.find(marker)
@@ -122,6 +116,37 @@ def precheck(text: str) -> bytes:
 
     _check_encoding_declaration(text)
     return result
+
+
+def check_raw_size(size: int, what: str = "the text") -> None:
+    """Reject a raw text (or file) larger than the body limit and the block limit together.
+
+    ``adopt_svg`` calls it with the size of the source file from ``stat()`` before it reads the
+    file into memory (feat-275-svg Task 190.160); :func:`precheck` with the size of the text.
+
+    Parameters
+    ----------
+    size:
+        The size in bytes.
+    what:
+        What is measured, named in the message (``"the text"`` or ``"the file"``).
+
+    Raises
+    ------
+    SvgPrecheckError
+        ``size`` is larger than :data:`MAX_BODY_BYTES` and :data:`MAX_BLOCK_BYTES` together.
+    """
+    assert isinstance(size, int), type(size)
+    assert size >= 0, size
+    assert isinstance(what, str) and what.strip(), what
+
+    if size > MAX_BODY_BYTES + MAX_BLOCK_BYTES:
+        cause = (
+            f"{what} is {size} bytes, more than the limits of the body ({MAX_BODY_BYTES} bytes) and "
+            f"the specmgr block ({MAX_BLOCK_BYTES} bytes) together"
+        )
+        fix = "reduce the image, for example embed smaller raster images or simplify the paths"
+        raise SvgPrecheckError(describe(cause, fix))
 
 
 def check_body_size(size: int) -> None:

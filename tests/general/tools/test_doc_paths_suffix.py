@@ -422,7 +422,8 @@ class TestWholeBodyDomainSuffix(unittest.TestCase):
         self.assertEqual(self._domain(suffix=_SVG).suffix, _SVG)
 
     def test_an_invalid_suffix_is_rejected(self):
-        for suffix in ("svg", ".", ".a/b", ".a\\b"):
+        # feat-275-svg Task 190.170: the shared `_doc_paths._assert_suffix` check (a second dot, a glob character)
+        for suffix in ("svg", ".", ".a/b", ".a\\b", ".s.vg", ".svg*", ".s?g"):
             with self.subTest(suffix=suffix), self.assertRaises(AssertionError):
                 self._domain(suffix=suffix)
 

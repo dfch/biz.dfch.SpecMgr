@@ -19,10 +19,21 @@ The rules, checked in one expat pass with names by namespace URI and local name:
     packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster
     type of the packaged list.
 (d) CSS, in SVG ``style`` elements and in every attribute value: ``url()`` is accepted only
-    with a ``#fragment``, and ``@import`` is rejected.
+    with a ``#fragment``, and ``@import`` is rejected. CSS backslash escapes (``@\69mport``,
+    ``u\72l(``) are decoded before the text is matched, and every string in an ``image-set()``,
+    ``image()`` or ``src()`` function (any vendor prefix) is a URL that is accepted only as a
+    ``#fragment`` (feat-275-svg Task 190.110).
+(e) Processing instructions: a processing instruction outside the specmgr block is accepted only
+    when its target is on the packaged list (the ``plantuml``/``plantuml-src`` instructions of
+    the PlantUML exports); ``xml-stylesheet`` and every other target are rejected (Task 190.100).
+    A processing instruction inside the block is the block rule's to reject.
 
-A URL with a control character, and a reference that starts with ``//`` or ``\\``, is rejected
-everywhere; schemes are compared without regard to case.
+A URL with a control character, and a network-path reference (the first two characters are each
+``/`` or ``\``: ``//``, ``\\``, ``/\``, ``\/``, Task 190.120), is rejected everywhere; schemes
+are compared without regard to case.
+
+Every user-supplied part of a message (a name, a URL) is shortened, so a message keeps its cause,
+its line and its fix within the cap of the ``ValidateResult`` (Task 190.140).
 
 ## Classes
 
@@ -35,6 +46,8 @@ Attributes:
     forbidden_attributes: The local names of the URL-loading attributes that are rejected.
     link_schemes: The URL schemes accepted for the ``href`` of an SVG ``a`` element.
     image_data_types: The ``data:image/...`` subtypes accepted for the ``href`` of an SVG ``image`` element.
+    processing_instruction_targets: The targets of the processing instructions accepted outside the
+        specmgr block (compared case-sensitively, as XML names are).
 
 
 ### `SecurityFinding`
@@ -57,7 +70,16 @@ Apply the rules (b), (c) and (d) to one attribute of the element ``{uri}local``.
 
 ### `_check_css(css: 'str', where: 'str', line: 'int', add: '_Add') -> 'None'`
 
-Apply rule (d) to one CSS text: no ``@import``, and ``url()`` only with a ``#fragment``.
+Apply rule (d) to one CSS text: no ``@import``, and every URL only as a ``#fragment``.
+
+The CSS backslash escapes are decoded first (:func:`_decode_css_escapes`), so ``@\69mport``
+and ``u\72l(`` are matched as ``@import`` and ``url(``. The URLs are the arguments of
+``url()`` and the strings in ``image-set()``, ``image()`` and ``src()``.
+
+
+### `_check_css_urls(css: 'str', where: 'str', line: 'int', add: '_Add') -> 'None'`
+
+Report every CSS ``url()`` of ``css`` that is not a ``#fragment``.
 
 
 ### `_classify_url(value: 'str', allowlist: 'Allowlist') -> 'str'`
@@ -65,9 +87,27 @@ Apply rule (d) to one CSS text: no ``@import``, and ``url()`` only with a ``#fra
 Return the kind of a URL value, one of the ``_KIND_*`` constants.
 
 
-### `_shown(value: 'str') -> 'str'`
+### `_decode_css_escapes(css: 'str') -> 'str'`
 
-Return ``value`` shortened for a message, with control characters made visible.
+Return ``css`` with every CSS backslash escape replaced by the character it stands for (CSS Syntax 3).
+
+
+### `_function_strings(css: 'str', start: 'int') -> 'list[tuple[str, str]]'`
+
+Return ``(kind, value)`` for every string of the function whose arguments start at ``start`` that is no fragment.
+
+Only the strings directly inside the function are read (a nested ``url()`` is checked as a
+``url()``). A function or a string without its end is reported as unterminated.
+
+
+### `_name(name: 'str') -> 'str'`
+
+Return an element, attribute or target name of the content, shortened for a message.
+
+
+### `_shown(value: 'str', limit: 'int' = 40) -> 'str'`
+
+Return ``value`` for a message: control and non-ASCII characters made visible, at most ``limit`` characters.
 
 
 ### `check_security(text: 'str') -> 'None'`

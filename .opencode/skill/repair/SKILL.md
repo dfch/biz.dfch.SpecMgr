@@ -42,14 +42,20 @@ propagate: repair it, or report it clearly.
       without,
      `list_<type>()` -- find the failed row (`<failed to parse>` marker
      in `title`/`status`, null `id`, populated `path`/`error`).
-     **For `svg`**: when the `error` says the file has no specmgr block, or
-     names the specmgr block (`<metadata id="specmgr">`), its frontmatter
-     or a frontmatter field, do not write or edit the block by hand: call
+     **For `svg`**: when the `error` says the file has more than one
+     specmgr block, or that another element carries `id="specmgr"`, repair
+     the raw file (steps 2 to 6: remove the extra block, keeping the one
+     with this document's frontmatter, or rename the other element's `id`)
+     -- `adopt_svg` rejects both. Otherwise, when the `error` says the file
+     has no specmgr block, or names the specmgr block
+     (`<metadata id="specmgr">`), its frontmatter or a frontmatter field,
+     do not write or edit the block by hand: call
      `adopt_svg(path=<the absolute path>, id=<the id, or the UUID at the
      start of the file name>)` (plus `language` for a variant outside
      `en/`), relay a `ValidateResult` verbatim, tell the user when a fresh
      block replaced an unreadable one (status `draft`; restore it with
-     `set_status`/`set_classification` if they want), and go to step 6.
+     `set_status`/`set_classification` if they want -- `final` takes two
+     steps, `review` then `final`), and go to step 6.
      Every other `svg` error is a body defect: continue with step 2 and
      leave the block byte-for-byte unchanged.
   2. **Raw read**: read the complete file at the row's `path` with your

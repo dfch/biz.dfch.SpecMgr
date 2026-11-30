@@ -290,7 +290,7 @@ class TestEveryConsumerKnowsSvg(unittest.TestCase):
 
 
 class TestSimilarityIncludesSvg(SimilarityTestCase):
-    """``svg`` files are similarity candidates since ``similarity`` left the pending set (Task 170.130)."""
+    """``svg`` files are similarity candidates (Task 170.130)."""
 
     def setUp(self) -> None:
         super().setUp()
