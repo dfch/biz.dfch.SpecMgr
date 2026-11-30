@@ -88,14 +88,9 @@ from __future__ import annotations
 
 from string import Template
 
-from ...general.tools._domains import integrated_domains
+from ...general.tools._domains import WHOLE_BODY_DOMAINS
 from ...general.tools._packaged_data import read_packaged_text
 from ...server import mcp
-
-#: The domains the ``repair`` prompt supports: the registry minus the domains pending for the
-#: ``repair`` integration group (feat-275-svg Task 130.110; Task 160.110 added ``svg``, Task 180.120
-#: restores the plain registry derivation).
-_REPAIR_DOMAINS: tuple[str, ...] = integrated_domains("repair")
 
 #: The domains whose instructions carry a type-specific route section between steps 1 and 2, by the
 #: stem of the packaged data file that holds it (feat-275-svg Task 160.110: an ``svg`` block defect
@@ -103,7 +98,7 @@ _REPAIR_DOMAINS: tuple[str, ...] = integrated_domains("repair")
 #: its rendered text is byte-identical to the text before the section existed.
 _TYPE_ROUTES: dict[str, str] = {"svg": "repair_svg_instructions"}
 
-assert set(_TYPE_ROUTES) <= set(_REPAIR_DOMAINS), sorted(set(_TYPE_ROUTES) - set(_REPAIR_DOMAINS))
+assert set(_TYPE_ROUTES) <= set(WHOLE_BODY_DOMAINS), sorted(set(_TYPE_ROUTES) - set(WHOLE_BODY_DOMAINS))
 
 #: The literal placeholder substituted for ``$id`` when no ``id`` was given;
 #: the instructions branch on whether the rendered text is a real id or this
@@ -176,9 +171,9 @@ def repair(type: str, id: str | None = None) -> str:
             "omit the id parameter entirely (discovery then scans list_<type>()'s failed rows)."
         )
     normalized_type = type.strip().lower()
-    if normalized_type not in _REPAIR_DOMAINS:
+    if normalized_type not in WHOLE_BODY_DOMAINS:
         raise ValueError(
-            f"repair() does not support type {normalized_type!r}; expected one of {'/'.join(_REPAIR_DOMAINS)}."
+            f"repair() does not support type {normalized_type!r}; expected one of {'/'.join(WHOLE_BODY_DOMAINS)}."
         )
     route_stem = _TYPE_ROUTES.get(normalized_type)
     type_route = "" if route_stem is None else read_packaged_text("general", route_stem, "md")

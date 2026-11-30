@@ -47,7 +47,7 @@ frontmatter ``id``/``status``. A language without a heading table stops
 the flow (the table file ``general/data/headings/<language>.json`` must be
 added first -- never invented here).
 
-``type`` is one of the thirteen i18n-eligible domains (imported from
+``type`` is one of the fourteen i18n-eligible domains (imported from
 ``general.tools._language_guard.LANGUAGE_AWARE_DOMAINS``, the single
 source of truth); ``feat`` is permanently English and explicitly
 rejected. Like ``repair``, the prompt validates its arguments
@@ -72,16 +72,11 @@ from __future__ import annotations
 from string import Template
 
 from ...general.models.heading_table import resolve_heading_table
-from ...general.tools._domains import FEAT, integrated_domains
+from ...general.tools._domains import FEAT
 from ...general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from ...general.tools._packaged_data import read_packaged_text
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language
 from ...server import mcp
-
-#: The domains the ``translate_artifact`` prompt supports: the language-aware domains minus the
-#: domains pending for the ``translate`` integration group (feat-275-svg Task 130.110; Task 180.110
-#: adds ``svg``).
-_TRANSLATE_DOMAINS: tuple[str, ...] = integrated_domains("translate", LANGUAGE_AWARE_DOMAINS)
 
 
 @mcp.prompt(
@@ -89,7 +84,7 @@ _TRANSLATE_DOMAINS: tuple[str, ...] = integrated_domains("translate", LANGUAGE_A
     title="Translate a specmgr document into another language",
     description=(
         "Guides the LLM through producing (or updating) a target-language variant of a whole-body "
-        "specmgr document (req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set; feat is always "
+        "specmgr document (req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set/svg; feat is always "
         "English and out of scope): read the specmgr://i18n resource first, read the source via "
         "get_<d>(id, raw=True, language=...) (a ParseFailureResult stops the flow), decide create "
         "(create_<d>(content, language, id)) versus update (the generic update/edit with language), "
@@ -110,7 +105,7 @@ def translate_artifact(type: str, id: str, language: str, source_language: str =
     type:
         The document domain to translate: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``vcr``,
-        ``sysrs``, ``txt``, ``set`` (matched case-insensitively). ``feat``
+        ``sysrs``, ``txt``, ``set``, ``svg`` (matched case-insensitively). ``feat``
         is permanently English and rejected with an actionable error; so is
         any other unknown value.
     id:
@@ -158,12 +153,12 @@ def translate_artifact(type: str, id: str, language: str, source_language: str =
         raise ValueError(
             f"translate_artifact() does not support type {normalized_type!r}: {normalized_type} documents are "
             "always English (they have no language variants); expected one of "
-            f"{'/'.join(_TRANSLATE_DOMAINS)}."
+            f"{'/'.join(LANGUAGE_AWARE_DOMAINS)}."
         )
-    if normalized_type not in _TRANSLATE_DOMAINS:
+    if normalized_type not in LANGUAGE_AWARE_DOMAINS:
         raise ValueError(
             f"translate_artifact() does not support type {normalized_type!r}; expected one of "
-            f"{'/'.join(_TRANSLATE_DOMAINS)} ('feat' is always English and out of scope)."
+            f"{'/'.join(LANGUAGE_AWARE_DOMAINS)} ('feat' is always English and out of scope)."
         )
     normalized_language = language.strip().lower()
     normalized_source = source_language.strip().lower()

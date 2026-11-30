@@ -70,7 +70,6 @@ to the builtin shadow.
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
 
 import shutil
 from collections.abc import Callable
@@ -136,7 +135,7 @@ from ...vcr.tools._cache import invalidate_vcr_cache
 from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._lock import vcr_lock, vcr_lock_key
 from ...vcr.tools._paths import vcr_base_dir
-from ._domains import integrated_domains, reject_pending_domain
+from ._domains import WHOLE_BODY_DOMAINS, WholeBodyType
 from ._embedding_cache import invalidate_embedding_cache
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
@@ -554,20 +553,6 @@ def _delete_svg(id_: str, language: str = DEFAULT_LANGUAGE) -> str:
     return str(path)  # REQ-001
 
 
-#: The domains the ``delete`` tool supports: the registry minus the domains pending for its
-#: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
-#: so a domain registered before its adapter exists is absent from the adapter asserts, the
-#: ``type`` ``Literal`` and the behavior. Task 180.120 restores the shared registry derivation.
-_DELETE_DOMAINS: tuple[str, ...] = integrated_domains("delete")
-
-#: The language-aware subset of :data:`_DELETE_DOMAINS` (the ``_LANGUAGE_ADAPTERS`` keys).
-_DELETE_LANGUAGE_DOMAINS: tuple[str, ...] = integrated_domains("delete", LANGUAGE_AWARE_DOMAINS)
-
-#: The ``type`` parameter annotation: the ``Literal`` over :data:`_DELETE_DOMAINS` (feat-275-svg
-#: Task 130.110; the shared ``WholeBodyType`` would put every registered domain into the schema).
-_DeleteType: TypeAlias = Literal[_DELETE_DOMAINS]
-
-
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str], str]] = {
     "req": _delete_req,
@@ -587,7 +572,7 @@ _ADAPTERS: dict[str, Callable[[str], str]] = {
     "svg": _delete_svg,
 }
 
-assert set(_ADAPTERS) == set(_DELETE_DOMAINS), (
+assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -613,7 +598,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str], str]] = {
     "svg": _delete_svg,
 }
 
-assert set(_LANGUAGE_ADAPTERS) == set(_DELETE_LANGUAGE_DOMAINS), (
+assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     "_LANGUAGE_ADAPTERS keys drifted from general.tools._language_guard.LANGUAGE_AWARE_DOMAINS -- the guard "
     "and the dispatch must agree on which domains honor a non-default language (feat-197-i18n Phase 120)"
 )
@@ -624,7 +609,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_DELETE_LANGUAGE_DOMAINS), (
     title="Delete document",
     description=(
         "Permanently delete an existing document from disk across the whole-body "
-        f"domains (`type` is one of {', '.join(_DELETE_DOMAINS)}). Resolves "
+        f"domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}). Resolves "
         "the document by `id`, takes the domain lock, "
         "and removes it: the single `*.md` file (`*.svg` for `svg`) for every single-file domain (every "
         "whole-body domain except `feat`), or the entire "
@@ -645,7 +630,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_DELETE_LANGUAGE_DOMAINS), (
 )
 def delete(
     id: str,
-    type: _DeleteType,
+    type: WholeBodyType,
     language: str = DEFAULT_LANGUAGE,
 ) -> str:
     """Permanently delete an existing document from disk, across the whole-body domains.
@@ -721,8 +706,6 @@ def delete(
         permission, or race); wraps the underlying ``OSError`` as
         ``__cause__`` and names the resolved path.
     """
-    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
-    reject_pending_domain("delete", type)
     # REQ-003: validate before any filesystem access (injection prevention).
     validate_id(type, id)
     # feat-197-i18n Phase 120: shape + support + table guard, still before any filesystem access.

@@ -564,17 +564,13 @@ def _registry_backed() -> _RegistryBacked:
         ALL_DOMAINS,
         FEAT,
         UUID_DOMAINS,
-        integrated_domains,
         whole_body_domain,
     )
 
-    # feat-275-svg Task 130.110: the domains pending for the ``lint`` integration group are left out
-    # of both sets, so lint treats them exactly as before their registry entry (Task 160.120 adds
-    # ``svg``).
     result = _RegistryBacked(
         feat=FEAT,
-        all_domains=integrated_domains("lint", ALL_DOMAINS),
-        uuid_domains=integrated_domains("lint", UUID_DOMAINS),
+        all_domains=ALL_DOMAINS,
+        uuid_domains=UUID_DOMAINS,
         whole_body_domain=whole_body_domain,
         domain_base_dir=doc_domain_base_dir,
         iter_all_languages=iter_doc_paths_all_languages,

@@ -34,11 +34,11 @@ Two builders, one frozen construction semantics each (rulebook §3):
   document, its outgoing reference neighbourhood to ``depth`` (level 0 = the
   source; a level-k node is expanded only if k < depth and it resolved to an
   existing document, its body read through the domain's own read path -- the
-  cache-aware leg for the 14 whole-body domains), optionally plus the direct
+  cache-aware leg for the 15 whole-body domains), optionally plus the direct
   incoming references to the source (``reverse``: a full scan of all 14
   source domains, additive and direct-only on the incoming side, with the
   feat dual-spelling match rule).
-- :func:`build_registry_graph` -- the registry-wide graph: the same 14-domain
+- :func:`build_registry_graph` -- the registry-wide graph: the same 15-domain
   scan; every successfully parsed document is a node; every extracted
   reference an edge; a target not present as a scanned document gets its
   title via :func:`resolve_reference` (dangling ⇒ the unresolved node).
@@ -137,18 +137,12 @@ from ...vcr.tools._io import load_by_id as load_vcr_by_id
 from ...vcr.tools._paths import vcr_base_dir
 from ..models.reference_graph import GraphEdge, GraphNode, ReferenceGraph
 from ._doc_paths import find_parse_failure
-from ._domains import ALL_DOMAINS, FEAT, integrated_domains, whole_body_domain
+from ._domains import ALL_DOMAINS, FEAT, whole_body_domain
 from ._listing import DEFAULT_ERROR_TYPES
 from ._path_safety import assert_within
 from ._references import find_references, resolve_reference, source_reference_text
 
-__all__ = ["REFERENCE_GRAPH_DOMAINS", "build_registry_graph", "build_source_graph"]
-
-#: The source domains the reference graph covers: :data:`ALL_DOMAINS` minus the domains pending for
-#: the ``reference_graph`` integration group (feat-275-svg Task 130.110), in registry order. A
-#: pending domain has no source loader and no scan reader yet, so its files are never scanned and
-#: ``get_reference_diagram`` rejects it as a source ``type`` like an unknown name.
-REFERENCE_GRAPH_DOMAINS: tuple[str, ...] = integrated_domains("reference_graph", ALL_DOMAINS)
+__all__ = ["build_registry_graph", "build_source_graph"]
 
 #: The parse-failure channels the source scans skip broken documents on
 #: (rulebook §3.4): the three whole-body parse-failure channels.
@@ -188,14 +182,14 @@ _SOURCE_LOADERS: dict[str, tuple[Callable[[], Path], Callable[[Path, str], tuple
     "svg": (svg_base_dir, load_svg_by_id),
 }
 
-assert set(_SOURCE_LOADERS) == set(REFERENCE_GRAPH_DOMAINS), (
+assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
     "_SOURCE_LOADERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the missing source domain's (<d>_base_dir, load_<d>_by_id) pair in both places "
     "(feat-207-reference-graph, Phase 110)"
 )
 
 #: Per source-domain read leg (rulebook §3's "the per-domain cache-aware
-#: reads"): the 14 whole-body domains read through their own
+#: reads"): the 15 whole-body domains read through their own
 #: content-hash-validated ``read_<d>`` cache singleton (feat-107-doc-cache;
 #: ``feat``'s CLEAN, full-parse stage) -- a broken document's parse failure
 #: raises out of the leg and is skipped by the scans, never a node and never
@@ -218,7 +212,7 @@ _SCAN_READERS: dict[str, Callable[[Path], Any]] = {
     "svg": read_svg,
 }
 
-assert set(_SCAN_READERS) == set(REFERENCE_GRAPH_DOMAINS), (
+assert set(_SCAN_READERS) == set(ALL_DOMAINS), (
     "_SCAN_READERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the missing source domain's read leg in both places (feat-207-reference-graph, Phase 110)"
 )
@@ -318,7 +312,7 @@ def _iter_source_documents() -> Iterator[tuple[str, Path, Any]]:
     (``_splice.body_text`` over the yielded path -- the ``list_references``
     source-read precedent: extraction needs the literal markdown).
     """
-    for type_ in REFERENCE_GRAPH_DOMAINS:
+    for type_ in ALL_DOMAINS:
         base_dir_fn, _load_fn = _SOURCE_LOADERS[type_]
         read_fn = _SCAN_READERS[type_]
         base_dir = base_dir_fn()
@@ -498,7 +492,7 @@ def build_source_graph(
     precedent); each unique (type, id) reference adds exactly one edge +
     one node (the node title via :func:`resolve_reference`; a dangling
     target = ``title=None`` = the unresolved node). ``reverse=True`` is
-    ADDITIVE and direct-only on the incoming side: the full 14-domain scan
+    ADDITIVE and direct-only on the incoming side: the full 15-domain scan
     adds a scanned document as a node + one incoming edge to the source iff
     it carries a reference matching the source on (type, id) (the feat
     dual-spelling rule: a full ``feat-NNN-slug`` source also matches a bare
@@ -520,7 +514,7 @@ def build_source_graph(
     ----------
     source_type:
         The source document's lowercase domain name: one of
-        ``ALL_DOMAINS`` (the 14 whole-body domains). Assumed validated by the
+        ``ALL_DOMAINS`` (the 15 whole-body domains). Assumed validated by the
         caller (the Phase 120 tool's own ``type`` parameter); a name outside
         ``ALL_DOMAINS`` is a ``KeyError`` programming error.
     source_id:
@@ -534,7 +528,7 @@ def build_source_graph(
         ``assert``s the contract). Governs the forward part only.
     reverse:
         When ``True``, add the direct incoming references to the source
-        (the additive 14-domain scan, rulebook §3.2).
+        (the additive 15-domain scan, rulebook §3.2).
     include_feat:
         When ``False``, apply the FEAT exclusion (rulebook §3.5) last:
         drop every FEAT node except this source (when it is one), then
@@ -606,7 +600,7 @@ def build_source_graph(
                     next_frontier.append(target_key)
         frontier = next_frontier
 
-    # The reverse pass (additive, direct-only): the full 14-domain scan adds
+    # The reverse pass (additive, direct-only): the full 15-domain scan adds
     # a scanned document as a node + one incoming edge to the source iff it
     # carries a matching reference (the feat dual-spelling rule for a full
     # feat source). The source's own document is skipped (its self-reference,
@@ -639,7 +633,7 @@ def build_source_graph(
 def build_registry_graph(*, include_feat: bool = True) -> ReferenceGraph:
     """Build the registry-wide reference graph (rulebook §3.3/§3.5).
 
-    The same full 14-domain scan the reverse pass uses: every successfully
+    The same full 15-domain scan the reverse pass uses: every successfully
     parsed document is a node (title via :func:`_doc_title`); every
     extracted reference is an edge (deduped per source document); a target
     not present as a scanned document gets its title via

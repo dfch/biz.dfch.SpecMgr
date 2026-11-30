@@ -71,22 +71,16 @@ after the availability check has already passed, so the module imports
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
-
 from ...server import mcp
 from ..models import SimilarityHit, SimilarityUnavailableResult
+from ._domains import WholeBodyType
 from ._embedding import _similarity_availability, get_default_provider
 from ._embedding_cache import read_embedding
-from ._similarity_corpus import SIMILARITY_DOMAINS, iter_candidate_paths, resolve_source
+from ._similarity_corpus import iter_candidate_paths, resolve_source
 from ._similarity_ranking import DEFAULT_TOP_K, rank_candidates, validate_ranking_bounds
 from ._similarity_search import collect_candidates, make_embed_fn, to_similarity_hit
 
 __all__ = ["find_related"]
-
-#: The ``type`` parameter annotation: the ``Literal`` over the domains the similarity corpus covers
-#: (feat-275-svg Task 130.110: the registry minus the domains pending for the ``similarity`` group;
-#: Task 180.120 restores the shared ``WholeBodyType``).
-_FindRelatedType: TypeAlias = Literal[SIMILARITY_DOMAINS]
 
 
 @mcp.tool(
@@ -111,7 +105,7 @@ _FindRelatedType: TypeAlias = Literal[SIMILARITY_DOMAINS]
     ),
 )
 def find_related(
-    type: _FindRelatedType,
+    type: WholeBodyType,
     id: str,
     target_types: list[str] | None = None,
     top_k: int = DEFAULT_TOP_K,
@@ -146,7 +140,7 @@ def find_related(
     type:
         The source document's type / domain: one of ``req``, ``uc``,
         ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``,
-        ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``).
+        ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``).
     id:
         The source document's specmgr-assigned identifier: a canonical
         lowercase-hex UUID for every domain other than ``feat``, a
@@ -154,7 +148,7 @@ def find_related(
     target_types:
         The domains to search (each one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``), in the order to enumerate them in;
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``), in the order to enumerate them in;
         ``None`` (the default) means every whole-body domain.
     top_k:
         The maximum number of hits to return (1..100, default 10).

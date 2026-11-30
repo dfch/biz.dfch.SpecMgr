@@ -750,7 +750,7 @@ type or cross-cutting:
   docs root as `docs/txt/<lang>/<id[:2]>/<uuid>-<slug>.md` (`en` a normal
   language dir — feat-245-shard-docs; the shared
   `SPECMGR_DOCS_DIR`-rooted default like `req`/`vcr` — no
-  `SPECMGR_TXT_DIR`). `txt` is one of the thirteen language-aware domains
+  `SPECMGR_TXT_DIR`). `txt` is one of the fourteen language-aware domains
   (feat-197-i18n, see its paragraph below): `get_txt`/`list_txt`/`create_txt`
   take `language` (`create_txt` also `id`), the five generic mutation tools
   carry a `txt` `_LANGUAGE_ADAPTERS` entry, and — unlike every other domain —
@@ -818,7 +818,7 @@ type or cross-cutting:
   docs root as `docs/set/<lang>/<id[:2]>/<uuid>-<slug>.md` (`en` a normal
   language dir — feat-245-shard-docs; the shared
   `SPECMGR_DOCS_DIR`-rooted default like `req`/`vcr` — no
-  `SPECMGR_SET_DIR`). `set` is one of the thirteen language-aware domains
+  `SPECMGR_SET_DIR`). `set` is one of the fourteen language-aware domains
   (feat-197-i18n, see its paragraph below): `get_set`/`list_set`/
   `create_set` take `language` (`create_set` also `id`), the five generic
   mutation tools carry a `set` `_LANGUAGE_ADAPTERS` entry, and the
@@ -835,84 +835,94 @@ type or cross-cutting:
   the `general/` bullet below). See
   `.specmgr/feat/feat-173-req-iso29148-level-set/README.md` for the full
   design.
-- **`svg/`** (SVG image, provisional bullet — feat-275-svg Phase 120;
-  Task 180.140 completes it) — the first non-markdown domain (DEC
-  917cd16a-6509-4428-b196-a3f250b379ca): an SVG image that carries the
-  regular frontmatter inside the SVG, in one `<metadata id="specmgr">`
-  element (the specmgr block, YAML as CDATA, read by its XML meaning,
-  written canonically as the first child of the root); the body is the
-  file without the block. specmgr never draws images: it stores,
-  validates (standard library only, a closed security allowlist in
+- **`svg/`** (SVG image) — the first non-markdown domain (DEC
+  917cd16a-6509-4428-b196-a3f250b379ca, feat-275-svg, GitHub issue #275):
+  an SVG image that carries the regular frontmatter inside the SVG, in one
+  `<metadata id="specmgr">` element (the specmgr block, YAML as CDATA,
+  read by its XML meaning, written canonically as the first child of the
+  root); the body is the file without the block. specmgr never draws,
+  converts or sanitizes images: it stores, validates (standard library
+  only; a pre-check rejects a DOCTYPE/ENTITY, a body over 4 MiB, a block
+  over 64 KiB, a non-UTF-8 encoding declaration, a prefixed or
+  self-closing root; a closed security allowlist in
   `svg/data/svg_allowlist.json`) and maintains SVG files other tools
   produce. Model and parser at `svg/models/v1/` (`parse_svg`,
   `SvgDocument` — frontmatter, root `title`/`desc`, text set, no body —
-  the `SvgParseError(AssertionError)` hierarchy). 8 tools in
-  `svg/tools/`: `create_svg(content, title, id, language)` (a block in
-  the content is discarded unread; the root `title` from the content or
-  the `title` parameter), `adopt_svg(path, title, id, language)`
-  (`create_svg` for a file; with an existing `id` it imports the file
-  again, keeping id/path/file name; returns `AdoptSvgResult`),
-  `parse_svg`, `list_svg`, `get_svg` (`raw=True` returns the body), and
-  `get_svg_example`/`get_svg_template`/`get_svg_schema`; 3 resources
-  (`specmgr://svg/example`, `specmgr://svg/template`, the rulebook
-  `specmgr://svg/rules`); 2 prompts (`create_svg`/`update_svg`).
-  Documents live at `docs/svg/<lang>/<id[:2]>/<uuid>-<slug>.svg`. In the
-  registry (`general/tools/_domains.py`) since Phase 130, directly after
-  `set`, with `suffix=".svg"`, and the generic `validate` tool accepts
-  `type="svg"` (`full=False` a body, a block in it removed unread;
-  `full=True` a stored file, a missing block `valid=False` with the
-  `adopt_svg` pointer; no shape `ValueError`). Since Phase 140 the generic
-  `set_status` and `set_classification` tools accept `type="svg"` too
-  (EN and language variants): they rewrite the specmgr block only (the
-  stored file split into block and body, the unchanged body composed with
-  the new frontmatter in the canonical block, validated in full, then
-  replaced atomically — `svg/tools/_write.recompose_stored`), so the body
-  stays byte-identical, and a `classification` containing `]]>` or a
-  character XML 1.0 does not allow is a `ValueError` before any file
-  access. Since Phase 150 the generic `update` (whole body and line
-  range) and `edit` tools accept `type="svg"` too (EN and language
-  variants): they address the body only (the file without the block,
-  the text `get_svg(raw=True)` returns), a block inside the submitted
-  content is removed unread (two blocks or a foreign `id="specmgr"` are a
-  `ValidateResult`), whole-body `content` is accepted exactly when
-  `validate(type="svg", full=False)` accepts it, a line-range splice
-  (`svg/tools/_splice.splice_svg_body`) keeps every line outside the
-  range and the body's final line break or its absence unchanged, and the
-  new body is composed with the bumped frontmatter and validated in full
-  (`svg/tools/_write.compose_body`) before the atomic replace. Since
-  Phase 160 the generic `delete` tool accepts `type="svg"` (EN and
-  language variants; it removes the one `.svg` file), the `repair` prompt
-  covers `svg` (a missing or invalid block is repaired with
-  `adopt_svg(path, id=...)` on the stored file, never by hand; only a body
-  defect goes through the raw-file loop with
-  `validate(type="svg", full=True)`; the three OpenCode repair files
-  name the same route), `specmgr lint` lints `svg` like every other UUID
-  domain with the suffix `.svg` (see the lint paragraph below), and
-  `specmgr://config` lists the `svg` base directory. Since Phase 170 the
-  cross-domain consumers cover `svg`: `SVG` is the 12th reference tag
+  the `SvgParseError(AssertionError)` hierarchy, so every failure rides the
+  shared `AssertionError` channels). Status vocabulary `draft`/`review`/
+  `final` with the state machine `draft -> review`, `review -> draft`,
+  `review -> final`, `final -> draft` (no terminal state). 8 tools in
+  `svg/tools/`: `create_svg(content, title, id, language)` (a block in the
+  content is discarded unread; the root `title` from the content or the
+  `title` parameter), `adopt_svg(path, title, id, language)` (`create_svg`
+  for a file, the source file never changed or moved; with an existing
+  `id` it imports the file again — a regenerated image or a stored file
+  whose block another tool removed — keeping id/path/file name, a fresh
+  block when the stored one cannot be read; returns `AdoptSvgResult`),
+  `parse_svg`, `list_svg`, `get_svg` (`raw=True` returns the body, with
+  `offset`/`limit`/`numbered`), and `get_svg_example`/`get_svg_template`/
+  `get_svg_schema`; 3 resources (`specmgr://svg/example`,
+  `specmgr://svg/template`, the rulebook `specmgr://svg/rules`); 2 prompts
+  (`create_svg`/`update_svg`). Dispatch-only (DEC
+  36905d5b-8057-4294-8665-c7eed5534db0): no per-domain mutation tool.
+  Documents live at `docs/svg/<lang>/<id[:2]>/<uuid>-<slug>.svg` under the
+  shared `SPECMGR_DOCS_DIR` (no `SPECMGR_SVG_DIR`). In the registry
+  (`general/tools/_domains.py`) directly after `set`, with
+  `suffix=".svg"`, so every generic tool accepts `type="svg"` (EN and
+  language variants) with its unchanged contract: `validate`
+  (`full=False` a body, a block in it removed unread; `full=True` a stored
+  file, a missing block `valid=False` with the `adopt_svg` pointer; no
+  shape `ValueError`); `set_status`/`set_classification` rewrite the block
+  only (`svg/tools/_write.recompose_stored`), the body stays
+  byte-identical, a `classification` with `]]>` or a character XML 1.0
+  does not allow is a `ValueError` before any file access;
+  `update`/`edit` address the body only (the text `get_svg(raw=True)`
+  returns; a block inside the submitted content removed unread; a
+  line-range splice `svg/tools/_splice.splice_svg_body` keeps every line
+  outside the range; the new body composed and validated in full through
+  `svg/tools/_write.compose_body` before the atomic replace); `delete`
+  removes the one `.svg` file. The `repair` prompt routes a missing or
+  invalid block to `adopt_svg(path, id=...)` on the stored file, never a
+  hand edit (only a body defect goes through the raw-file loop);
+  `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
+  paragraph below); `specmgr://config` lists its base directory. The
+  cross-domain consumers cover it: `SVG` is the 12th reference tag
   (`list_references` scans an `svg` source's text set only, the root
-  `title` and root `desc`, through `_references.source_reference_text`; an
-  `SVG <uuid>` reference resolves to the root `title` and path; `set`
+  `title` and root `desc`, through `_references.source_reference_text`;
+  an `SVG <uuid>` reference resolves to the root `title` and path; `set`
   items accept `SVG`, the hand-listed tag alternation pinned by
   `tests/set/models/v1/test_items_tag_vocabulary.py`), the similarity
   corpus embeds the root `title`, the non-bookkeeping frontmatter and the
-  root `desc` (`candidate_similarity_text`'s first branch; a file that
-  fails to parse, or is not UTF-8, is a failed hit embedded from the marker
-  only), and the reference graph orders `svg` after `set` and colours the
-  `SVG` stereotype `Plum` (the 16-entry palette). Every other generic
-  tool treats `svg` as pending until its phase
-  (Phase 180 of `.specmgr/feat/feat-275-svg/README.md`): the
-  temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
-  closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
-  derives its domain set, `type` `Literal` and asserts via
-  `integrated_domains(group, ...)` and rejects a pending domain with
-  `reject_pending_domain` (an unknown-type `ValueError`). The `svg` tools
-  check `id`/`language` with `validate_id`/`guard_language`.
+  root `desc` (a file that fails to parse, or is not UTF-8, is a failed
+  hit embedded from the marker only), and the reference graph orders
+  `svg` after `set` and colours the `SVG` stereotype `Plum` (the 16-entry
+  palette). `svg` is one of the fourteen language-aware domains: a
+  variant is a translated image at the EN source's file name;
+  `list_languages` lists it (`_language_variants` reads each domain's
+  registry `suffix`), and `check_translation_drift(type="svg")` compares
+  no heading skeleton — it reports staleness (the two frontmatters'
+  `updated`, each read from the side's block) and the `unparseable`
+  finding for a side that fails to parse, never `missing`/`extra`/
+  `reordered`; the `translate_artifact` prompt and `specmgr://i18n`
+  (section 5.3) say what to translate in an image (root `title`, root
+  `desc`, visible text; never the block, `id` attributes or the
+  structure). `svg` is excluded from `test_i18n_all_domains.py` by design;
+  its i18n and read-surface (REQ-011, nothing written) behaviour is pinned
+  by `tests/svg/tools/test_i18n_read_surfaces_svg.py`. The host surface is
+  the self-triggering OpenCode skill `specmgr-svg`
+  (`.opencode/skill/specmgr-svg/SKILL.md`, the adopt flow: absolute path,
+  `adopt_svg(path, title)` for a new file with the `question` tool for an
+  unknown title, `adopt_svg(path, id=...)` to import again, `language`
+  plus the EN id for a variant, a `ValidateResult` relayed verbatim, no
+  file changed without consent, never commit) and the thin
+  `/svg-adopt <path>` command (`.opencode/command/svg-adopt.md`, no
+  dedicated subagent), pinned by `tests/opencode/test_skill_svg.py`. See
+  `.specmgr/feat/feat-275-svg/README.md` for the full design.
   - **`general/`** — cross-cutting, non-domain-specific package:
     `general/tools/` (`mdformat`, formats a markdown file in place while
     preserving YAML frontmatter blocks; `update`, the generic whole-body
     *and* line-range replace for the whole-body domains — `type` is
-    one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set, read-style
+    one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg, read-style
     `offset`/`limit` body-line coordinates (`offset` = 1-based first line,
     `limit` = count; omitted `limit` = through end of body, `0` = pure
     insert, `offset` `N+1` = append; strict validation, never clamped),
@@ -955,7 +965,7 @@ type or cross-cutting:
     (first), and nothing is written in any failure case; a fifth extension
      of the same chain (feat-204-create-error, GitHub issue #204, DEC
      f14f125e-eaad-4f4f-a6fd-3c931bed726e) gives every `create_<d>` tool (the
-    14 whole-body domains) the non-raising `ValidateResult` for a
+    15 whole-body domains) the non-raising `ValidateResult` for a
     content-validation failure of the caller-submitted body (nothing
     written), and every `parse_<d>` tool the same for an existing-but-broken
     file — `parse_<d>`'s `OSError`-family file-access errors from
@@ -982,7 +992,7 @@ type or cross-cutting:
     generic surgical exact-match
     string replacement of an existing document's frontmatter-stripped body
      across the whole-body domains (`type` is one of
-     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set; an explicit
+     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg; an explicit
      pre-dispatch `ValueError` for an unknown `type`, following the generic
      `validate` tool's precedent): `old_str` must match the on-disk body
     byte-exactly (no line-ending normalization), must be unique unless
@@ -995,13 +1005,13 @@ type or cross-cutting:
      `set_status`, the generic status change for the
      whole-body domains; `set_classification`, the generic free-text
      `classification` frontmatter field change for the whole-body
-     domains only — `type` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set,
+     domains only — `type` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg,
      bumping `updated` and leaving
     the body and every other frontmatter field untouched, with a
     blank/whitespace-only value clearing `classification` back to
     `None`/absent; `delete`, the generic type-dispatched hard-delete
      for the whole-body domains — `type` is one of
-     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set, and every one of these
+     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg, and every one of these
      domains implements a `delete` adapter in that one tool (a future domain
     adds its own adapter there, never a per-domain `delete_<d>` tool),
     resolving by `id`, taking the domain's own lock, and returning the
@@ -1011,7 +1021,7 @@ type or cross-cutting:
     `create_<d>` of a different id in the same shard, the locks being per id,
     not per shard; feat-245 Phase 180); `validate`, the generic, disk-free/id-free dry-run
      content validator for the same whole-body domains (`type` is one of
-     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set) — replacing
+     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg) — replacing
      the former per-domain `validate_<d>` tools
     (feat-81-83-validation, DEC 078bf395-0a5f-4afd-84f6-b7a2191a00e6);
     it is the one generic tool here whose entire surface is non-raising
@@ -1040,7 +1050,7 @@ type or cross-cutting:
     750842b2-aca4-4649-ba0c-855ec8e1f505). `list_references`, the generic,
     cross-domain cross-reference listing tool (feat-144-ref-artifact,
     GitHub issue #144) — takes a *source* document's `type` (one of
-    req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set) + `id`,
+    req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg) + `id`,
     regex-scans the source's frontmatter-stripped body for `<TYPE>
     <id>` references (the reference-tag vocabulary
     GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT; case-insensitive tag,
@@ -1089,7 +1099,7 @@ type or cross-cutting:
     of size ≥ 2) drawn with the red label-free `-[#red]->` arrow, and every
     reference whose target cannot be resolved on disk drawn as a top-level
     `<<UNRESOLVED>>` node.
-    `type` is the `_domains.py` `WholeBodyType` alias (all 14 whole-body
+    `type` is the `_domains.py` `WholeBodyType` alias (all 15 whole-body
     domains) + `id`, with the rulebook
     §7 guard order: `validate_id` AND the `depth` 1..5 check (a plain
     `int`, default 1) are BOTH a `ValueError` before any filesystem
@@ -1099,7 +1109,7 @@ type or cross-cutting:
     `get_<d>`/`list_references`); an existing-but-broken source returns
     the non-raising `ParseFailureResult` (`error`/`path`/`id`, the `error`
     byte-identical to the domain's `list_<d>` failed row (DEC 9080b37c) for
-    the 14 whole-body domains — time-qualified by DEC 3982712a for `feat`
+    the 15 whole-body domains — time-qualified by DEC 3982712a for `feat`
     (`get_feat` the unconditional full-fidelity authority), case 3 of the
     DEC 519d1206 chain);
     `reverse` is additive
@@ -1246,8 +1256,8 @@ type or cross-cutting:
      byte-identical to the plain `raw=True` text; and, per feat-150's
      precedent below, a numbered read of a document that exists but fails to
      parse still returns the `ParseFailureResult`, never numbered text.
-     `get_<d>` for the 14 whole-body domains
-    (`req`/`uc`/`tsk`/`qa`/`prb`/`gol`/`rsk`/`dec`/`sop`/`feat`/`vcr`/`sysrs`/`txt`/`set`)
+     `get_<d>` for the 15 whole-body domains
+    (`req`/`uc`/`tsk`/`qa`/`prb`/`gol`/`rsk`/`dec`/`sop`/`feat`/`vcr`/`sysrs`/`txt`/`set`/`svg`)
     additionally returns a structured, non-raising
     `ParseFailureResult` (`general/models/parse_failure_result.py`;
     `error`/`path`/`id`) for a document that exists but fails to parse,
@@ -1267,7 +1277,7 @@ type or cross-cutting:
     1af6787b-eaab-4e8f-888f-531c1e76c19d): validate `id` for path-injection/
     wrong-format before any filesystem access, and confine the resolved path
     to the domain's own base directory after resolution.
-   The `general/` package also owns the i18n machinery of the thirteen
+   The `general/` package also owns the i18n machinery of the fourteen
    language-aware domains (feat-197-i18n, DEC 38efdb66; the full
    description is the `feat-197-i18n` paragraph below): the optional
    `language: str = "en"` parameter of `update`/`edit`/`set_status`/
@@ -1436,7 +1446,7 @@ per-domain, content-hash-validated in-memory read cache
 singleton per domain in each domain's own `tools/_cache.py`, mirroring the
 existing per-domain `threading.Lock` registries in `_lock.py`) for every
 generic whole-body domain (`req`, `uc`, `tsk`, `qa`, `prb`, `gol`, `rsk`,
-`dec`, `sop`, `feat`, `vcr`, `sysrs`, `txt`, `set`), eliminating the redundant
+`dec`, `sop`, `feat`, `vcr`, `sysrs`, `txt`, `set`, `svg`), eliminating the redundant
 markdown-it/Pydantic re-parsing cost `get_*`/`list_*` previously paid on
 every single call against an unchanged file — the real fix for the
 CPU-bound, GIL-holding bottleneck behind issue #107's reported timeouts
@@ -1490,8 +1500,8 @@ unchanged; only the startup orchestration moved.
 
 `feat-197-i18n` (GitHub issue #197, DEC 38efdb66-8025-45c5-bbe8-45b25fc7a772)
 added first-class **multi-language variants of the same artifact** for the
-**thirteen** i18n-eligible whole-body domains `req`/`uc`/`tsk`/`qa`/`prb`/`gol`/
-`rsk`/`dec`/`sop`/`vcr`/`sysrs`/`txt`/`set` (`general/tools/_language_guard.
+**fourteen** i18n-eligible whole-body domains `req`/`uc`/`tsk`/`qa`/`prb`/`gol`/
+`rsk`/`dec`/`sop`/`vcr`/`sysrs`/`txt`/`set`/`svg` (`general/tools/_language_guard.
 LANGUAGE_AWARE_DOMAINS`, derived from the shared domain registry). Every
 language — English included — is a sharded `docs/{type}/{language}/<id[:2]>/`
 directory (feat-245-shard-docs, refining this DEC's item 1: the flat-EN
@@ -1586,7 +1596,8 @@ permanent "`feat` documents are always English" wording
   or switch it to the all-languages union —
   `tests/general/tools/test_i18n_en_only_consumers.py` fails if you do.
 
-The tests: `tests/general/tools/test_i18n_all_domains.py` (all thirteen domains),
+The tests: `tests/general/tools/test_i18n_all_domains.py` (the thirteen markdown
+language-aware domains; `svg` is covered by `tests/svg/tools/test_i18n_read_surfaces_svg.py`),
 `tests/dec/tools/test_i18n_*.py` (the `dec` pilot, deep),
 `test_i18n_feat_adr_exclusion.py` (the registered-surface regression for
 ACC-002/ACC-015), `test_i18n_en_only_consumers.py`, `test_i18n_closed_

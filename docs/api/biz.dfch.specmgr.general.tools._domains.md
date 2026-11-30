@@ -22,10 +22,11 @@ this package (``update``'s/``set_status``'s/``set_classification``'s/
 the two new similarity tools (Phase 3) would have been the sixth and
 seventh copies.
 
-- :data:`WHOLE_BODY_DOMAINS` -- the 14-domain tuple itself: the only
+- :data:`WHOLE_BODY_DOMAINS` -- the 15-domain tuple itself: the only
   hand-listed tuple in the module, the whole-body document types in the
   canonical order ``req``, ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``,
-  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``,
+  ``svg``.
    Every other
    name-set constant is derived from it, never hand-listed a second
    time: :data:`WHOLE_BODY_NO_FEAT_DOMAINS` is the whole-body domains
@@ -42,7 +43,7 @@ seventh copies.
   the per-domain adapters every cross-domain consumer needs: the
   base-dir resolver, the path iterator, ``load_by_id``, and the pure
   text parser (``parse_text``), plus the document file suffix (``suffix``,
-  ``.md`` for every markdown domain, feat-275 Task 110.100) -- the same per-domain adapter shape
+  ``.md`` for every markdown domain, ``.svg`` for ``svg``, feat-275 Task 110.100) -- the same per-domain adapter shape
   ``general/tools/delete.py`` already imports at module level. ``feat``'s
   ``<base>/<id>/README.md`` folder shape is the one bespoke path iterator
   (``iter_feat_paths``); every other domain uses the shared sharded
@@ -83,7 +84,8 @@ Attributes:
     iter_paths:
         The domain's document path iterator: the shared sharded
         ``iter_doc_paths`` (the base directory's sharded ``*.md``
-        listing, sorted) for every domain other than ``feat``,
+        listing, sorted; ``*.svg`` for ``svg``) for every domain other
+        than ``feat``,
         ``iter_feat_paths`` (``<base>/<id>/README.md``, sorted by
         folder name) for ``feat`` -- the one bespoke,
         folder-per-document domain (DEC 8cf940c5).
@@ -112,8 +114,8 @@ Attributes:
     suffix:
         The domain's document file suffix (feat-275, Task 110.100):
         ``.md`` (``DEFAULT_DOC_SUFFIX``, the default) for every
-        markdown domain, ``feat`` included (its ``README.md``). The
-        one place a domain's suffix is stated: ``specmgr lint`` reads
+        markdown domain, ``feat`` included (its ``README.md``), and
+        ``.svg`` for ``svg``. The one place a domain's suffix is stated: ``specmgr lint`` reads
         it for its root-name-independent sharded shape, its
         ``--type``/``--all`` sweeps and its ``--dir`` classification
         (the docs-anchored placement validator stays
@@ -141,45 +143,6 @@ Args:
 
 Returns:
     The parsed ``SvgDocument``.
-
-
-### `integrated_domains(group: 'str', domains: 'tuple[str, ...]' = ('req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set', 'svg')) -> 'tuple[str, ...]'`
-
-Return ``domains`` without the domains pending for ``group``, in their order (feat-275 Task 130.110).
-
-Args:
-    group:
-        The integration group: one of :data:`INTEGRATION_GROUPS`.
-    domains:
-        The registry-derived domain tuple to filter (:data:`WHOLE_BODY_DOMAINS` by default;
-        e.g. :data:`UUID_DOMAINS`, :data:`ALL_DOMAINS` or the language-aware domains).
-
-Returns:
-    The members of ``domains`` that ``group`` supports.
-
-
-### `reject_pending_domain(group: 'str', type_: 'str', domains: 'tuple[str, ...]' = ('req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set', 'svg')) -> 'None'`
-
-Reject a registered domain that ``group`` does not support yet, like an unknown name (feat-275 Task 130.110).
-
-A direct (non-MCP) call of a generic tool with a pending domain must behave as it did before
-the domain was registered: a caller-usage ``ValueError`` before any filesystem access, never a
-``KeyError`` from an adapter table that has no entry for it. A name that is not pending for
-``group`` (a supported domain, or a name the tool's own checks reject) passes.
-
-Args:
-    group:
-        The integration group: one of :data:`INTEGRATION_GROUPS`.
-    type_:
-        The caller-supplied document type.
-    domains:
-        The tool's registry-derived domain tuple, named (without the pending domains) in the
-        message (:data:`WHOLE_BODY_DOMAINS` by default).
-
-Raises:
-    ValueError:
-        ``type_`` is a registered domain pending for ``group``; the message names the value and
-        the supported set, in the wording of an unknown document type.
 
 
 ### `whole_body_domain(name: 'str') -> 'WholeBodyDomain'`

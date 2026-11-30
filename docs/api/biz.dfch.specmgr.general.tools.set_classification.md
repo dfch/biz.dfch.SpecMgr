@@ -343,7 +343,7 @@ the EN document (bytes, ``updated``, cache entry) is never touched by a non-defa
 call.
 
 
-### `set_classification(id: 'str', type: '_SetClassificationType', classification: 'str', language: 'str' = 'en') -> '_SetClassificationFrontmatter'`
+### `set_classification(id: 'str', type: 'WholeBodyType', classification: 'str', language: 'str' = 'en') -> '_SetClassificationFrontmatter'`
 
 Replace the ``classification`` frontmatter field of an existing document.
 

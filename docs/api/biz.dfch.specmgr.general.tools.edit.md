@@ -485,7 +485,7 @@ ValueError
     wrap prefix), nothing written.
 
 
-### `edit(id: 'str', type: '_EditType', old_str: 'str', new_str: 'str', replace_all: 'bool' = False, language: 'str' = 'en') -> '_EditFrontmatter'`
+### `edit(id: 'str', type: 'Literal[*WHOLE_BODY_DOMAINS,]', old_str: 'str', new_str: 'str', replace_all: 'bool' = False, language: 'str' = 'en') -> '_EditFrontmatter'`
 
 Surgically replace a byte-exact occurrence of ``old_str`` in an existing document's body.
 

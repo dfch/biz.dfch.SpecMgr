@@ -33,13 +33,11 @@ from unittest import mock
 from biz.dfch.specmgr.general.prompts import translate_artifact
 from biz.dfch.specmgr.general.prompts.translate_artifact import translate_artifact as translate_fn
 from biz.dfch.specmgr.general.tools import _packaged_data
-from biz.dfch.specmgr.general.tools._domains import integrated_domains
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 
-#: The language-aware domains the translation guidance covers: every language-aware domain minus the
-#: domains pending for the ``translate`` integration group (feat-275-svg Task 130.110; ``svg`` until
-#: Task 180.110).
-_TRANSLATE_DOMAINS = integrated_domains("translate", LANGUAGE_AWARE_DOMAINS)
+#: The language-aware domains the translation guidance covers: every language-aware domain (``svg``
+#: included since feat-275-svg Task 180.110).
+_TRANSLATE_DOMAINS = LANGUAGE_AWARE_DOMAINS
 
 _ID = "11111111-2222-3333-4444-555555555555"
 

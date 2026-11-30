@@ -96,7 +96,7 @@ An existing-but-broken document (feat-170-update-edit-parse-failure,
 GitHub issue #170, DEC b8c9bfea-6dcf-4158-bfc5-4ec17abb842f -- case 4 of
 the DEC 519d1206-4d2a-4500-9046-6db635209996 non-raising, structured-result
 workaround chain): on a target ``id`` whose only matching on-disk file
-fails to parse, each of the 14 whole-body adapters now returns the
+fails to parse, each of the 15 whole-body adapters now returns the
 non-raising :class:`~biz.dfch.specmgr.general.models.ParseFailureResult`
 (``error``/``path``/``id``) instead of raising the domain's own
 ``XNotFoundError`` -- the adapter catches the ``load_by_id`` failure
@@ -155,7 +155,6 @@ lock.
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
 
 from collections.abc import Callable
 
@@ -270,7 +269,7 @@ from ...vcr.tools._lock import vcr_lock, vcr_lock_key
 from ...vcr.tools._paths import VcrNotFoundError, vcr_base_dir
 from ...vcr.tools._write import write_vcr_file
 from ._doc_paths import find_parse_failure
-from ._domains import integrated_domains, reject_pending_domain
+from ._domains import ALL_DOMAINS, WholeBodyType
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
 from ._status_fsm import check_status_transition
@@ -299,19 +298,6 @@ _SetStatusFrontmatter = (
     | InvalidStatusTransitionResult
 )
 
-#: The domains the ``set_status`` tool supports: the registry minus the domains pending for its
-#: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
-#: so a domain registered before its adapter exists is absent from the adapter asserts, the
-#: ``type`` ``Literal`` and the behavior. Task 180.120 restores the shared registry derivation.
-_SET_STATUS_DOMAINS: tuple[str, ...] = integrated_domains("set_status")
-
-#: The language-aware subset of :data:`_SET_STATUS_DOMAINS` (the ``_LANGUAGE_ADAPTERS`` keys).
-_SET_STATUS_LANGUAGE_DOMAINS: tuple[str, ...] = integrated_domains("set_status", LANGUAGE_AWARE_DOMAINS)
-
-#: The ``type`` parameter annotation: the ``Literal`` over :data:`_SET_STATUS_DOMAINS` (feat-275-svg
-#: Task 130.110; the shared ``WholeBodyType`` would put every registered domain into the schema).
-_SetStatusType: TypeAlias = Literal[_SET_STATUS_DOMAINS]
-
 
 #: Each whole-body domain's own closed status vocabulary, keyed by ``type``
 #: (DEC b399f1ce-ed42-4929-b01c-7a57d18e8014). Reuses each domain's existing
@@ -335,7 +321,7 @@ _ALLOWED_STATUSES_BY_TYPE: dict[str, frozenset[str]] = {
     "svg": _SVG_ALLOWED_STATUSES,
 }
 
-assert set(_ALLOWED_STATUSES_BY_TYPE) == set(_SET_STATUS_DOMAINS), (
+assert set(_ALLOWED_STATUSES_BY_TYPE) == set(ALL_DOMAINS), (
     "_ALLOWED_STATUSES_BY_TYPE keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- "
     "add or remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -1121,7 +1107,7 @@ _ADAPTERS: dict[str, Callable[[str, str], _SetStatusFrontmatter]] = {
     "svg": _set_status_svg,
 }
 
-assert set(_ADAPTERS) == set(_SET_STATUS_DOMAINS), (
+assert set(_ADAPTERS) == set(ALL_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.ALL_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -1147,7 +1133,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str], _SetStatusFrontmatter]] 
     "svg": _set_status_svg,
 }
 
-assert set(_LANGUAGE_ADAPTERS) == set(_SET_STATUS_LANGUAGE_DOMAINS), (
+assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     "_LANGUAGE_ADAPTERS keys drifted from general.tools._language_guard.LANGUAGE_AWARE_DOMAINS -- the guard "
     "and the dispatch must agree on which domains honor a non-default language (feat-197-i18n Phase 120)"
 )
@@ -1158,7 +1144,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_SET_STATUS_LANGUAGE_DOMAINS), (
     title="Set document status",
     description=(
         "Replace the status of an existing document across every domain (`type` is one of "
-        f"{', '.join(_SET_STATUS_DOMAINS)}), also bumping `updated` (the whole-body domains) and leaving the "
+        f"{', '.join(ALL_DOMAINS)}), also bumping `updated` (the whole-body domains) and leaving the "
         "body untouched (for `svg` only the specmgr metadata block is rewritten, in its canonical form, and "
         "the SVG body stays byte-identical). When `status` already equals the "
         "document's current status, this is a no-op -- no write, no `updated` bump -- and still "
@@ -1211,7 +1197,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_SET_STATUS_LANGUAGE_DOMAINS), (
 )
 def set_status(
     id: str,
-    type: _SetStatusType,
+    type: WholeBodyType,
     status: str,
     language: str = DEFAULT_LANGUAGE,
 ) -> _SetStatusFrontmatter | InvalidStatusResult:
@@ -1352,8 +1338,6 @@ def set_status(
                 tools. An existing-but-broken document returns the non-raising
                 ``ParseFailureResult`` instead (see Returns).
     """
-    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
-    reject_pending_domain("set_status", type)
     # REQ-009: validate before any filesystem access (injection prevention).
     validate_id(type, id)
 

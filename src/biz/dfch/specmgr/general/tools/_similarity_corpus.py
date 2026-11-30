@@ -98,7 +98,7 @@ from typing import Any
 import frontmatter
 
 from ...svg.models.v1 import parse_svg
-from ._domains import integrated_domains, reject_pending_domain, whole_body_domain
+from ._domains import WHOLE_BODY_DOMAINS, whole_body_domain
 from ._listing import DEFAULT_ERROR_TYPES, FAILED_TO_PARSE_MARKER
 from ._path_safety import assert_within, validate_id
 from ._similarity_text import (
@@ -107,13 +107,6 @@ from ._similarity_text import (
     failed_similarity_text,
     first_h1,
 )
-
-#: The domains the similarity corpus covers: the registry minus the domains pending for the
-#: ``similarity`` integration group (feat-275-svg Task 130.110). A pending domain's files never enter
-#: the corpus (its similarity text extraction does not exist yet, so one such file would make
-#: ``find_related``, ``find_similar_text`` and the startup warmup raise), and an explicit
-#: ``target_types`` or source ``type`` naming it is rejected like an unknown name.
-SIMILARITY_DOMAINS: tuple[str, ...] = integrated_domains("similarity")
 
 __all__ = [
     "SVG_DOMAIN",
@@ -132,7 +125,7 @@ SVG_DOMAIN = "svg"
 def iter_candidate_paths(target_types: Sequence[str] | None = None) -> Iterator[tuple[str, Path]]:
     """Yield every candidate ``(domain name, on-disk path)`` pair across the target domains (REQ-006).
 
-    The default target set is the full :data:`SIMILARITY_DOMAINS`
+    The default target set is the full :data:`WHOLE_BODY_DOMAINS`
     registry set (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr,
     sysrs, txt, set, svg); a
     caller-supplied ``target_types`` restricts the walk to that
@@ -185,13 +178,12 @@ def _validated_target_types(target_types: Sequence[str] | None) -> tuple[str, ..
     ), type(target_types)
 
     if target_types is None:
-        result = SIMILARITY_DOMAINS
+        result = WHOLE_BODY_DOMAINS
         return result
 
     validated: list[str] = []
     for name in target_types:
         whole_body_domain(name)  # ValueError (unknown) before any filesystem access
-        reject_pending_domain("similarity", name)  # ValueError (pending, feat-275 Task 130.110), same point
         if name not in validated:
             validated.append(name)
     result = tuple(validated)
@@ -259,7 +251,6 @@ def resolve_source(type_: str, id_: str) -> tuple[str, Path, Any]:
     assert isinstance(id_, str), type(id_)
 
     domain = whole_body_domain(type_)  # ValueError (unknown) before any filesystem access
-    reject_pending_domain("similarity", type_)  # ValueError (pending, feat-275 Task 130.110), same point
     validate_id(type_, id_)  # ValueError (injection/wrong format) before any filesystem access
     base_dir = domain.base_dir()
     path, doc = domain.load_by_id(base_dir, id_)  # the domain's own XNotFoundError propagates unchanged

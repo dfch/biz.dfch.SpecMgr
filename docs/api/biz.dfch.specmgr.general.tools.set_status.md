@@ -79,7 +79,7 @@ An existing-but-broken document (feat-170-update-edit-parse-failure,
 GitHub issue #170, DEC b8c9bfea-6dcf-4158-bfc5-4ec17abb842f -- case 4 of
 the DEC 519d1206-4d2a-4500-9046-6db635209996 non-raising, structured-result
 workaround chain): on a target ``id`` whose only matching on-disk file
-fails to parse, each of the 14 whole-body adapters now returns the
+fails to parse, each of the 15 whole-body adapters now returns the
 non-raising :class:`~biz.dfch.specmgr.general.models.ParseFailureResult`
 (``error``/``path``/``id``) instead of raising the domain's own
 ``XNotFoundError`` -- the adapter catches the ``load_by_id`` failure
@@ -422,7 +422,7 @@ the unchanged-status no-op compares against the variant's own current status -- 
 (bytes, ``updated``, cache entry) is never touched by a non-default ``language`` call.
 
 
-### `set_status(id: 'str', type: '_SetStatusType', status: 'str', language: 'str' = 'en') -> '_SetStatusFrontmatter | InvalidStatusResult'`
+### `set_status(id: 'str', type: 'WholeBodyType', status: 'str', language: 'str' = 'en') -> '_SetStatusFrontmatter | InvalidStatusResult'`
 
 Replace the status of an existing document, across every domain.
 

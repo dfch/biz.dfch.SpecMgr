@@ -41,8 +41,10 @@ There is no per-domain mutation tool (dispatch-only, DEC 36905d5b-8057-4294-8665
 The domain is in the shared domain registry since Phase 130 of feat-275-svg, with the generic
 ``validate`` tool, since Phase 140 with ``set_status`` and ``set_classification``, since Phase 150
 with ``update`` and ``edit``, and since Phase 160 with ``delete``, the ``repair`` prompt,
-``specmgr lint`` and ``specmgr://config``; the cross-domain consumers follow in Phases 170 and 180
-(until then they treat ``svg`` as pending, ``general.tools._domains._INTEGRATION_PENDING``).
+``specmgr lint`` and ``specmgr://config``, since Phase 170 with the cross-domain consumers
+(``list_references``, the similarity tools, the reference graph), and since Phase 180 with
+``list_languages``, ``check_translation_drift`` and the ``translate_artifact`` prompt: every generic
+tool and consumer supports ``svg``.
 
 Import this package to register all ``svg`` tools, resources and prompts against the shared
 ``mcp`` application instance at once::

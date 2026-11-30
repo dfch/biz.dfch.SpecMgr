@@ -249,9 +249,14 @@ no other location and no drop zone: a `.svg` file elsewhere under
 `specmgr lint`. Every language variant has the same `id` and the same file
 name as the EN source; its root `title` and `desc` are translated. A
 language is valid for `svg` exactly when it is valid for the markdown
-documents, although `svg` applies no heading mapping. The structure of two
-language variants of an image is not compared: the translation drift check
-reports staleness only.
+documents, although `svg` applies no heading mapping. `list_languages`
+lists the language variants of an `svg` document. The structure of two
+language variants of an image is not compared: `check_translation_drift`
+reports staleness (the source's `updated` newer than the variant's) and an
+`unparseable` finding for a side that fails to parse, never a `missing`,
+`extra` or `reordered` finding. When translating an image, translate the
+root `title`, the root `desc` and the visible text; never the specmgr
+block, `id` attributes or the structure (`specmgr://i18n` section 5.3).
 
 ## 7. Recovery: a file whose block another tool removed
 

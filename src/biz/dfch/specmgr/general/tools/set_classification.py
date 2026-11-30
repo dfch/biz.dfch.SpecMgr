@@ -112,7 +112,6 @@ enriched (field path + line reference + fix hint) shape.
 
 from __future__ import annotations
 
-from typing import Literal, TypeAlias
 
 from collections.abc import Callable
 
@@ -213,7 +212,7 @@ from ...vcr.tools._paths import VcrNotFoundError, vcr_base_dir
 from ...vcr.tools._write import write_vcr_file
 from ..models import ParseFailureResult
 from ._doc_paths import find_parse_failure
-from ._domains import integrated_domains, reject_pending_domain
+from ._domains import WHOLE_BODY_DOMAINS, WholeBodyType
 from ._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
 from ._timestamps import now_timestamp
@@ -864,20 +863,6 @@ def _set_classification_svg(
     return new_frontmatter
 
 
-#: The domains the ``set_classification`` tool supports: the registry minus the domains pending for its
-#: integration group (feat-275-svg Task 130.110, ``general.tools._domains._INTEGRATION_PENDING``),
-#: so a domain registered before its adapter exists is absent from the adapter asserts, the
-#: ``type`` ``Literal`` and the behavior. Task 180.120 restores the shared registry derivation.
-_SET_CLASSIFICATION_DOMAINS: tuple[str, ...] = integrated_domains("set_classification")
-
-#: The language-aware subset of :data:`_SET_CLASSIFICATION_DOMAINS` (the ``_LANGUAGE_ADAPTERS`` keys).
-_SET_CLASSIFICATION_LANGUAGE_DOMAINS: tuple[str, ...] = integrated_domains("set_classification", LANGUAGE_AWARE_DOMAINS)
-
-#: The ``type`` parameter annotation: the ``Literal`` over :data:`_SET_CLASSIFICATION_DOMAINS` (feat-275-svg
-#: Task 130.110; the shared ``WholeBodyType`` would put every registered domain into the schema).
-_SetClassificationType: TypeAlias = Literal[_SET_CLASSIFICATION_DOMAINS]
-
-
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, str], _SetClassificationFrontmatter]] = {
     "req": _set_classification_req,
@@ -897,7 +882,7 @@ _ADAPTERS: dict[str, Callable[[str, str], _SetClassificationFrontmatter]] = {
     "svg": _set_classification_svg,
 }
 
-assert set(_ADAPTERS) == set(_SET_CLASSIFICATION_DOMAINS), (
+assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -923,7 +908,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str], _SetClassificationFrontm
     "svg": _set_classification_svg,
 }
 
-assert set(_LANGUAGE_ADAPTERS) == set(_SET_CLASSIFICATION_LANGUAGE_DOMAINS), (
+assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     "_LANGUAGE_ADAPTERS keys drifted from general.tools._language_guard.LANGUAGE_AWARE_DOMAINS -- the guard "
     "and the dispatch must agree on which domains honor a non-default language (feat-197-i18n Phase 120)"
 )
@@ -934,7 +919,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_SET_CLASSIFICATION_LANGUAGE_DOMAINS), (
     title="Set document classification",
     description=(
         "Replace the free-text `classification` frontmatter field of an existing document across "
-        f"the whole-body domains (`type` is one of {', '.join(_SET_CLASSIFICATION_DOMAINS)}), "
+        f"the whole-body domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}), "
         "also bumping `updated` and leaving the body and every other frontmatter field untouched (for `svg` "
         "only the specmgr metadata block is rewritten, in its canonical form, and the SVG body stays "
         "byte-identical). "
@@ -966,7 +951,7 @@ assert set(_LANGUAGE_ADAPTERS) == set(_SET_CLASSIFICATION_LANGUAGE_DOMAINS), (
 )
 def set_classification(
     id: str,
-    type: _SetClassificationType,
+    type: WholeBodyType,
     classification: str,
     language: str = DEFAULT_LANGUAGE,
 ) -> _SetClassificationFrontmatter:
@@ -1070,8 +1055,6 @@ def set_classification(
         tools. An existing-but-broken document returns the non-raising
         ``ParseFailureResult`` instead (see Returns).
     """
-    # feat-275-svg Task 130.110: a domain pending for this tool is rejected like an unknown type.
-    reject_pending_domain("set_classification", type)
     # Mirrors set_status's/update's own REQ-009 guard: validate before any
     # filesystem access (injection prevention); an unknown `type` also
     # raises ValueError here, before dispatch.

@@ -179,7 +179,7 @@ specmgr://harness-bundle -- The packaged specmgr harness bundle as JSON
                            setup (no install CLI, no MCP prompt -- OpenCode exposes no
                            prompt surface to the agent).
 specmgr://config --     For every document domain (req, uc, tsk, qa, prb, gol, rsk,
-                          dec, sop, feat, vcr, sysrs, txt, set), the resolved absolute base directory and
+                          dec, sop, feat, vcr, sysrs, txt, set, svg), the resolved absolute base directory and
                         whether the domain's ``SPECMGR_*_DIR`` environment variable is
                         explicitly set (feat-51-mcp-cwd REQ-001) -- lets a client
                         self-diagnose a CWD/env-var misconfiguration without shell access to
@@ -508,7 +508,7 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    ``review`` closed set), classification changes through the generic
    ``set_classification`` tool (``type="set"``), deletions through the generic
    ``delete`` tool (``type="set"``), and dry-run content validation through the
-   generic ``validate`` tool (``type="set"``). ``set`` is one of the thirteen
+   generic ``validate`` tool (``type="set"``). ``set`` is one of the fourteen
    language-aware domains (feat-197-i18n, feat-173-req-iso29148-level-set
    Phase 180).
    SVG tools (``svg/tools/``, feat-275-svg Phase 120): ``create_svg`` (stores SVG text as a
@@ -549,19 +549,19 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    from the root ``title``, the non-bookkeeping frontmatter and the root ``desc``; a file that
    fails to parse, or is not UTF-8, is a failed hit embedded from the marker only) and the
    reference-graph tools (the ``SVG`` stereotype coloured ``Plum``, ``svg`` after ``set`` in the
-   group order); the remaining generic tools gain their
-   ``svg`` support in Phase 180 -- until then they treat ``svg`` as pending
-   (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
-   direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
-   ``language`` with the registry-aware ``validate_id``/``guard_language``.
+   group order), and since Phase 180 with ``list_languages`` (``svg`` variants are listed) and
+   ``check_translation_drift`` (staleness and the ``unparseable`` finding only: structure is not
+   compared for an image) and the ``translate_artifact`` prompt; every generic tool's ``type``
+   schema names ``svg``. The ``svg`` tools check ``id`` and ``language`` with the
+   registry-aware ``validate_id``/``guard_language``.
    Language variants, every i18n-eligible domain (feat-197-i18n Phases 110/120/125): the
  ``get_<d>``/``list_<d>`` tools take an optional ``language`` parameter (default ``"en"``)
  and the ``create_<d>`` tools an optional ``language`` plus ``id`` (the shared id of the
  EN source, required for a non-default language and forbidden for ``"en"``) for all
- thirteen domains ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
- ``vcr``/``sysrs``/``txt``/``set`` -- exactly the behavior documented for ``get_dec``/``list_dec``/
- ``create_dec`` above (the ``docs/<type>/en/`` sharded directory for ``"en"``, the
- ``docs/<type>/{language}/`` sharded directory under the EN source's exact file name
+ fourteen language-aware domains ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
+ ``vcr``/``sysrs``/``txt``/``set``/``svg`` (``svg``'s ``adopt_svg`` too) -- exactly the behavior
+ documented for ``get_dec``/``list_dec``/``create_dec`` above (the ``docs/<type>/en/`` sharded
+ directory for ``"en"``, the ``docs/<type>/{language}/`` sharded directory under the EN source's exact file name
  for any other code, shape-guarded before any file access, single language per
  ``list_<d>`` call, a new variant's ``status`` is the domain's own create status:
  ``draft``, ``open`` for ``rsk``); every ``parse_<d>`` tool
@@ -623,8 +623,8 @@ existing document's content across the whole-body domains (``type`` is one of
   ``updated`` bumped), with an invalid ``id`` a ``ValueError`` before any file
     access; ``set_status`` -- replace an existing document's status across
   every domain (``type`` is one of
-  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``),
-  also bumping ``updated`` (the whole-body domains) and leaving the body
+  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/
+  ``svg``), also bumping ``updated`` (the whole-body domains) and leaving the body
   untouched; each whole-body domain's own ``_STATUS_TRANSITIONS`` state
   machine (feat-108-fsm, GitHub issue #108, DEC a79608e4-88cd-498f-8ca1-445df4d04f92)
   is enforced post-load/pre-write, immediately after the unchanged-status
@@ -640,8 +640,8 @@ existing document's content across the whole-body domains (``type`` is one of
   ``set_classification`` -- replace the free-text ``classification``
   frontmatter field of an existing document across the whole-body
   domains (``type`` is one of
-  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``),
-  also bumping ``updated`` and leaving the body
+  ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/
+  ``svg``), also bumping ``updated`` and leaving the body
 and every other frontmatter field untouched; a blank/whitespace-only value
 clears ``classification`` back to ``None``/absent; no ``create_<d>`` tool
 accepts a ``classification`` argument at all -- this is the sole
@@ -656,8 +656,8 @@ I/O failures;
 ``validate`` (feat-81-83-validation, DEC 078bf395-0a5f-4afd-84f6-b7a2191a00e6) --
 the generic, disk-free/id-free dry-run content validator for the
 whole-body domains (``type`` is one of
-``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``),
-replacing the former per-domain ``validate_<d>`` tools; it is the one
+``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/
+``svg``), replacing the former per-domain ``validate_<d>`` tools; it is the one
 generic tool
 above whose entire surface is non-raising structured results: it never
 raises for a content-validation failure -- it always returns
@@ -745,9 +745,9 @@ last) and an optional ``title`` override (default: ``Reference Graph``;
 the diagram title is sanitized but never truncated, the node labels are
 truncated to ``SPECMGR_DIAGRAM_MAX_TITLE``, default 40);
 ``list_languages`` (feat-197-i18n Phase 140, Task 140.120, REQ-012, ACC-008) --
-the read-only language-listing tool: takes a ``type`` (one of the thirteen
+the read-only language-listing tool: takes a ``type`` (one of the fourteen
 i18n-eligible domains ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``vcr``/``sysrs``/``txt``/``set``;
+``vcr``/``sysrs``/``txt``/``set``/``svg``;
 ``feat`` is permanently English and rejected with the "always
 English" ``ValueError``, before the id is looked at) and an ``id``, and returns a
 ``LanguageListResult``: ``languages`` -- ``"en"`` first when the EN source exists
@@ -803,9 +803,9 @@ confine the resolved path to the domain's own base directory with
 ``general.tools._path_safety.assert_within`` after id resolution (defense-in-depth).
 ``delete`` itself is unchanged by this phase.
 Parse-failure error channel (feat-150-mcp-lifecycle-commands Phase 1a, DEC
-9080b37c-82b3-4f63-81f1-79641d0bf14c): every ``get_<d>`` tool for the 14
+9080b37c-82b3-4f63-81f1-79641d0bf14c): every ``get_<d>`` tool for the 15
 whole-body domains (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``) additionally returns a
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) additionally returns a
 structured, non-raising ``ParseFailureResult`` (``error``/``path``/``id``) for a
 document that exists but fails to parse, instead of raising the domain's
 not-found error -- the ``error`` text is byte-identical to that
@@ -989,7 +989,7 @@ older ``### Recent Updates`` entries out of any `.specmgr` feature folder's
 ``README.md`` into an optional sibling ``history.md``, per DEC
 e369ee2e-3353-4f92-991c-6367d76d832e; ``repair`` -- guides repairing a
 whole-body document (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/
-``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``) that fails to
+``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) that fails to
 parse: discover it via ``get_<d>``'s non-raising parse-failure result
 (``error``/``path``/``id``, the ``error`` text carrying the same parse
 defect as ``list_<d>``'s failed row for the same file, modulo a possibly-
@@ -1004,7 +1004,7 @@ result); degrades to diagnose-only on a host without file tools
 (feat-150-mcp-lifecycle-commands, Phase 1); ``translate_artifact`` -- guides
 producing or updating a target-language variant of a whole-body document
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``vcr``/
-``sysrs``/``txt``/``set``; ``feat`` is always English and rejected) from its
+``sysrs``/``txt``/``set``/``svg``; ``feat`` is always English and rejected) from its
 source-language content (arguments ``type``, ``id``, ``language``, optional
 ``source_language`` default ``"en"``): read the ``specmgr://i18n`` resource
 first (and the heading table via ``specmgr://i18n/headings/{language}``), read the
@@ -1027,7 +1027,7 @@ Modules are grouped domain-first
 (DEC ece4554b-725c-4f76-bc04-5d2b760363d2: "Organize the codebase by
 document-type domain"): each document
 domain (``uc``, ``req``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``,
-``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``) is a
+``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``) is a
 top-level package with its own ``tools``/``prompts``/``resources`` sub-packages,
 self-registered via the domain package's own ``__init__.py``. Cross-cutting, non-domain-specific
 tools/resources/prompts (e.g. ``specmgr://version``/``specmgr://iso25010``/``specmgr://dtais``
@@ -1037,10 +1037,10 @@ prompts) stay under the top-level
 Add a new domain by
 creating its top-level package and importing it at the bottom of this
 module, next to the existing
-``dec``/``feat``/``general``/``gol``/``prb``/``qa``/``req``/``rsk``/``set``/``sop``/``sysrs``/``tsk``/``txt``/``uc``/``vcr``
-imports, so its ``@mcp.tool()`` / ``@mcp.prompt()`` / ``@mcp.resource()``
+``dec``/``feat``/``general``/``gol``/``prb``/``qa``/``req``/``rsk``/``set``/``sop``/``svg``/``sysrs``/``tsk``/``txt``/``uc``/
+``vcr`` imports, so its ``@mcp.tool()`` / ``@mcp.prompt()`` / ``@mcp.resource()``
 decorators actually run. ``req``, ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``,
-``feat``, ``vcr``, ``sysrs``, ``txt``, and ``set``
+``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, and ``svg``
 each register ``tools``, ``resources``, and ``prompts``; ``general`` now also
 registers all three.
 

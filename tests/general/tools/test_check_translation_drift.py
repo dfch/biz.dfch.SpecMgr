@@ -41,7 +41,7 @@ from unittest import mock
 
 from biz.dfch.specmgr.general.models import ParseFailureResult, TranslationDriftResult, ValidateResult
 from biz.dfch.specmgr.general.models import heading_table as heading_table_module
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools.check_translation_drift import check_translation_drift
 from biz.dfch.specmgr.general.tools.edit import edit
@@ -659,8 +659,7 @@ class TestGuardsBeforeAnyFilesystemAccess(_TempDocsMixin):
         self.assertIn("must differ", str(error))
 
     def test_every_language_aware_domain_passes_the_guards(self):
-        # feat-275-svg Task 130.110: minus the domains pending for the ``i18n_drift`` integration group.
-        for domain in integrated_domains("i18n_drift", LANGUAGE_AWARE_DOMAINS):
+        for domain in LANGUAGE_AWARE_DOMAINS:
             with self.subTest(domain=domain):
                 with self.assertRaises(LookupError):  # past the guards: only the not-found of a missing id
                     check_translation_drift(domain, _MISSING_UUID, "de")
@@ -765,7 +764,7 @@ class TestRegistration(unittest.TestCase):
         self.assertEqual(set(schema["properties"]), {"type", "id", "language", "source_language"})
         self.assertEqual(set(schema["required"]), {"type", "id", "language"})
         self.assertEqual(schema["properties"]["source_language"]["default"], "en")
-        self.assertEqual(set(schema["properties"]["type"]["enum"]), set(integrated_domains("i18n_drift", ALL_DOMAINS)))
+        self.assertEqual(set(schema["properties"]["type"]["enum"]), set(ALL_DOMAINS))
 
     def test_the_description_states_the_contract(self):
         from biz.dfch.specmgr.server import mcp

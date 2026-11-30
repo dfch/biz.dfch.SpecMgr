@@ -15,24 +15,22 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The ``svg`` registry entry and the temporary pending mapping (feat-275-svg Tasks 130.100 to 130.130).
+"""The ``svg`` registry entry and its integration into every generic tool (feat-275-svg Tasks 130.100 and 180.120).
 
 - the registry entry (REQ-001, ACC-018): ``svg`` directly after ``set``, its adapters (base directory,
   ``.svg`` suffix and listing, ``load_by_id``, the ``parse_text`` wrapper that ignores ``language``), its
   FSM registration, and ``_path_safety`` accepting ``svg`` ids through ``UUID_DOMAINS`` unchanged;
-- the pending mapping: every value names a known group, ``svg``'s pending set is exactly the groups of
-  Task 130.110 minus ``validate`` (Task 130.120), minus ``set_status``/``set_classification`` (Task
-  140.120), minus ``update``/``edit`` (Task 150.120), minus ``delete``/``repair``/``lint``/``config``
-  (Task 160.140) and minus ``references``/``similarity``/``reference_graph`` (Task 170.130);
-- the derivation: a pending domain is absent from each tool's MCP ``type`` schema, from its adapter tables
-  and from its behavior (a direct call is a caller-usage ``ValueError`` before any filesystem access), and
-  ``validate``, ``update``, ``edit``, ``set_status``, ``set_classification``, ``delete``,
-  ``list_references``, ``find_related`` and ``get_reference_diagram`` are the generic tools whose schemas
-  name ``svg``;
-- since ``similarity`` left the pending set (Task 170.130), the similarity corpus holds ``svg`` files
-  (valid, invalid-UTF-8 and truncated; ``find_similar_text``, ``find_related`` and the startup warmup
-  never raise for them, a broken file is a failed hit embedded from the marker only), and an explicit
-  ``target_types=["svg"]`` or source ``type="svg"`` is accepted.
+- the temporary pending mapping of Task 130.110 is gone (Task 180.120): ``_domains`` no longer defines
+  ``_INTEGRATION_PENDING``, ``INTEGRATION_GROUPS``, ``integrated_domains`` or ``reject_pending_domain``,
+  and no module under ``src/`` names them;
+- every generic tool covers the whole registry again: the nine tools of Task 130.110 plus ``validate`` use
+  the shared ``WholeBodyType`` alias, ``edit`` and ``list_references`` their registry ``Literal``s
+  (``Literal[*WHOLE_BODY_DOMAINS]``, ``Literal[*ALL_DOMAINS]``), every MCP ``type`` schema names ``svg``,
+  and every adapter table (``_language_variants`` included) and consumer (``translate_artifact``,
+  ``repair``, ``specmgr://config``, ``specmgr lint``) knows ``svg``;
+- the similarity corpus holds ``svg`` files (valid, invalid-UTF-8 and truncated; ``find_similar_text``,
+  ``find_related`` and the startup warmup never raise for them, a broken file is a failed hit embedded
+  from the marker only), and an explicit ``target_types=["svg"]`` or source ``type="svg"`` is accepted.
 """
 
 from __future__ import annotations
@@ -41,9 +39,10 @@ import asyncio
 import importlib
 import os
 import tempfile
+import typing
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from unittest import mock
 
 from typer.testing import CliRunner
@@ -52,24 +51,21 @@ from biz.dfch.specmgr.cli import app
 from biz.dfch.specmgr.general.tools import _domains
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools._domains import (
-    _INTEGRATION_PENDING,
     ALL_DOMAINS,
-    INTEGRATION_GROUPS,
     UUID_DOMAINS,
     WHOLE_BODY_DOMAINS,
-    integrated_domains,
-    reject_pending_domain,
+    WholeBodyType,
     whole_body_domain,
 )
 from biz.dfch.specmgr.general.tools._embedding_cache import _cache as embedding_cache_singleton
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
+from biz.dfch.specmgr.general.tools._listing import FAILED_TO_PARSE_MARKER
 from biz.dfch.specmgr.general.tools._path_safety import validate_id
-from biz.dfch.specmgr.general.tools._similarity_corpus import SIMILARITY_DOMAINS, iter_candidate_paths
+from biz.dfch.specmgr.general.tools._similarity_corpus import iter_candidate_paths
 from biz.dfch.specmgr.general.tools._similarity_search import warmup_similarity_cache
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE, _STATUS_VOCABULARIES_BY_TYPE
 from biz.dfch.specmgr.general.tools.find_related import find_related
 from biz.dfch.specmgr.general.tools.find_similar_text import find_similar_text
-from biz.dfch.specmgr.general.tools._listing import FAILED_TO_PARSE_MARKER
 from biz.dfch.specmgr.svg.models.v1 import SvgDocument
 from biz.dfch.specmgr.svg.models.v1.frontmatter import _ALLOWED_STATUSES as _SVG_ALLOWED_STATUSES
 from biz.dfch.specmgr.svg.models.v1.frontmatter import _STATUS_TRANSITIONS as _SVG_STATUS_TRANSITIONS
@@ -82,59 +78,39 @@ from ._similarity_helpers import SimilarityTestCase
 
 _SVG = "svg"
 
-#: The integration groups ``svg`` is pending for after Phase 170 (Task 130.110, minus ``validate``, which
-#: Task 130.120 removed in the same phase, minus ``set_status`` and ``set_classification``, which Task
-#: 140.120 removed, minus ``update`` and ``edit``, which Task 150.120 removed, minus ``delete``,
-#: ``repair``, ``lint`` and ``config``, which Task 160.140 removed, and minus ``references``,
-#: ``similarity`` and ``reference_graph``, which Task 170.130 removed).
-_SVG_PENDING = frozenset(
-    {
-        "list_languages",
-        "translate",
-        "i18n_drift",
-    }
+#: The repository's ``src/`` tree (for the absence pin of the pending mapping).
+_SRC_ROOT = Path(__file__).resolve().parents[3] / "src"
+
+#: The names the temporary pending mapping of Task 130.110 introduced; Task 180.120 deleted all of them.
+_PENDING_MAPPING_NAMES: tuple[str, ...] = (
+    "_INTEGRATION_PENDING",
+    "INTEGRATION_GROUPS",
+    "integrated_domains",
+    "reject_pending_domain",
 )
 
-#: The groups ``svg`` is no longer pending for: their tools' schemas and adapter tables name ``svg``.
-_SVG_INTEGRATED_GROUPS = frozenset(
-    {
-        "validate",
-        "update",
-        "edit",
-        "set_status",
-        "set_classification",
-        "delete",
-        "repair",
-        "lint",
-        "config",
-        "references",
-        "similarity",
-        "reference_graph",
-    }
+#: The generic tools whose ``type`` annotation is the shared ``WholeBodyType`` alias again (Task 180.120:
+#: the eight tools of Task 130.110 plus ``validate``, which kept it throughout).
+_WHOLE_BODY_TYPE_TOOLS: tuple[str, ...] = (
+    "validate",
+    "update",
+    "set_status",
+    "set_classification",
+    "delete",
+    "find_related",
+    "get_reference_diagram",
+    "list_languages",
+    "check_translation_drift",
 )
 
-#: The generic tools of the integrated groups that have a ``type`` schema (``repair`` is a prompt, ``lint``
-#: a CLI command and ``config`` a resource; ``references`` is ``list_references``, ``similarity``
-#: ``find_related`` and ``reference_graph`` ``get_reference_diagram``).
-_SVG_INTEGRATED_TOOLS = frozenset(
-    {
-        "validate",
-        "update",
-        "edit",
-        "set_status",
-        "set_classification",
-        "delete",
-        "list_references",
-        "find_related",
-        "get_reference_diagram",
-    }
-)
-
-#: The generic tools whose MCP ``type`` schema is derived from a group ``svg`` is still pending for.
-_TOOL_GROUPS: dict[str, str] = {
-    "list_languages": "list_languages",
-    "check_translation_drift": "i18n_drift",
+#: The generic tools whose ``type`` annotation is a registry ``Literal`` spelled in place (Task 180.120).
+_REGISTRY_LITERAL_TOOLS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "edit": ("Literal[*WHOLE_BODY_DOMAINS]", WHOLE_BODY_DOMAINS),
+    "list_references": ("Literal[*ALL_DOMAINS]", ALL_DOMAINS),
 }
+
+#: Every generic tool with a ``type`` schema; each names exactly the registry, ``svg`` included.
+_GENERIC_TOOLS: tuple[str, ...] = (*_WHOLE_BODY_TYPE_TOOLS, *_REGISTRY_LITERAL_TOOLS)
 
 #: A canonical id that names no document.
 _MISSING_ID = "5b0e8a43-2c1d-4f6e-9a7b-3c4d5e6f7a8b"
@@ -148,64 +124,58 @@ def _tool_schemas() -> dict[str, dict[str, Any]]:
     return result
 
 
-class TestPendingMapping(unittest.TestCase):
-    """The closed group set and the pending values (Task 130.110)."""
+def _tool_function(name: str) -> Any:
+    """The undecorated tool function ``name`` from its own ``general.tools`` module."""
+    module = importlib.import_module(f"biz.dfch.specmgr.general.tools.{name}")
+    result = getattr(module, name)
+    return result
 
-    def test_every_pending_value_is_a_known_integration_group(self) -> None:
-        for domain, groups in _INTEGRATION_PENDING.items():
-            with self.subTest(domain=domain):
-                self.assertIn(domain, WHOLE_BODY_DOMAINS)
-                self.assertLessEqual(groups, set(INTEGRATION_GROUPS))
 
-    def test_the_group_names_are_distinct_and_the_plan_s_fifteen(self) -> None:
-        self.assertEqual(len(INTEGRATION_GROUPS), len(set(INTEGRATION_GROUPS)))
-        self.assertEqual(set(INTEGRATION_GROUPS), _SVG_PENDING | _SVG_INTEGRATED_GROUPS)
+class TestPendingMappingIsGone(unittest.TestCase):
+    """The temporary pending mapping and its derivation no longer exist (Task 180.120)."""
 
-    def test_svg_is_pending_for_every_group_but_the_integrated_ones(self) -> None:
-        self.assertEqual(_INTEGRATION_PENDING, {_SVG: _SVG_PENDING})
-        self.assertFalse(_INTEGRATION_PENDING[_SVG] & _SVG_INTEGRATED_GROUPS)
+    def test_domains_defines_none_of_the_pending_mapping_names(self) -> None:
+        for name in _PENDING_MAPPING_NAMES:
+            with self.subTest(name=name):
+                self.assertFalse(hasattr(_domains, name))
+                self.assertNotIn(name, _domains.__all__)
 
-    def test_integrated_domains_drops_exactly_the_pending_domains(self) -> None:
-        for group in INTEGRATION_GROUPS:
-            with self.subTest(group=group):
-                expected = (
-                    WHOLE_BODY_DOMAINS
-                    if group in _SVG_INTEGRATED_GROUPS
-                    else tuple(d for d in WHOLE_BODY_DOMAINS if d != _SVG)
-                )
-                self.assertEqual(integrated_domains(group), expected)
-                self.assertEqual(
-                    integrated_domains(group, UUID_DOMAINS), tuple(d for d in expected if d in UUID_DOMAINS)
-                )
+    def test_no_source_module_names_the_pending_mapping(self) -> None:
+        offenders = [
+            f"{path.relative_to(_SRC_ROOT)}: {name}"
+            for path in sorted(_SRC_ROOT.rglob("*.py"))
+            for name in _PENDING_MAPPING_NAMES
+            if name in path.read_text(encoding="utf-8")
+        ]
 
-    def test_an_unknown_group_is_a_program_error(self) -> None:
-        with self.assertRaises(AssertionError):
-            integrated_domains("validat")
-        with self.assertRaises(AssertionError):
-            reject_pending_domain("validat", _SVG)
+        self.assertEqual(offenders, [])
 
-    def test_reject_pending_domain_rejects_only_a_pending_domain(self) -> None:
-        with self.assertRaises(ValueError) as ctx:
-            reject_pending_domain("translate", _SVG)
-        self.assertEqual(
-            str(ctx.exception),
-            f"unknown document type 'svg'; expected one of {', '.join(integrated_domains('translate'))}",
-        )
-        for group in sorted(_SVG_INTEGRATED_GROUPS):
-            with self.subTest(group=group, type=_SVG):
-                reject_pending_domain(group, _SVG)
-        for group, type_ in (
-            ("translate", "req"),
-            ("translate", "bogus"),
-        ):
-            with self.subTest(group=group, type=type_):
-                reject_pending_domain(group, type_)
 
-    def test_reject_pending_domain_names_the_given_domain_tuple(self) -> None:
-        with self.assertRaises(ValueError) as ctx:
-            reject_pending_domain("list_languages", _SVG, LANGUAGE_AWARE_DOMAINS)
-        self.assertNotIn("feat", str(ctx.exception))
-        self.assertNotIn("svg,", str(ctx.exception))
+class TestToolTypeAnnotations(unittest.TestCase):
+    """The nine tools use ``WholeBodyType``; ``edit`` and ``list_references`` their registry ``Literal``s."""
+
+    def test_the_nine_tools_use_the_shared_whole_body_type_alias(self) -> None:
+        for name in _WHOLE_BODY_TYPE_TOOLS:
+            with self.subTest(tool=name):
+                function = _tool_function(name)
+                self.assertEqual(function.__annotations__["type"], "WholeBodyType")
+                self.assertEqual(typing.get_type_hints(function)["type"], WholeBodyType)
+
+    def test_edit_and_list_references_use_their_registry_literals(self) -> None:
+        for name, (spelling, domains) in _REGISTRY_LITERAL_TOOLS.items():
+            with self.subTest(tool=name):
+                function = _tool_function(name)
+                annotation = function.__annotations__["type"].replace(" ", "").replace(",]", "]")
+                self.assertEqual(annotation, spelling)
+                self.assertEqual(typing.get_type_hints(function)["type"], Literal[domains])
+
+    def test_every_generic_tool_schema_names_the_whole_registry(self) -> None:
+        schemas = _tool_schemas()
+        for name in _GENERIC_TOOLS:
+            with self.subTest(tool=name):
+                enum = schemas[name]["properties"]["type"]["enum"]
+                self.assertEqual(enum, list(WHOLE_BODY_DOMAINS))
+                self.assertIn(_SVG, enum)
 
 
 class TestSvgRegistryEntry(unittest.TestCase):
@@ -266,74 +236,45 @@ class TestSvgRegistryEntry(unittest.TestCase):
                     validate_id(_SVG, bad)
 
 
-class TestDerivationFromThePendingMapping(unittest.TestCase):
-    """A pending domain is absent from each tool's ``Literal``, asserts and behavior (Task 130.110)."""
+class TestEveryConsumerKnowsSvg(unittest.TestCase):
+    """Every adapter table and consumer covers the registry, ``svg`` included (Task 180.120)."""
 
     def setUp(self) -> None:
         self.parent = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.docs_root = self.parent / "never-created"
         self.enterContext(mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: str(self.docs_root)}))
 
-    def assert_untouched(self) -> None:
-        self.assertFalse(self.docs_root.exists(), "a rejected type touched the docs directory")
-
-    def test_only_the_integrated_tool_schemas_name_svg(self) -> None:
-        schemas = _tool_schemas()
-        for tool, group in _TOOL_GROUPS.items():
-            with self.subTest(tool=tool):
-                enum = schemas[tool]["properties"]["type"]["enum"]
-                self.assertNotIn(_SVG, enum)
-                self.assertEqual(set(enum), set(integrated_domains(group, ALL_DOMAINS)))
-        for tool in sorted(_SVG_INTEGRATED_TOOLS):
-            with self.subTest(tool=tool):
-                self.assertEqual(schemas[tool]["properties"]["type"]["enum"], list(WHOLE_BODY_DOMAINS))
-
-    def test_the_adapter_tables_leave_out_the_pending_domain(self) -> None:
+    def test_the_adapter_tables_hold_svg(self) -> None:
         for module_name in ("update", "edit", "set_status", "set_classification", "delete"):
             with self.subTest(tool=module_name):
                 module = importlib.import_module(f"biz.dfch.specmgr.general.tools.{module_name}")
                 self.assertEqual(tuple(module._ADAPTERS), WHOLE_BODY_DOMAINS)
                 self.assertEqual(tuple(module._LANGUAGE_ADAPTERS), LANGUAGE_AWARE_DOMAINS)
         validate_module = importlib.import_module("biz.dfch.specmgr.general.tools.validate")
-        self.assertIn(_SVG, validate_module._ADAPTERS)
+        self.assertEqual(tuple(validate_module._ADAPTERS), WHOLE_BODY_DOMAINS)
         set_status_module = importlib.import_module("biz.dfch.specmgr.general.tools.set_status")
         self.assertIs(set_status_module._ALLOWED_STATUSES_BY_TYPE[_SVG], _SVG_ALLOWED_STATUSES)
         variants = importlib.import_module("biz.dfch.specmgr.general.tools._language_variants")
-        self.assertNotIn(_SVG, variants._ADAPTERS)
-        # Task 170.130: the reference graph, list_references and the similarity corpus know svg.
+        self.assertEqual(tuple(variants._ADAPTERS), LANGUAGE_AWARE_DOMAINS)
+        self.assertEqual(variants._ADAPTERS[_SVG].suffix, SVG_SUFFIX)
+        self.assertEqual({adapter.suffix for name, adapter in variants._ADAPTERS.items() if name != _SVG}, {".md"})
         graph = importlib.import_module("biz.dfch.specmgr.general.tools._reference_graph")
-        self.assertIn(_SVG, graph._SOURCE_LOADERS)
-        self.assertIn(_SVG, graph._SCAN_READERS)
-        self.assertEqual(graph.REFERENCE_GRAPH_DOMAINS, ALL_DOMAINS)
+        self.assertEqual(tuple(graph._SOURCE_LOADERS), ALL_DOMAINS)
+        self.assertEqual(tuple(graph._SCAN_READERS), ALL_DOMAINS)
         references = importlib.import_module("biz.dfch.specmgr.general.tools.list_references")
         self.assertEqual(tuple(references._SOURCE_LOADERS), ALL_DOMAINS)
-        self.assertEqual(SIMILARITY_DOMAINS, WHOLE_BODY_DOMAINS)
 
-    def test_every_generic_tool_rejects_svg_before_any_filesystem_access(self) -> None:
-        from biz.dfch.specmgr.general.tools.check_translation_drift import check_translation_drift
-        from biz.dfch.specmgr.general.tools.list_languages import list_languages
-
-        calls = {
-            "list_languages": lambda: list_languages(type=_SVG, id=_MISSING_ID),
-            "check_translation_drift": lambda: check_translation_drift(type=_SVG, id=_MISSING_ID, language="de"),
-        }
-        for name, call in calls.items():
-            with self.subTest(tool=name):
-                with self.assertRaises(ValueError) as ctx:
-                    call()
-                self.assertIn("unknown document type 'svg'", str(ctx.exception))
-                self.assert_untouched()
-
-    def test_the_translate_prompt_leaves_out_svg_and_repair_and_config_name_it(self) -> None:
+    def test_the_translate_and_repair_prompts_and_config_name_svg(self) -> None:
         from biz.dfch.specmgr.general.prompts.repair import repair
         from biz.dfch.specmgr.general.prompts.translate_artifact import translate_artifact
         from biz.dfch.specmgr.general.resources.config import config_info
 
-        with self.assertRaises(ValueError):
-            translate_artifact(_SVG, _MISSING_ID, "de")
-        self.assertIn("adopt_svg", repair(_SVG))  # Task 160.110
-        self.assertIn(_SVG, config_info().domains)  # Task 160.130
-        self.assert_untouched()
+        translated = translate_artifact(_SVG, _MISSING_ID, "de")
+        self.assertIn("adopt_svg", translated)
+        self.assertIn("`svg`", translated)
+        self.assertIn("adopt_svg", repair(_SVG))
+        self.assertIn(_SVG, config_info().domains)
+        self.assertFalse(self.docs_root.exists(), "a prompt or resource touched the docs directory")
 
     def test_lint_accepts_svg_as_a_type(self) -> None:
         empty = self.parent / "empty"
@@ -341,11 +282,10 @@ class TestDerivationFromThePendingMapping(unittest.TestCase):
 
         result = CliRunner().invoke(app, ["lint", "--type", _SVG, "--dir", str(empty)])
 
-        self.assertEqual(result.exit_code, 0, result.output)  # Task 160.120
+        self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("summary: linted=0 failed=0 skipped=0", result.output)
 
     def test_the_registry_lookup_itself_knows_svg(self) -> None:
-        # The derivation is per consumer: the registry (and validate) know ``svg`` from Phase 130 on.
         self.assertIs(_domains.whole_body_domain(_SVG).suffix, SVG_SUFFIX)
 
 

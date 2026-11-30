@@ -52,7 +52,7 @@ computed once in the shared public dispatcher via
 omitted ``limit``). The adapters themselves return an internal
 :class:`_UpdateOutcome` (the new frontmatter plus, in range mode, the
 pre-splice body, the post-splice body, and the ``offset``/``limit``
-coordinates they used) so the dispatcher -- not any of the 13 adapters --
+coordinates they used) so the dispatcher -- not any of the per-domain adapters --
 assembles the ``UpdateResult``.
 
 ``feat`` is the one domain whose adapter (``_update_feat``) diverges from
@@ -497,7 +497,7 @@ target that one file's own path -- the EN document (bytes, ``updated``, cache en
 touched by a non-default ``language`` call.
 
 
-### `update(id: 'str', type: '_UpdateType', content: 'str', offset: 'int | None' = None, limit: 'int | None' = None, language: 'str' = 'en') -> 'UpdateResult | ParseFailureResult | ValidateResult'`
+### `update(id: 'str', type: 'WholeBodyType', content: 'str', offset: 'int | None' = None, limit: 'int | None' = None, language: 'str' = 'en') -> 'UpdateResult | ParseFailureResult | ValidateResult'`
 
 Replace the body of an existing document, in whole-body or line-range mode.
 

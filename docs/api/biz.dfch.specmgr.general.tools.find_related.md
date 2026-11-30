@@ -53,7 +53,7 @@ after the availability check has already passed, so the module imports
 
 ## Functions
 
-### `find_related(type: '_FindRelatedType', id: 'str', target_types: 'list[str] | None' = None, top_k: 'int' = 10, min_score: 'float | None' = None) -> 'list[SimilarityHit] | SimilarityUnavailableResult'`
+### `find_related(type: 'WholeBodyType', id: 'str', target_types: 'list[str] | None' = None, top_k: 'int' = 10, min_score: 'float | None' = None) -> 'list[SimilarityHit] | SimilarityUnavailableResult'`
 
 Find the documents most semantically related to an existing document, by its ``type``/``id``.
 
@@ -84,7 +84,7 @@ Parameters
 type:
     The source document's type / domain: one of ``req``, ``uc``,
     ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``,
-    ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``).
+    ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``).
 id:
     The source document's specmgr-assigned identifier: a canonical
     lowercase-hex UUID for every domain other than ``feat``, a
@@ -92,7 +92,7 @@ id:
 target_types:
     The domains to search (each one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``), in the order to enumerate them in;
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``), in the order to enumerate them in;
     ``None`` (the default) means every whole-body domain.
 top_k:
     The maximum number of hits to return (1..100, default 10).

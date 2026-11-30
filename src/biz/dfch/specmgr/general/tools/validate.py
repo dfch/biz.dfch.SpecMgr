@@ -112,7 +112,7 @@ from ...svg.models.v1 import parse_svg
 from ...svg.tools._content import validate_body as validate_svg_body
 from ...uc.models.v2 import UseCase, parse_uc
 from ...vcr.models.v1 import Vcr, parse_vcr
-from ._domains import WholeBodyType, integrated_domains
+from ._domains import WHOLE_BODY_DOMAINS, WholeBodyType
 
 __all__ = ["validate"]
 
@@ -591,13 +591,7 @@ _ADAPTERS: dict[str, Callable[[str, bool], None]] = {
     "svg": _validate_svg,
 }
 
-#: The domains ``validate`` supports: the registry minus the domains pending for the ``validate``
-#: integration group (feat-275-svg Task 130.110; none since Task 130.120 added the ``svg``
-#: adapter, so this equals the registry and the ``type`` annotation stays the shared
-#: ``WholeBodyType``).
-_VALIDATE_DOMAINS: tuple[str, ...] = integrated_domains("validate")
-
-assert set(_ADAPTERS) == set(_VALIDATE_DOMAINS), (
+assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
     "_ADAPTERS keys drifted from the shared general.tools._domains.WHOLE_BODY_DOMAINS source -- add or "
     "remove the domain in both places (feat-125-domain-lists, REQ-006)"
 )
@@ -608,7 +602,7 @@ assert set(_ADAPTERS) == set(_VALIDATE_DOMAINS), (
     title="Validate document content",
     description=(
         "Disk-free, id-free dry run validating document content across the whole-body "
-        f"domains (`type` is one of {', '.join(_VALIDATE_DOMAINS)}). `full=False` "
+        f"domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}). `full=False` "
         "(default) validates body-only content "
         "(no frontmatter); `full=True` validates a complete document "
         "(frontmatter + body). Never raises for a content-validation failure: always returns "
@@ -709,7 +703,7 @@ def validate(
         ``svg``).
     """
     if type not in _ADAPTERS:
-        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(_VALIDATE_DOMAINS)}")
+        raise ValueError(f"unknown document type {type!r}; expected one of {', '.join(WHOLE_BODY_DOMAINS)}")
 
     adapter = _ADAPTERS[type]
     try:

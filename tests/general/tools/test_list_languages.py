@@ -36,7 +36,7 @@ from unittest import mock
 
 from biz.dfch.specmgr.general.models import LanguageListResult, ParseFailureResult
 from biz.dfch.specmgr.general.tools._doc_paths import doc_domain_base_dir
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools.list_languages import list_languages
 
@@ -360,9 +360,9 @@ class TestListLanguagesGuards(_TempDocsMixin):
         self.assertIn(clause, str(write_guard.exception))
         self.assertIn(clause, str(listing_guard.exception))
 
-    def test_all_thirteen_domains_are_accepted_by_the_type_guard(self):
-        # feat-275-svg Task 130.110: minus the domains pending for the ``list_languages`` integration group.
-        for domain in integrated_domains("list_languages", LANGUAGE_AWARE_DOMAINS):
+    def test_all_fourteen_domains_are_accepted_by_the_type_guard(self):
+        self.assertEqual(len(LANGUAGE_AWARE_DOMAINS), 14)
+        for domain in LANGUAGE_AWARE_DOMAINS:
             with self.subTest(domain=domain):
                 with self.assertRaises(LookupError):  # past the guards: only the not-found of a missing id
                     list_languages(domain, _MISSING_UUID)
@@ -441,9 +441,7 @@ class TestListLanguagesRegistration(unittest.TestCase):
         self.assertEqual(set(schema["properties"]), {"type", "id"})
         self.assertEqual(set(schema["required"]), {"type", "id"})
         # feat is in the schema's enum only so that it gets the explanatory rejection
-        self.assertEqual(
-            set(schema["properties"]["type"]["enum"]), set(integrated_domains("list_languages", ALL_DOMAINS))
-        )
+        self.assertEqual(set(schema["properties"]["type"]["enum"]), set(ALL_DOMAINS))
 
     def test_no_language_parameter_and_not_in_the_en_only_tool_family(self):
         import inspect

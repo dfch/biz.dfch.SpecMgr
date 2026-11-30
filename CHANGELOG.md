@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
+  917cd16a-6509-4428-b196-a3f250b379ca; summary of the entries below): an
+  SVG image produced by another tool (Structurizr, PlantUML, ...) is stored
+  as a specmgr document whose frontmatter lives inside the image, in one
+  `<metadata id="specmgr">` element; the body is the file without it.
+  Documents live at `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`. New
+  tools `create_svg`, `adopt_svg` (store or re-import an SVG file by path),
+  `parse_svg`, `list_svg`, `get_svg`, `get_svg_example`,
+  `get_svg_template`, `get_svg_schema`; resources `specmgr://svg/example`,
+  `specmgr://svg/template` and the rulebook `specmgr://svg/rules` (the
+  input form and a closed security allowlist: specmgr rejects, it never
+  sanitizes); prompts `create_svg`/`update_svg`. Every generic tool
+  (`validate`, `update`, `edit`, `set_status`, `set_classification`,
+  `delete`, `list_languages`, `check_translation_drift`, `list_references`,
+  `find_related`, `get_reference_diagram`) takes `type="svg"`, as do
+  `specmgr lint`, `specmgr diagram refs`, the `repair` and
+  `translate_artifact` prompts and `specmgr://config`; `SVG` is the 12th
+  reference tag and the reference-graph palette's 16th entry (`Plum`). The
+  OpenCode host surface is the `specmgr-svg` skill and the
+  `/svg-adopt <path>` command.
+
 - The pure library of the new `svg` document type (an SVG image that
   carries the specmgr frontmatter inside the SVG itself; the first
   non-markdown domain, DEC 917cd16a-6509-4428-b196-a3f250b379ca), under
@@ -152,6 +173,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `specmgr://reference-graph` rulebook is amended). The OpenCode
   `specmgr-refs` skill names `svg` and the new counts (feat-275-svg Phase
   170, GitHub issue #275).
+
+- `svg` in the language tools and the host surface, and the end of the
+  temporary pending mapping. `list_languages` lists `svg` variants (the
+  shared variant lookup reads each domain's registry file suffix), and
+  `check_translation_drift(type="svg")` reports staleness (the two
+  frontmatters' `updated`, read from each side's specmgr block) and the
+  `unparseable` finding for a side that fails to parse, never a `missing`,
+  `extra` or `reordered` finding: an image has no heading skeleton, which
+  the tool description, `specmgr://i18n` (new section 5.3: translate the
+  root `title`, the root `desc` and the visible text, never the block,
+  `id` attributes or the structure) and `specmgr://svg/rules` state; the
+  result model is unchanged. The `translate_artifact` prompt and the
+  OpenCode `/translate`, `/translation-status` and their skills accept
+  `svg`. The temporary `_INTEGRATION_PENDING` mapping and its derivation
+  are deleted: every generic tool's `type` schema names `svg` again
+  through the shared `WholeBodyType` (`edit` and `list_references` through
+  their registry `Literal`s). New OpenCode skill `specmgr-svg` (every
+  `svg` task and the adopt flow) and command `/svg-adopt <path>`, both in
+  the harness bundle (feat-275-svg Phase 180, GitHub issue #275).
 
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a

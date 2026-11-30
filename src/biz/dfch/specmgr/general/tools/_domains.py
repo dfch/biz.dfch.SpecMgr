@@ -37,10 +37,11 @@ this package (``update``'s/``set_status``'s/``set_classification``'s/
 the two new similarity tools (Phase 3) would have been the sixth and
 seventh copies.
 
-- :data:`WHOLE_BODY_DOMAINS` -- the 14-domain tuple itself: the only
+- :data:`WHOLE_BODY_DOMAINS` -- the 15-domain tuple itself: the only
   hand-listed tuple in the module, the whole-body document types in the
   canonical order ``req``, ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``,
-  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``,
+  ``svg``.
    Every other
    name-set constant is derived from it, never hand-listed a second
    time: :data:`WHOLE_BODY_NO_FEAT_DOMAINS` is the whole-body domains
@@ -57,7 +58,7 @@ seventh copies.
   the per-domain adapters every cross-domain consumer needs: the
   base-dir resolver, the path iterator, ``load_by_id``, and the pure
   text parser (``parse_text``), plus the document file suffix (``suffix``,
-  ``.md`` for every markdown domain, feat-275 Task 110.100) -- the same per-domain adapter shape
+  ``.md`` for every markdown domain, ``.svg`` for ``svg``, feat-275 Task 110.100) -- the same per-domain adapter shape
   ``general/tools/delete.py`` already imports at module level. ``feat``'s
   ``<base>/<id>/README.md`` folder shape is the one bespoke path iterator
   (``iter_feat_paths``); every other domain uses the shared sharded
@@ -137,15 +138,12 @@ from ._doc_paths import DEFAULT_DOC_SUFFIX, iter_doc_paths
 
 __all__ = [
     "FEAT",
-    "INTEGRATION_GROUPS",
     "WHOLE_BODY_DOMAINS",
     "WHOLE_BODY_NO_FEAT_DOMAINS",
     "UUID_DOMAINS",
     "ALL_DOMAINS",
     "WholeBodyDomain",
     "WholeBodyType",
-    "integrated_domains",
-    "reject_pending_domain",
     "whole_body_domain",
 ]
 
@@ -207,7 +205,8 @@ class WholeBodyDomain:
         iter_paths:
             The domain's document path iterator: the shared sharded
             ``iter_doc_paths`` (the base directory's sharded ``*.md``
-            listing, sorted) for every domain other than ``feat``,
+            listing, sorted; ``*.svg`` for ``svg``) for every domain other
+            than ``feat``,
             ``iter_feat_paths`` (``<base>/<id>/README.md``, sorted by
             folder name) for ``feat`` -- the one bespoke,
             folder-per-document domain (DEC 8cf940c5).
@@ -236,8 +235,8 @@ class WholeBodyDomain:
         suffix:
             The domain's document file suffix (feat-275, Task 110.100):
             ``.md`` (``DEFAULT_DOC_SUFFIX``, the default) for every
-            markdown domain, ``feat`` included (its ``README.md``). The
-            one place a domain's suffix is stated: ``specmgr lint`` reads
+            markdown domain, ``feat`` included (its ``README.md``), and
+            ``.svg`` for ``svg``. The one place a domain's suffix is stated: ``specmgr lint`` reads
             it for its root-name-independent sharded shape, its
             ``--type``/``--all`` sweeps and its ``--dir`` classification
             (the docs-anchored placement validator stays
@@ -416,116 +415,6 @@ assert tuple(_DOMAINS) == WHOLE_BODY_DOMAINS, (
 #: would produce, so the generated MCP schema is unchanged) -- REQ-012:
 #: the set is derived, not duplicated.
 WholeBodyType: TypeAlias = Literal[WHOLE_BODY_DOMAINS]
-
-#: The closed set of integration-group names of the temporary pending mapping (feat-275-svg Task
-#: 130.110): one name per generic tool or cross-domain consumer that derives its domain set from the
-#: registry and may not yet support a newly registered domain. ``validate``, ``update``, ``edit``,
-#: ``set_status``, ``set_classification``, ``delete``, ``repair``, ``lint``, ``config``, ``references``,
-#: ``similarity`` and ``reference_graph`` are groups although no domain is pending for them any more
-#: (feat-275 Task 130.120 removed ``svg`` from ``validate`` in the same phase that added the ``svg``
-#: registry entry, Task 140.120 from ``set_status`` and ``set_classification``, Task 150.120 from
-#: ``update`` and ``edit``, Task 160.140 from ``delete``, ``repair``, ``lint`` and ``config``, Task
-#: 170.130 from ``references``, ``similarity`` and ``reference_graph``); the names stay so the
-#: derivation is uniform. Task 180.120
-#: deletes this tuple together with :data:`_INTEGRATION_PENDING`.
-INTEGRATION_GROUPS: tuple[str, ...] = (
-    "validate",
-    "update",
-    "edit",
-    "set_status",
-    "set_classification",
-    "delete",
-    "repair",
-    "lint",
-    "config",
-    "references",
-    "similarity",
-    "reference_graph",
-    "list_languages",
-    "translate",
-    "i18n_drift",
-)
-
-#: The temporary pending mapping (feat-275-svg Task 130.110, Design Notes "Generic-tool coupling and
-#: the temporary pending mapping"): registered domain -> the integration groups (tools and
-#: consumers) that do not support it yet. Every tool and consumer of a group derives its domain
-#: set, its ``type`` ``Literal`` and its import-time asserts from "the registry minus the domains
-#: pending for me" (:func:`integrated_domains`), so a domain can be registered before every adapter
-#: exists. Each later feat-275 phase removes the groups whose adapters it adds; Task 180.120
-#: deletes the mapping and its derivation.
-_INTEGRATION_PENDING: dict[str, frozenset[str]] = {
-    "svg": frozenset(
-        {
-            "list_languages",
-            "translate",
-            "i18n_drift",
-        }
-    ),
-}
-
-# Program invariants (import-time): the group names are distinct, every pending value names a known
-# group (a typo cannot enable a domain for a consumer early), and every pending key is a registered
-# domain.
-assert len(INTEGRATION_GROUPS) == len(set(INTEGRATION_GROUPS)), "INTEGRATION_GROUPS must not contain a name twice"
-for _pending_domain, _pending_groups in _INTEGRATION_PENDING.items():
-    assert _pending_domain in WHOLE_BODY_DOMAINS, (
-        f"_INTEGRATION_PENDING names {_pending_domain!r}, which is not a registered whole-body domain"
-    )
-    assert isinstance(_pending_groups, frozenset), type(_pending_groups)
-    assert _pending_groups <= set(INTEGRATION_GROUPS), (
-        f"_INTEGRATION_PENDING[{_pending_domain!r}] names unknown integration group(s) "
-        f"{sorted(_pending_groups - set(INTEGRATION_GROUPS))}; expected only {', '.join(INTEGRATION_GROUPS)}"
-    )
-
-
-def integrated_domains(group: str, domains: tuple[str, ...] = WHOLE_BODY_DOMAINS) -> tuple[str, ...]:
-    """Return ``domains`` without the domains pending for ``group``, in their order (feat-275 Task 130.110).
-
-    Args:
-        group:
-            The integration group: one of :data:`INTEGRATION_GROUPS`.
-        domains:
-            The registry-derived domain tuple to filter (:data:`WHOLE_BODY_DOMAINS` by default;
-            e.g. :data:`UUID_DOMAINS`, :data:`ALL_DOMAINS` or the language-aware domains).
-
-    Returns:
-        The members of ``domains`` that ``group`` supports.
-    """
-    assert group in INTEGRATION_GROUPS, f"unknown integration group {group!r}; expected one of {INTEGRATION_GROUPS}"
-    assert isinstance(domains, tuple), type(domains)
-
-    result = tuple(d for d in domains if group not in _INTEGRATION_PENDING.get(d, frozenset()))
-    return result
-
-
-def reject_pending_domain(group: str, type_: str, domains: tuple[str, ...] = WHOLE_BODY_DOMAINS) -> None:
-    """Reject a registered domain that ``group`` does not support yet, like an unknown name (feat-275 Task 130.110).
-
-    A direct (non-MCP) call of a generic tool with a pending domain must behave as it did before
-    the domain was registered: a caller-usage ``ValueError`` before any filesystem access, never a
-    ``KeyError`` from an adapter table that has no entry for it. A name that is not pending for
-    ``group`` (a supported domain, or a name the tool's own checks reject) passes.
-
-    Args:
-        group:
-            The integration group: one of :data:`INTEGRATION_GROUPS`.
-        type_:
-            The caller-supplied document type.
-        domains:
-            The tool's registry-derived domain tuple, named (without the pending domains) in the
-            message (:data:`WHOLE_BODY_DOMAINS` by default).
-
-    Raises:
-        ValueError:
-            ``type_`` is a registered domain pending for ``group``; the message names the value and
-            the supported set, in the wording of an unknown document type.
-    """
-    assert group in INTEGRATION_GROUPS, f"unknown integration group {group!r}; expected one of {INTEGRATION_GROUPS}"
-    assert isinstance(type_, str), type(type_)
-
-    if group in _INTEGRATION_PENDING.get(type_, frozenset()):
-        supported = integrated_domains(group, domains)
-        raise ValueError(f"unknown document type {type_!r}; expected one of {', '.join(supported)}")
 
 
 def whole_body_domain(name: str) -> WholeBodyDomain:

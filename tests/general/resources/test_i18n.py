@@ -38,15 +38,13 @@ from mcp.server.mcpserver.resources.base import Resource
 from biz.dfch.specmgr.general.models.heading_table import load_heading_table, reset_heading_table_cache
 from biz.dfch.specmgr.general.resources.i18n import i18n, i18n_headings
 from biz.dfch.specmgr.general.tools import _packaged_data
-from biz.dfch.specmgr.general.tools._domains import integrated_domains
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._path_safety import LANGUAGE_PATTERN
 from biz.dfch.specmgr.server import mcp
 
-#: The language-aware domains the translation guidance covers: every language-aware domain minus the
-#: domains pending for the ``translate`` integration group (feat-275-svg Task 130.110; ``svg`` until
-#: Task 180.110).
-_TRANSLATE_DOMAINS = integrated_domains("translate", LANGUAGE_AWARE_DOMAINS)
+#: The language-aware domains the translation guidance covers: every language-aware domain (``svg``
+#: included since feat-275-svg Task 180.110).
+_TRANSLATE_DOMAINS = LANGUAGE_AWARE_DOMAINS
 
 
 def _registered_resource(uri: str) -> Resource:
@@ -111,14 +109,14 @@ class TestI18nResource(unittest.TestCase):
 class TestI18nDescribesTheImplementedLayout(unittest.TestCase):
     """The layout, vocabulary, tool surface, and guard text match the implemented behavior."""
 
-    def test_names_all_thirteen_domains_in_scope_and_excludes_feat(self):
+    def test_names_all_fourteen_domains_in_scope_and_excludes_feat(self):
         text = i18n()
         scope = _section(text, "## 1. Scope")
 
         for domain in _TRANSLATE_DOMAINS:
             with self.subTest(domain=domain):
                 self.assertIn(f"`{domain}`", scope)
-        self.assertEqual(len(_TRANSLATE_DOMAINS), 13)
+        self.assertEqual(len(_TRANSLATE_DOMAINS), 14)
         self.assertIn("`feat`", scope)
         self.assertIn("always English", scope)
 
@@ -241,6 +239,7 @@ class TestI18nNeverTranslateList(unittest.TestCase):
                 "12 reference tags",
             ),
         ),
+        ("svg", ('`<metadata id="specmgr">`', "`id` attribute", "the structure of the image")),
     )
 
     def _row(self, domain: str) -> str:
@@ -280,6 +279,7 @@ class TestI18nNeverTranslateList(unittest.TestCase):
             "`VCR`",
             "`SYSRS`",
             "`TXT`",
+            "`SVG`",
             "Timestamps",
             "UUIDs",
             "code spans",

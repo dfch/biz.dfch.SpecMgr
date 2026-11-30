@@ -59,7 +59,7 @@ from biz.dfch.specmgr.general.models import ParseFailureResult
 from biz.dfch.specmgr.general.models.reference_graph import render_reference_graph
 from biz.dfch.specmgr.general.tools._diagram_config import ENV_VAR_DIAGRAM_MAX_TITLE
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 from biz.dfch.specmgr.general.tools._reference_graph import build_source_graph
 from biz.dfch.specmgr.general.tools.get_reference_diagram import get_reference_diagram
 from biz.dfch.specmgr.plantuml import chain
@@ -127,7 +127,7 @@ class TestGetReferenceDiagramRegistration(unittest.TestCase):
 
         schema = matching[0].input_schema
         type_prop = schema["properties"]["type"]
-        self.assertEqual(type_prop["enum"], list(integrated_domains("reference_graph", ALL_DOMAINS)))
+        self.assertEqual(type_prop["enum"], list(ALL_DOMAINS))
         self.assertEqual(type_prop["type"], "string")
         self.assertEqual(schema["properties"]["id"]["type"], "string")
         self.assertEqual(set(schema["required"]), {"id", "type"})

@@ -66,7 +66,7 @@ query:
 target_types:
     The domains to search (each one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``), in the order to enumerate them in;
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``), in the order to enumerate them in;
     ``None`` (the default) means every whole-body domain.
 top_k:
     The maximum number of hits to return (1..100, default 10).
