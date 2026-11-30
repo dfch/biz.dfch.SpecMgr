@@ -22,7 +22,7 @@ heading mapping -- so nothing is bound to it. Because ``list_svg``, ``get_svg`` 
 
 ### `invalidate_svg_cache(path: 'Path') -> 'None'`
 
-Drop ``path``'s cached entry, if present (the generic ``delete`` tool's ``svg`` adapter, Phase 160).
+Drop ``path``'s cached entry, if present (the generic ``delete`` tool's ``svg`` adapter).
 
 Parameters
 ----------

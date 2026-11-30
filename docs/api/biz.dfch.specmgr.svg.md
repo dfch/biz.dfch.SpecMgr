@@ -24,10 +24,10 @@ surface:
 
 There is no per-domain mutation tool (dispatch-only, DEC 36905d5b-8057-4294-8665-c7eed5534db0).
 The domain is in the shared domain registry since Phase 130 of feat-275-svg, with the generic
-``validate`` tool, since Phase 140 with ``set_status`` and ``set_classification`` and since Phase 150
-with ``update`` and ``edit``; the other generic tools' ``svg`` adapters and the cross-domain consumers
-follow in Phases 160 to 180 (until then they treat ``svg`` as pending,
-``general.tools._domains._INTEGRATION_PENDING``).
+``validate`` tool, since Phase 140 with ``set_status`` and ``set_classification``, since Phase 150
+with ``update`` and ``edit``, and since Phase 160 with ``delete``, the ``repair`` prompt,
+``specmgr lint`` and ``specmgr://config``; the cross-domain consumers follow in Phases 170 and 180
+(until then they treat ``svg`` as pending, ``general.tools._domains._INTEGRATION_PENDING``).
 
 Import this package to register all ``svg`` tools, resources and prompts against the shared
 ``mcp`` application instance at once::

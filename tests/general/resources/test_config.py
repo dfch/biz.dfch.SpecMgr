@@ -40,17 +40,10 @@ from biz.dfch.specmgr.general.tools._doc_paths import DEFAULT_DOCS_ROOT, DOCS_DI
 #: ``ALL_DOMAINS`` -- all document domains this resource must report on
 #: (REQ-001) -- and ``WHOLE_BODY_NO_FEAT_DOMAINS`` -- the domains sharing the
 #: single SPECMGR_DOCS_DIR root env var.
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS as _REGISTRY_ALL_DOMAINS
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS as _REGISTRY_NO_FEAT_DOMAINS
-from biz.dfch.specmgr.general.tools._domains import integrated_domains
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, WHOLE_BODY_NO_FEAT_DOMAINS
 from biz.dfch.specmgr.general.tools._embedding import SIMILARITY_DISABLED_ENV_VAR, SIMILARITY_MODEL_NAME
 from biz.dfch.specmgr.general.tools._startup_warmup import FEAT_WARMUP_DISABLED_ENV_VAR
 from biz.dfch.specmgr.models import ConfigInfo, SimilarityConfig
-
-#: feat-275-svg Task 130.110: the resource reports the registry minus the domains pending for the
-#: ``config`` integration group (``svg`` until Task 160.130), so both sets are derived that way.
-ALL_DOMAINS = integrated_domains("config", _REGISTRY_ALL_DOMAINS)
-WHOLE_BODY_NO_FEAT_DOMAINS = integrated_domains("config", _REGISTRY_NO_FEAT_DOMAINS)
 
 #: The env vars this resource is allowed to read/report on at all.
 _KNOWN_ENV_VARS = {FEAT_DIR_ENV_VAR, DOCS_DIR_ENV_VAR}
@@ -598,7 +591,12 @@ class TestConfigGoldenIdentity(unittest.TestCase):
         in contrast to the post-sharding fixture's (feat-245's intended observable change)."""
         pre = json.loads(_CONFIG_GOLDEN_PRE_MIGRATION_FIXTURE.read_text(encoding="utf-8"))
         post = json.loads(_CONFIG_GOLDEN_POST_SHARDING_FIXTURE.read_text(encoding="utf-8"))
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        # The pre-migration fixture predates every domain registered later (feat-275-svg's ``svg``,
+        # recaptured into the post-sharding fixture by Task 160.130), so the pin iterates the
+        # thirteen SPECMGR_DOCS_DIR domains that fixture holds.
+        pre_domains = [domain for domain in WHOLE_BODY_NO_FEAT_DOMAINS if domain in pre["domains"]]
+        self.assertEqual(len(pre_domains), 13)
+        for domain in pre_domains:
             with self.subTest(domain=domain):
                 self.assertNotEqual(Path(pre["domains"][domain]["base_dir"]).name, "en")
                 self.assertEqual(Path(post["domains"][domain]["base_dir"]).name, "en")

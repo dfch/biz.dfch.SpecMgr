@@ -75,9 +75,8 @@ feat one), so no test observes another test's cached state under
 a hand-listed tuple) with ``self.subTest(domain=...)``, so a future 13th
 flat domain is picked up by construction; the six dedicated feat classes use
 ``SPECMGR_FEAT_DIR`` plus the real ``create_feat`` lifecycle instead,
-mirroring the structural test's own flat/feat split. The generic-tool row class of delete
-iterates the flat domains minus the domains pending for its tool's integration group
-(feat-275-svg Task 130.110, ``_domains.integrated_domains``); the update rows (``svg`` included
+mirroring the structural test's own flat/feat split. The delete rows (``svg`` included since
+feat-275 Phase 160), the update rows (``svg`` included
 since feat-275 Phase 150, which changes its root ``title`` line instead of an H1), the set_status and
 set_classification rows (``svg`` included since feat-275 Phase 140), the create and the list rows
 cover every flat domain, ``svg`` included, whose fixtures are the packaged
@@ -125,7 +124,6 @@ from biz.dfch.specmgr.general.tools._domains import (
     FEAT,
     WHOLE_BODY_DOMAINS,
     WHOLE_BODY_NO_FEAT_DOMAINS,
-    integrated_domains,
     whole_body_domain,
 )
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
@@ -265,15 +263,14 @@ _FEAT_MINIMAL_BODY = textwrap.dedent(
 #: line pattern applies), and its body is the file without that block.
 _SVG = "svg"
 
-#: The flat domains of each generic-tool row type: the registry minus the domains pending for the
-#: tool's integration group (feat-275-svg Task 130.110). ``create`` and ``list`` are domain tools,
-#: so every flat domain has a row; ``set_status`` and ``set_classification`` support every flat
-#: domain since feat-275 Phase 140 and ``update`` since Phase 150, so their rows iterate the plain
-#: registry.
+#: The flat domains of each generic-tool row type. ``create`` and ``list`` are domain tools, so every
+#: flat domain has a row; ``set_status`` and ``set_classification`` support every flat domain since
+#: feat-275 Phase 140, ``update`` since Phase 150 and ``delete`` since Phase 160, so every row
+#: iterates the plain registry.
 _UPDATE_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _SET_STATUS_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 _SET_CLASSIFICATION_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
-_DELETE_FLAT_DOMAINS = integrated_domains("delete", WHOLE_BODY_NO_FEAT_DOMAINS)
+_DELETE_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
 
 
 def _suffix(domain: str) -> str:

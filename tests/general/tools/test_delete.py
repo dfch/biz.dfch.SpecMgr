@@ -69,7 +69,7 @@ from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 #: The shared domain-name source (feat-125-domain-lists Phase 4, REQ-008):
 #: ``FEAT`` -- the feat document type name (the one folder-per-document domain) --
 #: and ``WHOLE_BODY_DOMAINS``, the registration test's expected enum derivation.
-from biz.dfch.specmgr.general.tools._domains import FEAT, WHOLE_BODY_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import FEAT, WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.prb.tools._io import load_by_id as load_prb_by_id
 from biz.dfch.specmgr.prb.tools._paths import PrbNotFoundError, prb_base_dir
 from biz.dfch.specmgr.prb.tools.create_prb import create_prb
@@ -818,7 +818,7 @@ class TestDeleteRegistration(unittest.TestCase):
 
         schema = matching[0].input_schema
         type_prop = schema["properties"]["type"]
-        self.assertEqual(type_prop["enum"], list(integrated_domains("delete", WHOLE_BODY_DOMAINS)))
+        self.assertEqual(type_prop["enum"], list(WHOLE_BODY_DOMAINS))
         self.assertEqual(type_prop["type"], "string")
         self.assertEqual(schema["properties"]["id"]["type"], "string")
         self.assertEqual(schema["required"], ["id", "type"])

@@ -116,6 +116,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the complete text is validated in full before the file is replaced
   atomically (feat-275-svg Phase 150, GitHub issue #275).
 
+- `svg` support in the generic `delete` tool, the `repair` prompt,
+  `specmgr lint` and `specmgr://config`. `delete(type="svg")` removes the
+  one `.svg` file of the EN document (with `language`, only that variant)
+  and invalidates its document and embedding cache entries; its MCP `type`
+  schema now names `svg`. The `repair` prompt for `svg` (and the OpenCode
+  `/repair` command, `repair` skill and `doc-repairer` agent) repairs a
+  missing or invalid specmgr block with `adopt_svg(path, id=...)` on the
+  stored file, never by writing a block by hand; only a defect in the body
+  goes through the raw-file loop with `validate(type="svg", full=True)`.
+  `specmgr lint` lints `docs/svg/<lang>/<2-hex>/<file>.svg` with the full
+  `parse_svg` (through the registry's `parse_text`), reports
+  `/repair svg <id>` for a failure, reports every other position under
+  `docs/svg/` as a layout violation (exit 2, never parsed), and the
+  `--type svg`/`--all` sweeps enumerate the sharded `.svg` files; the
+  `specmgr-lint` pre-commit hook and the CI step select `.svg` files under
+  `docs/svg/` only (the artifact pattern gains `docs/svg/.+\.svg`).
+  `specmgr://config` lists the `svg` base directory (feat-275-svg Phase
+  160, GitHub issue #275).
+
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
   pre-implementation plan-readiness review of a `feat-NNN-slug` feature

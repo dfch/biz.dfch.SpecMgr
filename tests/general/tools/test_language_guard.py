@@ -47,7 +47,7 @@ from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.feat.tools.get_feat import get_feat
 from biz.dfch.specmgr.feat.tools.list_feat import list_feat
 from biz.dfch.specmgr.feat.tools.set_feat_id import set_feat_id
-from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, FEAT, WHOLE_BODY_DOMAINS, integrated_domains
+from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS, FEAT, WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS, guard_language
 from biz.dfch.specmgr.general.tools.delete import delete
 from biz.dfch.specmgr.general.tools.edit import edit
@@ -108,15 +108,17 @@ _TOOLS: list[tuple[str, Callable[..., Any], Any, tuple[str, ...], Callable[..., 
         "delete",
         delete,
         delete_module,
-        integrated_domains("delete", WHOLE_BODY_DOMAINS),
+        WHOLE_BODY_DOMAINS,  # feat-275-svg Phase 160: no domain is pending for delete
         lambda t, i, **kw: lambda: delete(id=i, type=t, **kw),
     ),
 ]
 
 
 def _aware(tool_name: str) -> tuple[str, ...]:
-    """The language-aware domains the tool supports: minus the domains pending for it (feat-275-svg Task 130.110)."""
-    result = integrated_domains(tool_name, LANGUAGE_AWARE_DOMAINS)
+    """The language-aware domains the tool supports: every one (feat-275-svg Phase 160: no domain is pending for any
+    of the five tools any more)."""
+    assert tool_name in _DEFAULT_ADAPTER_ARGS, tool_name
+    result = LANGUAGE_AWARE_DOMAINS
     return result
 
 

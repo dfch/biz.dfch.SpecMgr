@@ -4,7 +4,7 @@
 
 The generic, cross-domain hard-delete tool for the whole-body
 document types (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/
-``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_delete_<d>``), each of which
 resolves the document by ``id`` through the domain's own ``load_by_id``
 (guaranteeing a valid, parseable document of that domain with that exact
@@ -13,7 +13,7 @@ the path is needed), takes the domain's own per-id lock around the whole
 resolve-then-delete sequence (the very lock the generic ``update`` and
 ``set_status`` tools take for the same id, so a concurrent same-id mutation
 cannot interleave with the delete), and hard-deletes the document from
-disk: the single ``*.md`` file for every single-file domain (i.e. every
+disk: the single ``*.md`` file (``*.svg`` for ``svg``) for every single-file domain (i.e. every
 whole-body domain except ``feat``)
 (``Path.unlink``), or the entire ``<base>/<id>/`` folder for ``feat``
 (``shutil.rmtree`` -- deleting ``README.md``, any ``history.md``, and any
@@ -219,6 +219,24 @@ unlinked (only that file's own path-keyed cache entries are invalidated) -- the 
 (bytes, ``updated``, cache entry) is never touched by a non-default ``language`` call.
 
 
+### `_delete_svg(id_: 'str', language: 'str' = 'en') -> 'str'`
+
+Hard-delete the SVG document ``id_`` from disk (REQ-001/004/005/006; feat-275-svg Task 160.100).
+
+Same resolve/lock/safety semantics as :func:`_delete_req`: the id is resolved by the
+content-based ``svg`` lookup (``svg.tools._io.load_by_id``, which parses the file and so
+guarantees a valid ``svg`` document with that ``id``), the per-id ``svg`` lock is held around
+the whole resolve-then-delete sequence, the resolved path is confined to the language's
+``svg`` base directory, and the single ``*.svg`` file is removed. On success the document cache
+entry and the ``(svg, path)`` embedding-cache entry are invalidated, like every other adapter.
+
+**Language variants (feat-197-i18n, feat-275-svg REQ-019).** ``language`` (the caller's
+already-guarded value; default ``"en"``) selects the variant file: the id is scanned for in
+``svg_base_dir(language)``, the lock is the variant's own (``svg_lock(svg_lock_key(id_,
+language))``), and only that one variant file is unlinked -- the EN document is never touched by
+a non-default ``language`` call.
+
+
 ### `_delete_sysrs(id_: 'str', language: 'str' = 'en') -> 'str'`
 
 Hard-delete the System Requirements Specification ``id_`` from disk (REQ-001/004/005/006).
@@ -295,12 +313,12 @@ Permanently delete an existing document from disk, across the whole-body domains
 
 Cross-domain generic for every whole-body document type
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/
-``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``); dispatches on ``type`` to the domain's own
 private adapter (same id resolution via the domain's ``load_by_id``,
 same per-id domain lock around the whole resolve-then-delete sequence,
 same domain not-found error). Every single-file domain (every whole-body domain
 except ``feat``) removes its single
-``*.md`` file; ``feat`` removes its entire ``<base>/<id>/`` folder
+``*.md`` file (``*.svg`` for ``svg``); ``feat`` removes its entire ``<base>/<id>/`` folder
 (``README.md``, any ``history.md``, any session transcripts --
 folder-per-document, DEC 8cf940c5). An emptied shard or language
 directory is left in place (expected and harmless -- see the module
@@ -321,7 +339,7 @@ id:
 type:
     The document type / domain: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 language:
     The language variant to delete (feat-197-i18n Phase 120, DEC
     38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -339,7 +357,7 @@ language:
 Returns
 -------
 str
-    The deleted path: the ``*.md`` file path for every single-file domain
+    The deleted path: the ``*.md`` (``*.svg`` for ``svg``) file path for every single-file domain
     (every whole-body domain except ``feat``), the folder path for ``feat``.
 
 Raises
@@ -354,7 +372,8 @@ ValueError
 ReqNotFoundError / UcNotFoundError / TskNotFoundError /
 QaNotFoundError / PrbNotFoundError / GolNotFoundError /
 RskNotFoundError / DecNotFoundError / SopNotFoundError /
-FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError
+FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+TxtNotFoundError / SetNotFoundError / SvgNotFoundError
     No document of the dispatched ``type`` has this id -- the
     domain's own not-found error, propagated unchanged from the
     domain's own ``load_by_id``.

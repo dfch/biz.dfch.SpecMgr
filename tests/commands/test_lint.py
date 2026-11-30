@@ -127,7 +127,6 @@ from biz.dfch.specmgr.general.tools._domains import (
     FEAT,
     UUID_DOMAINS,
     WHOLE_BODY_DOMAINS,
-    integrated_domains,
     whole_body_domain,
 )
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
@@ -151,7 +150,7 @@ _LINT_PY = _REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / "commands" / "lint.
 #: selected for the lint command's placement validator, and non-domain dirs
 #: (``docs/archive/adr/x.md`` at depth >= 3, ``docs/api/x/y.md``) are
 #: selected and then skipped by the command (exit 0, counted).
-_HOOK_FILE_PATTERN = r"^(\.specmgr/feat/[^/]+/README\.md|docs/[^/]+/.+\.md)$"
+_HOOK_FILE_PATTERN = r"^(\.specmgr/feat/[^/]+/README\.md|docs/[^/]+/.+\.md|docs/svg/.+\.svg)$"
 
 #: The command name and the two sweep flags, each built from parts so this
 #: file's own source never carries a contiguous command-name-plus-flag line
@@ -209,8 +208,9 @@ def _healthy_whole_body_text(doc_type: str) -> str:
     model-level parser before it is handed to a test (the plan: "each first
     verified to parse").
     """
-    text = read_packaged_text(doc_type, "example")
-    whole_body_domain(doc_type).parse_text(text)
+    domain = whole_body_domain(doc_type)
+    text = read_packaged_text(doc_type, "example", domain.suffix.removeprefix("."))
+    domain.parse_text(text)
     return text
 
 
@@ -534,15 +534,15 @@ class TestLintHealthyFixtures(_LintTestBase):
     written under a layout the command infers from the path alone) -- each exits 0."""
 
     def test_every_whole_body_example_lints_clean(self):
-        # feat-275-svg Task 130.110: minus the domains pending for the ``lint`` integration group.
-        for doc_type in integrated_domains("lint", WHOLE_BODY_DOMAINS):
+        # feat-275-svg Phase 160: every registered domain, ``svg`` included (its ``.svg`` example).
+        for doc_type in WHOLE_BODY_DOMAINS:
             with self.subTest(domain=doc_type):
                 text = _healthy_whole_body_text(doc_type)
                 doc_id = whole_body_domain(doc_type).parse_text(text).frontmatter.id
                 if doc_type == FEAT:
                     path = self._write(f"feat/{doc_id}/README.md", text)
                 else:
-                    path = self._write(f"{doc_type}/{doc_id}.md", text)
+                    path = self._write(f"{doc_type}/{doc_id}{whole_body_domain(doc_type).suffix}", text)
 
                 result = self._invoke(str(path))
 
@@ -927,8 +927,8 @@ class TestLintTypeAcceptanceRuntime(_LintTestBase):
     def test_every_all_domains_member_is_accepted(self):
         empty_dir = self.tmp / "empty"
         empty_dir.mkdir()  # feat-245 Phase 220 (CR11): an EMPTY --dir, as documented -- a missing one is exit 2
-        # feat-275-svg Task 130.110: minus the domains pending for the ``lint`` integration group.
-        for doc_type in integrated_domains("lint", ALL_DOMAINS):
+        # feat-275-svg Phase 160: every registered domain, ``svg`` included.
+        for doc_type in ALL_DOMAINS:
             with self.subTest(domain=doc_type):
                 result = self._invoke("--type", doc_type, "--dir", str(empty_dir))
 
@@ -1078,7 +1078,8 @@ class TestLintHookPattern(unittest.TestCase):
     def test_pattern_matches_one_representative_path_per_type(self):
         for doc_type in ALL_DOMAINS:
             with self.subTest(domain=doc_type):
-                path = ".specmgr/feat/feat-1-x/README.md" if doc_type == FEAT else f"docs/{doc_type}/en/00/x.md"
+                suffix = whole_body_domain(doc_type).suffix  # feat-275-svg: ``.svg`` for ``svg``
+                path = ".specmgr/feat/feat-1-x/README.md" if doc_type == FEAT else f"docs/{doc_type}/en/00/x{suffix}"
                 self.assertIsNotNone(re.fullmatch(_HOOK_FILE_PATTERN, path), path)
 
     def test_pattern_matches_every_misplaced_depth_for_every_uuid_domain(self):
@@ -1088,11 +1089,12 @@ class TestLintHookPattern(unittest.TestCase):
         shard-level file -- so the lint command's placement validator can fail them (exit 2)."""
         for doc_type in UUID_DOMAINS:
             with self.subTest(domain=doc_type):
+                suffix = whole_body_domain(doc_type).suffix  # feat-275-svg: ``.svg`` for ``svg``
                 for path in (
-                    f"docs/{doc_type}/x.md",
-                    f"docs/{doc_type}/en/x.md",
-                    f"docs/{doc_type}/en/zz/x.md",
-                    f"docs/{doc_type}/en/10/20/x.md",
+                    f"docs/{doc_type}/x{suffix}",
+                    f"docs/{doc_type}/en/x{suffix}",
+                    f"docs/{doc_type}/en/zz/x{suffix}",
+                    f"docs/{doc_type}/en/10/20/x{suffix}",
                 ):
                     self.assertIsNotNone(re.fullmatch(_HOOK_FILE_PATTERN, path), path)
 
@@ -1116,6 +1118,16 @@ class TestLintHookPattern(unittest.TestCase):
             ".specmgr/feat/feat-1-x/evidence/some/docs/tsk/x.md",
             "other/docs/req/en/00/x.md",
             "src/biz/x.md",
+            # feat-275-svg (REQ-020, ACC-016): the ``.svg`` alternative is anchored to ``docs/svg/``,
+            # so an ``.svg`` asset anywhere else -- another docs folder included -- is never selected.
+            "docs/req/en/00/x.svg",
+            "docs/api/diagram.svg",
+            "docs/x.svg",
+            "docs/svg.svg",
+            "assets/docs/svg/en/00/x.svg",
+            "other/docs/svg/en/00/x.svg",
+            "src/biz/dfch/specmgr/svg/data/svg_example.svg",
+            "tests/fixtures/svg/corpus/x.svg",
         ):
             with self.subTest(path=path):
                 self.assertIsNone(re.fullmatch(_HOOK_FILE_PATTERN, path), path)

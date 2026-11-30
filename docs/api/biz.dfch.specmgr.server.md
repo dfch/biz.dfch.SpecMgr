@@ -537,10 +537,12 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    before any file access), and since Phase 150 with the generic ``update`` (whole body and line
    range) and ``edit`` tools (``type="svg"``; they address the body only -- the file without the
    specmgr block, the text ``get_svg(raw=True)`` returns --, a block in the submitted content is
-   removed unread, and the complete new text is validated in full before the file is replaced);
-   the other generic tools gain their ``svg`` adapters, and the
-   cross-domain consumers their ``svg`` support, in Phases 160 to 180 -- until then they treat
-   ``svg`` as pending
+   removed unread, and the complete new text is validated in full before the file is replaced),
+   and since Phase 160 with the generic ``delete`` tool (``type="svg"``; it removes the one
+   ``.svg`` file), the ``repair`` prompt (a missing or invalid block is repaired with
+   ``adopt_svg(path, id=...)``, never by hand), ``specmgr lint`` (the suffix ``.svg``) and
+   ``specmgr://config``; the remaining generic tools and the cross-domain consumers gain their
+   ``svg`` support in Phases 170 and 180 -- until then they treat ``svg`` as pending
    (``general.tools._domains._INTEGRATION_PENDING``: absent from their ``type`` schema, a
    direct call is an unknown-type ``ValueError``). The ``svg`` tools check ``id`` and
    ``language`` with the registry-aware ``validate_id``/``guard_language``.
@@ -638,7 +640,7 @@ accepts a ``classification`` argument at all -- this is the sole
 classification-change entry point;
 ``delete`` -- the generic type-dispatched hard-delete for the
 whole-body domains (``type`` is one of ``req``/``uc``/``tsk``/``qa``/``prb``/
-``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``),
+``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``),
 resolves by ``id``, takes the domain lock, and returns the deleted path; a
 ``ValueError`` for injection/wrong-format ids before any file access, the
 domain's ``XNotFoundError`` for missing documents, and a ``DeleteError`` for

@@ -71,7 +71,7 @@ def read_svg(path: Path) -> SvgDocument:
 
 
 def invalidate_svg_cache(path: Path) -> None:
-    """Drop ``path``'s cached entry, if present (the generic ``delete`` tool's ``svg`` adapter, Phase 160).
+    """Drop ``path``'s cached entry, if present (the generic ``delete`` tool's ``svg`` adapter).
 
     Parameters
     ----------

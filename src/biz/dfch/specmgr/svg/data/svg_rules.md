@@ -56,7 +56,8 @@ file access. `update(type="svg")` (whole body or line range) and
 `edit(type="svg")` change only the addressed part of the body: a line-range
 replace keeps every line outside the range, and the body's final line break
 or its absence, unchanged, and `edit`'s `old_str` never matches inside the
-block. The result must keep a root `title`.
+block. The result must keep a root `title`. `delete(type="svg")` removes
+the file (with `language`, only that language variant).
 
 Content submitted to `create_svg`, `adopt_svg` and `update` (and the result
 of an `edit`) is the body: one block inside it is removed without looking
@@ -255,9 +256,18 @@ optimizer (for example `svgo` with its default settings) removes the
 specmgr write puts it back into the canonical form). A file at a shard
 position without a block is a document that fails to parse: `list_svg`
 shows it as a failed row, `get_svg` returns a `ParseFailureResult`, and
-`specmgr lint` fails it. The recovery is to import the file again: call
-`adopt_svg` with the file's own path and, to keep the document's `id`, with
-the `id` from its file name (`<uuid>-<slug>.svg`). The same call imports a
+`specmgr lint` fails it (with the pointer `/repair svg <id>`). The recovery
+is to import the file again: call `adopt_svg` with the file's own path and,
+to keep the document's `id`, with the `id` from its file name
+(`<uuid>-<slug>.svg`). The same holds for a block that is invalid (two
+blocks, `id="specmgr"` on another element, a block that holds anything but
+the frontmatter, a frontmatter that does not validate): never write or edit
+the block by hand; `adopt_svg` with the `id` writes a fresh block when the
+stored one cannot be read (status `draft`, version `1.0.0`; restore the
+status and the classification with `set_status` and `set_classification`
+afterwards). The `repair` prompt follows this route; only a defect in the
+body is repaired in the raw file, checked with
+`validate(type="svg", full=True)`. The same call imports a
 regenerated image for an existing document: the frontmatter, the id, the
 path and the file name are kept, and the stored title is carried over when
 the new file has no root `title`.

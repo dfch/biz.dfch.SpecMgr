@@ -241,6 +241,19 @@ invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
 non-domain-dir and unrecognized-layout skips, and ``layout`` the layout
 violations (never parsed, never in ``linted``).
+
+**``svg`` (feat-275-svg Task 160.120, REQ-020).** The ``svg`` domain is linted
+like every other UUID domain, with its registered file suffix ``.svg``
+(``WholeBodyDomain.suffix``) wherever this docstring says ``.md`` for the
+sharded shape and the sweeps: a ``docs/svg/<lang>/<2-hex>/<file>.svg`` file
+is fully parsed through the registry's ``parse_text`` adapter (``parse_svg``;
+no ``svg`` branch here), read with the same ``read_text(encoding="utf-8")``
+as a markdown document (an invalid-UTF-8 file is the same ``not valid
+utf-8`` failure), a failure carries ``/repair svg <id>``, every other
+position under ``docs/svg/`` is a layout violation (never parsed), and the
+``--type svg``/``--all`` sweeps enumerate the sharded ``*.svg`` files. The
+not-adopted ``error`` depends on the content only, so it is byte-identical
+to the ``list_svg`` failed row and the ``get_svg`` ``ParseFailureResult``.
 """
 
 from __future__ import annotations
@@ -1718,10 +1731,11 @@ def lint(
         typer.Option(
             "--dir",
             help="The directory to sweep instead of the default; it must exist. For a sharded domain it is "
-            "classified by the documents it holds: one language directory (<dir>/<2-hex-shard>/<file>.md) is "
+            "classified by the documents it holds (<file> with the domain's suffix: .md, .svg for svg): one "
+            "language directory (<dir>/<2-hex-shard>/<file>) is "
             "swept in the language its name gives (canonical when the name is no language code), a domain "
-            "directory (<dir>/<lang>/<2-hex-shard>/<file>.md) in every language; a directory that holds .md "
-            "files but no document in that layout, or documents in both readings, is a usage error. feat "
+            "directory (<dir>/<lang>/<2-hex-shard>/<file>) in every language; a directory that holds files "
+            "with that suffix but no document in that layout, or documents in both readings, is a usage error. feat "
             "keeps its folder listing. Valid only with --type and without explicit paths: it applies to the "
             "--type sweep only.",
         ),
@@ -1846,7 +1860,8 @@ def lint(
                 else:
                     path_errors.append(
                         f"{path_str}: unrecognized layout (expected the sharded shape docs/<type>/<lang>/"
-                        "<2-hex>/<file>.md, a path under a directory named after a registered type, or "
+                        "<2-hex>/<file>.md (<file>.svg for svg), a path under a directory named after a "
+                        "registered type, or "
                         "feat/<id>/README.md); use --type to override or --skip-unrecognized to skip"
                     )
                 continue

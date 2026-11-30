@@ -877,10 +877,18 @@ type or cross-cutting:
   (`svg/tools/_splice.splice_svg_body`) keeps every line outside the
   range and the body's final line break or its absence unchanged, and the
   new body is composed with the bumped frontmatter and validated in full
-  (`svg/tools/_write.compose_body`) before the atomic replace. Every
-  other generic tool
-  and cross-domain consumer treats `svg` as pending until its phase
-  (Phases 160 to 180 of `.specmgr/feat/feat-275-svg/README.md`): the
+  (`svg/tools/_write.compose_body`) before the atomic replace. Since
+  Phase 160 the generic `delete` tool accepts `type="svg"` (EN and
+  language variants; it removes the one `.svg` file), the `repair` prompt
+  covers `svg` (a missing or invalid block is repaired with
+  `adopt_svg(path, id=...)` on the stored file, never by hand; only a body
+  defect goes through the raw-file loop with
+  `validate(type="svg", full=True)`; the three OpenCode repair files
+  name the same route), `specmgr lint` lints `svg` like every other UUID
+  domain with the suffix `.svg` (see the lint paragraph below), and
+  `specmgr://config` lists the `svg` base directory. Every other generic
+  tool and cross-domain consumer treats `svg` as pending until its phase
+  (Phases 170 and 180 of `.specmgr/feat/feat-275-svg/README.md`): the
   temporary `_INTEGRATION_PENDING` mapping (domain -> groups) with the
   closed group tuple `INTEGRATION_GROUPS` in `_domains.py`; each consumer
   derives its domain set, `type` `Literal` and asserts via
@@ -1707,9 +1715,11 @@ locally
 instead of failing later in CI. The local `specmgr lint` hook (feat-218)
 lints the staged in-tree spec artifacts (the feature README.md files under
 `.specmgr/feat/` and the documents under `docs/{type}/`, selected by the
-anchored pattern `^(\.specmgr/feat/[^/]+/README\.md|docs/[^/]+/.+\.md)$` —
+anchored pattern `^(\.specmgr/feat/[^/]+/README\.md|docs/[^/]+/.+\.md|docs/svg/.+\.svg)$` —
 an open-depth docs match so misplaced depths are selected for the placement
-validator and non-domain dirs are selected and then skipped) with the
+validator and non-domain dirs are selected and then skipped; the `.svg`
+alternative is anchored to `docs/svg/` only, so a `.svg` asset in any other
+folder is never selected, feat-275-svg) with the
 `specmgr lint` full-parse gate, plus the sharded-layout placement check
 (missing language dir, missing shard dir, non-hex shard, or deeper than one
 shard level is a blocking layout violation — exit 2, naming the correct
@@ -1815,7 +1825,11 @@ extras onto every consumer of the base library.
   both readings are named when a single directory is both a language code
   and the file's own uuid prefix, e.g. `docs/req/de/deadbeef-...-x.md`;
   the file is never parsed), plus one
-  summary (`linted`/`failed`/`skipped`/`layout`). Three scopes, so the cost
+  summary (`linted`/`failed`/`skipped`/`layout`). `svg` (feat-275-svg) is
+  linted like every other UUID domain with its registered suffix `.svg` in
+  place of `.md` (the full `parse_svg` through the registry's `parse_text`,
+  `/repair svg <id>`, every other position under `docs/svg/` a layout
+  violation, the sweeps over the sharded `*.svg` files). Three scopes, so the cost
   scales with the size of a change and never with the size of the corpus:
   path mode (the type is inferred from the path layout alone, four rules in
   order — the docs-anchored sharded shape `docs/<type>/<lang>/<2-hex>/<file>.md`,
