@@ -468,6 +468,24 @@ class TestScriptedStages(_StageCase):
         self.assertEqual(verdicts["prompts.create_dec"].verdict, "fail")
         self.assertEqual(verdicts["dec.get"].verdict, "pass")
 
+    def test_an_owned_item_whose_step_is_removed_from_the_plan_fails_the_run_and_is_named(self) -> None:
+        # ACC-003: the `dec` plan still owns `diagram uc`, but its only step is gone; the
+        # transcript still has the Bash call, which counts for no step and so for no item.
+        step = PLAN_FILES["dec.toml"].index('[[step]]\nid = "dec.cli-diagram"')
+        sut = self._context({"dec.toml": PLAN_FILES["dec.toml"][:step]})
+
+        result = pipeline.run_pipeline(sut, stub_stages())
+
+        outcomes = {entry.name: entry.outcome for entry in result.stages}
+        self.assertEqual(outcomes["load_plans"].detail, "3 plans, 9 steps")
+        self.assertEqual(outcomes["coverage"].status, pipeline.STATUS_FAILED)
+        self.assertEqual(
+            outcomes["coverage"].detail, "7 of 8 items covered (scope: all); never exercised: cli diagram uc"
+        )
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        missing = self._json(sut, "coverage.json")["kinds"]["cli"]["missing"]
+        self.assertEqual(missing, [{"item": "diagram uc", "owner": "dec"}])
+
     def test_area_runs_the_seed_and_that_area_with_the_coverage_limited_to_its_items(self) -> None:
         sut = self._context(area="dec")
 

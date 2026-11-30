@@ -131,7 +131,6 @@ _TYPE_PATTERN = re.compile(r"[a-z]+")
 _PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
 
 PLACEHOLDER_SERVER: str = "server"
-PLACEHOLDER_RUN_PREFIX: str = "run."
 PLACEHOLDER_SEED_PREFIX: str = "seed."
 
 #: The attributes of a seed document a placeholder can name

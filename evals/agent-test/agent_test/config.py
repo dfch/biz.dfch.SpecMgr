@@ -17,10 +17,10 @@
 
 """The harness configuration: fixed locations, defaults and the run config.
 
-Every value a later phase may want to tune is a named module-level
-default here (the container limits, the image tags, the egress
-allowlist); `RunConfig` carries the values of one run. Nothing in this
-module touches Docker, ssh, git or the file system.
+Every value that may need tuning is a named module-level default here
+(the container limits, the image tags, the egress allowlist); `RunConfig`
+carries the values of one run. Nothing in this module touches Docker,
+ssh, git or the file system.
 """
 
 from __future__ import annotations

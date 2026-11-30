@@ -475,7 +475,6 @@ class Inputs:
     Attributes:
         bundle: The git bundle of the commit under test.
         setup_tar: The tar of the installed setup snapshot.
-        setup_files: The packed setup paths.
         manifest: The bundle's `path` and `sha256` per installed file.
         resources: The discovered resource URIs.
         templates: The discovered resource templates.
@@ -484,7 +483,6 @@ class Inputs:
 
     bundle: Path
     setup_tar: Path
-    setup_files: list[str]
     manifest: dict[str, str]
     resources: list[str]
     templates: list[str]
@@ -534,7 +532,6 @@ def prepare_inputs(host: Host, config: RunConfig, results_dir: Path, commit_sha:
     inputs = Inputs(
         bundle=bundle,
         setup_tar=setup_tar,
-        setup_files=files,
         manifest=manifest,
         resources=[str(item) for item in surface.get("resources") or []],
         templates=[str(item) for item in surface.get("resource_templates") or []],

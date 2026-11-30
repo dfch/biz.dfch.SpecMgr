@@ -15,15 +15,15 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""The pipeline skeleton: an ordered list of replaceable stages (Task 200.120).
+"""The pipeline: an ordered list of replaceable stages (Task 200.120).
 
 A run is `run_pipeline(context, stages)`. A stage is a name plus one
 function `(RunContext) -> StageOutcome`; `default_stages()` returns the
-stages in the run order of the plan's Design Notes, and a later phase
-swaps a placeholder for its implementation with `replace_stage` without
-touching the runner or any other stage.
+stages in the run order of the plan's Design Notes, and `replace_stage`
+swaps one stage (the unit tests replace the stages that need Docker,
+ssh or Claude) without touching the runner or any other stage.
 
-What is real: `preflight`, `prepare_run` (the snapshot of the host
+The stages: `preflight`, `prepare_run` (the snapshot of the host
 repository, the run directory with the two clones, the fixtures and the
 scratch repository, the refs of the clones), `build_image`,
 `start_environment` (network, sidecars, the Claude Code container,
@@ -51,7 +51,9 @@ soon as it is known (`surface.json`, `plans.json`, `prompts/<call>.txt`,
 the mounted run directory.
 
 The verdict: a run with a failed stage is `fail`, a run in which a
-placeholder stage ran is `incomplete`; a run with neither is
+stage reported the status `placeholder` is `incomplete` (no shipped stage
+does; it guards a replaced stage that is not implemented); a run with
+neither is
 `pass-with-review` when at least one step is to review (an unconfirmed
 agent failure: the check held, the agent reported FAIL; owner decision
 2026-11-30), else `pass`; a `warning` (the run directory could not be
@@ -69,7 +71,6 @@ exception propagates.
 from __future__ import annotations
 
 import datetime
-import json
 import shutil
 import time
 from collections.abc import Callable
@@ -406,9 +407,7 @@ def write_result(context: RunContext, name: str, document: object) -> Path:
     """
     assert isinstance(context, RunContext), type(context)
     assert isinstance(name, str) and name.strip(), name
-    result = context.results_dir / name
-    result.parent.mkdir(parents=True, exist_ok=True)
-    result.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    result = report.write_json(context.results_dir / name, document)
     return result
 
 

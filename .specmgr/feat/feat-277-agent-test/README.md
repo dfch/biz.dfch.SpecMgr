@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: progress
+status: review
 type: feat
-updated: '2026-11-30T17:51:03.000+01:00'
+updated: '2026-11-30T21:15:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -42,22 +42,22 @@ The test has two parts. The Claude Code part (`claude -p` in a hardened containe
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The start command of REQ-014 with `--ref <commit>` clones exactly that commit into the run directory, starts specmgr from it inside the Claude Code container, and the report records the commit SHA, `specmgr://version` of the server under test and the container's Python version, which is 3.13 (REQ-001, REQ-016).
-- [ ] ACC-002: `pyproject.toml` has no entry that names `evals/agent-test/`, nothing under `src/` imports the harness, `specmgr --help` shows no new command, and a wheel and an sdist built once by hand in Task 260.120 contain no `evals/agent-test/` file (REQ-014).
-- [ ] ACC-003: The report lists every registered tool, resource, resource template, prompt and CLI command with its result; if one item is removed from the scripted plan, the coverage check fails the run and names that item (REQ-003, REQ-004).
-- [ ] ACC-004: The scripted plan covers the lifecycle of all 14 whole-body domains, i18n for the 13 language-aware domains, references, diagrams and the error results of REQ-005; the report shows one result per step with expected and actual values; at the end of the scripted pass the seed set still exists and parses, no parse-failure fixture is left in the data directory, `specmgr lint --all` passes over the English documents, and every language variant parses through the server (REQ-005, REQ-007).
-- [ ] ACC-005: A run against a commit with a deliberately injected defect fails and the report names the failing step with the actual value from the transcript; a stub run whose agent reports a pass for a step whose transcript value does not match fails that step, and a stub run whose agent reports a failure that the check does not confirm ends `pass-with-review` with exit code 3 and names that step, with the agent's reason and the transcript value, in the report, the terminal summary and the run record (REQ-007).
-- [ ] ACC-006: The checks show that the server checkout is unchanged, that every document the scripted pass created is in the run's own data directory, that `specmgr://config` reports every base directory inside the run directory, and that the host repository's `docs/` and `.specmgr/` are byte-unchanged; the run record lists every `_envregistry` variable with its set or unset state (REQ-008).
-- [ ] ACC-007: The OpenCode part reports the test MCP entry as connected, its resource and prompt counts equal to the discovered surface of the commit, the installed commands, agents and skills present, and zero sessions; if it is skipped, the report and the run record say so with the reason and the exit code depends on the Claude Code part only (REQ-009).
-- [ ] ACC-008: `docker inspect` of the Claude Code container shows the token in the environment only, no `ANTHROPIC_API_KEY`, `CapDrop: [ALL]`, `no-new-privileges` and the configured limits, and a request from inside it to a host outside the allowlist fails; a stub run with a mocked inspect that shows the token in the command line, a missing `CapDrop` or an API key fails and names the check (REQ-010, REQ-011).
-- [ ] ACC-009: A run writes `report.md`, `report.json` and one transcript per agent call into the results directory, prints the summary, and exits 0 on `pass`, 3 on `pass-with-review` (every check holds, at least one disagreement to review) and 1 on `fail`; the run record contains the verdict, the result per area, the versions, the image ids, wall time and token usage, and no transcript; a check scans every file in the results directory and the run record for the token value and fails the run if it is found (REQ-002, REQ-010, REQ-012).
+- [x] ACC-001: The start command of REQ-014 with `--ref <commit>` clones exactly that commit into the run directory, starts specmgr from it inside the Claude Code container, and the report records the commit SHA, `specmgr://version` of the server under test and the container's Python version, which is 3.13 (REQ-001, REQ-016).
+- [x] ACC-002: `pyproject.toml` has no entry that names `evals/agent-test/`, nothing under `src/` imports the harness, `specmgr --help` shows no new command, and a wheel and an sdist built once by hand in Task 260.120 contain no `evals/agent-test/` file (REQ-014).
+- [x] ACC-003: The report lists every registered tool, resource, resource template, prompt and CLI command with its result; if one item is removed from the scripted plan, the coverage check fails the run and names that item (REQ-003, REQ-004).
+- [x] ACC-004: The scripted plan covers the lifecycle of all 14 whole-body domains, i18n for the 13 language-aware domains, references, diagrams and the error results of REQ-005; the report shows one result per step with expected and actual values; at the end of the scripted pass the seed set still exists and parses, no parse-failure fixture is left in the data directory, `specmgr lint --all` passes over the English documents, and every language variant parses through the server (REQ-005, REQ-007).
+- [x] ACC-005: A run against a commit with a deliberately injected defect fails and the report names the failing step with the actual value from the transcript; a stub run whose agent reports a pass for a step whose transcript value does not match fails that step, and a stub run whose agent reports a failure that the check does not confirm ends `pass-with-review` with exit code 3 and names that step, with the agent's reason and the transcript value, in the report, the terminal summary and the run record (REQ-007).
+- [x] ACC-006: The checks show that the server checkout is unchanged, that every document the scripted pass created is in the run's own data directory, that `specmgr://config` reports every base directory inside the run directory, and that the host repository's `docs/` and `.specmgr/` are byte-unchanged; the run record lists every `_envregistry` variable with its set or unset state (REQ-008).
+- [x] ACC-007: The OpenCode part reports the test MCP entry as connected, its resource and prompt counts equal to the discovered surface of the commit, the installed commands, agents and skills present, and zero sessions; if it is skipped, the report and the run record say so with the reason and the exit code depends on the Claude Code part only (REQ-009).
+- [x] ACC-008: `docker inspect` of the Claude Code container shows the token in the environment only, no `ANTHROPIC_API_KEY`, `CapDrop: [ALL]`, `no-new-privileges` and the configured limits, and a request from inside it to a host outside the allowlist fails; a stub run with a mocked inspect that shows the token in the command line, a missing `CapDrop` or an API key fails and names the check (REQ-010, REQ-011).
+- [x] ACC-009: A run writes `report.md`, `report.json` and one transcript per agent call into the results directory, prints the summary, and exits 0 on `pass`, 3 on `pass-with-review` (every check holds, at least one disagreement to review) and 1 on `fail`; the run record contains the verdict, the result per area, the versions, the image ids, wall time and token usage, and no transcript; a check scans every file in the results directory and the run record for the token value and fails the run if it is found (REQ-002, REQ-010, REQ-012).
 - [ ] ACC-010: Moved to a follow-up feature with REQ-013 (Task 400.110).
-- [ ] ACC-011: `--area <name>` runs only the seed area and that area, with the coverage check limited to the items that area owns and the proof of ACC-014 that belongs to that area; the parts that did not run are shown as skipped; progress lines appear in the terminal while the agent runs (REQ-015).
-- [ ] ACC-012: The agent driver is one module behind a documented interface; a stub driver used in the unit tests runs the full pipeline without Claude and without Docker (REQ-017).
+- [x] ACC-011: `--area <name>` runs only the seed area and that area, with the coverage check limited to the items that area owns and the proof of ACC-014 that belongs to that area; the parts that did not run are shown as skipped; progress lines appear in the terminal while the agent runs (REQ-015).
+- [x] ACC-012: The agent driver is one module behind a documented interface; a stub driver used in the unit tests runs the full pipeline without Claude and without Docker (REQ-017).
 - [ ] ACC-013: Moved to a follow-up feature with the exploratory pass (Task 400.100).
-- [ ] ACC-014: Deterministic checks prove that the optional features ran for real, and the run fails if one does not hold: `specmgr://config` reports `plantuml.selected` other than `none` and a `validate_plantuml` result has a real backend in `checked_by` with `source_state` `ok`; `find_related` and `find_similar_text` return at least one hit over the seed documents; at least one scripted step succeeded through the `sse` entry and one through the `streamable-http` entry (REQ-004).
-- [ ] ACC-015: After the harness-install step every file of the bundle exists in the setup directory with a matching `sha256`; a stub run with one installed file missing or changed fails the check and names the file (REQ-018).
-- [ ] ACC-016: For every registered prompt the report shows that the agent invoked it and the result of its step; for a document prompt the result is the checked outcome, for a code-oriented prompt it is that the call ended without an error (REQ-019).
+- [x] ACC-014: Deterministic checks prove that the optional features ran for real, and the run fails if one does not hold: `specmgr://config` reports `plantuml.selected` other than `none` and a `validate_plantuml` result has a real backend in `checked_by` with `source_state` `ok`; `find_related` and `find_similar_text` return at least one hit over the seed documents; at least one scripted step succeeded through the `sse` entry and one through the `streamable-http` entry (REQ-004).
+- [x] ACC-015: After the harness-install step every file of the bundle exists in the setup directory with a matching `sha256`; a stub run with one installed file missing or changed fails the check and names the file (REQ-018).
+- [x] ACC-016: For every registered prompt the report shows that the agent invoked it and the result of its step; for a document prompt the result is the checked outcome, for a code-oriented prompt it is that the call ended without an error (REQ-019).
 
 ### Scope
 
@@ -205,10 +205,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 #### Phase 260: Quality gate, documentation and end-to-end runs
 
-- [ ] Task 260.100: Complete the unit tests with the stub driver: the full pipeline (ACC-012); an item removed from a stub plan (ACC-003); the agent's false pass and the unconfirmed agent failure (ACC-005); a leftover fixture and a broken language variant (ACC-004); the three failing optional-feature proofs (ACC-014); the mocked inspect cases (ACC-008); a token value in a results file (ACC-009); an unknown `_envregistry` variable (REQ-008); a changed installed file (ACC-015); an `--area` run and an unowned item (ACC-011). Gate: ruff, vulture and the full pytest suite green; `specmgr docs` regenerated.
-- [ ] Task 260.110: Document the harness: `evals/agent-test/README.md` (token setup, images, how to run, the oc-farm prerequisite), a pointer in `AGENTS.md`, `CHANGELOG.md`.
-- [ ] Task 260.120: Run end to end against `dev` HEAD, commit the run record, and build a wheel and an sdist once to confirm that neither contains the harness (ACC-001, ACC-002, ACC-003, ACC-004, ACC-006, ACC-008, ACC-009, ACC-014, ACC-015, ACC-016).
-- [ ] Task 260.130: Run `--area` for one domain and for `transports` (ACC-011), and run against a commit with an injected defect on a throwaway local branch that is never pushed (ACC-005).
+- [x] Task 260.100: Complete the unit tests with the stub driver: the full pipeline (ACC-012); an item removed from a stub plan (ACC-003); the agent's false pass and the unconfirmed agent failure (ACC-005); a leftover fixture and a broken language variant (ACC-004); the three failing optional-feature proofs (ACC-014); the mocked inspect cases (ACC-008); a token value in a results file (ACC-009); an unknown `_envregistry` variable (REQ-008); a changed installed file (ACC-015); an `--area` run and an unowned item (ACC-011). Gate: ruff, vulture and the full pytest suite green; `specmgr docs` regenerated. Done 2026-11-30: every case mapped to its test, one test added (ACC-003), see Updates.
+- [x] Task 260.110: Document the harness: `evals/agent-test/README.md` (token setup, images, how to run, the oc-farm prerequisite), a pointer in `AGENTS.md`, `CHANGELOG.md`. Done 2026-11-30.
+- [x] Task 260.120: Done 2026-11-30: the final full run ran against this branch's HEAD `53985ca7` (pass, record `results/2026-11-30-53985ca7.json`, for the owner to commit), not against `dev` HEAD, because `dev` lacks this branch's `doc-repairer` fix (its `--area harness` run fails `opencode_harness` as expected) and has the feat-245 layout the harness does not know yet; a wheel and an sdist were built once and contain no harness file (ACC-001, ACC-002, ACC-003, ACC-004, ACC-006, ACC-008, ACC-009, ACC-014, ACC-015, ACC-016).
+- [x] Task 260.130: Run `--area` for one domain and for `transports` (ACC-011), and run against a commit with an injected defect on a throwaway local branch that is never pushed (ACC-005). Done 2026-11-30, see Updates.
 
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
@@ -221,15 +221,30 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-11-30**: Phases 200 to 250 are done. A full run on an unpushed commit (`923d3f44`, an empty commit on `a20f3e16` on a throwaway local branch, deleted, never pushed) ended `pass` with exit code 0: 836 of 836 steps, 0 disagreements, 216 of 216 items, 32 of 32 checks ok, and the OpenCode part ok on the oc-farm host (`specmgr-test` connected, 43 of 43 resources, 1 of 1 template, 37 of 37 prompts, 11 of 11 commands, 7 of 7 agents, 10 of 10 skills, 0 sessions, the instance removed). Its record `evals/agent-test/results/2026-11-30-923d3f44.json` is untracked. The owner decision "relaxed but visible" is implemented: an unconfirmed agent failure is a disagreement to review and gives the verdict `pass-with-review` (exit code 3). Open observation: the intermittent `ECONNRESET` through the `sse` entry (third sighting, with a suspected cause; see Updates). Next: Phase 260.
+**As of 2026-11-30 (20:15 UTC)**: implementation complete, ready for review. Phases 100 to 260 are done; every acceptance criterion except the moved ACC-010 and ACC-013 is ticked with its evidence (Updates entry of 2026-11-30 20:15). The final full run against this branch's HEAD `53985ca7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-11-30-53985ca7.json` is untracked, for the owner to commit. Open: the harness does not know the sharded document layout of feat-245 that `dev` has since `b34f373b` (see Blockers), and the owner-to-confirm list in Decisions Made.
 
 ### Blockers
 
-- None for Phase 250. Phase 260 can start; the intermittent `sse` reset (see Updates of 2026-11-30 16:51) can still fail a full run until its cause is fixed or ruled out.
+- The harness expects the flat document layout (`docs/<type>/<file>.md`); `dev` has the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/`, `b34f373b`), merged after this branch forked. Against `dev` (run `20261130T182607Z`) `seed_set` and `lint` fail, and about 200 path references in 18 plan files plus `checks.data_files` assume the old layout, so a full run of the merged code fails until the harness is ported. The owner decides whether the port is a phase before the merge (after merging `dev` into this branch) or a follow-up after it.
+- The intermittent `sse` reset (GitHub issue #284) can still fail a full run; it did not occur in this phase's runs.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-30 20:15:00.000Z - Phase 260 done: quality gate, documentation, the final runs; feature ready for review
+
+Task 260.100, the unit-test cases of the task text, each mapped to its test (in `tests/evals/agent_test/`): the full pipeline with the stub driver (ACC-012): `test_pipeline.test_stub_runs_the_default_stages_end_to_end`, `test_report.test_a_passing_stub_run_writes_the_report_the_record_and_removes_the_run_directory`; an item removed from a stub plan (ACC-003): NEW `test_coverage.test_an_owned_item_whose_step_is_removed_from_the_plan_fails_the_run_and_is_named` (the `dec` plan keeps owning `diagram uc` without its step: coverage fails naming `cli diagram uc`, verdict `fail`), next to `test_coverage.test_an_item_that_was_never_exercised_fails_the_coverage_stage_and_is_named`; the agent's false pass and the unconfirmed agent failure (ACC-005): `test_report.TestDisagreementsThroughThePipeline` (three stub runs) and `test_checks` (every row of the step-verdict table); a leftover fixture and a broken language variant (ACC-004): `test_checks.TestLeftoverFixtures.test_a_fixture_left_by_name_or_by_id_fails_and_is_named`, `TestLanguageVariants.test_a_broken_variant_fails`; the three failing optional-feature proofs (ACC-014): `TestOptionalFeatureProofs.test_plantuml_checked_by_the_structure_floor_fails`, `test_similarity_unavailable_fails`, `test_a_transport_proof_needs_a_successful_step_through_its_entry`; the mocked inspect cases (ACC-008): `test_container_checks` (the token on the command line, in the entrypoint, a label or the image, a missing `CapDrop`, an API key, a sidecar); a token value in a results file (ACC-009): `test_container_checks.test_a_token_in_a_results_file_is_found_by_name_and_count_only`, `test_report.test_a_token_in_a_results_file_fails_the_run_and_the_report_names_the_file`; an unknown `_envregistry` variable (REQ-008): `test_pipeline.test_unknown_registry_variable_fails_the_run_before_any_agent_call_and_tears_down`, `test_envrules.test_unknown_variable_is_a_problem_that_names_it`; a changed installed file (ACC-015): `TestHarnessInstall.test_a_missing_a_changed_and_an_extra_file_fail_and_are_named`; an `--area` run and an unowned item (ACC-011): `test_cli_options.test_area_runs_the_seed_area_and_that_area_only`, `test_coverage.test_area_runs_the_seed_and_that_area_with_the_coverage_limited_to_its_items`, `test_cli_options.test_unowned_items_fail_the_run_by_default_before_any_agent_call`. Harness review (behaviour kept): removed the unused `checks.DISAGREEMENT_KINDS`, `plans.PLACEHOLDER_RUN_PREFIX` and the never-read `opencode.Inputs.setup_files`; `pipeline.write_result` now uses `report.write_json` (one JSON writer); the stale "skeleton"/"a later phase swaps a placeholder" docstring of `pipeline.py`, the placeholder wording of `cli.py` and the "later phase" sentence of `config.py` rewritten.
+
+Task 260.110: `evals/agent-test/README.md` rewritten at the top as a user guide (prerequisites with the token setup through `claude setup-token`, the images, rootless Docker and the oc-farm host; running a full run, `--area`, `--skip-opencode`, `--keep-run-dir`, `--build-image`; duration and cost from the real records; reading `report.md`, the verdicts and the exit codes 0/1/2/3, what to do with `pass-with-review` and `fail`; the run record and when to commit it; known issues: #284, the ERROR log lines, the feat-245 layout), followed by the existing reference sections with the stale parts removed (the old status paragraph, the non-`always` OpenCode stage, the Phase 230 wording). `AGENTS.md`: one line in Developer Commands. `CHANGELOG.md` `[Unreleased]`: an Added entry for the harness; the Fixed entry of the frontmatter fix now says that the harness bundle was regenerated; the Changed entry of `.python-version` was already consistent.
+
+Task 260.120, real runs (Claude Code 2.1.326, Python 3.13.13, specmgr 0.38.0, fastembed 0.9.1, image `sha256:46fc2310d8d2...`): (a) `run.py --ref dev --area harness --oc-host jsys0` (`20261130T182607Z`, commit `703b2e97`): fail, exit 1, 548 s: 45 of 45 steps passed, `opencode_harness` failed with "installed agent doc-repairer: not listed by OpenCode" (the known defect, fixed on this branch by `a20f3e16`), every other OpenCode check ok, the instance removed. Unexpected: `seed_set` and `lint` failed too, because `dev` has the sharded layout of feat-245 (`b34f373b`, merged after this branch forked): the seed files are at `data/docs/<type>/en/<xx>/...` and the checks count none of them (see Blockers). (b) The final full run `run.py --ref 53985ca7... --oc-host jsys0` (`20261130T183603Z`): pass, exit 0, 4062 s (3692 s in 62 agent calls), 51 030 980 tokens (cost figure of the calls 13.99 USD): 836 of 836 steps, 0 disagreements, 216 of 216 items, 32 of 32 checks (19 in `checks`, 11 OpenCode, `host_repository` over 1223 files, `token_scan` over 212 files); OpenCode: instance `9a1625e5...`, `specmgr-test` connected after 7.9 s, 43/43 resources, 1/1 template, 37/37 prompts, 11 commands, 7 agents, 10 skills, 0 sessions, removed; no `sse` reset. Its record `evals/agent-test/results/2026-11-30-53985ca7.json` is untracked, for the owner to commit. Packaging (ACC-002): `uv build --out-dir <scratch>` from the worktree built `biz_dfch_specmgr-0.38.0-py3-none-any.whl` (669 entries; top level `biz/` and the dist-info only) and `biz_dfch_specmgr-0.38.0.tar.gz` (807 entries; `LICENSE`, `PKG-INFO`, `README.md`, `pyproject.toml`, `setup.cfg`, `src/`, `tests/`); a listing of both grepped for `evals|agent[-_]test` found 0 entries; the build's `src/biz_dfch_specmgr.egg-info` was removed again.
+
+Task 260.130: (c) `--area dec --skip-opencode` (`20261130T194403Z`): pass, exit 0, 501 s: 78 of 78 steps (seed 42, dec 36), coverage 9 of 9 (scope dec), 15 checks ok, 5 skipped with the reason "not in the scope of this run (--area dec)", 30 skipped parts listed, "NOT a full run" in the summary, one progress line per agent event in the terminal. (d) `--area transports --skip-opencode` (`20261130T195224Z`): pass, exit 0, 454 s: 54 of 54 steps (6 per entry), `proof_sse` and `proof_http` ok (5 steps each), coverage 0 of 0 (the area owns nothing). (e) Injected defect: the throwaway local branch `tmp/feat-277-injected-defect-260`, one commit `7a7831cc` made with `git hash-object`/`read-tree`/`commit-tree`/`update-ref` on `53985ca7` (working tree untouched) whose `dec` state machine allows `draft -> accepted`; `--area dec --skip-opencode` (`20261130T200018Z`): fail, exit 1, 468 s: 74 of 78 steps, `steps` failed naming `dec.status-disallowed (check_failed)` first, with expected `valid: equals false` ... and the actual value from the transcript (`{"result":{"id":"580bb8e2-...","type":"dec",...` the frontmatter of a written change), then the three consequent steps `dec.status-allowed`, `dec.classification`, `dec.get-after`; the agent agreed (FAIL), so no disagreement; the branch was deleted and never pushed. After every run: nothing named `specmgr-agent-test*` on the dev host; on the oc-farm host no instance, `oc-` container, network or run directory (only the pre-existing orphan `66d8cb5b`, untouched). The records of (a), (c), (d), (e) are kept outside the repository.
+
+Acceptance criteria and their proof: ACC-001 run (b) (`commit_sha` `53985ca7...`, specmgr 0.38.0 from `specmgr://version`, container Python 3.13.13); ACC-002 `test_static_acc002.py` and the packaging check above; ACC-003 run (b) (every item with its result in the report, 216 of 216) and the new removal test; ACC-004 run (b) (836 steps with expected and actual, `seed_set`, `leftover_fixtures`, `lint` 28 of 28, `language_variants`); ACC-005 run (e) and the stub runs of `test_report.TestDisagreementsThroughThePipeline` (false pass fails, unconfirmed failure gives `pass-with-review`, exit 3); ACC-006 run (b) (`checkouts`, `repositories`, `config`, `data_location`, `host_repository`, the 13 variables in the record); ACC-007 run (b) (OpenCode part ok) and runs (c)/(d) (skipped with "--skip-opencode given"), plus `test_opencode.py`; ACC-008 run (b) (`container_inspect`, `egress`) and the mocked cases of `test_container_checks.py`; ACC-009 run (b) (report, transcripts, record, token scan, exit 0), runs (a)/(e) (exit 1), exit 3 by `test_cli_options.test_a_run_with_a_step_to_review_prints_it_and_exits_3` (no real run ended `pass-with-review` in this phase); ACC-011 runs (c) and (d); ACC-012 the stub pipeline tests; ACC-014 run (b) (`proof_plantuml` url with 4 real-backend results, `proof_similarity` 7 and 6 seed hits, `proof_sse`/`proof_http` 5 steps each) and the failing-proof tests; ACC-015 run (b) (`harness_install`: 32 files, every sha256) and the changed-file test; ACC-016 run (b) (37 prompt rows, each invoked, result pass with its `RESULT:` line). All are proven for the flat layout of this branch; against the feat-245 layout of `dev` ACC-004 does not hold yet (Blockers).
+
+Gate: `ruff format --check` (2465 files already formatted), `ruff check` (All checks passed), `vulture src/ whitelist.py --min-confidence 60` (no finding), `pytest -n auto tests/evals` 815 passed, `uv run --frozen --all-extras --python 3.11 --isolated pytest -q -n auto tests/evals/agent_test` 552 passed, the full `pytest -n auto --cov=src --cov-report=` 6710 passed and 18 skipped; no new test file, so `specmgr docs` was not needed (`check_generated_test_count.py` exit 0); `.opencode/` unchanged, so no `harness-bundle` run.
 
 #### 2026-11-30 16:51:03.000Z - Phase 250 done: step verdict "relaxed but visible", the self-report rule, a passing full run
 
@@ -438,6 +453,107 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-11-30 20:15:00.000Z - Owner to confirm: every open choice of all phases in one place
+
+The choices below were made as defaults during the refinement and Phases 200 to 260 and were never confirmed one by one; each line names its entry (the phase and the item number there). Choices the owner already decided or that a later entry replaced are not repeated: the step verdict (Phase 240 (2), replaced by the owner decision of 2026-11-30), the non-`always` OpenCode stage (Phase 250 of 2026-11-29 (7), replaced by Phase 250 of 2026-11-30 (1)), the unticked Phase 250 tasks (Phase 250 of 2026-11-30 (6), resolved by the passing run), and the parts of the fourth refinement that the scope decision of 2026-11-28 moved to Phase 400 (the exploratory pass and its snapshots, the code-prompt seed targets).
+
+- Refinement 4 (1): one `claude -p` call per area, seed first and `prompts` last, with the seed ids read between the seed call and the area calls.
+- Refinement 4 (4): every registered item has exactly one owning area, assigned in the plan files; every prompt belongs to `prompts`.
+- Refinement 4 (5): `--token-file` is a raw token file; the harness writes and deletes a temporary mode-600 env file.
+- Refinement 4 (6): each MCP config has one server entry, so no agent call reaches two server processes.
+- Phase 200 (1): `--ref` is required; there is no default ref.
+- Phase 200 (2): `--oc-host` missing without `--skip-opencode` is a usage error (exit 2); an unreachable host is a preflight failure.
+- Phase 200 (3): the container limits default to memory `8g`, 4 CPUs and 4096 pids.
+- Phase 200 (4): the image tags default to `specmgr-agent-test:local` and `plantuml/plantuml-server:tomcat`.
+- Phase 200 (5): the preflight requires both images locally and never pulls; with `--build-image` the Claude Code image need not exist.
+- Phase 200 (6): the preflight's oc-farm host check is ssh reachability only; oc-farm itself is checked by the OpenCode part.
+- Phase 200 (7): the run id is a UTC stamp `yyyyMMddTHHmmssZ`; an existing run directory fails the run.
+- Phase 200 (8): the verdict `incomplete` (exit 1) for a stage that reports the status `placeholder`; no shipped stage does since Phase 250.
+- Phase 200 (9): the stub driver selects its canned transcript by the file name of the call's transcript path.
+- Phase 210 (1): the run directory is mounted at the fixed container path `/run-dir`, and the driver maps the paths.
+- Phase 210 (2): the proxy script is mounted read-only into the sidecar, not copied into the image.
+- Phase 210 (3): both sidecars are hardened too (`--cap-drop ALL`, `no-new-privileges`); the proxy runs as `0:0` with 256 MB and 128 pids.
+- Phase 210 (4): the Claude Code container gets `--init`, so left-over processes are reaped.
+- Phase 210 (5): extra variables `UV_PYTHON=3.13`, `UV_LINK_MODE=copy` and the proxy variables in lower case.
+- Phase 210 (6): the token env file goes to `$XDG_RUNTIME_DIR` when it is a directory, else to the system temporary directory.
+- Phase 210 (7): the variable rules are applied at container creation and checked against the registry after `uv sync`; a rule for an unregistered variable is recorded, not failed.
+- Phase 210 (8): the `sse` and `streamable-http` servers listen on `127.0.0.1` ports 8765 and 8766 inside the container.
+- Phase 210 (9): `docker build --provenance=false`, so the image id is stable for unchanged inputs.
+- Phase 210 (10): Claude Code from the `stable` channel and fastembed 0.9.1 as build arguments; the real Claude Code version is recorded per run.
+- Phase 210 (11): the driver records the MCP status of the `init` event; the `mcp_connected` check judges it.
+- Phase 210 (12): every Docker object of a run carries the label `specmgr-agent-test.run=<run id>`.
+- Phase 220 (1): the area order is its own file, `plans/index.toml`.
+- Phase 220 (2): the ownership check runs in `load_plans` (it needs the plans and the surface), still before any agent call.
+- Phase 220 (3): `enforce_ownership` is ON by default (`--no-enforce-ownership` switches it off); a double owner or an unregistered item always fails.
+- Phase 220 (4): the coverage is its own stage between `area_calls` and `checks`, and it also runs after a failed agent call.
+- Phase 220 (5): an item counts as covered wherever the scripted pass exercised it; ownership decides the `--area` scope and the report name.
+- Phase 220 (6): a seed document is found by its type and exact title in the English listing; seed ids never come from the agent.
+- Phase 220 (7): the SDK's `{"result": ...}` wrapper is removed before a `path` is evaluated.
+- Phase 220 (8): a `cli` step matches a Bash call that runs `specmgr <item>`, a `shell` step one that contains its exact command; the renderer appends the exit-code echo.
+- Phase 220 (9): a step is matched only to a call through the server entry of its agent call.
+- Phase 220 (10): step ids start with `<area>.`; call names are `<area>`, `<area>.<entry>` or the prompt step id.
+- Phase 220 (11): a plan has either prompt steps only or none.
+- Phase 220 (12): the renderer adds the "an expected error is the PASS result" sentence from the expressions.
+- Phase 220 (13): the plan files are those of the working tree, not of the commit under test.
+- Phase 220 (14): the runner's MCP client is a script run with `python -c` in the container, so no harness file is copied into the run directory.
+- Phase 230 first half (1): every seed and create step gives the whole document text; only earlier ids are filled in by the agent through `<ID-OF ...>` tokens.
+- Phase 230 first half (2): the seed plan calls `list_references` once per domain, although `references-diagrams` owns the tool.
+- Phase 230 first half (3): the seed set has one reference cycle, one unresolved REQ reference and two documents without references, on purpose.
+- Phase 230 first half (4): every domain plan checks the exact row count of its listing, so every area must leave each listing as the seed left it.
+- Phase 230 first half (5): error, status, not-found and snippet texts are pinned to the exact text of the commit under test.
+- Phase 230 first half (6): an expression cannot use the id of a plan's own document; steps check type, status, title and a UUID pattern.
+- Phase 230 first half (7): the parse-failure fixtures have fixed ids `baddc0de-0277-4000-8000-0000000000NN` and the same structural defect.
+- Phase 230 first half (8): each domain plan adds `get_<d>` with `raw` on the broken id, a `cmp` of the copied fixture and `get_<d>` on the deleted id.
+- Phase 230 first half (9): the refused transition of each domain is the start status to a vocabulary status its state machine does not allow from there.
+- Phase 230 first half (10): the plan generator is not committed (a copy is in the gitignored `work/plan-generator/`); the TOML files are the source. The owner decides whether it belongs in the repository.
+- Phase 230 first half (11): the schema steps check only the start of the raw result text (results over about 50 KB are cut in the transcript).
+- Phase 230 second half (1): the leftover cross-cutting resources and the heading-table template belong to `resources`; `transports` owns nothing.
+- Phase 230 second half (2): the `i18n` variants are German variants of the seed documents `<d>_main`, deleted at the end of the area.
+- Phase 230 second half (3): prompt documents are found by title, and each domain's last prompt deletes its document; the outcome is the `RESULT:` line and the transcript.
+- Phase 230 second half (4): the code-oriented prompts are kept short (one phase, one task, no delegation, no review-fix loop) and run in the scratch repository only.
+- Phase 230 second half (5): the image's Python is pinned to 3.13.13 (the CI docs pin); `CLAUDE_CODE_VERSION` stays `stable`.
+- Phase 230 second half (6): every CLI command of the plan ends with `2>&1`.
+- Phase 230 second half (7): `unused-code --test --strict` is checked with a regex for the count, every other CLI text is pinned.
+- Phase 230 second half (8): the two template errors and `list_references` on a broken source are pinned as the server behaves today (reported as suspected defects).
+- Phase 230 second half (9): the plantuml steps pin the behaviour of the PlantUML server image and the current rulebook.
+- Phase 230 second half (10): the cross-cutting plans were also written with the uncommitted generator and checked against a local server first.
+- Phase 240 (1): `checks` is an `always` stage; a step whose call never ran or whose area was never planned is `not_run` and fails.
+- Phase 240 (3): a prompt step has no agent report; its check (no error, the `RESULT:` line) is its verdict.
+- Phase 240 (4): the language-variant check runs at the end and confirms that no variant is left; the `i18n` area checks each variant through the server before deleting it.
+- Phase 240 (5): the CLI checkout must be as clean as the server checkout, and both keep the refs of the clone.
+- Phase 240 (6): "every document inside the data directory" is checked through the `path` values of the tool results and the listings, not a walk of the container.
+- Phase 240 (7): the report shows per item its owner, the exercising steps and areas and their results.
+- Phase 240 (8): the ACC-014 proofs and `harness_install` run in a full run and under `--area` of their own area only.
+- Phase 240 (9): the host snapshot is taken at the start of `prepare_run` and compared in the `always` stage `final_checks`; the token scan runs inside `report`, and a record that holds the token is deleted.
+- Phase 240 (10): the run record name is `<date>-<short sha>.json` (`-area-<area>` for a partial run, the run id on a collision); the short SHA has 8 characters.
+- Phase 240 (11): a passing `--area` run exits 0, and its summary, report and record say "NOT a full run".
+- Phase 240 (12): the run directory is removed after the report unless `--keep-run-dir`; a failed removal is a `warning`.
+- Phase 240 (13): `server_logs` keeps the two network servers' logs and counts error lines, but never fails for their content.
+- Phase 240 (14): `mcp_connected` is a check of its own.
+- Phase 250 of 2026-11-29 (1): the OpenCode part runs in a full run and under `--area harness`; there is no `--area opencode`.
+- Phase 250 of 2026-11-29 (2): the setup snapshot is taken inside `harness_install`, so the OpenCode part copies exactly the files that check verified.
+- Phase 250 of 2026-11-29 (3): the git bundle is made from the local repository through a throwaway bare repository, so no ref is created there.
+- Phase 250 of 2026-11-29 (4): only `.opencode/agent`, `command` and `skill` of the clone are replaced by the installed setup.
+- Phase 250 of 2026-11-29 (5): the commit proof is the start time of the `specmgr ... mcp` processes after the checkout plus the equal resource and prompt sets.
+- Phase 250 of 2026-11-29 (6): prompts must match as a set (`specmgr-test:<prompt>`, nothing else); installed commands, agents and skills only need to be present.
+- Phase 250 of 2026-11-29 (8): the OpenCode checks are added to the run's checks, and a failed one fails the stage and the run.
+- Phase 250 of 2026-11-29 (9): the verdict value `incomplete` stays in the code (see Phase 200 (8)).
+- Phase 250 of 2026-11-29 (10): the remote staging directory is `runs/<id>/agent-test-input/`, removed by `rm --purge`.
+- Phase 250 of 2026-11-29 (11): the golden directory is `--oc-golden-dir`, else read from the remote `~/.bashrc`; a non-2xx `disconnect` is recorded and the part goes on; an unknown answer shape fails.
+- Phase 250 of 2026-11-30 (1): `opencode_check` is an `always` stage that runs whenever `harness_install` verified the snapshot.
+- Phase 250 of 2026-11-30 (2): a snapshot that differs from the bundle fails `opencode_inputs`, but the remote part still runs.
+- Phase 250 of 2026-11-30 (3): every installed skill OpenCode lists must have been loaded from the clone's `.opencode/skill/`.
+- Phase 250 of 2026-11-30 (4): the scratch driver of the OpenCode negative case is not committed.
+- Phase 250 of 2026-11-30 (5): the harness does not delete oc-farm's final archive sets.
+- Phase 250 of 2026-11-30 16:51 (1): the verdict order is `fail` > `incomplete` > `pass-with-review` > `pass`.
+- Phase 250 of 2026-11-30 16:51 (2): the step counts split into passed, to review and failed.
+- Phase 250 of 2026-11-30 16:51 (3): ACC-009 keeps its wording; exit code 3 is non-zero but not a fail.
+- Phase 260 (1): the final full run of Task 260.120 ran against this branch's HEAD, not `dev` HEAD, because `dev` lacks the `doc-repairer` frontmatter fix and fails the OpenCode part (shown by its own `--area harness` run).
+- Phase 260 (2): the run record to commit is the final full run's; the records of the partial, defect and `dev` runs are kept outside the repository.
+- Phase 260 (3): AGENTS.md gets one line in Developer Commands (the `scripts/release.sh` style), not a section.
+- Phase 260 (4): the harness cleanup removed three unused names and made `pipeline.write_result` use `report.write_json`; the two `_tail` helpers stay (different inputs and lengths).
+- Phase 260 (5): the port of the harness to the feat-245 document layout of `dev` is not done; the owner decides whether it is a phase before the merge (after merging `dev` into this branch) or a follow-up (see Blockers).
 
 #### 2026-11-30 16:51:03.000Z - Step verdict "relaxed but visible" (owner decision) and the self-report rule
 

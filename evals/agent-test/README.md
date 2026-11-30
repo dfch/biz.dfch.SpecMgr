@@ -1,27 +1,175 @@
 # agent-test harness (feat-277)
 
-Pre-release agent acceptance test of specmgr: an agent (Claude Code, headless)
-tests the specmgr surface of a not-yet-released commit in a hardened container.
-The plan is `.specmgr/feat/feat-277-agent-test/README.md`.
+Pre-release agent acceptance test of specmgr. Claude Code, run headless in a
+hardened container, works through a scripted test plan against a commit that
+is not yet released: every MCP tool, resource, resource template and prompt,
+every CLI command and the harness install. Deterministic checks of the
+transcripts give the verdict, never the agent's own report. An optional second
+part checks on an oc-farm host that OpenCode sees the same surface. The
+feature plan is `.specmgr/feat/feat-277-agent-test/README.md`.
 
-Development-only and repository-only: not part of the wheel, not named in
-`pyproject.toml`, never imported from `src/`. Standard library only (plus the
-packages `uv sync --all-extras` installs).
+The harness is repository-only: it is not part of the wheel or the sdist, is
+not named in `pyproject.toml` and is never imported from `src/`. It uses the
+standard library and the packages of `uv sync --all-extras`.
 
-**Status: the checks, the verdict, the report and the OpenCode part are done (Phase 250).** A run
-clones the commit, starts the hardened environment, reads the registered surface
-(MCP and CLI), loads the plan files, runs the seed call, reads the seed ids,
-runs one agent call per area (one per prompt step in the `prompts` area),
-matches every step to the transcript, computes the coverage, runs the
-deterministic checks (see "Checks"), tears the environment down, writes
-`report.md`, `report.json` and the run record, scans every result for the token,
-and removes the run directory; between the teardown and the report it runs the
-OpenCode existence check on the oc-farm host (see "The OpenCode part"). The
-shipped plans own every registered item (216 at the commit of Phase 230), so a
-full run needs no `--no-enforce-ownership`. A run ends `pass` (exit code 0),
-`fail` (exit code 1) or `pass-with-review` (exit code 3: every check passed, but
-the agent reported FAIL for at least one step whose check held; see "Step
-verdicts"), with or without `--skip-opencode`.
+## Prerequisites
+
+- **Rootless Docker** on the dev host (the preflight checks the mode; rootful
+  Docker and Podman are not tested targets).
+- **The images.** The PlantUML sidecar must be present locally (the preflight
+  does not pull it): `docker pull plantuml/plantuml-server:tomcat`. The Claude
+  Code image `specmgr-agent-test:local` is built by the harness: give
+  `--build-image` on the first run and after every change of
+  `docker/Dockerfile` (the build needs the network; it downloads Claude Code
+  and the fastembed model).
+- **The Claude token.** A subscription token from `claude setup-token`, in a
+  raw token file with mode 600 outside the repository (default
+  `~/.config/specmgr-agent-test/claude-token`, else `--token-file`). Paste
+  the token into the file, so that it does not go into the shell history:
+
+  ```bash
+  claude setup-token                       # prints a long-lived token
+  mkdir -p -m 700 ~/.config/specmgr-agent-test
+  (umask 077; cat > ~/.config/specmgr-agent-test/claude-token)   # paste, Enter, Ctrl-D
+  ```
+
+  The preflight checks the file with `stat` only. The token goes into the
+  Claude Code container only (through a temporary env file), never into an
+  argument, an image, a report or a run record.
+- **For the OpenCode part only:** non-interactive ssh and scp access from the
+  dev host to the oc-farm host (`--oc-host`, an ssh host name or alias, for
+  example `jsys0`), with oc-farm (dfch/biz.dfch.LlmOps feat-11, merged; 0.2.0
+  or later) installed there as a uv tool in `~/.local/bin`, and its golden
+  directory exported as `OC_FARM_GOLDEN_DIR` in that host's `~/.bashrc` (or
+  given with `--oc-golden-dir`). Without this, give `--skip-opencode`.
+
+## Running a pre-release test
+
+From the repository root:
+
+```bash
+# the full test: Claude Code part and OpenCode part
+uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host>
+
+# without the OpenCode part
+uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode
+
+# the first run, or after a change of docker/Dockerfile
+uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --build-image
+
+# one area only (the seed area runs first); --area harness also runs the OpenCode part
+uv run --frozen python evals/agent-test/run.py --ref <commit> --area dec --skip-opencode
+
+# keep the run directory work/<run-id>/ (two checkouts and the data, about 1 GB) for debugging
+uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
+```
+
+- `--ref` is a commit or branch of the local repository; it does not need to
+  be pushed (the OpenCode part takes it to the oc-farm host as a git bundle).
+  `--ref` selects the specmgr that is tested; the harness and its plans are
+  always those of the working tree.
+- `--area <name>` runs the seed area and that area, with the coverage check
+  limited to the items the area owns. The run is NOT a full run: the summary,
+  the report and the run record say so. The OpenCode part runs in a full run
+  and under `--area harness` only.
+- The terminal shows one line per stage and one line per agent event while
+  the agent works. Ctrl-C stops the run; the teardown still removes every
+  container and network of the run.
+- Do not edit `docs/` or `.specmgr/` of the repository while a run is going
+  on: the `host_repository` check fails the run for any change there.
+- If `load_plans` fails with "no plan owns ...", the commit under test added
+  a surface item: give it an owner and a step in a plan file (see "Plan
+  files"). `--no-enforce-ownership` lets such a run go on, for a plan
+  author's trial run only.
+
+### Duration and cost
+
+From the real full runs (Claude Code 2.1.326, model `claude-sonnet-5-5`, 62
+agent calls, 836 steps): 50 to 70 minutes, almost all of it in the agent
+calls (`2026-11-29-fc0ed3fd.json`: 2954 s without the OpenCode part;
+`2026-11-30-923d3f44.json` and `2026-11-30-53985ca7.json`: 4059 s and 4062 s
+with it, of which 3523 s and 3692 s in agent calls; the OpenCode part itself
+takes about 1.5 minutes). Each full run used about 51 million tokens (about
+95 % of them cache reads) on the subscription; the cost figure that Claude
+Code reports for the 62 calls added up to 11 to 14 USD. A `--area` run of
+one domain or of `transports` takes 7 to 9 minutes (about 3 minutes of it in
+agent calls, the rest is the setup, the discovery and the checks); `--area
+harness` with the OpenCode part also about 9 minutes. There is no time or
+cost limit.
+
+## Reading the result
+
+The run ends with a summary in the terminal and an exit code:
+
+| Exit code | Verdict | Meaning |
+| --- | --- | --- |
+| `0` | `pass` | every stage and check passed, and the agent agreed on every step |
+| `1` | `fail` (or `incomplete`) | at least one stage, check or step failed; "What failed" in `report.md` names it |
+| `2` | - | a usage error (for example `--oc-host` missing without `--skip-opencode`); nothing ran |
+| `3` | `pass-with-review` | every check passed, but for at least one step the agent reported FAIL although the step's check held |
+
+The results of a run are in `evals/agent-test/work/<run-id>.results/`:
+`report.md` for a person, `report.json` with the same content, one
+`stream-json` transcript per agent call in `transcripts/`, and one file per
+check in `checks/` (see "Results of a run"). Read `report.md` from the top:
+
+- the title with the verdict and the scope (full run or `--area`);
+- "Disagreements to review": every step to review, with the agent's reason,
+  the actual value from the transcript and the expected result;
+- "What failed": the failed stages and checks; then every stage, every
+  check and the skipped parts with their reasons;
+- one row per area, the failed steps with expected and actual value, one row
+  per prompt, every registered item with its result, every step, the
+  `_envregistry` variables, and the OpenCode part.
+
+What to do:
+
+- **`pass`**: commit the run record (see below).
+- **`pass-with-review`**: read each step under "Disagreements to review". If
+  the agent is right (the result is wrong in a way the step's expressions do
+  not see), treat it as a failure: fix the defect or open an issue, and make
+  the step's check stricter. If the agent is wrong (it misread the result or
+  judged its own procedure), the step passed. Record what you decided where
+  the release is tracked, then commit the run record.
+- **`fail`**: start with "What failed". A failed step shows the expected
+  result and the actual value taken from the transcript; the transcript of
+  the call is in `transcripts/<call>.ndjson`. A product defect is fixed in
+  `src/`; a changed message or behaviour that is intended needs the plan
+  step to be updated (the plans pin exact texts on purpose). Then run again.
+
+### The run record
+
+Each run also writes a small run record to `evals/agent-test/results/`
+(`<yyyy-MM-dd>-<short sha>.json`; `-area-<area>` for a partial run): the
+verdict, the scope, the commit, the versions, the image ids, the counts, the
+result per area, wall time and tokens, without a transcript, agent text or
+secret. Commit the record of the full run that you accept for a release
+(`pass`, or a reviewed `pass-with-review`), so that releases can be
+compared. Do not commit the records of partial or failed runs: move them out
+of `results/`.
+
+### Known issues
+
+- The plans and the data-directory checks expect the flat document layout
+  (`docs/<type>/<file>.md`, variants in `docs/<type>/<xx>/`). A commit with
+  the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/`, on
+  `dev` since `b34f373b`) fails the `seed_set` and `lint` checks and every
+  step that copies a fixture or names a file path, until the harness is
+  ported to that layout.
+- Intermittent `ECONNRESET` through the `sse` entry (GitHub issue #284): now
+  and then one step of the `transports` area through `specmgr-sse` fails
+  with a reset connection, and so the run fails. The suspected cause is that
+  the `sse` server runs its startup warmup again for every SSE session. When
+  the only failure is this one, run again; the `server_logs` check keeps the
+  server logs in `server-logs/` of the results directory.
+- The network-transport servers log every raised usage error (an expected
+  error of a step) at ERROR level with a traceback; `server_logs` counts these
+  lines but does not judge them.
+
+## Reference
+
+The sections below are for maintainers and plan authors: what the harness
+does, what each check holds, and how the plan files are written.
 
 ## Layout
 
@@ -59,54 +207,6 @@ evals/agent-test/
 ├── results/            # committed run records (small, no transcript, no secret)
 └── work/               # gitignored: run directories and results directories
 ```
-
-## Prerequisites
-
-- Rootless Docker on the dev host, and the image `plantuml/plantuml-server:tomcat`
-  present locally (the preflight does not pull).
-- The Claude Code image `specmgr-agent-test:local`: give `--build-image` on the
-  first run and after a change of `docker/Dockerfile` (the build needs the
-  network; it downloads Claude Code and the fastembed model).
-- A Claude subscription token from `claude setup-token`, stored as a raw token
-  file with mode 600 outside the repository (default
-  `~/.config/specmgr-agent-test/claude-token`). The preflight checks the file
-  with `stat` only.
-- For the OpenCode part only: non-interactive ssh and scp access to the
-  oc-farm host (`--oc-host`, an ssh host name or alias), with oc-farm 0.2.0
-  or later installed there as a uv tool in `~/.local/bin` (every remote
-  command puts that directory on its `PATH`, because a non-interactive ssh
-  shell does not read `~/.profile`), and `OC_FARM_GOLDEN_DIR` exported in that
-  host's `~/.bashrc` or given with `--oc-golden-dir`. Without it, give
-  `--skip-opencode`.
-
-## How to run
-
-```bash
-uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --build-image
-uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode
-uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host>
-uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <ssh-host> --oc-golden-dir <dir>
-uv run --frozen python evals/agent-test/run.py --ref <commit> --area dec --skip-opencode
-uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --no-enforce-ownership
-uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
-```
-
-Exit codes: `0` pass, `1` fail or incomplete, `2` usage error, `3`
-pass-with-review (nothing failed, but at least one disagreement is to review:
-the terminal summary has a `TO REVIEW:` line and `report.md` a "Disagreements
-to review" section). A run with `--area` that passes also exits `0`; its summary, report and run record say
-that it is a partial run ("NOT a full run").
-
-`--keep-run-dir` keeps `work/<run-id>/` (the two checkouts with their
-environments and the data directory, about 1 GB) after the report, for
-debugging. Without it the run directory is removed as the last stage, once the
-report and the run record are written; `work/<run-id>.results/` always stays.
-
-`--area <name>` runs the seed area and that one area, with the coverage check
-limited to the items that area owns. `--no-enforce-ownership` switches off the
-failure for registered items that no plan owns (see "Areas and ownership").
-The harness itself is not part of the commit under test: `--ref` selects the
-specmgr that is tested, and the plans are the ones of the working tree.
 
 ## Results of a run
 
@@ -255,8 +355,10 @@ The stage `opencode_check` runs after the teardown (REQ-009, ACC-007). It runs
 in a full run and under `--area harness`; `--skip-opencode` skips it, and so
 does `--area` of any other area (reason "not a full run": the part needs the
 setup the `harness` area installs). An unreachable `--oc-host` without
-`--skip-opencode` fails the preflight. After an earlier failed stage it is
-skipped with that reason, like every non-`always` stage.
+`--skip-opencode` fails the preflight. It is an `always` stage: it runs
+whenever the `harness_install` check verified the setup snapshot, also after a
+failed step of the Claude Code part, and it is skipped after Ctrl-C or after
+an earlier failed stage that left no verified snapshot.
 
 Its inputs never come from `<run>/`: the `harness_install` check copies the
 installed setup into `<results>/opencode-input/harness-setup/` and compares
@@ -538,8 +640,7 @@ agent call:
   the run has `--no-enforce-ownership`.
 
 **The setting is ON by default** (`RunConfig.enforce_ownership`).
-`--no-enforce-ownership` exists only for the time while the plans are being
-written: the unowned items are then listed in `plans.json` and, when they were
+`--no-enforce-ownership` is for a plan author's trial run only: the unowned items are then listed in `plans.json` and, when they were
 not exercised, as `missing` with `"owner": null` in `coverage.json`, and they
 fail neither stage. A missing item that HAS an owner always fails the coverage
 check.
@@ -561,7 +662,7 @@ the default. A step is matched only to a call through the entry of its agent
 call, and `coverage.json` records the entry of every exercising call. Through a
 network entry Claude Code names the tools `mcp__specmgr-sse__<tool>` and
 `mcp__specmgr-http__<tool>` and reads a resource with `server` set to the
-entry (verified for real in Phase 230); the matcher strips that prefix like the
+entry (verified with real runs); the matcher strips that prefix like the
 stdio one.
 
 ### Prompt steps
@@ -578,7 +679,7 @@ covered by the invocation the runner sent, when that call's result has
 `is_error` false.
 
 How Claude Code maps `arguments` onto the prompt's declared arguments
-(verified for real in Phase 230, Claude Code 2.1.326; `surface.json` lists
+(verified with real runs, Claude Code 2.1.326; `surface.json` lists
 every prompt's arguments):
 
 - the text is split at white space, and the words fill the declared
@@ -776,7 +877,7 @@ Each plan's header comment says what it does and why. In short:
 | `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is the `harness_install` check) |
 | `prompts` | the 37 prompts | one call per prompt (see "Prompt steps"); a `create_<d>` prompt creates a document with a given title, the later prompts of that domain find it by the title, and the last one deletes it; the feature prompts work on the feature `feat-0-agent-prompt-greeting`, which `compact_history` deletes; `repair` copies a broken REQ in, repairs and deletes it; `translate_artifact` writes and deletes the German variant of a seed decision; every step expects the final line `RESULT: <id> ...` |
 
-Leftover items, assigned in Phase 230: `specmgr://reference-graph`,
+Items that no domain or tool group owns: `specmgr://reference-graph`,
 `specmgr://i18n` and the heading-table template belong to `resources` (the
 `i18n` area reads the template too); `specmgr://config` belongs to `resources`
 (the `plantuml` area reads it for the ACC-014 proof).

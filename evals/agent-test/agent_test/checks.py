@@ -114,9 +114,6 @@ REASON_NO_AGENT_REPORT: str = "no_agent_report"
 REASON_AGENT_FALSE_PASS: str = "agent_false_pass"
 REASON_UNCONFIRMED_AGENT_FAILURE: str = "unconfirmed_agent_failure"
 
-#: The two kinds of a disagreement between the check and the agent (REQ-007).
-DISAGREEMENT_KINDS: tuple[str, ...] = (REASON_AGENT_FALSE_PASS, REASON_UNCONFIRMED_AGENT_FAILURE)
-
 #: The longest actual text in a step verdict, in characters.
 MAX_VERDICT_TEXT_CHARS: int = 400
 
