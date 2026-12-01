@@ -42,10 +42,10 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     the packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster type of
     the packaged list. An accepted ``href`` holds no whitespace (any place, leading and trailing
     included), except inside the base64 payload of an accepted ``data:image/...;base64,`` URL (Task
-    220.110): expat normalizes a literal TAB, LF and CR in an attribute value to a space, so every
-    space the check sees may be one of them, which an HTML parser keeps and the URL parser removes
-    (``java<TAB>script:`` is a relative reference to the check and a ``javascript:`` link to an
-    inlined page; ``/<TAB>/host`` becomes a network-path reference).
+    220.110): every space the check sees may be a normalized TAB, LF or CR (rule (h)), which an HTML
+    parser keeps and the URL parser removes (``java<TAB>script:`` is a relative reference to the
+    check and a ``javascript:`` link to an inlined page; ``/<TAB>/host`` becomes a network-path
+    reference). So rule (c) is the part of rule (h) for an ``href`` it checks.
 (d) CSS, in every element named ``style`` (in any namespace, Task 210.110) and in every attribute
     value: ``url()`` is accepted only with a ``#fragment``, and ``@import`` is rejected. The CSS is
     read the way a browser reads it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`,
@@ -59,7 +59,8 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     ``type()`` and the gradient functions), so ``var()``, ``env()``, ``if()``, ``attr()`` and a
     custom ``--name()``, which can substitute a string URL this check never sees, are rejected
     (Task 210.100); a ``url`` token, a string or one of these functions without its end is
-    rejected.
+    rejected. The CSS of an attribute value is the value expat reports, after its normalization;
+    rule (h) makes an HTML parser read the same text.
 (d') The text of an SVG ``style`` element is its direct character data only, so the element
     holds no child element: a browser joins the text around a child, so ``@imp<style/>ort``
     is an ``@import`` (Task 200.110).
@@ -79,6 +80,17 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     empty-element tag, of any namespace), comment, CDATA section and processing instruction is
     rejected; text and character and entity references are accepted (``&lt;`` stays text under both
     parsers). ``foreignObject`` itself is not on the element list (rule (a)).
+(h) Line breaks in attribute values (Task 230.100, review 5 E1): a literal TAB, LF or CR inside any
+    attribute value is rejected (rule ``attribute-line-break``), on every element, in every namespace,
+    the namespace declarations (``xmlns``, ``xmlns:x``) included. This is the general consequence of
+    the XML attribute-value normalization: expat replaces each of these characters with a space before
+    any rule sees the value, while an HTML parser keeps it, and a line break ends a CSS string
+    (``style="--x:'a<LF>;mask-image:url(http://...);'"`` is one string to rule (d), while an inlined
+    page ends the string at the line break and loads the ``url()``). The rule therefore reads the raw
+    start tag (from the byte index of its ``<`` to its quote-aware end, :func:`._block.tag_end`). A
+    character reference (``&#10;``) is not a literal character and is checked as written. An ``href``
+    rule (c) checks is left to rule (c), which rejects the same characters except inside the base64
+    payload of an accepted ``data:image`` URL.
 
 The inline reading depends on these switches of the HTML tokenizer state (HTML Living Standard
 13.2.5 and 13.2.6), which this profile keeps out of reach. In SVG content (foreign content) the tree
@@ -94,13 +106,27 @@ text and the element ends at the first matching end tag (``</title>`` inside an 
 an empty-element tag of an HTML element is not closed. Rule (g) rejects every element, comment,
 CDATA section and processing instruction there, so no such switch can happen. No element of the
 list (rule (a)) is one of the HTML elements that end SVG content ("breakout" elements such as ``p``,
-``img``, ``font``). In an attribute value the HTML tokenizer keeps a TAB, LF or CR (only a CR LF
-pair becomes LF), while expat normalizes each to a space; the URL parser then removes every TAB, LF
-and CR and the leading and trailing spaces and controls (rule (c), Task 220.110).
+``img``, ``font``).
+
+The two readings differ in these places, and each is closed by a rule or changes no verdict:
+
+- In an attribute value the HTML tokenizer keeps a literal TAB, LF or CR (the input stream makes a
+  CR and a CR LF pair an LF), while expat normalizes each to a space; in CSS a line break ends a
+  string, and the URL parser removes every TAB, LF and CR and the leading and trailing spaces and
+  controls. Rule (h) rejects the characters in every attribute value, rule (c) in an ``href``
+  (Tasks 220.110 and 230.100, review 4 E2, review 5 E1).
+- The HTML tokenizer-state switches listed above: rules (e), (f) and (g).
+- An ``xmlns`` declaration and a prefix: an HTML parser maps the prefixes ``xlink:`` and ``xml:``
+  and ignores every other declaration, rules (a), (b) and (c) (Task 210.110).
+- A character reference from ``&#x80;`` to ``&#x9F;`` is a C1 control character to expat, while an
+  HTML parser maps it to a Windows-1252 character (``&#x80;`` is the euro sign U+20AC, review 5
+  I1). It is not exploitable: under both readings it is a non-ASCII character that the URL parser
+  does not remove, that cannot be part of a URL scheme and that CSS reads as part of a name, so no
+  verdict changes.
 
 A URL with a control character is rejected everywhere: in an attribute value such a character
 reaches the check only through a character reference (``&#9;``), because expat normalizes a literal
-TAB, LF and CR to a space (review 4 D2), and rule (c) rejects that space in an ``href``. A
+TAB, LF and CR to a space (review 4 D2) and rule (h) rejects the literal character. A
 network-path reference (the first two characters are each ``/`` or ``\\``: ``//``, ``\\\\``,
 ``/\\``, ``\\/``, Task 190.120) is rejected everywhere; schemes are compared without regard to case.
 
@@ -125,7 +151,7 @@ from functools import lru_cache
 from importlib import resources
 from xml.parsers import expat
 
-from ._block import NAMESPACE_SEPARATOR, SVG_NAMESPACE
+from ._block import NAMESPACE_SEPARATOR, SVG_NAMESPACE, tag_end
 from ._css import KIND_AT_KEYWORD, KIND_BAD_URL, KIND_CLOSE, KIND_FUNCTION, KIND_OPEN, KIND_STRING, KIND_URL
 from ._css import css_tokens, preprocess
 from ._errors import SvgSecurityError, describe, syntax_error
@@ -163,6 +189,7 @@ RULE_PROCESSING_INSTRUCTION = "processing-instruction"
 RULE_FOREIGN_ELEMENT = "foreign-element"
 RULE_COMMENT = "comment"
 RULE_INTEGRATION_POINT = "html-integration-point"
+RULE_ATTRIBUTE_LINE_BREAK = "attribute-line-break"
 
 _ALLOWLIST_PACKAGE = "biz.dfch.specmgr.svg"
 _ALLOWLIST_FILE = "svg_allowlist.json"
@@ -221,6 +248,18 @@ _ANY_WHITESPACE = re.compile(r"\s")
 _DATA_COMMA = ","
 _BASE64_SUFFIX = ";base64"
 
+#: The raw name of a start tag (everything after ``<`` up to the first whitespace, ``/`` or ``>``).
+_RAW_TAG_NAME = re.compile(rb"<[^\s/>]+")
+
+#: One attribute of a raw, well-formed start tag: its name as written and its quoted value (quotes included).
+_RAW_ATTRIBUTE = re.compile(rb"""([^\s=/>]+)\s*=\s*("[^"]*"|'[^']*')""")
+
+#: A literal TAB, LF or CR, which expat normalizes to a space in an attribute value (Task 230.100).
+_LITERAL_BREAK = re.compile(rb"[\t\n\r]")
+
+#: The name a message gives each literal character of :data:`_LITERAL_BREAK`.
+_BREAK_NAMES = {b"\t": "tab", b"\n": "line feed", b"\r": "carriage return"}
+
 #: The CSS functions whose direct strings are URLs, matched by the end of the function's name, so
 #: every vendor prefix (``-webkit-image-set``) is included: ``image-set()``, ``image()``, ``src()``.
 _STRING_URL_FUNCTIONS = ("image-set", "image", "src")
@@ -244,6 +283,7 @@ _FIX_REFERENCE = "embed the content and refer to it as `#id`, or remove the refe
 _FIX_SUBSTITUTION = "write the `#fragment` URL directly inside the URL function, without another function"
 _FIX_TEXT_ONLY = "write the content as text only (escape `<` as `&lt;`), or remove the element"
 _FIX_WHITESPACE = "remove the whitespace, or write a space as `%20`"
+_FIX_LINE_BREAK = "replace each tab and line break in the value with a space"
 _INLINED = "an HTML page that inlines the SVG"
 
 
@@ -520,8 +560,10 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             )
             fix = 'write editor data with a namespace prefix (`<x:name xmlns:x="...">`), or remove it'
             add(RULE_FOREIGN_ELEMENT, cause, fix, line, index)
+        place = _Place(uri, local, line, index)
         for attr_name, value in attrs.items():
-            _check_attribute(allowlist, _Place(uri, local, line, index), _split(attr_name), value, add)
+            _check_attribute(allowlist, place, _split(attr_name), value, add)
+        _check_line_breaks(data, place, attrs, add)
 
     def end(_name: str) -> None:
         element = stack.pop()
@@ -623,7 +665,7 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: _Name, valu
     if lowered in allowlist.forbidden_attributes:
         add(RULE_URL_ATTRIBUTE, f"{where} can load a resource and is not accepted", _FIX_REMOVE, line, index)
 
-    if lowered == _HREF_ATTRIBUTE and (attr_uri in (_NO_NAMESPACE, XLINK_NAMESPACE) or prefix == _XLINK_PREFIX):
+    if _is_href(attr_name):
         kind = _classify_url(value, allowlist)
         allowed = {_KIND_FRAGMENT}
         accepted = "accepted here: `#fragment`"
@@ -646,6 +688,51 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: _Name, valu
             add(RULE_HREF, cause, _FIX_WHITESPACE, line, index)
 
     _check_css(value, where, line, index, add)
+
+
+def _is_href(attr_name: _Name) -> bool:
+    """Whether an attribute is an ``href`` rule (c) checks: in no namespace, in the XLink namespace, or ``xlink:``."""
+    prefix = (attr_name.prefix or "").lower()
+    result = attr_name.local.lower() == _HREF_ATTRIBUTE and (
+        attr_name.uri in (_NO_NAMESPACE, XLINK_NAMESPACE) or prefix == _XLINK_PREFIX
+    )
+    return result
+
+
+def _check_line_breaks(data: bytes, place: _Place, attrs: dict[str, str], add: _Add) -> None:
+    """Apply rule (h) to the start tag at ``place``: no literal TAB, LF or CR inside an attribute value (Task 230.100).
+
+    Expat has normalized each of these characters in an attribute value to a space already, so the rule reads the
+    raw start tag (from the byte index of its ``<`` to its quote-aware end) and every attribute written in it, the
+    namespace declarations (``xmlns``, ``xmlns:x``) included, which expat does not report as attributes. An HTML
+    page that inlines the SVG keeps the character, where it ends a CSS string (review 5 E1). A character reference
+    (``&#10;``) is not a literal character. An ``href`` that rule (c) checks is left to rule (c), which rejects
+    every space in it (each may be one of these characters) outside the base64 payload of an accepted
+    ``data:image`` URL, so the exception of that payload holds here too.
+    """
+    written = {_written_name(_split(name)): _split(name) for name in attrs}
+    tag = data[place.index : tag_end(data, place.index)]
+    name = _RAW_TAG_NAME.match(tag)
+    assert name is not None, place.index
+    for match in _RAW_ATTRIBUTE.finditer(tag, name.end()):
+        found = _LITERAL_BREAK.search(match.group(2))
+        if found is None:
+            continue
+        attr_raw = match.group(1).decode(ENCODING)
+        attr_name = written.get(attr_raw)
+        if attr_name is not None and _is_href(attr_name):
+            continue
+        cause = (
+            f"the attribute `{_name(attr_raw)}` of the `{_name(place.local)}` element holds a literal "
+            f"{_BREAK_NAMES[found.group()]}, a space to XML but kept by {_INLINED}"
+        )
+        add(RULE_ATTRIBUTE_LINE_BREAK, cause, _FIX_LINE_BREAK, place.line, place.index)
+
+
+def _written_name(attr_name: _Name) -> str:
+    """Return an attribute name as it is written in the start tag (``prefix:local``, or ``local`` without one)."""
+    result = f"{attr_name.prefix}:{attr_name.local}" if attr_name.prefix else attr_name.local
+    return result
 
 
 def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None:  # pylint: disable=too-many-branches

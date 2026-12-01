@@ -100,11 +100,6 @@ Raise when a text holds more than one specmgr block (REQ-004).
 Return the byte index at which the removal of ``block`` starts (the line break rule).
 
 
-### `_tag_end(data: 'bytes', start: 'int') -> 'int'`
-
-Return the index after the ``>`` that closes the tag starting at ``start`` (quote-aware).
-
-
 ### `body_size(located: 'Located', block: '_Element') -> 'int'`
 
 Return the size of the body in bytes: the located bytes without ``block``.
@@ -417,4 +412,9 @@ Returns
 -------
 tuple[str, str]
     The namespace URI (an empty string for no namespace) and the local name.
+
+
+### `tag_end(data: 'bytes', start: 'int') -> 'int'`
+
+Return the index after the ``>`` that closes the tag starting at ``start`` (quote-aware).
 

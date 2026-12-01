@@ -31,6 +31,7 @@ from biz.dfch.specmgr.svg.models.v1 import _security
 from biz.dfch.specmgr.svg.models.v1._errors import SvgPrecheckError, SvgSecurityError, SvgSyntaxError
 from biz.dfch.specmgr.svg.models.v1._precheck import precheck
 from biz.dfch.specmgr.svg.models.v1._security import (
+    RULE_ATTRIBUTE_LINE_BREAK,
     RULE_COMMENT,
     RULE_CSS_IMPORT,
     RULE_CSS_URL,
@@ -49,6 +50,7 @@ from biz.dfch.specmgr.svg.models.v1._security import (
     security_findings,
 )
 
+from ._fixtures import ATTACKS as _FIXTURES
 from ._fixtures import attack_files, corpus_files, read_fixture
 
 _ALLOWLIST_FILE = Path(_security.__file__).resolve().parents[2] / "data" / "svg_allowlist.json"
@@ -67,6 +69,7 @@ _ALL_RULES = {
     RULE_FOREIGN_ELEMENT,
     RULE_COMMENT,
     RULE_INTEGRATION_POINT,
+    RULE_ATTRIBUTE_LINE_BREAK,
 }
 
 #: Every attack sample and the rule that must reject it (a file may violate further rules).
@@ -189,6 +192,20 @@ _ATTACKS: dict[str, str] = {
     "a-xlink-href-tab-before-colon.svg": RULE_HREF,
     "a-href-tab-network-path.svg": RULE_HREF,
     "a-href-line-feed-data.svg": RULE_HREF,
+    # no literal TAB, LF or CR in an attribute value, feat-275-svg Task 230.100 (review 5 E1): a line break
+    # ends a CSS string under the HTML reading, so an inlined SVG fetches the `url()` after it
+    "style-line-break-css-string-lf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-css-string-cr.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-css-string-crlf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-url-string-lf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-url-string-cr.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-url-string-crlf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-background-lf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-background-cr.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-background-crlf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-cursor-lf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-cursor-cr.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    "style-line-break-root-cursor-crlf.svg": RULE_ATTRIBUTE_LINE_BREAK,
 }
 
 #: Room for a tool prefix below the 300 characters at which the generic `validate` tool cuts a message.
@@ -928,6 +945,92 @@ class TestHrefHoldsNoWhitespace(unittest.TestCase):
         self.assertIn("`href` of the `a` element holds whitespace (`java script:alert(1)`)", message)
         self.assertIn("(file line 2)", message)
         self.assertTrue(message.endswith("fix: remove the whitespace, or write a space as `%20`"), message)
+
+
+class TestNoLiteralLineBreakInAttributeValues(unittest.TestCase):
+    """Rule (h) (feat-275-svg Task 230.100, review 5 E1): no literal TAB, LF or CR in an attribute value.
+
+    Expat normalizes each of them to a space, while an HTML page that inlines the SVG keeps it, where it
+    ends a CSS string; the rule reads the raw start tag.
+    """
+
+    _BREAKS = {"\t": "tab", "\n": "line feed", "\r": "carriage return", "\r\n": "carriage return"}
+
+    def test_the_confirmed_attack_samples_hold_the_literal_character(self) -> None:
+        for name in ("css-string", "url-string", "root-background", "root-cursor"):
+            for form, expected in (("lf", b"\n"), ("cr", b"\r"), ("crlf", b"\r\n")):
+                with self.subTest(name=name, form=form):
+                    path = _FIXTURES / f"style-line-break-{name}-{form}.svg"
+                    raw = path.read_bytes()
+                    self.assertIn(b"(", raw)
+                    self.assertEqual(raw.count(b"\r") + raw.count(b"\n"), len(expected))
+                    self.assertIn(expected, raw)
+
+                    findings = security_findings(precheck(read_fixture(path)))
+
+                    self.assertEqual([finding.rule for finding in findings], [RULE_ATTRIBUTE_LINE_BREAK])
+
+    def test_a_literal_tab_line_feed_or_carriage_return_is_rejected_in_every_attribute(self) -> None:
+        for character in self._BREAKS:
+            for element in (
+                f"<rect style=\"--x:'a{character};mask-image:url(http://evil.test/x.png);'\"/>",
+                f'<rect width="1{character}0"/>',
+                f'<path d="M 0 0{character}L 1 1"/>',
+                f'<text x="1" font-family="{character}a">t</text>',
+                f'<rect xmlns:x="urn:example" x:href="a{character}b"/>',
+                f"<x:data xmlns:x=\"urn:example\" x:value='a{character}b'/>",
+                f'<g xmlns:x="urn:{character}example"/>',
+                f'<g xmlns="http://www.w3.org/2000/svg{character}"/>',
+            ):
+                with self.subTest(character=character, element=element):
+                    rules = _rules(element)
+                    self.assertIn(RULE_ATTRIBUTE_LINE_BREAK, rules)
+
+    def test_the_root_and_the_specmgr_block_element_are_checked_too(self) -> None:
+        content = '<svg xmlns="http://www.w3.org/2000/svg" style="a\nb"><title>t</title></svg>'
+        self.assertEqual(
+            [finding.rule for finding in security_findings(precheck(content))], [RULE_ATTRIBUTE_LINE_BREAK]
+        )
+
+    def test_a_character_reference_is_not_a_literal_character(self) -> None:
+        for reference in ("&#9;", "&#10;", "&#13;", "&#x9;", "&#xA;", "&#xD;"):
+            with self.subTest(reference=reference):
+                self.assertEqual(_rules(f'<rect width="1{reference}0" style="fill:red;{reference}stroke:blue"/>'), [])
+
+    def test_a_line_break_between_attributes_is_accepted(self) -> None:
+        self.assertEqual(_rules('<rect\n\twidth="10"\r\n height=\'10\'\rstyle = "fill:red"/>'), [])
+
+    def test_a_quote_of_the_other_kind_does_not_end_the_value(self) -> None:
+        self.assertEqual(_rules("<text font-family=\"'a b'\" style='font-family:\"x\"'>t</text>"), [])
+        self.assertIn(RULE_ATTRIBUTE_LINE_BREAK, _rules("<text font-family=\"'a\nb'\">t</text>"))
+
+    def test_an_href_is_left_to_rule_c_which_rejects_the_same_characters(self) -> None:
+        for character in self._BREAKS:
+            for element in (
+                f'<a href="java{character}script:alert(1)"><rect/></a>',
+                f'<use xlink:href="#a{character}b"/>',
+                f'<image href="data:image/png{character};base64,AAAA"/>',
+            ):
+                with self.subTest(character=character, element=element):
+                    self.assertEqual(_rules(element), [RULE_HREF])
+
+    def test_a_line_break_inside_the_base64_payload_of_an_accepted_image_is_accepted(self) -> None:
+        for character in self._BREAKS:
+            for attribute in ("href", "xlink:href"):
+                with self.subTest(character=character, attribute=attribute):
+                    self.assertEqual(_rules(f'<image {attribute}="data:image/png;base64,AAAA{character}BBBB"/>'), [])
+
+    def test_the_message_names_the_attribute_the_character_and_the_line(self) -> None:
+        for character, shown in self._BREAKS.items():
+            with self.subTest(character=character):
+                with self.assertRaises(SvgSecurityError) as ctx:
+                    check_security(f'{_OPEN}\n<g>\n<rect width="1" style="--x:\'a{character};b\'"/></g></svg>')
+
+                message = str(ctx.exception)
+                self.assertIn(f"the attribute `style` of the `rect` element holds a literal {shown}", message)
+                self.assertIn("(file line 3)", message)
+                self.assertTrue(message.endswith(f"fix: {_security._FIX_LINE_BREAK}"), message)
+                self.assertLessEqual(len(message), _MAX_MESSAGE)
 
 
 class TestCheckSecurity(unittest.TestCase):

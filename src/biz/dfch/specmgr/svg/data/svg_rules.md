@@ -147,11 +147,11 @@ schemes below; on an `image` element also as a `data:image/<type>` URL of
 one of the raster types below. An accepted `href` holds no whitespace,
 anywhere (leading and trailing included), except inside the base64 payload
 of an accepted `data:image/<type>;base64,` URL (a URL split over lines):
-an XML parser reads a tab or a line break in an attribute value as a
-space, while an HTML parser keeps it and the URL parser removes it, so
-`java<TAB>script:` is a `javascript:` link and `/<TAB>/host` a
-network-path reference when the file is inlined. Write a space in a link
-as `%20`.
+every space may be a tab or a line break (rule (h)), which an HTML parser
+keeps and the URL parser removes, so `java<TAB>script:` is a `javascript:`
+link and `/<TAB>/host` a network-path reference when the file is inlined.
+Rule (c) therefore rejects a literal tab or line break in an `href` itself,
+under the rule `href`. Write a space in a link as `%20`.
 
 (d) CSS, in every element named `style` (in any namespace) and in every
 attribute value: `url()` is accepted only with a `#fragment`, and `@import`
@@ -172,7 +172,10 @@ custom `--name()` function, is rejected, because it can put a string URL
 into the URL function that this check never sees
 (`image-set(var(--u) 1x)` with `--u: "https://..."`). A `url(...)`, a
 string or one of these functions that is not closed before the end of the
-CSS text is rejected.
+CSS text is rejected. The CSS of an attribute value is checked as the XML
+parser reports it, after it has replaced each tab and line break with a
+space; rule (h) makes sure an HTML parser reads the same text, because a
+line break would end a CSS string there.
 
 (d') An SVG `style` element holds text only: an element inside it, of any
 namespace, is rejected (rule `style-child`). A browser reads the direct
@@ -216,9 +219,26 @@ accepted: write `&lt;` for a `<` in a title (`<title>Flow &lt;of&gt;
 orders</title>`), and put markup such as `tspan` into a `text` element
 instead.
 
+(h) Line breaks in attribute values: a literal tab, line feed or carriage
+return inside any attribute value is rejected (rule
+`attribute-line-break`), on every element, in every namespace, and also in
+a namespace declaration (`xmlns`, `xmlns:x`). This is the general
+consequence of how XML reads an attribute value: an XML parser replaces
+each of these characters with a space before any check sees the value,
+while an HTML parser keeps it, and in CSS a line break ends a string. So
+`style="--x:'a<LF>;mask-image:url(https://...);'"` is one string to the
+check, while an HTML page that inlines the file ends the string at the
+line break and loads the `url()`. The check reads the raw start tag, so it
+sees the characters as written. A character reference (`&#10;`) is not a
+literal character; it stays in the value and is checked as written. The
+one exception is the base64 payload of an accepted `data:image/...;base64,`
+`href` (rule (c), which checks every `href`). Write the value on one line:
+replace each tab and line break with a space, which is what an XML parser
+reads anyway.
+
 A URL with a control character is rejected everywhere (in an attribute
 value it can only be written as a character reference such as `&#9;`; a
-literal tab or line break is whitespace, see rule (c)), and so is a
+literal tab or line break is rejected by rule (h)), and so is a
 network-path reference (one whose first two characters are each `/` or
 `\`: `//`, `\\`, `/\` and `\/`); schemes are compared case-insensitively.
 
@@ -226,7 +246,14 @@ The remaining risk, which no rule removes: an `attr()` outside a URL
 function, a string in an `@font-face` `src` or in `@namespace`, and a
 string in `-webkit-cross-fade()` are not checked as URLs (no browser was
 found to load them). A viewer that follows neither the HTML parsing rules
-nor CSS Syntax Level 3 is outside the profile.
+nor CSS Syntax Level 3 is outside the profile. One known difference between
+the two readings is left, because it changes no verdict: a character
+reference from `&#x80;` to `&#x9F;` is a C1 control character to an XML
+parser, while an HTML parser maps it to a Windows-1252 character (`&#x80;`
+is `€`); under both readings it is a non-ASCII character that the URL
+parser does not remove, that cannot be part of a URL scheme and that CSS
+reads as part of a name, so the check and the inlined page classify the
+value the same way.
 
 The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 

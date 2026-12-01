@@ -47,6 +47,7 @@ from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter
 from biz.dfch.specmgr.svg.models.v1._errors import MAX_MESSAGE_CHARS
 from biz.dfch.specmgr.svg.models.v1._precheck import MAX_BLOCK_BYTES, MAX_BODY_BYTES, precheck
 from biz.dfch.specmgr.svg.models.v1._security import (
+    RULE_ATTRIBUTE_LINE_BREAK,
     RULE_COMMENT,
     RULE_CSS_IMPORT,
     RULE_CSS_URL,
@@ -210,6 +211,7 @@ _WORST_CASES = {
     RULE_FOREIGN_ELEMENT: f'<{_LONG} xmlns="urn:{_LONG}"/>',
     RULE_COMMENT: f"<!-->{_LONG}-->",
     RULE_INTEGRATION_POINT: f"<desc><{_FOREIGN}/></desc>",
+    RULE_ATTRIBUTE_LINE_BREAK: f'<{_FOREIGN} f:{_LONG}="a\r\nb"/>',  # feat-275-svg Task 230.100
 }
 
 #: Further worst cases of rules that got a second cause in Phase 210 (the rule is the same).
@@ -222,6 +224,8 @@ _MORE_WORST_CASES = {
     "html-integration-point: a comment": f"<title><!-- {_LONG} --></title>",
     "html-integration-point: a processing instruction": f"<desc><?plantuml {_LONG}?></desc>",
     "href: whitespace": f'<{_FOREIGN}><a href="java script:{"é" * 300}"><rect/></a></f:{_LONG}>',
+    # feat-275-svg Task 230.100 (no literal TAB, LF or CR in an attribute value, also not in a namespace URI)
+    "attribute-line-break: a namespace declaration": f'<{_FOREIGN} xmlns:{_LONG}="urn:\tx"/>',
 }
 
 
@@ -251,6 +255,7 @@ class TestEveryMessageKeepsItsFix(TempDocsTestCase):
                 RULE_FOREIGN_ELEMENT,
                 RULE_COMMENT,
                 RULE_INTEGRATION_POINT,
+                RULE_ATTRIBUTE_LINE_BREAK,
             },
         )
         for rule, element in [*_WORST_CASES.items(), *_MORE_WORST_CASES.items()]:

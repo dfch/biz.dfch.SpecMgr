@@ -88,6 +88,7 @@ __all__ = [
     "render_block",
     "split",
     "split_name",
+    "tag_end",
 ]
 
 #: The SVG namespace URI.
@@ -306,7 +307,7 @@ def locate_bytes(data: bytes) -> Located:  # pylint: disable=too-many-statements
             return
         # expat reports an end tag at its `</`, but an empty-element tag (`<a/>`) at the byte AFTER the tag, so
         # the index alone cannot tell `<a/></b>` from `<a></a>`: the element's own start tag decides.
-        own_tag_end = _tag_end(data, element.start)
+        own_tag_end = tag_end(data, element.start)
         if data[own_tag_end - len(_EMPTY_ELEMENT_TAG_END) : own_tag_end] == _EMPTY_ELEMENT_TAG_END:
             element.end = own_tag_end
         else:
@@ -360,7 +361,7 @@ def locate_bytes(data: bytes) -> Located:  # pylint: disable=too-many-statements
     return result
 
 
-def _tag_end(data: bytes, start: int) -> int:
+def tag_end(data: bytes, start: int) -> int:
     """Return the index after the ``>`` that closes the tag starting at ``start`` (quote-aware)."""
     match = _TAG.match(data, start)
     assert match is not None, start
@@ -384,7 +385,7 @@ def _check_root(data: bytes, root: _Element) -> int:
         fix = f'declare `xmlns="{SVG_NAMESPACE}"` on the root and write the SVG elements without a prefix'
         raise SvgRootError(describe(cause, fix, line=root.line))
 
-    result = _tag_end(data, root.start)
+    result = tag_end(data, root.start)
     if data[result - len(_EMPTY_ELEMENT_TAG_END) : result] == _EMPTY_ELEMENT_TAG_END:
         cause = "the root element is an empty-element tag (`<svg .../>`), so the image has no content"
         fix = "write the root with a start tag and an end tag (`<svg ...>...</svg>`)"

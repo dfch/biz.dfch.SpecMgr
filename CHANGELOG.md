@@ -53,8 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     nested `title` cannot open an HTML RCDATA element), and whitespace in
     an `href` (a literal tab or line break, which an XML parser reads as a
     space and the URL parser removes; only the base64 data of an embedded
-    image may be split over lines) are rejected; the remaining risk is
-    named in `specmgr://svg/rules`.
+    image may be split over lines), and, as the general consequence of that
+    XML attribute-value normalization, a literal tab, line feed or carriage
+    return in any attribute value (an HTML parser keeps it, and a line break
+    ends a CSS string, so a `style` value could hide a `url()` from the
+    check) are rejected; the remaining risk is named in
+    `specmgr://svg/rules`.
     specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
     (an `AssertionError`), a `pydantic.ValidationError` or a
     `yaml.YAMLError` whose message names the cause, the line of the text the

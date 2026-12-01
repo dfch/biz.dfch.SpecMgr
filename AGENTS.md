@@ -879,7 +879,13 @@ type or cross-cutting:
   accepted `data:image/...;base64,` URL (rule `href`, Task 220.110: expat
   normalizes a literal TAB/LF/CR to a space, which HTML keeps and the URL
   parser strips, so `java<TAB>script:` was a relative reference to the
-  check); the remaining risk is
+  check), and, as the general consequence of that normalization, no
+  attribute value holds a literal TAB, LF or CR (rule
+  `attribute-line-break`, Task 230.100: every element, every namespace,
+  `xmlns` declarations included, read from the raw start tag via
+  `_block.tag_end`, since a line break ends a CSS string in an inlined
+  page; an `href` rule (c) checks is left to rule `href`, whose base64
+  `data:image` payload exception is the only one); the remaining risk is
   named in `specmgr://svg/rules` section 4. Line numbers count `CRLF`,
   `CR` and `LF` as one line break each, as expat does
   (`_lines.line_breaks`, Task 210.120). Every rejection names the line

@@ -45,8 +45,10 @@ Read the `specmgr://svg/rules` resource for the full rules. In short:
   namespace needs a prefix (`inkscape:`), a comment must not start with
   `>`, a `title` or `desc` holds text only (no element such as `tspan`, no
   comment, CDATA section or processing instruction; write `&lt;` for a
-  `<`), and an `href` holds no space, tab or line break (write `%20`;
-  only the base64 data of an embedded image may be split over lines).
+  `<`), an `href` holds no space, tab or line break (write `%20`; only
+  the base64 data of an embedded image may be split over lines), and no
+  attribute value holds a literal tab or line break (write it on one
+  line; a line break ends a CSS string in an inlined page).
   specmgr rejects; it never removes content for you. A rejection names
   the line in the text you passed.
 - The specmgr block is written by specmgr as the first child of the root.
