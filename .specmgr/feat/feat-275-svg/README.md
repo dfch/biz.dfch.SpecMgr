@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: progress
 type: feat
-updated: '2026-12-01T07:34:51.142+01:00'
+updated: '2026-12-01T08:47:18.722+01:00'
 version: 1.0.0
 ---
 
@@ -329,7 +329,14 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - [x] Task 210.110: The profile also holds when the file is inlined into an HTML page (owner decision 2026-12-01, option B), each rule checked first against the corpus census: unprefixed elements of a non-SVG namespace are rejected (prefixed editor data such as `inkscape:`/`sodipodi:` stays accepted); every attribute written with the prefix `xlink:` or `xml:` is checked by its prefix as well as by its namespace URI; the text of every element named `style`, in any namespace, is checked as CSS; a comment whose text starts with `>` or `->` is rejected; a processing instruction whose data contains `>` is rejected; a CDATA section, comment or processing instruction inside `title`, `desc` or `foreignObject` is rejected (review 3 E2, E3: a foreign-namespace `script`/`foreignObject`/`style`/`meta`/`iframe`, a rebound `xlink` prefix, `<!-->`, `<?plantuml >...?>` and CDATA in `title`/`desc` executed script or fetched when inlined, in Chromium). Where a rule would reject a corpus file (for example a `plantuml-src` instruction whose data contains `>`), the rule is narrowed to keep the real exports and the remaining risk is named instead, in REQ-010's wording, the Design Notes, `svg_rules.md` and the `_security.py` docstring; the Design Notes claim that other-namespace elements are never rendered or run is corrected. Attack fixtures for every confirmed text (REQ-010, ACC-006).
 - [x] Task 210.120: The line map counts line breaks as expat does (`\r\n`, a lone `\r` and `\n` each count as one), so a finding after a removed block in CR-only content reports the caller's line (review 3 G1); tool-level exact-line tests for a CR-only block and CR-only content after a removed block (REQ-009, REQ-015).
 - [x] Task 210.130: The CSS text is preprocessed once (review 3 S1); a long processing-instruction target no longer pushes the accepted-target list out of the capped message (I1).
-- [ ] Task 210.140: Full local gate green, the result recorded in Progress; regenerate the docs and the harness bundle; then a fourth `feat-reviewer` pass limited to the security profile, under both readings (the file opened directly and inlined into HTML) (REQ-021, ACC-019).
+- [x] Task 210.140: Full local gate green, the result recorded in Progress; regenerate the docs and the harness bundle; then a fourth `feat-reviewer` pass limited to the security profile, under both readings (the file opened directly and inlined into HTML) (REQ-021, ACC-019). Done: commit 92a2d205; the fourth `feat-reviewer` pass found the two inline classes closed in Phase 220.
+
+#### Phase 220: Fourth-review fixes (inline reading, feat-reviewer pass 4 on PR #276, 2026-12-01)
+
+- [ ] Task 220.100: An SVG `title` or `desc` element holds character data only: an element child, a comment, a CDATA section or a processing instruction inside it is rejected under `html-integration-point`, replacing the narrower Phase 210 rules for `title`/`desc` (review 4 E1: `<title>a<title><!-- </title><img src=... onerror=...> --></title></title>` and the `desc` variant ran script when inlined, in Chromium, because HTML ends the nested `title`'s RCDATA at the first `</title>` inside the XML comment; review 4 D1: the Phase 210 claim that every comment ends at the same place under both parsers is wrong while an RCDATA element is open). `tests/fixtures/svg/corpus/forms/title-with-markup.svg` (a hand-written form, not a real export) moves to the attack fixtures; every real export is checked first and stays accepted. Attack fixtures for the `title`-in-`title`, `title`-in-`desc` and `title`-in-`svg`-in-`title` forms; the rulebook, the `_security.py` docstring and Decisions Made of Phase 210 corrected (REQ-010, ACC-006).
+- [ ] Task 220.110: An `href` (in no namespace or the XLink namespace, any prefix) that holds whitespace is rejected, except whitespace inside the base64 payload of an accepted `data:image/...;base64,` value (review 4 E2: a literal TAB or LF in `java<TAB>script:` reached the check as a space after XML attribute-value normalization and was classified as a relative reference, while the HTML parser keeps it and the URL parser strips it, so an inlined link ran `javascript:` on click, in Chromium; `/<TAB>/host` likewise becomes a network path; review 4 D2: the control-character rule holds only for character references). Every real export is checked first and stays accepted. Attack fixtures for `java<TAB>script:`, `java<LF>script:`, `javascript<TAB>:` on `xlink:href` and `/<TAB>/host`; the rulebook and the docstring updated (REQ-010, ACC-006).
+- [ ] Task 220.120: The `_security.py` docstring names the HTML tokenizer-state switches the inline reading depends on (review 4 I1); every message added by 220.100 and 220.110 keeps its full fix within the 300-character cap.
+- [ ] Task 220.130: Full local gate green, the result recorded in Progress; regenerate the docs; then a fifth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019).
 
 ## Progress
 
@@ -344,6 +351,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 08:47:18.722+01:00 - Phase 220 added after the fourth feat-reviewer pass
+
+Phase 210 is committed as 92a2d205. The fourth `feat-reviewer` pass, limited to the security profile under both readings, found no bypass for a file opened directly and two classes that run script when the SVG is inlined into an HTML page, both confirmed in Chromium and reproduced by the orchestrator against `validate(type="svg", full=False)`: a `title` nested in a `title` or `desc`, whose HTML RCDATA ends at a `</title>` inside an XML comment (E1), and a literal TAB or LF inside the scheme of an `a` `href`, normalized to a space by XML but stripped by the HTML URL parser (E2). Phase 220 closes both classes with closed rules instead of case-by-case ones: `title` and `desc` hold character data only, and an `href` holds no whitespace outside a base64 image payload.
 
 #### 2026-12-01 07:34:51.142+01:00 - Phase 210 implemented, full local gate green
 
@@ -456,6 +467,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 08:47:18.722+01:00 - Closed rules for title, desc and href
+
+Settled with the owner after the fourth review: each review pass so far found another place where the XML and the HTML parser read the same text differently, so Phase 220 closes the two remaining classes with closed rules rather than one rule per probe. An SVG `title` or `desc` holds character data only (no element, comment, CDATA section or processing instruction), which supersedes the narrowing of Phase 210 that kept comments in `title`/`desc` accepted; the hand-written corpus form `title-with-markup.svg` becomes an attack fixture. An `href` holds no whitespace outside the base64 payload of an accepted `data:image` value.
 
 #### 2026-12-01 07:16:47.484+01:00 - Implementation choices of Phase 210
 
