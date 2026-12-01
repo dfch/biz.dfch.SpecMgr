@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: progress
 type: feat
-updated: '2026-12-01T13:37:25.406+01:00'
+updated: '2026-12-01T14:45:15.813+01:00'
 version: 1.0.0
 ---
 
@@ -342,7 +342,13 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 - [x] Task 230.100: A literal TAB, LF or CR inside any attribute value is rejected, in every namespace, except inside the base64 payload of an accepted `data:image/...;base64,` `href` value; the check reads the raw start tag (the quote-aware tag-end scan of `_block.py`), because expat has already normalized these characters to a space (review 5 E1: a literal line break inside a CSS string in a `style` attribute, such as `--x:'a<LF>;mask-image:url(http://evil.test/nf.png);'`, was one fragment-like string to the check while the HTML reading ended the string at the line break and fetched the URL when inlined, confirmed in Chromium for LF, CR and CRLF, for `mask-image`, `background-image` and `cursor`, on a drawing element and on the root). Census first: the only corpus attribute holding such a character is the base64 `data:image/png` of `forms/embedded-png.svg`, which is exempt. Attack fixtures for the three confirmed texts in LF, CR and CRLF form, kept byte-exact (`.gitattributes` if needed) (REQ-010, ACC-006).
 - [x] Task 230.110: The `_security.py` docstring, `svg_rules.md` (rule (d), the reading differences, the remaining risk), REQ-010 and the Design Notes "Security model" describe the attribute line-break rule as the general consequence of expat's attribute-value normalization, not as an `href`-only class (review 5 D1, D2); the docstring's list of reading differences also names the `&#x80;`-`&#x9F;` mapping (review 5 I1, not exploitable). Every new message keeps its full fix within the 300-character cap.
-- [ ] Task 230.120: Full local gate green, the result recorded in Progress; regenerate the docs; then a sixth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019).
+- [x] Task 230.120: Full local gate green, the result recorded in Progress; regenerate the docs; then a sixth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019). Done: commit 0e90f658; the sixth `feat-reviewer` pass found no bypass and no new class, so the review loop ends (Decisions Made 2026-12-01 13:05:59); its three non-exploitable findings are closed in Phase 240.
+
+#### Phase 240: Sixth-review closing items (feat-reviewer pass 6 on PR #276, 2026-12-01)
+
+- [ ] Task 240.100: Every namespace-declaration value (`xmlns`, `xmlns:<prefix>`) is checked by rule (d) like any other attribute value, and a declaration prefix that is an event-handler name (`on*`) or a URL-bearing attribute name (`href`, `xml:base`-like names covered by rule (b)) is rejected like an attribute of that name (review 6 G1: expat does not report declarations as attributes, but under the HTML reading `xmlns:u="url(http://...)"` is an ordinary attribute that CSS `attr()` can read; today only Chromium's attr-taint keeps it from loading; review 6 G2: `xmlns:onload`, `xmlns:href` were accepted, inert in Chromium). Census first; the real exports declare only the usual namespaces. Attack fixtures `ns-decl-attr-{mask,imageset,root-bg,cursor}.svg` and one per name rule; the message cap holds (REQ-010, ACC-006).
+- [ ] Task 240.110: The `_security.py` docstring, `svg_rules.md` section 4, REQ-010 and the Design Notes name namespace declarations in rules (b) and (d); state that a fragment-only URL in an image or font context makes the browser request the document's own URL (or the host page's `<base>`), with no external URL the SVG author controls (review 6 D1); and complete the list of reading differences: namespace declarations, content before and after the root, duplicate and case-varied attribute names, NEL/LS and XML 1.1 (review 6 I1).
+- [ ] Task 240.120: Full local gate green, the result recorded in Progress; regenerate the docs; Current Status and the stale Phase 230 "staged, not committed" wording corrected (review 6 D2). No further review pass (the stop rule held at pass 6).
 
 ## Progress
 
@@ -357,6 +363,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 14:45:15.813+01:00 - Sixth review clean; Phase 240 added for its closing items
+
+Phase 230 is committed as 0e90f658. The sixth `feat-reviewer` pass, limited to the security profile under both readings, found no bypass and no new class: nothing `validate(type="svg", full=False)` accepts fetched, navigated or ran script in Chromium 153 (a positive control confirmed that the harness records fetches), every evasion of the rule (h) raw scan was rejected, every message stays within 281 characters with its fix, and all real exports are accepted. Under the stop rule the review loop ends. Three non-exploitable findings remain and are closed in Phase 240 without a further review: namespace-declaration values are not CSS-checked (G1; only Chromium's attr-taint stops an `attr()` URL), declaration prefixes escape the rule (b) names (G2, inert), and the fragment-URL self-request and the reading-difference list are not documented (D1, I1).
 
 #### 2026-12-01T13:37:25.406+01:00 - Phase 230 implemented, full local gate green
 
@@ -485,6 +495,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 14:45:15.813+01:00 - Review loop ended; Phase 240 closes the remaining items
+
+Settled with the owner: the sixth review found no new class, so no seventh pass runs. Phase 240 still closes the gap that only the browser's attr-taint covers today (namespace-declaration values checked by rule (d), declaration prefixes by the rule (b) names) and completes the documentation, and then the plan returns to `review`. The exact-line improvement for rule (h) (review 6 I2) is not taken: the reported line follows the element-line convention every attribute finding uses.
 
 #### 2026-12-01T13:37:25.406+01:00 - Implementation choices of Phase 230
 
