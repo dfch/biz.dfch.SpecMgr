@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: progress
 type: feat
-updated: '2026-12-01T09:22:34.498+01:00'
+updated: '2026-12-01T13:05:59.103+01:00'
 version: 1.0.0
 ---
 
@@ -336,7 +336,13 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - [x] Task 220.100: An SVG `title` or `desc` element holds character data only: an element child, a comment, a CDATA section or a processing instruction inside it is rejected under `html-integration-point`, replacing the narrower Phase 210 rules for `title`/`desc` (review 4 E1: `<title>a<title><!-- </title><img src=... onerror=...> --></title></title>` and the `desc` variant ran script when inlined, in Chromium, because HTML ends the nested `title`'s RCDATA at the first `</title>` inside the XML comment; review 4 D1: the Phase 210 claim that every comment ends at the same place under both parsers is wrong while an RCDATA element is open). `tests/fixtures/svg/corpus/forms/title-with-markup.svg` (a hand-written form, not a real export) moves to the attack fixtures; every real export is checked first and stays accepted. Attack fixtures for the `title`-in-`title`, `title`-in-`desc` and `title`-in-`svg`-in-`title` forms; the rulebook, the `_security.py` docstring and Decisions Made of Phase 210 corrected (REQ-010, ACC-006).
 - [x] Task 220.110: An `href` (in no namespace or the XLink namespace, any prefix) that holds whitespace is rejected, except whitespace inside the base64 payload of an accepted `data:image/...;base64,` value (review 4 E2: a literal TAB or LF in `java<TAB>script:` reached the check as a space after XML attribute-value normalization and was classified as a relative reference, while the HTML parser keeps it and the URL parser strips it, so an inlined link ran `javascript:` on click, in Chromium; `/<TAB>/host` likewise becomes a network path; review 4 D2: the control-character rule holds only for character references). Every real export is checked first and stays accepted. Attack fixtures for `java<TAB>script:`, `java<LF>script:`, `javascript<TAB>:` on `xlink:href` and `/<TAB>/host`; the rulebook and the docstring updated (REQ-010, ACC-006).
 - [x] Task 220.120: The `_security.py` docstring names the HTML tokenizer-state switches the inline reading depends on (review 4 I1); every message added by 220.100 and 220.110 keeps its full fix within the 300-character cap.
-- [ ] Task 220.130: Full local gate green, the result recorded in Progress; regenerate the docs; then a fifth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019).
+- [x] Task 220.130: Full local gate green, the result recorded in Progress; regenerate the docs; then a fifth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019). Done: commit cde6aff1; the fifth `feat-reviewer` pass found the attribute line-break class closed in Phase 230.
+
+#### Phase 230: Fifth-review fix (attribute line breaks, feat-reviewer pass 5 on PR #276, 2026-12-01)
+
+- [ ] Task 230.100: A literal TAB, LF or CR inside any attribute value is rejected, in every namespace, except inside the base64 payload of an accepted `data:image/...;base64,` `href` value; the check reads the raw start tag (the quote-aware tag-end scan of `_block.py`), because expat has already normalized these characters to a space (review 5 E1: a literal line break inside a CSS string in a `style` attribute, such as `--x:'a<LF>;mask-image:url(http://evil.test/nf.png);'`, was one fragment-like string to the check while the HTML reading ended the string at the line break and fetched the URL when inlined, confirmed in Chromium for LF, CR and CRLF, for `mask-image`, `background-image` and `cursor`, on a drawing element and on the root). Census first: the only corpus attribute holding such a character is the base64 `data:image/png` of `forms/embedded-png.svg`, which is exempt. Attack fixtures for the three confirmed texts in LF, CR and CRLF form, kept byte-exact (`.gitattributes` if needed) (REQ-010, ACC-006).
+- [ ] Task 230.110: The `_security.py` docstring, `svg_rules.md` (rule (d), the reading differences, the remaining risk), REQ-010 and the Design Notes "Security model" describe the attribute line-break rule as the general consequence of expat's attribute-value normalization, not as an `href`-only class (review 5 D1, D2); the docstring's list of reading differences also names the `&#x80;`-`&#x9F;` mapping (review 5 I1, not exploitable). Every new message keeps its full fix within the 300-character cap.
+- [ ] Task 230.120: Full local gate green, the result recorded in Progress; regenerate the docs; then a sixth `feat-reviewer` pass limited to the security profile under both readings (REQ-021, ACC-019).
 
 ## Progress
 
@@ -351,6 +357,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 13:05:59.103+01:00 - Phase 230 added after the fifth feat-reviewer pass
+
+Phase 220 is committed as cde6aff1. The fifth `feat-reviewer` pass, which worked through every listed difference between the XML and the HTML reading, found one more class, confirmed in Chromium and reproduced by the orchestrator for LF, CR and CRLF against `validate(type="svg", full=False)`: a literal line break inside a CSS string in a `style` attribute is a space to expat but ends the string under the HTML reading, so an inlined SVG fetches a `url()` the check saw as part of a fragment string. It fetches only, runs no script and does nothing when the file is opened directly. Everything else the pass tried held. Phase 230 closes the class with one closed rule.
 
 #### 2026-12-01 09:22:34.498+01:00 - Phase 220 implemented, full local gate green
 
@@ -471,6 +481,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 13:05:59.103+01:00 - No literal TAB, LF or CR in attribute values
+
+Settled with the owner after the fifth review, in the style of the Phase 220 closed rules: instead of reading every attribute value a second time the way HTML reads it and running the CSS check twice (the reviewer's preferred fix), a literal TAB, LF or CR inside any attribute value is rejected, except inside the base64 payload of an accepted `data:image` `href`. The check reads the raw start tag. The corpus holds such a character only in that exempt payload. If the sixth review finds no new class, the review loop ends.
 
 #### 2026-12-01 09:22:34.498+01:00 - Implementation choices of Phase 220
 
