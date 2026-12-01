@@ -16,6 +16,9 @@ returns the line the removed span ends on for a finding after the span, and the 
 for one before it (feat-275-svg Task 200.120); called with the line alone, it returns the line the
 removal starts on.
 
+Lines are counted as expat counts them, because expat reports the line of every finding: ``CRLF``,
+a lone ``CR`` and ``LF`` are one line break each (feat-275-svg Task 210.120).
+
 ## Classes
 
 ### `LineEdit`
@@ -77,6 +80,34 @@ Attributes:
 
 
 ## Functions
+
+### `_breaks_before(data: 'str | bytes', index: 'int') -> 'int'`
+
+Return the number of line breaks (expat's count) in ``data[:index]``.
+
+
+### `line_breaks(data: 'str | bytes', start: 'int' = 0, end: 'int | None' = None) -> 'int'`
+
+Return the number of line breaks in ``data[start:end]``, counted as expat counts them.
+
+``CRLF``, a lone ``CR`` and ``LF`` are one line break each. The count is the difference of the
+counts before ``end`` and before ``start``, so a ``CRLF`` that ``start`` or ``end`` cuts is one
+line break in total, counted where its ``CR`` is.
+
+Parameters
+----------
+data:
+    A text, as ``str`` or as UTF-8 ``bytes``.
+start:
+    The index at which the counted span starts.
+end:
+    The index after the counted span, or ``None`` for the end of ``data``.
+
+Returns
+-------
+int
+    The number of line breaks.
+
 
 ### `line_edit(data: 'bytes', start: 'int', end: 'int', inserted: 'bytes') -> 'LineEdit'`
 

@@ -487,3 +487,7 @@ _.EndElementHandler
 _.CharacterDataHandler
 _.CommentHandler
 _.ProcessingInstructionHandler
+# feat-275-svg Task 210.110: `_security.py` sets the expat `namespace_prefixes` switch (read by expat's C
+# code, which then reports the prefix of every name) and the CDATA start handler.
+_.StartCdataSectionHandler
+_.namespace_prefixes

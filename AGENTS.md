@@ -853,13 +853,29 @@ type or cross-cutting:
   the way a browser reads it (one CSS Syntax 3 tokenizer pass,
   `svg/models/v1/_css.py`: comments outside strings dropped, escapes
   decoded per token; the `import` at-keyword rejected, `url` tokens and
-  the direct strings of `url()`/`image-set()`/`image()`/`src()` accepted
-  only as `#fragment`, feat-275-svg Task 200.100), an SVG `style` element
-  holding text only (rule `style-child`: no child element, Task 200.110),
-  every network-path reference (`//`, `\\`, `/\`,
-  `\/`), and processing instructions outside the block only with a listed
-  target (`plantuml`/`plantuml-src`, never `xml-stylesheet`)) and
-  maintains SVG files other tools produce. Every rejection names the line
+  the strings whose nearest function is `url()`/`image-set()`/`image()`/
+  `src()` accepted only as `#fragment`, feat-275-svg Task 200.100; inside
+  such a URL function, at any depth, only the functions of the allowlist's
+  `css_functions_in_url_functions` list — the URL functions, `type()`, the
+  gradients — so `var()`/`env()`/`if()`/`attr()`/`--name()` are rejected,
+  Task 210.100), an SVG `style` element holding text only (rule
+  `style-child`: no child element, Task 200.110), every network-path
+  reference (`//`, `\\`, `/\`, `\/`), and processing instructions outside
+  the block only with a listed target (`plantuml`/`plantuml-src`, never
+  `xml-stylesheet`)) and maintains SVG files other tools produce. The
+  profile holds for the file opened directly and for its text inlined into
+  an HTML page (Task 210.110, owner decision 2026-12-01): an unprefixed
+  element of a non-SVG namespace is rejected (rule `foreign-element`;
+  prefixed editor data stays accepted), `xlink:`/`xml:` attributes are
+  checked by prefix as well as by namespace, every element named `style`
+  is checked as CSS, a comment starting with `>`/`->` (rule `comment`) and
+  an accepted processing instruction holding `>` are rejected, and inside
+  an SVG `title`/`desc`/`foreignObject` (rule `html-integration-point`) a
+  CDATA section, a processing instruction, an empty-element tag and a
+  comment inside a `style` element are rejected; the remaining risk is
+  named in `specmgr://svg/rules` section 4. Line numbers count `CRLF`,
+  `CR` and `LF` as one line break each, as expat does
+  (`_lines.line_breaks`, Task 210.120). Every rejection names the line
   of the caller's text (the `svg/models/v1/_lines.LineMap` of the
   composition steps, applied through `_errors.reported_lines`, with the
   byte index of the cause, so a cause after a block removed from the

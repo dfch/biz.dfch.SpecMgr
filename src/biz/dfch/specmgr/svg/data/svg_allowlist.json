@@ -80,5 +80,18 @@
   "processing_instruction_targets": [
     "plantuml",
     "plantuml-src"
+  ],
+  "css_functions_in_url_functions": [
+    "url",
+    "image-set",
+    "image",
+    "src",
+    "type",
+    "linear-gradient",
+    "radial-gradient",
+    "conic-gradient",
+    "repeating-linear-gradient",
+    "repeating-radial-gradient",
+    "repeating-conic-gradient"
   ]
 }

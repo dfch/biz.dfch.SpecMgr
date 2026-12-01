@@ -30,15 +30,17 @@ removed span and the text after it: called with the byte index of the finding as
 returns the line the removed span ends on for a finding after the span, and the line it starts on
 for one before it (feat-275-svg Task 200.120); called with the line alone, it returns the line the
 removal starts on.
+
+Lines are counted as expat counts them, because expat reports the line of every finding: ``CRLF``,
+a lone ``CR`` and ``LF`` are one line break each (feat-275-svg Task 210.120).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-__all__ = ["LineEdit", "LineMap", "line_edit"]
+__all__ = ["LineEdit", "LineMap", "line_breaks", "line_edit"]
 
-_LINE_BREAK = b"\n"
 _FIRST_LINE = 1
 
 
@@ -110,6 +112,44 @@ class LineEdit:
         return result
 
 
+def line_breaks(data: str | bytes, start: int = 0, end: int | None = None) -> int:
+    """Return the number of line breaks in ``data[start:end]``, counted as expat counts them.
+
+    ``CRLF``, a lone ``CR`` and ``LF`` are one line break each. The count is the difference of the
+    counts before ``end`` and before ``start``, so a ``CRLF`` that ``start`` or ``end`` cuts is one
+    line break in total, counted where its ``CR`` is.
+
+    Parameters
+    ----------
+    data:
+        A text, as ``str`` or as UTF-8 ``bytes``.
+    start:
+        The index at which the counted span starts.
+    end:
+        The index after the counted span, or ``None`` for the end of ``data``.
+
+    Returns
+    -------
+    int
+        The number of line breaks.
+    """
+    assert isinstance(data, (str, bytes)), type(data)
+    stop = len(data) if end is None else end
+    assert 0 <= start <= stop <= len(data), (start, stop, len(data))
+
+    result = _breaks_before(data, stop) - _breaks_before(data, start)
+    return result
+
+
+def _breaks_before(data: str | bytes, index: int) -> int:
+    """Return the number of line breaks (expat's count) in ``data[:index]``."""
+    if isinstance(data, bytes):
+        result_bytes = data.count(b"\n", 0, index) + data.count(b"\r", 0, index) - data.count(b"\r\n", 0, index)
+        return result_bytes
+    result = data.count("\n", 0, index) + data.count("\r", 0, index) - data.count("\r\n", 0, index)
+    return result
+
+
 def line_edit(data: bytes, start: int, end: int, inserted: bytes) -> LineEdit:
     """Return the :class:`LineEdit` of replacing ``data[start:end]`` with ``inserted``.
 
@@ -134,9 +174,9 @@ def line_edit(data: bytes, start: int, end: int, inserted: bytes) -> LineEdit:
     assert isinstance(inserted, bytes), type(inserted)
 
     result = LineEdit(
-        line=_FIRST_LINE + data.count(_LINE_BREAK, 0, start),
-        removed=data.count(_LINE_BREAK, start, end),
-        inserted=inserted.count(_LINE_BREAK),
+        line=_FIRST_LINE + line_breaks(data, 0, start),
+        removed=line_breaks(data, start, end),
+        inserted=line_breaks(inserted),
         start=start,
         removed_bytes=end - start,
         inserted_bytes=len(inserted),

@@ -60,13 +60,14 @@ _TOOLS = frozenset(
 _RESOURCES = frozenset({"specmgr://svg/example", "specmgr://svg/template", "specmgr://svg/rules"})
 _PROMPTS = frozenset({"create_svg", "update_svg"})
 
-#: The rulebook sections that hold the five allowlist lists, keyed by the allowlist file's keys.
+#: The rulebook sections that hold the six allowlist lists, keyed by the allowlist file's keys.
 _RULES_SECTIONS = {
     "svg_elements": "### Accepted SVG elements",
     "forbidden_attributes": "### Rejected attributes",
     "link_schemes": "### Link schemes on `a`",
     "image_data_types": "### Raster types on `image`",
     "processing_instruction_targets": "### Processing instruction targets",
+    "css_functions_in_url_functions": "### CSS functions inside a URL function",
 }
 
 _BULLET = re.compile(r"^- `([^`]+)`$")
@@ -246,12 +247,17 @@ class TestRulesResourceReviewFixes(unittest.TestCase):
         )
         # feat-275-svg Tasks 200.100 and 200.110: rule (d) over CSS tokens, and the `style` element rule
         self.assertIn("a backslash escape is decoded inside its own token", self.rules)
-        self.assertIn(
-            "every string directly inside a `url()`, `image-set()`, `image()` or `src()` function", self.rules
-        )
         self.assertIn("(d') An SVG `style` element holds text only", self.rules)
         self.assertIn("`//`, `\\\\`, `/\\` and `\\/`", self.rules)
         self.assertIn("The line is the line of the text you submitted", self.rules)
+        # feat-275-svg Tasks 210.100 and 210.110: functions inside a URL function, and the inline reading
+        self.assertIn("every string whose nearest enclosing function is a `url()`, `image-set()`", self.rules)
+        self.assertIn(
+            "such as `var()`, `env()`, `if()`, `attr()` or a custom `--name()` function, is rejected", self.rules
+        )
+        self.assertIn("The profile is meant to hold under both readings of a file", self.rules)
+        for rule in ("(f) Comments:", "(g) HTML integration points:", "rule `foreign-element`", "The remaining risk"):
+            self.assertIn(rule, self.rules)
 
     def test_the_recovery_section_sends_two_blocks_and_a_foreign_id_to_the_raw_file(self) -> None:
         self.assertIn(

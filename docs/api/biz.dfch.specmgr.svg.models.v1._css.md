@@ -90,17 +90,21 @@ Whether ``char`` is an ident code point (an ident-start code point, a digit or `
 Whether ``char`` is an ident-start code point (a letter, ``_`` or a non-ASCII code point).
 
 
-### `css_tokens(css: 'str') -> 'Iterator[CssToken]'`
+### `css_tokens(css: 'str', *, preprocessed: 'bool' = False) -> 'Iterator[CssToken]'`
 
 Yield the tokens of ``css`` that rule (d) reads, in order (CSS Syntax 3, section 4).
 
 The text is preprocessed first (section 3.3: ``CRLF``, ``CR`` and ``FF`` become ``LF``, ``NUL``
-becomes U+FFFD); every ``start`` refers to the preprocessed text.
+becomes U+FFFD), unless the caller already did that; every ``start`` refers to the
+preprocessed text.
 
 Parameters
 ----------
 css:
     A CSS text: the text of a ``style`` element or an attribute value.
+preprocessed:
+    ``True`` when ``css`` is the result of :func:`preprocess` already, so it is not
+    preprocessed a second time (feat-275-svg Task 210.130).
 
 Yields
 ------

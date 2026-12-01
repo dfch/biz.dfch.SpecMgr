@@ -47,10 +47,13 @@ from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter
 from biz.dfch.specmgr.svg.models.v1._errors import MAX_MESSAGE_CHARS
 from biz.dfch.specmgr.svg.models.v1._precheck import MAX_BLOCK_BYTES, MAX_BODY_BYTES, precheck
 from biz.dfch.specmgr.svg.models.v1._security import (
+    RULE_COMMENT,
     RULE_CSS_IMPORT,
     RULE_CSS_URL,
     RULE_EVENT_ATTRIBUTE,
+    RULE_FOREIGN_ELEMENT,
     RULE_HREF,
+    RULE_INTEGRATION_POINT,
     RULE_PROCESSING_INSTRUCTION,
     RULE_STYLE_CHILD,
     RULE_SVG_ELEMENT,
@@ -203,6 +206,17 @@ _WORST_CASES = {
     RULE_CSS_IMPORT: f'<{_FOREIGN} {_LONG}="@import x"/>',
     RULE_PROCESSING_INSTRUCTION: f"<?{_LONG} x?>",
     RULE_STYLE_CHILD: f"<style><{_FOREIGN}/></style>",  # feat-275-svg Task 200.110
+    # feat-275-svg Tasks 210.100 and 210.110
+    RULE_FOREIGN_ELEMENT: f'<{_LONG} xmlns="urn:{_LONG}"/>',
+    RULE_COMMENT: f"<!-->{_LONG}-->",
+    RULE_INTEGRATION_POINT: f"<desc><{_FOREIGN}/></desc>",
+}
+
+#: Further worst cases of rules that got a second cause in Phase 210 (the rule is the same).
+_MORE_WORST_CASES = {
+    "css-url: a function inside a URL function": f'<{_FOREIGN} {_LONG}="mask: -{_LONG}-image-set(--{_LONG}(x))"/>',
+    "processing-instruction: a `>` in the data": f"<?plantuml {_LONG}>?>",
+    "html-integration-point: CDATA": f"<desc><![CDATA[{_LONG}]]></desc>",
 }
 
 
@@ -229,13 +243,16 @@ class TestEveryMessageKeepsItsFix(TempDocsTestCase):
                 RULE_CSS_IMPORT,
                 RULE_PROCESSING_INSTRUCTION,
                 RULE_STYLE_CHILD,
+                RULE_FOREIGN_ELEMENT,
+                RULE_COMMENT,
+                RULE_INTEGRATION_POINT,
             },
         )
-        for rule, element in _WORST_CASES.items():
+        for rule, element in [*_WORST_CASES.items(), *_MORE_WORST_CASES.items()]:
             with self.subTest(rule=rule):
                 content = f"{SVG_OPEN}<title>t</title>{_FAR}{element}{_SECOND_FINDING}</svg>"
                 findings = security_findings(precheck(content))
-                self.assertEqual(findings[0].rule, rule)
+                self.assertEqual(findings[0].rule, rule.split(":")[0])
                 self.assertGreater(len(findings), 1)
 
                 message = _message(validate(type=_SVG, content=content, full=False))

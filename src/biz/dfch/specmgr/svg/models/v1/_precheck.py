@@ -41,6 +41,7 @@ from __future__ import annotations
 import re
 
 from ._errors import SvgPrecheckError, describe
+from ._lines import line_breaks
 
 __all__ = [
     "ENCODING",
@@ -73,7 +74,6 @@ _XML_DECLARATION = re.compile(r"<\?xml\s[^>]*\?>")
 _ENCODING_ATTRIBUTE = re.compile(r"""\sencoding\s*=\s*(["'])([^"']*)\1""")
 
 _NOT_FOUND = -1
-_LINE_BREAK = "\n"
 _FIRST_LINE = 1
 
 
@@ -109,7 +109,7 @@ def precheck(text: str) -> bytes:
     for marker in _FORBIDDEN_MARKERS:
         index = text.find(marker)
         if index != _NOT_FOUND:
-            line = _FIRST_LINE + text.count(_LINE_BREAK, 0, index)
+            line = _FIRST_LINE + line_breaks(text, 0, index)
             cause = f"the text contains `{marker}`; a DOCTYPE and entity declarations are not accepted"
             fix = "remove the `<!DOCTYPE ...>` declaration (SVG needs none) and write its entities as plain text"
             raise SvgPrecheckError(describe(cause, fix, line=line))

@@ -38,10 +38,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `image`), no `@import`, CSS read the way a browser reads it (one CSS
     Syntax 3 tokenizer pass: comments dropped, backslash escapes decoded per
     token, the strings of `url()`/`image-set()`/`image()`/`src()` checked
-    as URLs), an SVG `style` element with text only (no child element), every
-    network-path reference (`//`, `\\`, `/\`, `\/`) rejected, and a
-    processing instruction outside the block accepted only with a listed
-    target (`plantuml`/`plantuml-src`; `xml-stylesheet` is rejected).
+    as URLs, and inside those functions only `type()`, the gradient functions
+    and the URL functions themselves, so `var()`, `env()`, `if()`, `attr()`
+    and custom functions are rejected), an SVG `style` element with text
+    only (no child element), every network-path reference (`//`, `\\`,
+    `/\`, `\/`) rejected, and a processing instruction outside the block
+    accepted only with a listed target (`plantuml`/`plantuml-src`;
+    `xml-stylesheet` is rejected). The profile also holds when the file is
+    inlined into an HTML page: an unprefixed element of a non-SVG namespace,
+    a rebound `xlink:` prefix, a CSS-carrying `style` element of another
+    namespace, a comment starting with `>` or `->`, a processing instruction
+    holding `>`, and a CDATA section, a processing instruction, an
+    empty-element tag or a comment in a `style` element inside an SVG
+    `title`/`desc` are rejected; the remaining risk is named in
+    `specmgr://svg/rules`.
     specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
     (an `AssertionError`), a `pydantic.ValidationError` or a
     `yaml.YAMLError` whose message names the cause, the line of the text the

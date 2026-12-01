@@ -17,43 +17,76 @@
 
 """The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
 
-People open stored ``svg`` files in a browser or an IDE preview. The profile is a closed
-allowlist: what is not on it is rejected. specmgr rejects; it never sanitizes. The profile
-lowers the risk, but it is not a sanitizer guarantee.
+People open stored ``svg`` files in a browser or an IDE preview, embed them through ``img``, and
+inline them into HTML pages (documentation sites do). The profile is a closed allowlist: what is
+not on it is rejected. specmgr rejects; it never sanitizes. The profile is meant to hold under both
+readings of a file: as an SVG document (opened directly, or through ``img``) and as SVG markup that
+an HTML parser reads when the file's text is inlined into an HTML page (feat-275-svg Task 210.110,
+owner decision 2026-12-01). It lowers the risk, but it is not a sanitizer guarantee.
 
-The rules, checked in one expat pass with names by namespace URI and local name:
+The rules, checked in one expat pass with names by namespace URI, local name and prefix:
 
 (a) Elements. An element in the SVG namespace is accepted only when its name is on the packaged
     list ``svg/data/svg_allowlist.json`` (the static drawing elements; no ``script``, no
     ``foreignObject``, no animation element). Every element in the XHTML namespace is rejected.
-    Elements of any other namespace (editor data) are accepted.
+    An element of any other namespace (editor data) is accepted only when it is written with a
+    prefix (``inkscape:``, ``sodipodi:``, ``rdf:``); an unprefixed one, also one in no namespace,
+    is rejected, because an HTML parser ignores the ``xmlns`` declaration and reads
+    ``<script xmlns="urn:x">`` as a script (Task 210.110).
 (b) Attributes, in every namespace: no attribute whose name starts with ``on``; no
-    ``xml:base``; none of the URL-loading attributes of the packaged list.
-(c) ``href`` (in no namespace or in the XLink namespace) is accepted only as a ``#fragment``;
-    on an SVG ``a`` element also as a relative reference or a link with a scheme of the
-    packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster
-    type of the packaged list.
-(d) CSS, in SVG ``style`` elements and in every attribute value: ``url()`` is accepted only
-    with a ``#fragment``, and ``@import`` is rejected. The CSS is read the way a browser reads
-    it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`, feat-275-svg Task 200.100) cuts it
-    into tokens, so a comment outside a string is dropped and every backslash escape is decoded
-    inside its own token (``@\\69mport`` is the at-keyword ``import``, ``u\\72l(`` a ``url``
-    token), and every check runs over the tokens: an ``import`` at-keyword is rejected; a
-    ``url`` token (an unquoted URL) and every string directly inside a ``url()``,
-    ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that is
-    accepted only as a ``#fragment``; a ``url`` token, a string or one of these functions
-    without its end is rejected.
+    ``xml:base`` (by the XML namespace or by the prefix ``xml:``); none of the URL-loading
+    attributes of the packaged list.
+(c) ``href`` (in no namespace, in the XLink namespace, or written with the prefix ``xlink:`` bound to
+    any namespace, since an HTML parser maps the prefix, not the URI; Task 210.110) is accepted only
+    as a ``#fragment``; on an SVG ``a`` element also as a relative reference or a link with a scheme of
+    the packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster type of
+    the packaged list.
+(d) CSS, in every element named ``style`` (in any namespace, Task 210.110) and in every attribute
+    value: ``url()`` is accepted only with a ``#fragment``, and ``@import`` is rejected. The CSS is
+    read the way a browser reads it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`,
+    feat-275-svg Task 200.100) cuts it into tokens, so a comment outside a string is dropped and
+    every backslash escape is decoded inside its own token (``@\\69mport`` is the at-keyword
+    ``import``, ``u\\72l(`` a ``url`` token), and every check runs over the tokens: an ``import``
+    at-keyword is rejected; a ``url`` token (an unquoted URL) and every string whose nearest
+    enclosing function is a ``url()``, ``image-set()``, ``image()`` or ``src()`` function (any
+    vendor prefix) is a URL that is accepted only as a ``#fragment``; inside such a URL function,
+    at any depth, a function is accepted only when it is on the packaged list (the URL functions,
+    ``type()`` and the gradient functions), so ``var()``, ``env()``, ``if()``, ``attr()`` and a
+    custom ``--name()``, which can substitute a string URL this check never sees, are rejected
+    (Task 210.100); a ``url`` token, a string or one of these functions without its end is
+    rejected.
 (d') The text of an SVG ``style`` element is its direct character data only, so the element
     holds no child element: a browser joins the text around a child, so ``@imp<style/>ort``
     is an ``@import`` (Task 200.110).
 (e) Processing instructions: a processing instruction outside the specmgr block is accepted only
     when its target is on the packaged list (the ``plantuml``/``plantuml-src`` instructions of
     the PlantUML exports); ``xml-stylesheet`` and every other target are rejected (Task 190.100).
-    A processing instruction inside the block is the block rule's to reject.
+    An accepted one may not hold a ``>``, where an HTML parser ends it (Task 210.110). A
+    processing instruction inside the block is the block rule's to reject.
+(f) Comments (Task 210.110): a comment whose text starts with ``>`` or ``->`` is rejected, because
+    an HTML parser ends ``<!-->`` and ``<!--->`` at once. An XML comment holds no ``--``, so every
+    other comment ends at the same ``-->`` under both parsers.
+(g) HTML integration points (Task 210.110): an HTML parser reads the content of an SVG ``title``,
+    ``desc`` or ``foreignObject`` element as HTML. Inside one, at any depth, a CDATA section and a
+    processing instruction are rejected (HTML ends them at the first ``>``), an element written as
+    an empty-element tag ``<x/>`` is rejected (HTML never closes it, so the rest of the image
+    becomes HTML), and a comment inside a ``style`` element is rejected (an HTML ``style`` element
+    is raw text, so the comment's text is CSS). A comment elsewhere inside one is accepted (rule
+    (f) covers the only place where the two parsers end it differently; the corpus form
+    ``title-with-markup.svg`` holds one), and an element with a start tag and an end tag is
+    accepted.
 
 A URL with a control character, and a network-path reference (the first two characters are each
-``/`` or ``\\``: ``//``, ``\\\\``, ``/\\``, ``\\/``, Task 190.120), is rejected everywhere; schemes
-are compared without regard to case.
+``/`` or ``\\``: ``//``, ``\\\\``, ``/\\``, ``\\/``, Task 190.120), is rejected everywhere;
+schemes are compared without regard to case.
+
+Remaining risk, named because the profile is no sanitizer guarantee: inside an HTML integration
+point a ``style`` element is HTML raw text, in which a character or entity reference is not
+decoded; the check reads the decoded XML text, which can differ from what an HTML page sees there
+(no way to make a ``url``, an ``@import`` or a ``</style>`` from that difference is known). An
+``attr()`` outside a URL function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a
+``-webkit-cross-fade()`` string are not checked as URLs (no browser was found to load them). A
+viewer that follows neither the HTML parsing rules nor CSS Syntax 3 is outside the profile.
 
 Every user-supplied part of a message (a name, a URL) is shortened, so a message keeps its cause,
 its line and its fix within the cap of the ``ValidateResult`` (Task 190.140).
@@ -69,7 +102,7 @@ from functools import lru_cache
 from importlib import resources
 from xml.parsers import expat
 
-from ._block import NAMESPACE_SEPARATOR, SVG_NAMESPACE, split_name
+from ._block import _EMPTY_ELEMENT_TAG_END, NAMESPACE_SEPARATOR, SVG_NAMESPACE, _tag_end
 from ._css import KIND_AT_KEYWORD, KIND_BAD_URL, KIND_CLOSE, KIND_FUNCTION, KIND_OPEN, KIND_STRING, KIND_URL
 from ._css import css_tokens, preprocess
 from ._errors import SvgSecurityError, describe, syntax_error
@@ -104,14 +137,26 @@ RULE_CSS_URL = "css-url"
 RULE_CSS_IMPORT = "css-import"
 RULE_STYLE_CHILD = "style-child"
 RULE_PROCESSING_INSTRUCTION = "processing-instruction"
+RULE_FOREIGN_ELEMENT = "foreign-element"
+RULE_COMMENT = "comment"
+RULE_INTEGRATION_POINT = "html-integration-point"
 
 _ALLOWLIST_PACKAGE = "biz.dfch.specmgr.svg"
 _ALLOWLIST_FILE = "svg_allowlist.json"
 _ALLOWLIST_KEYS = frozenset(
-    {"svg_elements", "forbidden_attributes", "link_schemes", "image_data_types", "processing_instruction_targets"}
+    {
+        "svg_elements",
+        "forbidden_attributes",
+        "link_schemes",
+        "image_data_types",
+        "processing_instruction_targets",
+        "css_functions_in_url_functions",
+    }
 )
 
 _NO_NAMESPACE = ""
+_XLINK_PREFIX = "xlink"
+_XML_PREFIX = "xml"
 _EVENT_PREFIX = "on"
 _BASE_ATTRIBUTE = "base"
 _HREF_ATTRIBUTE = "href"
@@ -126,6 +171,8 @@ _CSS_URL = "url"
 _FRAGMENT_PREFIX = "#"
 _SLASHES = "/\\"
 _PAREN_OPEN = "("
+_TAG_CLOSE = ">"
+_COMMENT_STARTS = (">", "->")
 _PAREN_CLOSE = ")"
 _AT = "@"
 _NETWORK_PATH_LENGTH = 2
@@ -152,6 +199,14 @@ _WHITESPACE = re.compile(r"\s+")
 #: every vendor prefix (``-webkit-image-set``) is included: ``image-set()``, ``image()``, ``src()``.
 _STRING_URL_FUNCTIONS = ("image-set", "image", "src")
 
+#: A vendor prefix of a CSS function name (``-webkit-``), removed before the name is compared with the list of
+#: the functions accepted inside a URL function. A custom function (``--name()``) has no vendor prefix.
+_VENDOR_PREFIX = re.compile(r"^-[a-z0-9]+-(?=[a-z])")
+
+#: The SVG elements whose content an HTML parser reads as HTML when the SVG is inlined into an HTML page (the
+#: HTML integration points of the SVG namespace, HTML Living Standard 13.2.6.5).
+_INTEGRATION_POINTS = frozenset({"title", "desc", "foreignObject"})
+
 #: The closing bracket of each CSS block (CSS Syntax 3, 5.4.8 "Consume a simple block").
 _CLOSING_BRACKETS = {"(": ")", "[": "]", "{": "}"}
 
@@ -160,6 +215,8 @@ _Add = Callable[[str, str, str, int, int], None]
 
 _FIX_REMOVE = "remove it, or export the image without it (specmgr rejects, it never sanitizes)"
 _FIX_REFERENCE = "embed the content and refer to it as `#id`, or remove the reference"
+_FIX_SUBSTITUTION = "write the `#fragment` URL directly inside the URL function, without another function"
+_INLINED = "an HTML page that inlines the SVG"
 
 
 @dataclass(frozen=True)
@@ -173,6 +230,9 @@ class Allowlist:
         image_data_types: The ``data:image/...`` subtypes accepted for the ``href`` of an SVG ``image`` element.
         processing_instruction_targets: The targets of the processing instructions accepted outside the
             specmgr block (compared case-sensitively, as XML names are).
+        css_functions_in_url_functions: The CSS functions accepted inside a URL function (``url()``,
+            ``image-set()``, ``image()``, ``src()``), compared without regard to case and without a vendor
+            prefix (feat-275-svg Task 210.100).
     """
 
     svg_elements: frozenset[str]
@@ -180,6 +240,7 @@ class Allowlist:
     link_schemes: frozenset[str]
     image_data_types: frozenset[str]
     processing_instruction_targets: frozenset[str]
+    css_functions_in_url_functions: frozenset[str]
 
 
 @dataclass(frozen=True)
@@ -211,7 +272,11 @@ class _Open:
         line: The 1-based file line of the start tag.
         index: The byte index of the start tag.
         is_block: Whether the element is the specmgr block.
-        is_style: Whether the element is an SVG ``style`` element.
+        is_style: Whether the element is named ``style`` (in any namespace); its text is CSS.
+        is_svg_style: Whether the element is an SVG ``style`` element, which holds no child element.
+        integration_point: The name of the HTML integration point (``title``, ``desc``, ``foreignObject``)
+            the element is or is inside of, or ``None``: an HTML page that inlines the SVG reads the
+            content of such an element as HTML (feat-275-svg Task 210.110).
         parts: The direct character data of a ``style`` element, in document order.
     """
 
@@ -219,6 +284,8 @@ class _Open:
     index: int
     is_block: bool
     is_style: bool
+    is_svg_style: bool = False
+    integration_point: str | None = None
     parts: list[str] = field(default_factory=list)
 
 
@@ -232,19 +299,36 @@ class _Place:
     index: int
 
 
+@dataclass(frozen=True)
+class _Name:
+    """An element or attribute name as expat reports it with namespace prefixes (Task 210.110).
+
+    Attributes:
+        uri: The namespace URI, an empty string for no namespace.
+        local: The local name.
+        prefix: The prefix the name is written with, or ``None`` for an unprefixed name.
+    """
+
+    uri: str
+    local: str
+    prefix: str | None
+
+
 @dataclass
 class _CssBlock:
     """One open function or block of a CSS text.
 
     Attributes:
         closer: The bracket that closes it.
-        function: For a function whose direct strings are URLs, the name a message shows; else ``None``.
+        function: For a function whose strings are URLs, the name a message shows; else ``None``.
+        is_function: Whether it is a function (else a ``(``, ``[`` or ``{`` block).
         start: The index of the function or block in the preprocessed CSS text.
         reported: Whether an unterminated string inside it was reported already.
     """
 
     closer: str
     function: str | None
+    is_function: bool
     start: int
     reported: bool = False
 
@@ -256,7 +340,7 @@ def load_allowlist() -> Allowlist:
     Returns
     -------
     Allowlist
-        The five lists of ``svg/data/svg_allowlist.json``.
+        The six lists of ``svg/data/svg_allowlist.json``.
     """
     source = resources.files(_ALLOWLIST_PACKAGE) / "data" / _ALLOWLIST_FILE
     raw = json.loads(source.read_text(encoding=ENCODING))
@@ -273,6 +357,7 @@ def load_allowlist() -> Allowlist:
         link_schemes=frozenset(value.lower() for value in raw["link_schemes"]),
         image_data_types=frozenset(value.lower() for value in raw["image_data_types"]),
         processing_instruction_targets=frozenset(raw["processing_instruction_targets"]),
+        css_functions_in_url_functions=frozenset(value.lower() for value in raw["css_functions_in_url_functions"]),
     )
     return result
 
@@ -345,24 +430,52 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
     allowlist = load_allowlist()
     result: list[SecurityFinding] = []
     parser = expat.ParserCreate(namespace_separator=NAMESPACE_SEPARATOR)
+    parser.namespace_prefixes = True
     stack: list[_Open] = []
 
     def add(rule: str, cause: str, fix: str, line: int, index: int) -> None:
         result.append(SecurityFinding(rule=rule, cause=cause, fix=fix, line=line, index=index))
 
+    def in_block() -> bool:
+        return any(entry.is_block for entry in stack)
+
+    def integration_point() -> str | None:
+        return stack[-1].integration_point if stack else None
+
     def start(name: str, attrs: dict[str, str]) -> None:
-        uri, local = split_name(name)
+        qualified = _split(name)
+        uri, local = qualified.uri, qualified.local
         line = parser.CurrentLineNumber
         index = parser.CurrentByteIndex
-        if stack and stack[-1].is_style:
+        if stack and stack[-1].is_svg_style:
             cause = (
                 f"the `style` element holds the element `{_name(local)}`; a style sheet is text only "
                 "(a browser joins the text around it)"
             )
             add(RULE_STYLE_CHILD, cause, "write the style sheet as text, without child elements", line, index)
+        inside = integration_point()
+        if inside is not None and data[_tag_end(data, index) - len(_EMPTY_ELEMENT_TAG_END) :].startswith(
+            _EMPTY_ELEMENT_TAG_END
+        ):
+            cause = (
+                f"the element `{_name(local)}` inside the `{inside}` element is an empty-element tag (`<.../>`), "
+                f"which {_INLINED} never closes (the rest of the image becomes HTML)"
+            )
+            add(RULE_INTEGRATION_POINT, cause, "write it with a start tag and an end tag, or remove it", line, index)
         is_svg = uri == SVG_NAMESPACE
         is_block = is_svg and local == _BLOCK_ELEMENT and attrs.get(_ID_ATTRIBUTE) == _BLOCK_ID
-        stack.append(_Open(line=line, index=index, is_block=is_block, is_style=is_svg and local == _STYLE_ELEMENT))
+        entering = local if is_svg and local in _INTEGRATION_POINTS else None
+        is_style = local.lower() == _STYLE_ELEMENT
+        stack.append(
+            _Open(
+                line=line,
+                index=index,
+                is_block=is_block,
+                is_style=is_style,
+                is_svg_style=is_svg and local == _STYLE_ELEMENT,
+                integration_point=inside or entering,
+            )
+        )
         if is_svg and local not in allowlist.svg_elements:
             add(
                 RULE_SVG_ELEMENT,
@@ -375,8 +488,16 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             cause = f"the XHTML element `{_name(local)}` is not accepted (no XHTML content, no `foreignObject`)"
             fix = "export the labels as SVG `text` elements, without `foreignObject`"
             add(RULE_XHTML_ELEMENT, cause, fix, line, index)
+        elif not is_svg and qualified.prefix is None:
+            namespace = f"the namespace `{_shown(uri)}`" if uri else "no namespace"
+            cause = (
+                f"the element `{_name(local)}` in {namespace} has no prefix, so {_INLINED} reads it as an SVG "
+                "or HTML element"
+            )
+            fix = 'write editor data with a namespace prefix (`<x:name xmlns:x="...">`), or remove it'
+            add(RULE_FOREIGN_ELEMENT, cause, fix, line, index)
         for attr_name, value in attrs.items():
-            _check_attribute(allowlist, _Place(uri, local, line, index), attr_name, value, add)
+            _check_attribute(allowlist, _Place(uri, local, line, index), _split(attr_name), value, add)
 
     def end(_name: str) -> None:
         element = stack.pop()
@@ -389,21 +510,52 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
         if stack and stack[-1].is_style:
             stack[-1].parts.append(text)
 
-    def instruction(target: str, _data: str) -> None:
-        if any(entry.is_block for entry in stack) or target in allowlist.processing_instruction_targets:
+    def instruction(target: str, data_: str) -> None:
+        if in_block():
             return
-        targets = ", ".join(f"`{name}`" for name in sorted(allowlist.processing_instruction_targets))
-        cause = (
-            f"the processing instruction `<?{_name(target)}` is not accepted outside the specmgr block "
-            f"(accepted targets: {targets})"
-        )
-        fix = "remove it (an `xml-stylesheet` instruction loads a style sheet or a transformation)"
-        add(RULE_PROCESSING_INSTRUCTION, cause, fix, parser.CurrentLineNumber, parser.CurrentByteIndex)
+        line, index = parser.CurrentLineNumber, parser.CurrentByteIndex
+        if target not in allowlist.processing_instruction_targets:
+            targets = ", ".join(f"`{name}`" for name in sorted(allowlist.processing_instruction_targets))
+            cause = (
+                f"outside the specmgr block only the processing instructions {targets} are accepted, "
+                f"not `<?{_name(target)}`"
+            )
+            fix = "remove it (an `xml-stylesheet` instruction loads a style sheet or a transformation)"
+            add(RULE_PROCESSING_INSTRUCTION, cause, fix, line, index)
+        elif _TAG_CLOSE in data_:
+            cause = f"the processing instruction `<?{_name(target)}` holds a `>`, where {_INLINED} ends it"
+            add(RULE_PROCESSING_INSTRUCTION, cause, "remove the `>` from the instruction, or remove it", line, index)
+        inside = integration_point()
+        if inside is not None:
+            cause = f"a processing instruction inside the `{inside}` element is read as HTML by {_INLINED}"
+            add(RULE_INTEGRATION_POINT, cause, "remove the processing instruction", line, index)
+
+    def comment(text: str) -> None:
+        if in_block():
+            return
+        line, index = parser.CurrentLineNumber, parser.CurrentByteIndex
+        opening = next((candidate for candidate in _COMMENT_STARTS if text.startswith(candidate)), None)
+        if opening is not None:
+            cause = f"the comment's text starts with `{opening}`, so {_INLINED} ends it at once (`<!--{opening}`)"
+            add(RULE_COMMENT, cause, "start the comment's text with a space, or remove the comment", line, index)
+        inside = integration_point()
+        if inside is not None and stack[-1].is_style:
+            cause = f"a comment inside a `style` element in the `{inside}` element is style sheet text for {_INLINED}"
+            add(RULE_INTEGRATION_POINT, cause, "remove the comment", line, index)
+
+    def cdata() -> None:
+        inside = integration_point()
+        if inside is not None:
+            cause = f"a CDATA section inside the `{inside}` element is read as HTML markup by {_INLINED}"
+            fix = "write the text as escaped character data (`&lt;`), without a CDATA section"
+            add(RULE_INTEGRATION_POINT, cause, fix, parser.CurrentLineNumber, parser.CurrentByteIndex)
 
     parser.StartElementHandler = start
     parser.EndElementHandler = end
     parser.CharacterDataHandler = chars
     parser.ProcessingInstructionHandler = instruction
+    parser.CommentHandler = comment
+    parser.StartCdataSectionHandler = cdata
     try:
         parser.Parse(data, True)
     except expat.ExpatError as error:
@@ -411,16 +563,32 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
     return result
 
 
-def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: str, value: str, add: _Add) -> None:
-    """Apply the rules (b), (c) and (d) to one attribute of the element at ``place``."""
+def _split(name: str) -> _Name:
+    """Split a name expat reports with namespace prefixes into its namespace URI, local name and prefix."""
+    uri, separator, rest = name.partition(NAMESPACE_SEPARATOR)
+    if not separator:
+        result_plain = _Name(uri=_NO_NAMESPACE, local=name, prefix=None)
+        return result_plain
+    local, separator, prefix = rest.partition(NAMESPACE_SEPARATOR)
+    result = _Name(uri=uri, local=local, prefix=prefix if separator else None)
+    return result
+
+
+def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: _Name, value: str, add: _Add) -> None:
+    """Apply the rules (b), (c) and (d) to one attribute of the element at ``place``.
+
+    An attribute written with the prefix ``xlink:`` or ``xml:`` is checked by that prefix as well as by its
+    namespace URI, because an HTML page that inlines the SVG maps the prefix, not the URI (Task 210.110).
+    """
     uri, local, line, index = place.uri, place.local, place.line, place.index
-    attr_uri, attr_local = split_name(attr_name)
+    attr_uri, attr_local = attr_name.uri, attr_name.local
+    prefix = (attr_name.prefix or "").lower()
     lowered = attr_local.lower()
     where = f"the attribute `{_name(attr_local)}` of the `{_name(local)}` element"
 
     if lowered.startswith(_EVENT_PREFIX):
         add(RULE_EVENT_ATTRIBUTE, f"{where} is an event handler (its name starts with `on`)", _FIX_REMOVE, line, index)
-    if attr_uri == XML_NAMESPACE and attr_local == _BASE_ATTRIBUTE:
+    if (attr_uri == XML_NAMESPACE or prefix == _XML_PREFIX) and lowered == _BASE_ATTRIBUTE:
         add(
             RULE_XML_BASE,
             f"the `xml:base` attribute of the `{_name(local)}` element changes where references point",
@@ -431,7 +599,7 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: str, value:
     if lowered in allowlist.forbidden_attributes:
         add(RULE_URL_ATTRIBUTE, f"{where} can load a resource and is not accepted", _FIX_REMOVE, line, index)
 
-    if lowered == _HREF_ATTRIBUTE and attr_uri in (_NO_NAMESPACE, XLINK_NAMESPACE):
+    if lowered == _HREF_ATTRIBUTE and (attr_uri in (_NO_NAMESPACE, XLINK_NAMESPACE) or prefix == _XLINK_PREFIX):
         kind = _classify_url(value, allowlist)
         allowed = {_KIND_FRAGMENT}
         accepted = "accepted here: `#fragment`"
@@ -453,12 +621,14 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: str, value:
 def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None:  # pylint: disable=too-many-branches
     """Apply rule (d) to one CSS text, over the tokens of one CSS Syntax 3 tokenizer pass (Task 200.100).
 
-    An ``import`` at-keyword is rejected. A ``url`` token and every string directly inside a
-    ``url()``, ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is a URL that
-    is accepted only as a ``#fragment``. A ``url`` token or a string without its end, and one of
-    these functions that is still open at the end of the text, are rejected. Brackets are matched
-    as CSS matches them: a ``)`` closes only a function or a ``(`` block, so a ``}`` inside a
-    function does not end it.
+    An ``import`` at-keyword is rejected. A ``url`` token and every string whose nearest enclosing
+    function is a ``url()``, ``image-set()``, ``image()`` or ``src()`` function (any vendor prefix) is
+    a URL that is accepted only as a ``#fragment``. Inside such a URL function, at any depth, only the
+    functions of the packaged list are accepted: every other one (``var()``, ``env()``, ``if()``,
+    ``attr()``, a custom ``--name()``) can substitute a string URL that is never seen here, and is
+    rejected (Task 210.100). A ``url`` token or a string without its end, and a URL function that is
+    still open at the end of the text, are rejected. Brackets are matched as CSS matches them: a
+    ``)`` closes only a function or a ``(`` block, so a ``}`` inside a function does not end it.
     """
     if _PAREN_OPEN not in css and _AT not in css:
         # No function, `url` token or at-keyword without a literal `(` or `@` (an escape never makes one).
@@ -466,7 +636,7 @@ def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None: 
     allowlist = load_allowlist()
     text = preprocess(css)
     stack: list[_CssBlock] = []
-    for token in css_tokens(text):
+    for token in css_tokens(text, preprocessed=True):
         if token.kind == KIND_AT_KEYWORD:
             if token.value.lower() == _CSS_IMPORT:
                 fix = "remove the `@import` and put the rules into the file"
@@ -478,14 +648,25 @@ def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None: 
                 cause = f"a CSS `url()` in {where} is {kind} (`{_shown(value)}`); accepted: `url(#fragment)`"
                 add(RULE_CSS_URL, cause, _FIX_REFERENCE, line, index)
         elif token.kind == KIND_FUNCTION:
-            stack.append(_CssBlock(closer=_PAREN_CLOSE, function=_url_function(token.value), start=token.start))
+            outer = _open_url_function(stack)
+            if outer is not None and not _accepted_inside_url_function(token.value, allowlist):
+                cause = (
+                    f"the CSS function `{_name(token.value)}()` inside a CSS `{outer}()` in {where} can substitute "
+                    "a URL; accepted there: strings, `url()`, `type()`, the gradient functions"
+                )
+                add(RULE_CSS_URL, cause, _FIX_SUBSTITUTION, line, index)
+            function = _url_function(token.value)
+            stack.append(_CssBlock(closer=_PAREN_CLOSE, function=function, is_function=True, start=token.start))
         elif token.kind == KIND_OPEN:
-            stack.append(_CssBlock(closer=_CLOSING_BRACKETS[token.value], function=None, start=token.start))
+            closer = _CLOSING_BRACKETS[token.value]
+            stack.append(_CssBlock(closer=closer, function=None, is_function=False, start=token.start))
         elif token.kind == KIND_CLOSE:
             if stack and stack[-1].closer == token.value:
                 stack.pop()
-        elif token.kind == KIND_STRING and stack and stack[-1].function is not None:
-            block = stack[-1]
+        elif token.kind == KIND_STRING:
+            block = _nearest_function(stack)
+            if block is None or block.function is None:
+                continue
             if token.terminated:
                 kind, value = _classify_url(token.value, allowlist), token.value
             else:
@@ -497,6 +678,25 @@ def _check_css(css: str, where: str, line: int, index: int, add: _Add) -> None: 
         if block.function is not None and not block.reported:
             cause = _string_cause(block.function, where, _KIND_UNTERMINATED_FUNCTION, text[block.start :])
             add(RULE_CSS_URL, cause, _FIX_REFERENCE, line, index)
+
+
+def _open_url_function(stack: list[_CssBlock]) -> str | None:
+    """Return the name of the innermost open URL function on ``stack``, at any depth, or ``None``."""
+    result = next((block.function for block in reversed(stack) if block.function is not None), None)
+    return result
+
+
+def _nearest_function(stack: list[_CssBlock]) -> _CssBlock | None:
+    """Return the innermost open function on ``stack`` (a ``(``, ``[`` or ``{`` block is skipped), or ``None``."""
+    result = next((block for block in reversed(stack) if block.is_function), None)
+    return result
+
+
+def _accepted_inside_url_function(name: str, allowlist: Allowlist) -> bool:
+    """Whether the CSS function ``name`` is accepted inside a URL function (the packaged list, Task 210.100)."""
+    lowered = name.lower()
+    result = _VENDOR_PREFIX.sub("", lowered) in allowlist.css_functions_in_url_functions
+    return result
 
 
 def _url_function(name: str) -> str | None:

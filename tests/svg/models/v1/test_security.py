@@ -31,10 +31,13 @@ from biz.dfch.specmgr.svg.models.v1 import _security
 from biz.dfch.specmgr.svg.models.v1._errors import SvgPrecheckError, SvgSecurityError, SvgSyntaxError
 from biz.dfch.specmgr.svg.models.v1._precheck import precheck
 from biz.dfch.specmgr.svg.models.v1._security import (
+    RULE_COMMENT,
     RULE_CSS_IMPORT,
     RULE_CSS_URL,
     RULE_EVENT_ATTRIBUTE,
+    RULE_FOREIGN_ELEMENT,
     RULE_HREF,
+    RULE_INTEGRATION_POINT,
     RULE_PROCESSING_INSTRUCTION,
     RULE_STYLE_CHILD,
     RULE_SVG_ELEMENT,
@@ -61,6 +64,9 @@ _ALL_RULES = {
     RULE_CSS_IMPORT,
     RULE_STYLE_CHILD,
     RULE_PROCESSING_INSTRUCTION,
+    RULE_FOREIGN_ELEMENT,
+    RULE_COMMENT,
+    RULE_INTEGRATION_POINT,
 }
 
 #: Every attack sample and the rule that must reject it (a file may violate further rules).
@@ -142,6 +148,35 @@ _ATTACKS: dict[str, str] = {
     "pi-stylesheet-xsl.svg": RULE_PROCESSING_INSTRUCTION,
     "pi-stylesheet-css-inside.svg": RULE_PROCESSING_INSTRUCTION,
     "pi-stylesheet-xsl-inside.svg": RULE_PROCESSING_INSTRUCTION,
+    # (d) a substitution function inside a URL function, feat-275-svg Task 210.100 (review 3 E1)
+    "style-var-image-set.svg": RULE_CSS_URL,
+    "style-var-webkit-image-set.svg": RULE_CSS_URL,
+    "style-var-src.svg": RULE_CSS_URL,
+    "style-var-fallback-image-set.svg": RULE_CSS_URL,
+    "style-env-image-set.svg": RULE_CSS_URL,
+    "style-if-image-set.svg": RULE_CSS_URL,
+    "style-attr-function-image-set.svg": RULE_CSS_URL,
+    "style-attr-root-var-image-set.svg": RULE_CSS_URL,
+    "style-attr-mask-image-var.svg": RULE_CSS_URL,
+    "style-attr-cursor-var.svg": RULE_CSS_URL,
+    # the inline reading, feat-275-svg Task 210.110 (review 3 E2)
+    "foreign-script.svg": RULE_FOREIGN_ELEMENT,
+    "foreign-foreignobject-script.svg": RULE_FOREIGN_ELEMENT,
+    "foreign-style-import.svg": RULE_FOREIGN_ELEMENT,
+    "foreign-meta-refresh.svg": RULE_FOREIGN_ELEMENT,
+    "foreign-iframe-srcdoc.svg": RULE_FOREIGN_ELEMENT,
+    "xlink-rebound-image-href.svg": RULE_HREF,
+    # the inline reading, feat-275-svg Task 210.110 (review 3 E3)
+    "comment-abrupt.svg": RULE_COMMENT,
+    "comment-abrupt-dash.svg": RULE_COMMENT,
+    "title-comment-abrupt.svg": RULE_COMMENT,
+    "pi-gt.svg": RULE_PROCESSING_INSTRUCTION,
+    "pi-gt-before-root.svg": RULE_PROCESSING_INSTRUCTION,
+    "title-cdata.svg": RULE_INTEGRATION_POINT,
+    "desc-cdata.svg": RULE_INTEGRATION_POINT,
+    # the inline reading, found while implementing Task 210.110
+    "title-empty-element-tag.svg": RULE_INTEGRATION_POINT,
+    "title-style-comment.svg": RULE_INTEGRATION_POINT,
 }
 
 #: Room for a tool prefix below the 300 characters at which the generic `validate` tool cuts a message.
@@ -227,6 +262,7 @@ class TestAllowlistData(unittest.TestCase):
         self.assertEqual(
             sorted(raw),
             [
+                "css_functions_in_url_functions",
                 "forbidden_attributes",
                 "image_data_types",
                 "link_schemes",
@@ -239,6 +275,7 @@ class TestAllowlistData(unittest.TestCase):
         self.assertEqual(sut.link_schemes, frozenset(raw["link_schemes"]))
         self.assertEqual(sut.image_data_types, frozenset(raw["image_data_types"]))
         self.assertEqual(sut.processing_instruction_targets, frozenset(raw["processing_instruction_targets"]))
+        self.assertEqual(sut.css_functions_in_url_functions, frozenset(raw["css_functions_in_url_functions"]))
 
     def test_the_list_holds_no_active_element(self) -> None:
         sut = load_allowlist()
@@ -260,6 +297,24 @@ class TestAllowlistData(unittest.TestCase):
         self.assertEqual(sut.link_schemes, frozenset({"http", "https", "mailto"}))
         self.assertEqual(sut.image_data_types, frozenset({"png", "jpeg", "gif", "webp"}))
         self.assertEqual(sut.processing_instruction_targets, frozenset({"plantuml", "plantuml-src"}))
+        self.assertEqual(
+            sut.css_functions_in_url_functions,
+            frozenset(
+                {
+                    "url",
+                    "image-set",
+                    "image",
+                    "src",
+                    "type",
+                    "linear-gradient",
+                    "radial-gradient",
+                    "conic-gradient",
+                    "repeating-linear-gradient",
+                    "repeating-radial-gradient",
+                    "repeating-conic-gradient",
+                }
+            ),
+        )
 
 
 class TestElementRule(unittest.TestCase):
@@ -272,13 +327,26 @@ class TestElementRule(unittest.TestCase):
     def test_every_xhtml_element_is_rejected(self) -> None:
         self.assertEqual(_rules('<p xmlns="http://www.w3.org/1999/xhtml">x</p>'), [RULE_XHTML_ELEMENT])
 
-    def test_elements_of_other_namespaces_are_accepted(self) -> None:
+    def test_prefixed_elements_of_other_namespaces_are_accepted(self) -> None:
         content = (
             '<metadata><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:script/></rdf:RDF>'
-            '</metadata><script xmlns="">not an svg script</script>'
+            '</metadata><x:script xmlns:x="urn:example">an editor note</x:script>'
         )
 
         self.assertEqual(_rules(content), [])
+
+    def test_unprefixed_elements_of_other_namespaces_are_rejected(self) -> None:
+        # feat-275-svg Task 210.110 (review 3 E2): an HTML page that inlines the SVG ignores `xmlns` and reads
+        # the element by its name; accepted before (also the element in no namespace, the first case).
+        for content in (
+            '<script xmlns="">not an svg script</script>',
+            '<script xmlns="urn:x">x</script>',
+            '<foreignObject xmlns="urn:x"><p/></foreignObject>',
+            '<meta xmlns="urn:x" http-equiv="refresh" content="0"/>',
+            '<g xmlns="urn:x"/>',
+        ):
+            with self.subTest(content=content):
+                self.assertEqual(_rules(content)[0], RULE_FOREIGN_ELEMENT)
 
     def test_the_finding_carries_the_line_of_the_element(self) -> None:
         findings = security_findings(precheck(f"{_OPEN}\n<g>\n<script/>\n</g></svg>"))
@@ -611,11 +679,123 @@ class TestProcessingInstructionRule(unittest.TestCase):
             check_security(f'<?xml-stylesheet type="text/xsl" href="x.xsl"?>\n{_OPEN}</svg>')
 
         message = str(ctx.exception)
+        # feat-275-svg Task 210.130 (review 3 I1): the accepted targets come before the target of the content,
+        # so a long target is shortened in the message, never the list.
         self.assertIn(
-            "the processing instruction `<?xml-stylesheet` is not accepted outside the specmgr block", message
+            "outside the specmgr block only the processing instructions `plantuml`, `plantuml-src` are accepted, "
+            "not `<?xml-stylesheet`",
+            message,
         )
-        self.assertIn("(accepted targets: `plantuml`, `plantuml-src`)", message)
         self.assertIn("(file line 1); fix: remove it", message)
+
+
+class TestCssFunctionsInsideUrlFunctions(unittest.TestCase):
+    """Rule (d): only the listed functions inside a URL function (feat-275-svg Task 210.100, review 3 E1)."""
+
+    def test_a_substitution_function_inside_a_url_function_is_rejected_at_any_depth(self) -> None:
+        # Before: a string was a URL only directly inside the URL function, so `var()` moved it past the check.
+        for function in ("image-set", "-webkit-image-set", "image", "src", "url"):
+            for inner in ("var(--u)", "env(x, '#a')", "attr(data-u)", "inherit(--u)", "--fn(1)", "if(a:b)"):
+                css = f"{function}({inner} 1x)"
+                with self.subTest(function=function, inner=inner):
+                    self.assertIn(RULE_CSS_URL, _rules(f"<style>.a {{ mask: {css} }}</style>"))
+                    self.assertIn(RULE_CSS_URL, _rules(f'<rect style="mask: {css}"/>'))
+        self.assertIn(RULE_CSS_URL, _rules("<style>.a { mask: image-set(linear-gradient(var(--c), red) 1x) }</style>"))
+        self.assertIn(RULE_CSS_URL, _rules("<style>.a { mask: image-set((var(--u)) 1x) }</style>"))
+
+    def test_the_listed_functions_are_accepted_inside_a_url_function(self) -> None:
+        cases = (
+            "image-set(url(#m) 1x, linear-gradient(red, blue) 2x)",
+            "image-set('#a' type('image/png') 1x)",
+            "image-set(-webkit-linear-gradient(red, blue) 1x, repeating-conic-gradient(red, blue) 2x)",
+            "image-set(image('#a') 1x, -webkit-image-set('#b' 1x) 2x)",
+            "IMAGE-SET(Radial-Gradient(red, blue) 1x)",
+        )
+        for css in cases:
+            with self.subTest(css=css):
+                self.assertEqual(_rules(f'<rect style="mask: {css}"/>'), [])
+
+    def test_a_substitution_function_outside_a_url_function_is_accepted(self) -> None:
+        self.assertEqual(_rules("<style>.a { fill: var(--c, red); width: calc(1px + env(x, 2px)) }</style>"), [])
+
+    def test_a_string_in_a_block_inside_a_url_function_is_a_url(self) -> None:
+        # Stricter than before: the nearest enclosing function decides, a `(` block is skipped.
+        self.assertEqual(
+            _rules("<style>.a { mask: image-set(('https://example.org/x.png') 1x) }</style>"), [RULE_CSS_URL]
+        )
+
+    def test_the_message_names_the_function_and_the_url_function(self) -> None:
+        with self.assertRaises(SvgSecurityError) as ctx:
+            check_security(f"{_OPEN}<style>.a {{ mask: -webkit-image-set(var(--u) 1x) }}</style></svg>")
+
+        message = str(ctx.exception)
+        self.assertIn("the CSS function `var()` inside a CSS `image-set()` in the `style` element", message)
+        self.assertIn(
+            "fix: write the `#fragment` URL directly inside the URL function, without another function", message
+        )
+
+
+class TestTheInlineReading(unittest.TestCase):
+    """Rules (a), (b), (c), (d), (e), (f) and (g) for an SVG inlined into HTML (feat-275-svg Task 210.110)."""
+
+    def test_a_rebound_xlink_prefix_is_checked_as_href(self) -> None:
+        self.assertEqual(_rules('<image xmlns:xlink="urn:x" xlink:href="https://example.org/x.png"/>'), [RULE_HREF])
+        self.assertEqual(_rules('<use xmlns:XLINK="urn:x" XLINK:HREF="https://example.org/x.svg#a"/>'), [RULE_HREF])
+        self.assertEqual(_rules('<use xmlns:xlink="urn:x" xlink:href="#a"/>'), [])
+
+    def test_an_xml_base_is_checked_by_its_prefix(self) -> None:
+        self.assertEqual(_rules('<g xml:base="https://example.org/"/>'), ["xml-base"])
+
+    def test_every_element_named_style_is_checked_as_css(self) -> None:
+        self.assertEqual(_rules("<x:style xmlns:x='urn:x'>@import 'a.css';</x:style>"), [RULE_CSS_IMPORT])
+        self.assertEqual(_rules("<x:STYLE xmlns:x='urn:x'>.a { fill: url(a.svg) }</x:STYLE>"), [RULE_CSS_URL])
+
+    def test_a_comment_that_an_html_parser_ends_at_once_is_rejected(self) -> None:
+        for comment in ("<!-->x-->", "<!--->x-->"):
+            with self.subTest(comment=comment):
+                self.assertEqual(_rules(comment), [RULE_COMMENT])
+                findings = security_findings(precheck(f"{comment}\n{_OPEN}</svg>"))
+                self.assertEqual([(finding.rule, finding.line) for finding in findings], [(RULE_COMMENT, 1)])
+        self.assertEqual(_rules("<!-- > x --><!--x->--><!-- - -->"), [])
+
+    def test_a_processing_instruction_with_a_gt_is_rejected(self) -> None:
+        self.assertEqual(_rules("<?plantuml 1.2026.6 >x?>"), [RULE_PROCESSING_INSTRUCTION])
+        self.assertEqual(_rules("<?plantuml-src SoWkI-_x?>"), [])
+
+    def test_cdata_and_instructions_inside_an_integration_point_are_rejected(self) -> None:
+        for element in ("title", "desc"):
+            with self.subTest(element=element):
+                self.assertEqual(_rules(f"<{element}>a<![CDATA[b]]></{element}>"), [RULE_INTEGRATION_POINT])
+                self.assertEqual(_rules(f"<{element}>a<?plantuml x?></{element}>"), [RULE_INTEGRATION_POINT])
+                self.assertEqual(
+                    _rules(f"<g><{element}><a><![CDATA[b]]></a></{element}></g>"), [RULE_INTEGRATION_POINT]
+                )
+        self.assertEqual(_rules("<g><![CDATA[b]]></g><style><![CDATA[.a{}]]></style><text><![CDATA[x]]></text>"), [])
+
+    def test_an_empty_element_tag_inside_an_integration_point_is_rejected(self) -> None:
+        self.assertEqual(_rules("<title>a<g/></title>"), [RULE_INTEGRATION_POINT])
+        self.assertEqual(_rules('<desc><x:y xmlns:x="urn:x" /></desc>'), [RULE_INTEGRATION_POINT])
+        self.assertEqual(_rules('<desc><g id="a/>" ></g><tspan>b</tspan></desc>'), [])
+        self.assertEqual(_rules("<g><title>t</title><rect/></g>"), [])
+
+    def test_a_comment_inside_an_integration_point_is_rejected_only_inside_a_style_element(self) -> None:
+        self.assertEqual(_rules("<title>a<!-- note --></title>"), [])
+        self.assertEqual(_rules("<title><style><!-- x --></style></title>"), [RULE_INTEGRATION_POINT])
+        self.assertEqual(_rules("<style><!-- x --></style>"), [])
+
+    def test_the_messages_name_the_inline_reading(self) -> None:
+        cases = {
+            '<script xmlns="urn:x"/>': "has no prefix, so an HTML page that inlines the SVG reads it",
+            "<!-->x-->": "the comment's text starts with `>`, so an HTML page that inlines the SVG ends it at once",
+            "<?plantuml >?>": "the processing instruction `<?plantuml` holds a `>`",
+            "<title>t<![CDATA[x]]></title>": "a CDATA section inside the `title` element is read as HTML markup",
+            "<desc><g/></desc>": "the element `g` inside the `desc` element is an empty-element tag",
+        }
+        for content, text in cases.items():
+            with self.subTest(content=content):
+                with self.assertRaises(SvgSecurityError) as ctx:
+                    check_security(f"{_OPEN}{content}</svg>")
+                self.assertIn(text, str(ctx.exception))
 
 
 class TestCheckSecurity(unittest.TestCase):

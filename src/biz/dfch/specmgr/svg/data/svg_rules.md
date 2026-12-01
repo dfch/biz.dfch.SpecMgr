@@ -113,39 +113,59 @@ Python standard library only.
 
 ## 4. The security profile
 
-People open stored `svg` files in a browser or an IDE preview. The profile
-is a closed allowlist: what is not on it is rejected. specmgr rejects; it
-never sanitizes. **The profile lowers the risk, but it is not a sanitizer
-guarantee**: embed a stored image through an `img` element, where browsers
-never run scripts, rather than inline.
+People open stored `svg` files in a browser or an IDE preview, embed them
+through an `img` element, and inline them into HTML pages (documentation
+sites do). The profile is a closed allowlist: what is not on it is
+rejected. specmgr rejects; it never sanitizes. The profile is meant to hold
+under both readings of a file: as an SVG document (opened directly or
+through `img`) and as SVG markup that an HTML parser reads when the file's
+text is inlined into an HTML page. **The profile lowers the risk, but it is
+not a sanitizer guarantee**: embed a stored image through an `img` element,
+where browsers never run scripts, rather than inline; the remaining risk is
+named at the end of this section.
 
 (a) Elements. An element in the SVG namespace is accepted only when its
 name is on the list below. Every element in the XHTML namespace is
-rejected. Elements of any other namespace (editor data) are accepted. The
+rejected. An element of any other namespace (editor data) is accepted only
+when it is written with a namespace prefix (`inkscape:`, `sodipodi:`,
+`rdf:`); an unprefixed one, also one in no namespace (`xmlns=""`), is
+rejected (rule `foreign-element`), because an HTML parser ignores the
+`xmlns` declaration and reads `<script xmlns="urn:x">` as a script. The
 list holds the static drawing elements; it does not hold `script`,
 `foreignObject` or the animation elements (`animate`, `set`,
 `animateTransform`, `animateMotion`).
 
 (b) Attributes, in every namespace: no attribute whose name starts with
-`on`; no `xml:base`; none of the rejected attributes listed below.
+`on`; no `xml:base` (by the XML namespace or by the prefix `xml:`); none of
+the rejected attributes listed below.
 
-(c) `href` (in no namespace or in the XLink namespace) is accepted only as
-a `#fragment`; on an `a` element also as a relative reference or a link
-with one of the link schemes below; on an `image` element also as a
-`data:image/<type>` URL of one of the raster types below.
+(c) `href` (in no namespace, in the XLink namespace, or written with the
+prefix `xlink:` bound to any namespace, because an HTML parser maps the
+prefix, not the namespace) is accepted only as a `#fragment`; on an `a`
+element also as a relative reference or a link with one of the link
+schemes below; on an `image` element also as a `data:image/<type>` URL of
+one of the raster types below.
 
-(d) CSS, in `style` elements and in every attribute value: `url()` is
-accepted only with a `#fragment`, and `@import` is rejected (so a font
-embedded in CSS is rejected too). The CSS is read the way a browser reads
-it: it is cut into tokens by the tokenizer of CSS Syntax Module Level 3,
-and every check runs over the tokens. So a comment outside a string is
-dropped (a quote inside a comment starts no string, and `ur/**/l(` is no
-`url(`), and a backslash escape is decoded inside its own token (`@\69mport`
-is an `@import`, `u\72l(` a `url(`). An unquoted `url(...)` and every string
-directly inside a `url()`, `image-set()`, `image()` or `src()` function
-(also with a vendor prefix such as `-webkit-image-set()`) is a URL and is
-accepted only as a `#fragment`. A `url(...)`, a string or one of these
-functions that is not closed before the end of the CSS text is rejected.
+(d) CSS, in every element named `style` (in any namespace) and in every
+attribute value: `url()` is accepted only with a `#fragment`, and `@import`
+is rejected (so a font embedded in CSS is rejected too). The CSS is read the
+way a browser reads it: it is cut into tokens by the
+tokenizer of CSS Syntax Module Level 3, and every check runs over the tokens. So a comment outside a
+string is dropped (a quote inside a comment starts no string, and
+`ur/**/l(` is no `url(`), and a backslash escape is decoded inside its own
+token (`@\69mport` is an `@import`, `u\72l(` a `url(`). An unquoted
+`url(...)` and every string whose nearest enclosing function is a `url()`,
+`image-set()`, `image()` or `src()` function (also with a vendor prefix
+such as `-webkit-image-set()`) is a URL and is accepted only as a
+`#fragment`. Inside such a URL function, at any depth, a function is
+accepted only when it is one of the CSS functions inside a URL function
+listed below (compared without regard to case and without a vendor
+prefix); every other one, such as `var()`, `env()`, `if()`, `attr()` or a
+custom `--name()` function, is rejected, because it can put a string URL
+into the URL function that this check never sees
+(`image-set(var(--u) 1x)` with `--u: "https://..."`). A `url(...)`, a
+string or one of these functions that is not closed before the end of the
+CSS text is rejected.
 
 (d') An SVG `style` element holds text only: an element inside it, of any
 namespace, is rejected (rule `style-child`). A browser reads the direct
@@ -160,13 +180,43 @@ processing instruction targets below (the `plantuml` and `plantuml-src`
 instructions PlantUML writes into its exports); every other one, an
 `xml-stylesheet` instruction that loads a CSS style sheet or an XSL
 transformation included, is rejected, before the root element and inside
-it. The XML declaration (`<?xml version="1.0"?>`) is not a processing
-instruction. A processing instruction inside the specmgr block is rejected
-by the block rule (section 1).
+it. An accepted one may not hold a `>`: an HTML parser ends the
+instruction at the first `>`, so `<?plantuml ><script>...?>` runs the
+script when the file is inlined. The XML declaration
+(`<?xml version="1.0"?>`) is not a processing instruction. A processing
+instruction inside the specmgr block is rejected by the block rule
+(section 1).
+
+(f) Comments: a comment whose text starts with `>` or `->` is rejected
+(rule `comment`): an HTML parser ends `<!-->` and `<!--->` at once, so the
+rest of the comment is markup when the file is inlined. An XML comment holds
+no `--`, so every other comment ends at the same `-->` under both parsers.
+
+(g) HTML integration points: an HTML parser reads the content of an SVG
+`title`, `desc` or `foreignObject` element as HTML (rule
+`html-integration-point`). Inside one, at any depth, a CDATA section and a
+processing instruction are rejected (HTML ends them at the first `>`); an
+element written as an empty-element tag (`<g/>`) is rejected (HTML never
+closes it, so the rest of the image becomes HTML): write it with a start
+tag and an end tag; and a comment inside a `style` element is rejected
+(there the `style` element is HTML raw text, so the comment's text is CSS).
+A comment elsewhere inside one is accepted (rule (f) covers the one place
+where the two parsers end it differently), and so is an element with a
+start tag and an end tag (`<title>Flow <tspan>of</tspan> orders</title>`).
 
 A URL with a control character, and a network-path reference (one whose
 first two characters are each `/` or `\`: `//`, `\\`, `/\` and `\/`), is
 rejected everywhere; schemes are compared case-insensitively.
+
+The remaining risk, which no rule removes: inside an HTML integration point
+a `style` element is HTML raw text, where character and entity references
+are not decoded, while the check reads the decoded XML text (no way is
+known to make a `url(`, an `@import` or a `</style>` from that
+difference). An `attr()` outside a URL function, a string in an
+`@font-face` `src` or in `@namespace`, and a string in `-webkit-cross-fade()`
+are not checked as URLs (no browser was found to load them). A viewer that
+follows neither the HTML parsing rules nor CSS Syntax Level 3 is outside the
+profile.
 
 The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 
@@ -256,6 +306,20 @@ The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 
 - `plantuml`
 - `plantuml-src`
+
+### CSS functions inside a URL function
+
+- `url`
+- `image-set`
+- `image`
+- `src`
+- `type`
+- `linear-gradient`
+- `radial-gradient`
+- `conic-gradient`
+- `repeating-linear-gradient`
+- `repeating-radial-gradient`
+- `repeating-conic-gradient`
 
 Every rejection names its cause, the line and the fix. The line is the line
 of the text you submitted (for `update` in line-range mode and for `edit`,
