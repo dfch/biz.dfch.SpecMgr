@@ -48,7 +48,10 @@ Read the `specmgr://svg/rules` resource for the full rules. In short:
   `<`), an `href` holds no space, tab or line break (write `%20`; only
   the base64 data of an embedded image may be split over lines), and no
   attribute value holds a literal tab or line break (write it on one
-  line; a line break ends a CSS string in an inlined page).
+  line; a line break ends a CSS string in an inlined page), and a namespace
+  declaration is checked like an attribute (no CSS `url()` in its value,
+  no `xmlns:on...` prefix, `xmlns:xlink` only for
+  `http://www.w3.org/1999/xlink`).
   specmgr rejects; it never removes content for you. A rejection names
   the line in the text you passed.
 - The specmgr block is written by specmgr as the first child of the root.

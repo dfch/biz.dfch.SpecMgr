@@ -206,6 +206,16 @@ _ATTACKS: dict[str, str] = {
     "style-line-break-root-cursor-lf.svg": RULE_ATTRIBUTE_LINE_BREAK,
     "style-line-break-root-cursor-cr.svg": RULE_ATTRIBUTE_LINE_BREAK,
     "style-line-break-root-cursor-crlf.svg": RULE_ATTRIBUTE_LINE_BREAK,
+    # namespace declarations, feat-275-svg Task 240.100 (review 6 G1, G2): an HTML page that inlines the SVG
+    # reads a declaration as an ordinary attribute, whose value CSS `attr()` can read
+    "ns-decl-attr-mask.svg": RULE_CSS_URL,
+    "ns-decl-attr-imageset.svg": RULE_CSS_URL,
+    "ns-decl-attr-root-bg.svg": RULE_CSS_URL,
+    "ns-decl-attr-cursor.svg": RULE_CSS_URL,
+    "ns-decl-prefix-onload.svg": RULE_EVENT_ATTRIBUTE,
+    "ns-decl-prefix-src.svg": RULE_URL_ATTRIBUTE,
+    "ns-decl-prefix-href.svg": RULE_HREF,
+    "ns-decl-xlink-javascript.svg": RULE_HREF,
 }
 
 #: Room for a tool prefix below the 300 characters at which the generic `validate` tool cuts a message.
@@ -768,9 +778,15 @@ class TestTheInlineReading(unittest.TestCase):
     """Rules (a), (b), (c), (d), (e), (f) and (g) for an SVG inlined into HTML (feat-275-svg Task 210.110)."""
 
     def test_a_rebound_xlink_prefix_is_checked_as_href(self) -> None:
-        self.assertEqual(_rules('<image xmlns:xlink="urn:x" xlink:href="https://example.org/x.png"/>'), [RULE_HREF])
-        self.assertEqual(_rules('<use xmlns:XLINK="urn:x" XLINK:HREF="https://example.org/x.svg#a"/>'), [RULE_HREF])
-        self.assertEqual(_rules('<use xmlns:xlink="urn:x" xlink:href="#a"/>'), [])
+        # Since Task 240.100 the rebinding declaration is a finding of its own (the first one); the `xlink:href`
+        # attribute is still checked by rule (c) by its prefix, so a `#fragment` adds no second finding.
+        self.assertEqual(
+            _rules('<image xmlns:xlink="urn:x" xlink:href="https://example.org/x.png"/>'), [RULE_HREF, RULE_HREF]
+        )
+        self.assertEqual(
+            _rules('<use xmlns:XLINK="urn:x" XLINK:HREF="https://example.org/x.svg#a"/>'), [RULE_HREF, RULE_HREF]
+        )
+        self.assertEqual(_rules('<use xmlns:xlink="urn:x" xlink:href="#a"/>'), [RULE_HREF])
 
     def test_an_xml_base_is_checked_by_its_prefix(self) -> None:
         self.assertEqual(_rules('<g xml:base="https://example.org/"/>'), ["xml-base"])
@@ -916,7 +932,12 @@ class TestHrefHoldsNoWhitespace(unittest.TestCase):
         self.assertEqual(_rules('<use xlink:href=" #b"/>'), [RULE_HREF])
 
     def test_a_rebound_xlink_prefix_is_checked_for_whitespace(self) -> None:
-        self.assertEqual(_rules('<a xmlns:xlink="urn:x" xlink:href="java\tscript:x"><rect/></a>'), [RULE_HREF])
+        # The first finding is the rebinding declaration (Task 240.100), the second the whitespace of rule (c).
+        findings = security_findings(
+            precheck(f'{_OPEN}<a xmlns:xlink="urn:x" xlink:href="java\tscript:x"><rect/></a></svg>')
+        )
+        self.assertEqual([finding.rule for finding in findings], [RULE_HREF, RULE_HREF])
+        self.assertIn("holds whitespace", findings[1].cause)
 
     def test_whitespace_inside_the_base64_payload_of_an_accepted_image_is_accepted(self) -> None:
         for href in ("data:image/png;base64,AAAA\nBBBB\n  CCCC", "data:image/gif;base64,\r\n AAAA\t"):
@@ -1030,6 +1051,111 @@ class TestNoLiteralLineBreakInAttributeValues(unittest.TestCase):
                 self.assertIn(f"the attribute `style` of the `rect` element holds a literal {shown}", message)
                 self.assertIn("(file line 3)", message)
                 self.assertTrue(message.endswith(f"fix: {_security._FIX_LINE_BREAK}"), message)
+                self.assertLessEqual(len(message), _MAX_MESSAGE)
+
+
+class TestNamespaceDeclarations(unittest.TestCase):
+    """Rules (b), (c) and (d) for the namespace declarations (feat-275-svg Task 240.100, review 6 G1 and G2).
+
+    Expat does not report a declaration as an attribute, while an HTML page that inlines the SVG reads it as an
+    ordinary attribute (``xmlns:u``) whose value CSS ``attr()`` can read.
+    """
+
+    _EVIL = "http://evil.test/"
+
+    def test_the_reviewers_css_values_are_rejected_by_rule_d(self) -> None:
+        # Review 6 G1: each was accepted before Task 240.100 (`validate(type="svg", full=False)` gave `valid=True`).
+        rect = 'width="100" height="100" style="mask-image:attr(xmlns\\:u type(*))"'
+        for value in (
+            f"url({self._EVIL}ns-mask.png)",
+            f"image-set(&quot;{self._EVIL}ns-is.png&quot; 1x)",
+            f"url({self._EVIL}ns-fill.svg#a)",
+            f"url({self._EVIL}ns-cur.png), auto",
+            f"URL({self._EVIL}x.png)",
+            f"u\\72l({self._EVIL}x.png)",
+            "image-set(var(--x) 1x)",
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(_rules(f'<rect xmlns:u="{value}" {rect}/>'), [RULE_CSS_URL])
+        self.assertEqual(_rules('<g xmlns:u="@import x"/>'), [RULE_CSS_IMPORT])
+
+    def test_a_declaration_on_the_root_is_checked(self) -> None:
+        for value in (f"url({self._EVIL}ns-bg.png)", f"image-set(&quot;{self._EVIL}ns-bg-is.png&quot; 1x)"):
+            with self.subTest(value=value):
+                content = (
+                    f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:u="{value}" '
+                    'style="background-image:attr(xmlns\\:u type(*))"><title>t</title></svg>'
+                )
+                findings = security_findings(precheck(content))
+                self.assertEqual([(finding.rule, finding.line) for finding in findings], [(RULE_CSS_URL, 1)])
+
+    def test_the_default_declaration_is_checked_too(self) -> None:
+        self.assertIn(RULE_CSS_URL, _rules(f'<x:g xmlns:x="urn:x"><g xmlns="url({self._EVIL}x.png)"/></x:g>'))
+
+    def test_a_fragment_url_in_a_declaration_is_accepted(self) -> None:
+        self.assertEqual(_rules('<rect xmlns:u="url(#a)"/>'), [])
+
+    def test_a_prefix_is_checked_by_the_names_of_rule_b_without_regard_to_case(self) -> None:
+        # Review 6 G2: each was accepted before Task 240.100 (and inert in Chromium).
+        cases = {
+            '<g xmlns:onload="alert(1)"/>': RULE_EVENT_ATTRIBUTE,
+            '<a xmlns:onclick="alert(2)"><rect/></a>': RULE_EVENT_ATTRIBUTE,
+            '<g xmlns:ONLOAD="urn:x"/>': RULE_EVENT_ATTRIBUTE,
+            '<image xmlns:src="urn:x"/>': RULE_URL_ATTRIBUTE,
+            '<g xmlns:Background="urn:x"/>': RULE_URL_ATTRIBUTE,
+            '<a xmlns:href="javascript:alert(3)"><rect/></a>': RULE_HREF,
+            '<a xmlns:HREF="https://example.org/ns"><rect/></a>': RULE_HREF,
+        }
+        for element, rule in cases.items():
+            with self.subTest(element=element):
+                self.assertEqual(_rules(element), [rule])
+
+    def test_the_xlink_prefix_is_accepted_only_for_the_xlink_namespace(self) -> None:
+        for value in ("javascript:alert(5)", "urn:x", "http://www.w3.org/1999/xlink/", "HTTP://www.w3.org/1999/xlink"):
+            with self.subTest(value=value):
+                self.assertEqual(_rules(f'<g xmlns:xlink="{value}"/>'), [RULE_HREF])
+                self.assertEqual(_rules(f'<g xmlns:XLink="{value}"/>'), [RULE_HREF])
+        self.assertEqual(_rules('<g xmlns:XLINK="http://www.w3.org/1999/xlink"/>'), [])
+
+    def test_the_declarations_of_real_exports_are_accepted(self) -> None:
+        for prefix, uri in (
+            ("xlink", "http://www.w3.org/1999/xlink"),
+            ("inkscape", "http://www.inkscape.org/namespaces/inkscape"),
+            ("sodipodi", "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"),
+            ("rdf", "http://www.w3.org/1999/02/22-rdf-syntax-ns#"),
+            ("cc", "http://creativecommons.org/ns#"),
+            ("dc", "http://purl.org/dc/elements/1.1/"),
+            ("x", "adobe:ns:meta/"),
+            ("ev", "http://www.w3.org/2001/xml-events"),
+            ("ns1", "urn:example"),
+        ):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(_rules(f'<g xmlns:{prefix}="{uri}"/>'), [])
+
+    def test_the_message_names_the_declaration_the_element_and_the_line(self) -> None:
+        cases = {
+            f'<rect xmlns:u="url({self._EVIL}a.png)"/>': (
+                "a CSS `url()` in the namespace declaration `xmlns:u` of the `rect` element is a link",
+                _security._FIX_REFERENCE,
+            ),
+            '<g xmlns:onload="x"/>': (
+                "the namespace declaration `xmlns:onload` of the `g` element has a prefix that starts with `on`",
+                _security._FIX_PREFIX,
+            ),
+            '<g xmlns:xlink="urn:x"/>': (
+                "the namespace declaration `xmlns:xlink` of the `g` element binds `xlink:` to `urn:x`",
+                "bind it to `http://www.w3.org/1999/xlink`, or remove the declaration",
+            ),
+        }
+        for element, (cause, fix) in cases.items():
+            with self.subTest(element=element):
+                with self.assertRaises(SvgSecurityError) as ctx:
+                    check_security(f"{_OPEN}\n<g>\n{element}</g></svg>")
+
+                message = str(ctx.exception)
+                self.assertIn(cause, message)
+                self.assertIn("(file line 3)", message)
+                self.assertTrue(message.endswith(f"fix: {fix}"), message)
                 self.assertLessEqual(len(message), _MAX_MESSAGE)
 
 

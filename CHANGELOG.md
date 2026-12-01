@@ -57,7 +57,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     XML attribute-value normalization, a literal tab, line feed or carriage
     return in any attribute value (an HTML parser keeps it, and a line break
     ends a CSS string, so a `style` value could hide a `url()` from the
-    check) are rejected; the remaining risk is named in
+    check) are rejected; a namespace declaration, which an HTML parser
+    reads as an ordinary attribute that CSS `attr()` can read, is checked
+    like one (its value by the CSS rule; no `xmlns:on...` or `xmlns:src`
+    prefix, no `xmlns:href`, `xmlns:xlink` only for the XLink namespace);
+    the places where the two readings differ, the fragment-URL
+    self-request and the remaining risk are named in
     `specmgr://svg/rules`.
     specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
     (an `AssertionError`), a `pydantic.ValidationError` or a

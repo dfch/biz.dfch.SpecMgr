@@ -226,6 +226,13 @@ _MORE_WORST_CASES = {
     "href: whitespace": f'<{_FOREIGN}><a href="java script:{"é" * 300}"><rect/></a></f:{_LONG}>',
     # feat-275-svg Task 230.100 (no literal TAB, LF or CR in an attribute value, also not in a namespace URI)
     "attribute-line-break: a namespace declaration": f'<{_FOREIGN} xmlns:{_LONG}="urn:\tx"/>',
+    # feat-275-svg Task 240.100 (rules (b), (c) and (d) for the namespace declarations)
+    "css-url: a namespace declaration": f'<{_FOREIGN} xmlns:{_LONG}="fill: url(https://{"é" * 300})"/>',
+    "css-import: a namespace declaration": f'<{_FOREIGN} xmlns:{_LONG}="@import x"/>',
+    "event-attribute: a namespace declaration": f'<{_FOREIGN} xmlns:on{_LONG}="urn:x"/>',
+    "url-attribute: a namespace declaration": f'<{_FOREIGN} xmlns:src="urn:x"/>',
+    "href: a namespace declaration": f'<{_FOREIGN} xmlns:href="urn:x"/>',
+    "href: a rebound xlink prefix": f'<{_FOREIGN} xmlns:xlink="urn:{"é" * 300}"/>',
 }
 
 

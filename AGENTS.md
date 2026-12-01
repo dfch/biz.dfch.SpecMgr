@@ -885,8 +885,15 @@ type or cross-cutting:
   `xmlns` declarations included, read from the raw start tag via
   `_block.tag_end`, since a line break ends a CSS string in an inlined
   page; an `href` rule (c) checks is left to rule `href`, whose base64
-  `data:image` payload exception is the only one); the remaining risk is
-  named in `specmgr://svg/rules` section 4. Line numbers count `CRLF`,
+  `data:image` payload exception is the only one); a namespace
+  declaration, which expat does not report as an attribute but HTML reads
+  as an ordinary one that CSS `attr()` can read, is checked like an
+  attribute (Task 240.100: its value by the CSS rule, its prefix by the
+  attribute names — no `xmlns:on…`, no `xmlns:` with a URL-loading
+  attribute name, no `xmlns:href`, `xmlns:xlink` only for the XLink
+  namespace — read from expat's namespace-declaration handler); the
+  places where the two readings differ, the fragment-URL self-request and
+  the remaining risk are named in `specmgr://svg/rules` section 4. Line numbers count `CRLF`,
   `CR` and `LF` as one line break each, as expat does
   (`_lines.line_breaks`, Task 210.120). Every rejection names the line
   of the caller's text (the `svg/models/v1/_lines.LineMap` of the

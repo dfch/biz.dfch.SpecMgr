@@ -137,7 +137,15 @@ list holds the static drawing elements; it does not hold `script`,
 
 (b) Attributes, in every namespace: no attribute whose name starts with
 `on`; no `xml:base` (by the XML namespace or by the prefix `xml:`); none of
-the rejected attributes listed below.
+the rejected attributes listed below. The same names hold for the prefix
+of a namespace declaration, compared without regard to case, because an
+HTML parser reads a declaration as an ordinary attribute: no
+`xmlns:onload` and no `xmlns:` with the prefix of a rejected attribute
+(`xmlns:src`). `xmlns:href` is rejected (rule `href`), and `xmlns:xlink`
+is accepted only for the XLink namespace
+(`xmlns:xlink="http://www.w3.org/1999/xlink"`), the namespace an HTML
+parser maps the prefix `xlink:` to. Every other prefix is accepted
+(`xmlns:inkscape`, `xmlns:sodipodi`, `xmlns:rdf`).
 
 (c) `href` (in no namespace, in the XLink namespace, or written with the
 prefix `xlink:` bound to any namespace, because an HTML parser maps the
@@ -175,7 +183,12 @@ string or one of these functions that is not closed before the end of the
 CSS text is rejected. The CSS of an attribute value is checked as the XML
 parser reports it, after it has replaced each tab and line break with a
 space; rule (h) makes sure an HTML parser reads the same text, because a
-line break would end a CSS string there.
+line break would end a CSS string there. Every attribute value includes the
+value of every namespace declaration (`xmlns`, `xmlns:x`): an XML parser
+does not report a declaration as an attribute, but an HTML parser reads it
+as one, and CSS `attr()` can read its value, so
+`<rect xmlns:u="url(https://...)" style="mask-image:attr(xmlns\:u type(*))"/>`
+is rejected.
 
 (d') An SVG `style` element holds text only: an element inside it, of any
 namespace, is rejected (rule `style-child`). A browser reads the direct
@@ -241,6 +254,38 @@ value it can only be written as a character reference such as `&#9;`; a
 literal tab or line break is rejected by rule (h)), and so is a
 network-path reference (one whose first two characters are each `/` or
 `\`: `//`, `\\`, `/\` and `\/`); schemes are compared case-insensitively.
+
+Known behaviour, not a finding: a `#fragment` URL in an image or font
+context (`background-image:url(#a)`, `cursor:url(#a),auto`, an
+`@font-face` `src:url(#a)`, `image-set("#a" 1x)`, `<image href="#a">`)
+makes a browser request the document's own URL (for an inlined file, the
+URL of the host page or of its `<base>`), never a URL the image's author
+controls; `mask-image:url(#b)` requests nothing.
+
+The two readings differ in these places, and each is closed by a rule or
+changes no verdict:
+
+- A literal tab or line break in an attribute value: rules (c) and (h).
+- The content of `title`, `desc` and `foreignObject`, comments and
+  processing instructions: rules (e), (f) and (g).
+- A namespace prefix: an HTML parser maps only `xlink:` and `xml:` and
+  ignores every other declaration: rules (a), (b) and (c).
+- A namespace declaration: an HTML parser reads it as an ordinary
+  attribute: rules (b), (c), (d) and (h).
+- Content before and after the root element: rules (e) and (f) hold there
+  too. The XML declaration is a bogus comment to an HTML parser, which ends
+  it at the first `>`, and a well-formed XML declaration holds no `>`; a
+  byte order mark becomes a text character of the HTML page. No verdict
+  changes.
+- Duplicate and case-varied attribute names: `href` and `HREF` are two
+  attributes to XML, while an HTML parser lowercases every name and keeps
+  the first one; every rule compares names without regard to case and
+  checks every spelling, so the one an HTML parser keeps has been checked.
+- NEL (U+0085) and LS (U+2028): line ends to an XML 1.1 parser, ordinary
+  characters to the XML parser specmgr uses (also for
+  `version="1.1"`) and to every browser, and no CSS line break; no verdict
+  changes.
+- A character reference from `&#x80;` to `&#x9F;` (see below).
 
 The remaining risk, which no rule removes: an `attr()` outside a URL
 function, a string in an `@font-face` `src` or in `@namespace`, and a

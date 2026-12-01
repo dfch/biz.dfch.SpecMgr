@@ -35,7 +35,12 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     ``<script xmlns="urn:x">`` as a script (Task 210.110).
 (b) Attributes, in every namespace: no attribute whose name starts with ``on``; no
     ``xml:base`` (by the XML namespace or by the prefix ``xml:``); none of the URL-loading
-    attributes of the packaged list.
+    attributes of the packaged list. The same names hold for the prefix of a namespace declaration
+    (Task 240.100, review 6 G2), compared without regard to case: no ``xmlns:on...`` and no
+    ``xmlns:`` with a prefix of the packaged list; ``xmlns:href`` is rejected under rule ``href``, and
+    ``xmlns:xlink`` is accepted only for the XLink namespace (the namespace an HTML parser maps
+    ``xlink:`` to), so both readings give ``xlink:href`` the same meaning. Expat does not report a
+    declaration as an attribute; it is read from expat's namespace-declaration handler.
 (c) ``href`` (in no namespace, in the XLink namespace, or written with the prefix ``xlink:`` bound to
     any namespace, since an HTML parser maps the prefix, not the URI; Task 210.110) is accepted only
     as a ``#fragment``; on an SVG ``a`` element also as a relative reference or a link with a scheme of
@@ -60,7 +65,10 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     custom ``--name()``, which can substitute a string URL this check never sees, are rejected
     (Task 210.100); a ``url`` token, a string or one of these functions without its end is
     rejected. The CSS of an attribute value is the value expat reports, after its normalization;
-    rule (h) makes an HTML parser read the same text.
+    rule (h) makes an HTML parser read the same text. "Every attribute value" includes the value of
+    every namespace declaration (``xmlns``, ``xmlns:x``), as expat's namespace-declaration handler
+    reports it (Task 240.100, review 6 G1): an HTML parser reads a declaration as an ordinary
+    attribute, whose value CSS ``attr()`` can read (``style="mask-image:attr(xmlns\\:u type(*))"``).
 (d') The text of an SVG ``style`` element is its direct character data only, so the element
     holds no child element: a browser joins the text around a child, so ``@imp<style/>ort``
     is an ``@import`` (Task 200.110).
@@ -118,6 +126,21 @@ The two readings differ in these places, and each is closed by a rule or changes
 - The HTML tokenizer-state switches listed above: rules (e), (f) and (g).
 - An ``xmlns`` declaration and a prefix: an HTML parser maps the prefixes ``xlink:`` and ``xml:``
   and ignores every other declaration, rules (a), (b) and (c) (Task 210.110).
+- A namespace declaration itself: expat does not report it as an attribute, while an HTML parser
+  reads it as an ordinary attribute (``xmlns:u``), whose value CSS ``attr()`` can read; rules (b),
+  (c) and (d) check the declarations (Task 240.100, review 6 G1, G2) and rule (h) their raw values.
+- Content before and after the root element: rules (e) and (f) hold there as everywhere (expat
+  reports those processing instructions and comments too). The XML declaration is a bogus comment to
+  an HTML parser, which ends it at the first ``>``; expat accepts no ``>`` inside a well-formed XML
+  declaration, so nothing after it becomes markup. A byte order mark becomes a text character of an
+  HTML page that inlines the file. No verdict changes (review 6 I1).
+- Duplicate and case-varied attribute names: XML rejects a duplicate name, but ``href`` and ``HREF``
+  are two attributes to XML, while an HTML parser lowercases every name and keeps the first of the
+  same name. Every rule compares attribute names without regard to case and checks every spelling
+  as written, so whichever one an HTML parser keeps has been checked (review 6 I1).
+- NEL (U+0085) and LS (U+2028), and XML 1.1: an XML 1.1 parser reads both as line ends, expat (XML
+  1.0, also for a ``version="1.1"`` declaration) and every browser read them as ordinary characters,
+  and in CSS neither ends a string (only LF, CR and FF do), so no verdict changes (review 6 I1).
 - A character reference from ``&#x80;`` to ``&#x9F;`` is a C1 control character to expat, while an
   HTML parser maps it to a Windows-1252 character (``&#x80;`` is the euro sign U+20AC, review 5
   I1). It is not exploitable: under both readings it is a non-ASCII character that the URL parser
@@ -129,6 +152,12 @@ reaches the check only through a character reference (``&#9;``), because expat n
 TAB, LF and CR to a space (review 4 D2) and rule (h) rejects the literal character. A
 network-path reference (the first two characters are each ``/`` or ``\\``: ``//``, ``\\\\``,
 ``/\\``, ``\\/``, Task 190.120) is rejected everywhere; schemes are compared without regard to case.
+
+Known behaviour, not a finding: a ``#fragment`` URL in an image or font context (``background-image:
+url(#a)``, ``cursor:url(#a),auto``, an ``@font-face`` ``src:url(#a)``, ``image-set("#a" 1x)``, ``<image
+href="#a">``) makes a browser request the document's own URL (for an inlined SVG, the URL of the host
+page or of its ``<base>``), never a URL the SVG's author controls; ``mask-image:url(#b)`` requests
+nothing (review 6 D1).
 
 Remaining risk, named because the profile is no sanitizer guarantee: an ``attr()`` outside a URL
 function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a ``-webkit-cross-fade()``
@@ -207,6 +236,7 @@ _ALLOWLIST_KEYS = frozenset(
 _NO_NAMESPACE = ""
 _XLINK_PREFIX = "xlink"
 _XML_PREFIX = "xml"
+_XMLNS = "xmlns"
 _EVENT_PREFIX = "on"
 _BASE_ATTRIBUTE = "base"
 _HREF_ATTRIBUTE = "href"
@@ -284,6 +314,7 @@ _FIX_SUBSTITUTION = "write the `#fragment` URL directly inside the URL function,
 _FIX_TEXT_ONLY = "write the content as text only (escape `<` as `&lt;`), or remove the element"
 _FIX_WHITESPACE = "remove the whitespace, or write a space as `%20`"
 _FIX_LINE_BREAK = "replace each tab and line break in the value with a space"
+_FIX_PREFIX = "rename the prefix, or remove the declaration"
 _INLINED = "an HTML page that inlines the SVG"
 
 
@@ -500,6 +531,7 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
     parser = expat.ParserCreate(namespace_separator=NAMESPACE_SEPARATOR)
     parser.namespace_prefixes = True
     stack: list[_Open] = []
+    declarations: list[tuple[str | None, str]] = []
 
     def add(rule: str, cause: str, fix: str, line: int, index: int) -> None:
         result.append(SecurityFinding(rule=rule, cause=cause, fix=fix, line=line, index=index))
@@ -509,6 +541,11 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
 
     def integration_point() -> str | None:
         return stack[-1].integration_point if stack else None
+
+    def declaration(prefix: str | None, uri: str | None) -> None:
+        # Task 240.100: expat reports a namespace declaration here, before the start tag it is written in, and
+        # never as an attribute; it is checked with that start tag.
+        declarations.append((prefix, uri or _NO_NAMESPACE))
 
     def start(name: str, attrs: dict[str, str]) -> None:
         qualified = _split(name)
@@ -561,6 +598,9 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             fix = 'write editor data with a namespace prefix (`<x:name xmlns:x="...">`), or remove it'
             add(RULE_FOREIGN_ELEMENT, cause, fix, line, index)
         place = _Place(uri, local, line, index)
+        for prefix, uri_value in declarations:
+            _check_declaration(allowlist, place, prefix, uri_value, add)
+        declarations.clear()
         for attr_name, value in attrs.items():
             _check_attribute(allowlist, place, _split(attr_name), value, add)
         _check_line_breaks(data, place, attrs, add)
@@ -616,6 +656,7 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             fix = "write the text as escaped character data (`&lt;`), without a CDATA section"
             add(RULE_INTEGRATION_POINT, cause, fix, parser.CurrentLineNumber, parser.CurrentByteIndex)
 
+    parser.StartNamespaceDeclHandler = declaration
     parser.StartElementHandler = start
     parser.EndElementHandler = end
     parser.CharacterDataHandler = chars
@@ -687,6 +728,35 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: _Name, valu
             )
             add(RULE_HREF, cause, _FIX_WHITESPACE, line, index)
 
+    _check_css(value, where, line, index, add)
+
+
+def _check_declaration(allowlist: Allowlist, place: _Place, prefix: str | None, value: str, add: _Add) -> None:
+    """Apply the rules (b), (c) and (d) to one namespace declaration of the element at ``place`` (Task 240.100).
+
+    Expat does not report a namespace declaration as an attribute, but an HTML page that inlines the SVG reads it
+    as an ordinary attribute (``xmlns:u``), whose value CSS ``attr()`` can read (review 6 G1). So its value, as
+    expat reports it (entity references decoded, normalized like an attribute value), is checked by rule (d), and
+    its prefix by the names of rule (b), compared without regard to case as an HTML parser compares them: a prefix
+    that starts with ``on`` or is one of the URL-loading attribute names, and the prefix ``href``, are rejected
+    (review 6 G2). The prefix ``xlink`` is accepted only when it is bound to the XLink namespace, the namespace an
+    HTML parser maps ``xlink:`` to, so both readings give ``xlink:href`` the same meaning.
+    """
+    written = f"{_XMLNS}:{prefix}" if prefix else _XMLNS
+    where = f"the namespace declaration `{_name(written)}` of the `{_name(place.local)}` element"
+    line, index = place.line, place.index
+    lowered = (prefix or "").lower()
+    if lowered.startswith(_EVENT_PREFIX):
+        cause = f"{where} has a prefix that starts with `on`, the name of an event handler"
+        add(RULE_EVENT_ATTRIBUTE, cause, _FIX_PREFIX, line, index)
+    if lowered in allowlist.forbidden_attributes:
+        cause = f"{where} has the name of an attribute that can load a resource as its prefix"
+        add(RULE_URL_ATTRIBUTE, cause, _FIX_PREFIX, line, index)
+    if lowered == _HREF_ATTRIBUTE:
+        add(RULE_HREF, f"{where} has the prefix `href`, the name of a link", _FIX_PREFIX, line, index)
+    if lowered == _XLINK_PREFIX and value != XLINK_NAMESPACE:
+        cause = f"{where} binds `xlink:` to `{_shown(value)}`, not to the XLink namespace an inlining HTML page uses"
+        add(RULE_HREF, cause, f"bind it to `{XLINK_NAMESPACE}`, or remove the declaration", line, index)
     _check_css(value, where, line, index, add)
 
 

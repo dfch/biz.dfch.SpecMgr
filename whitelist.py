@@ -491,3 +491,6 @@ _.ProcessingInstructionHandler
 # code, which then reports the prefix of every name) and the CDATA start handler.
 _.StartCdataSectionHandler
 _.namespace_prefixes
+# feat-275-svg Task 240.100: `_security.py` sets the expat namespace-declaration handler (called by expat's C
+# code for every `xmlns`/`xmlns:x` declaration, which it does not report as an attribute).
+_.StartNamespaceDeclHandler
