@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: progress
 type: feat
-updated: '2026-11-30T18:20:51.926+01:00'
+updated: '2026-12-01T06:58:12.455+01:00'
 version: 1.0.0
 ---
 
@@ -321,7 +321,15 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - [x] Task 200.110: An element child of an SVG `style` element is rejected, under a new rule named in `specmgr://svg/rules` (a nested `style` split the outer sheet's text so that `@imp<style>x{}</style>ort "http://..."` and `u<style>...</style>rl(http://...)` passed although a browser joins them; review 2 E2, I1); attack fixtures for the nested `@import`, `url()` and `image-set(` cases; every corpus file is still accepted (REQ-010, ACC-006). Done: rule `style-child` (`RULE_STYLE_CHILD`; not list-driven, so `svg_allowlist.json` is unchanged) rejects every element child of an SVG `style` element, and each `style` element keeps its own text buffer; rulebook section 4 (d'); attack fixtures `style-nested-import.svg`, `style-nested-url.svg`, `style-nested-image-set.svg`; every corpus file is still accepted.
 - [x] Task 200.120: A finding after a non-canonical block's end tag on the same line reports the line on which the block ends, not the line on which it starts (review 2 G2); a tool-level exact-line test (REQ-009, REQ-015). Done: `LineEdit` records the byte span (`start`, `removed_bytes`, `inserted_bytes`) and `LineMap` maps a line together with the byte index of the cause; `describe`/`reported_line` take `index`, passed by the security findings, the syntax errors (`ErrorByteIndex`) and the block/title rejections; tests in `tests/svg/tools/test_second_review_fixes_svg.py`.
 - [x] Task 200.130: `stored_body` reads the file inside the failure channel, so a file that became undecodable after the lookup returns `ParseFailureResult` (review 2 S3); the several-blocks message names its lines once (S2); the rulebook, AGENTS.md and the `_security.py` docstring describe the final rule (d) and the new `style` rule (D1). Done: `stored_body` reads inside the `try` and returns `ParseFailureResult` for a `UnicodeDecodeError` too; the several-blocks message names the reported block's line as its file line and every other line once; rulebook, AGENTS.md, CHANGELOG, the `create_svg` prompt text and the `_security.py` docstring describe the tokenizer reading and rule `style-child`.
-- [ ] Task 200.140: Full local gate green, the result recorded in Progress; regenerate the docs and the harness bundle; then a third `feat-reviewer` pass limited to the security profile (REQ-021, ACC-019).
+- [x] Task 200.140: Full local gate green, the result recorded in Progress; regenerate the docs and the harness bundle; then a third `feat-reviewer` pass limited to the security profile (REQ-021, ACC-019). Done: commit 202e2f99; the third `feat-reviewer` pass found the substitution-function bypass and the inline-HTML classes fixed in Phase 210.
+
+#### Phase 210: Third-review fixes (security profile, feat-reviewer pass 3 on PR #276, 2026-12-01)
+
+- [ ] Task 210.100: Rule (d) is an allowlist inside URL functions: every open `url()`, `image-set()`, `image()` and `src()` (any vendor prefix) on the CSS stack is tracked, not only the innermost one, and inside one, at any depth, only strings, `url` tokens and a closed list of functions are accepted (`type()`, the gradient functions, the URL functions themselves; `calc()` only if a corpus file needs it); every other function (`var()`, `env()`, `if()`, `attr()`, `inherit()`, any `--*()` custom function) is rejected as `css-url`, naming the function (review 3 E1: `image-set(var(--u) 1x)` with `--u` a string fetched the URL in Chromium, also through the `var()` fallback, `env()`, `if()`, the `style` attribute, `mask-image` and `cursor`); attack fixtures for each confirmed text; every corpus file still accepted (REQ-010, ACC-006).
+- [ ] Task 210.110: The profile also holds when the file is inlined into an HTML page (owner decision 2026-12-01, option B), each rule checked first against the corpus census: unprefixed elements of a non-SVG namespace are rejected (prefixed editor data such as `inkscape:`/`sodipodi:` stays accepted); every attribute written with the prefix `xlink:` or `xml:` is checked by its prefix as well as by its namespace URI; the text of every element named `style`, in any namespace, is checked as CSS; a comment whose text starts with `>` or `->` is rejected; a processing instruction whose data contains `>` is rejected; a CDATA section, comment or processing instruction inside `title`, `desc` or `foreignObject` is rejected (review 3 E2, E3: a foreign-namespace `script`/`foreignObject`/`style`/`meta`/`iframe`, a rebound `xlink` prefix, `<!-->`, `<?plantuml >...?>` and CDATA in `title`/`desc` executed script or fetched when inlined, in Chromium). Where a rule would reject a corpus file (for example a `plantuml-src` instruction whose data contains `>`), the rule is narrowed to keep the real exports and the remaining risk is named instead, in REQ-010's wording, the Design Notes, `svg_rules.md` and the `_security.py` docstring; the Design Notes claim that other-namespace elements are never rendered or run is corrected. Attack fixtures for every confirmed text (REQ-010, ACC-006).
+- [ ] Task 210.120: The line map counts line breaks as expat does (`\r\n`, a lone `\r` and `\n` each count as one), so a finding after a removed block in CR-only content reports the caller's line (review 3 G1); tool-level exact-line tests for a CR-only block and CR-only content after a removed block (REQ-009, REQ-015).
+- [ ] Task 210.130: The CSS text is preprocessed once (review 3 S1); a long processing-instruction target no longer pushes the accepted-target list out of the capped message (I1).
+- [ ] Task 210.140: Full local gate green, the result recorded in Progress; regenerate the docs and the harness bundle; then a fourth `feat-reviewer` pass limited to the security profile, under both readings (the file opened directly and inlined into HTML) (REQ-021, ACC-019).
 
 ## Progress
 
@@ -336,6 +344,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 06:58:12.455+01:00 - Phase 210 added after the third feat-reviewer pass
+
+Phase 200 is committed as 202e2f99. The third `feat-reviewer` pass, limited to the security profile, confirmed every Phase 200 fix and found, in Chromium 153 with every request intercepted, one class that still fetches when the file is opened directly (a CSS substitution function such as `var()`, `env()` or `if()` inside `image-set()` moves a string past the directly-inside check of rule (d)) and several classes that execute script or fetch only when the SVG is inlined into an HTML page (foreign-namespace elements that the HTML parser treats as HTML or SVG, a rebound `xlink` prefix, and comments, processing instructions and CDATA that end at a different place under the HTML parser). The orchestrator reproduced one probe of each class against `validate(type="svg", full=False)`. It also found a line-map error for a lone CR and two small items. Phase 210 holds the fixes.
 
 #### 2026-11-30 18:20:51.926+01:00 - Phase 200 implemented, full local gate green
 
@@ -440,6 +452,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 06:58:12.455+01:00 - The security profile also covers inlining
+
+Settled with the owner (option B of the third review): REQ-010's profile must also hold when an `svg` file is inlined into an HTML page, not only when it is opened as an SVG document or embedded through `img`; documentation sites commonly inline diagrams. Phase 210 adds the rules; a rule that would reject a real export of the corpus is narrowed instead, and the remaining risk is named in REQ-010's wording, the Design Notes, `svg_rules.md` and the `_security.py` docstring (option A's wording as the fallback).
 
 #### 2026-11-30 18:20:51.926+01:00 - Implementation choices of Phase 200
 
