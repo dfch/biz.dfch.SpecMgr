@@ -177,6 +177,18 @@ _ATTACKS: dict[str, str] = {
     # the inline reading, found while implementing Task 210.110
     "title-empty-element-tag.svg": RULE_INTEGRATION_POINT,
     "title-style-comment.svg": RULE_INTEGRATION_POINT,
+    # a `title` or `desc` holds text only, feat-275-svg Task 220.100 (review 4 E1)
+    "title-nested-title-rcdata.svg": RULE_INTEGRATION_POINT,
+    "desc-nested-title-rcdata.svg": RULE_INTEGRATION_POINT,
+    "title-svg-title-rcdata.svg": RULE_INTEGRATION_POINT,
+    "title-a-title-rcdata.svg": RULE_INTEGRATION_POINT,
+    "title-with-markup.svg": RULE_INTEGRATION_POINT,  # a corpus form until Phase 210
+    # an `href` holds no whitespace, feat-275-svg Task 220.110 (review 4 E2)
+    "a-href-tab-in-scheme.svg": RULE_HREF,
+    "a-href-line-feed-in-scheme.svg": RULE_HREF,
+    "a-xlink-href-tab-before-colon.svg": RULE_HREF,
+    "a-href-tab-network-path.svg": RULE_HREF,
+    "a-href-line-feed-data.svg": RULE_HREF,
 }
 
 #: Room for a tool prefix below the 300 characters at which the generic `validate` tool cuts a message.
@@ -374,7 +386,7 @@ class TestHrefRule(unittest.TestCase):
     """Rule (c): ``href`` and ``xlink:href``."""
 
     def test_a_fragment_is_accepted_everywhere(self) -> None:
-        self.assertEqual(_rules('<use href="#a"/><use xlink:href=" #b"/><a href="#c"/><image href="#d"/>'), [])
+        self.assertEqual(_rules('<use href="#a"/><use xlink:href="#b"/><a href="#c"/><image href="#d"/>'), [])
 
     def test_a_link_element_accepts_relative_references_and_the_three_schemes(self) -> None:
         for href in (
@@ -767,20 +779,23 @@ class TestTheInlineReading(unittest.TestCase):
             with self.subTest(element=element):
                 self.assertEqual(_rules(f"<{element}>a<![CDATA[b]]></{element}>"), [RULE_INTEGRATION_POINT])
                 self.assertEqual(_rules(f"<{element}>a<?plantuml x?></{element}>"), [RULE_INTEGRATION_POINT])
+                # Phase 220 (Task 220.100): the `a` element is a finding of its own as well.
                 self.assertEqual(
-                    _rules(f"<g><{element}><a><![CDATA[b]]></a></{element}></g>"), [RULE_INTEGRATION_POINT]
+                    _rules(f"<g><{element}><a><![CDATA[b]]></a></{element}></g>"),
+                    [RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT],
                 )
         self.assertEqual(_rules("<g><![CDATA[b]]></g><style><![CDATA[.a{}]]></style><text><![CDATA[x]]></text>"), [])
 
     def test_an_empty_element_tag_inside_an_integration_point_is_rejected(self) -> None:
         self.assertEqual(_rules("<title>a<g/></title>"), [RULE_INTEGRATION_POINT])
         self.assertEqual(_rules('<desc><x:y xmlns:x="urn:x" /></desc>'), [RULE_INTEGRATION_POINT])
-        self.assertEqual(_rules('<desc><g id="a/>" ></g><tspan>b</tspan></desc>'), [])
         self.assertEqual(_rules("<g><title>t</title><rect/></g>"), [])
 
-    def test_a_comment_inside_an_integration_point_is_rejected_only_inside_a_style_element(self) -> None:
-        self.assertEqual(_rules("<title>a<!-- note --></title>"), [])
-        self.assertEqual(_rules("<title><style><!-- x --></style></title>"), [RULE_INTEGRATION_POINT])
+    def test_a_comment_inside_a_style_element_inside_an_integration_point_is_rejected(self) -> None:
+        # Phase 220 (Task 220.100): the `style` element and the comment are each a finding of the closed rule.
+        self.assertEqual(
+            _rules("<title><style><!-- x --></style></title>"), [RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT]
+        )
         self.assertEqual(_rules("<style><!-- x --></style>"), [])
 
     def test_the_messages_name_the_inline_reading(self) -> None:
@@ -789,13 +804,130 @@ class TestTheInlineReading(unittest.TestCase):
             "<!-->x-->": "the comment's text starts with `>`, so an HTML page that inlines the SVG ends it at once",
             "<?plantuml >?>": "the processing instruction `<?plantuml` holds a `>`",
             "<title>t<![CDATA[x]]></title>": "a CDATA section inside the `title` element is read as HTML markup",
-            "<desc><g/></desc>": "the element `g` inside the `desc` element is an empty-element tag",
+            "<desc><g/></desc>": "the element `g` inside the `desc` element is read as HTML",
         }
         for content, text in cases.items():
             with self.subTest(content=content):
                 with self.assertRaises(SvgSecurityError) as ctx:
                     check_security(f"{_OPEN}{content}</svg>")
                 self.assertIn(text, str(ctx.exception))
+
+
+class TestTitleAndDescHoldTextOnly(unittest.TestCase):
+    """Rule (g), closed (feat-275-svg Task 220.100, review 4 E1): a ``title`` or ``desc`` holds character data only."""
+
+    def test_every_element_comment_cdata_section_and_instruction_inside_is_rejected_at_any_depth(self) -> None:
+        for element in ("title", "desc"):
+            for content in (
+                "a<tspan>b</tspan>",
+                "a<!-- note -->",
+                "<!---->",
+                "a<![CDATA[b]]>",
+                "a<?plantuml x?>",
+                '<x:y xmlns:x="urn:x">b</x:y>',
+            ):
+                with self.subTest(element=element, content=content):
+                    self.assertEqual(_rules(f"<{element}>{content}</{element}>"), [RULE_INTEGRATION_POINT])
+                    self.assertEqual(_rules(f"<g><{element}>{content}</{element}></g>"), [RULE_INTEGRATION_POINT])
+
+    def test_a_nested_title_and_everything_inside_it_are_findings(self) -> None:
+        self.assertEqual(
+            _rules("<title>a<title><!-- </title><x> --></title></title>"),
+            [RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT],
+        )
+        self.assertEqual(
+            _rules('<desc><g><a href="#a"><title>b</title></a></g></desc>'),
+            [RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT],
+        )
+
+    def test_a_foreign_object_is_rejected_and_its_content_follows_the_same_rule(self) -> None:
+        self.assertEqual(
+            _rules("<foreignObject>a<g>b</g><!-- c --></foreignObject>"),
+            [RULE_SVG_ELEMENT, RULE_INTEGRATION_POINT, RULE_INTEGRATION_POINT],
+        )
+        self.assertEqual(_rules("<foreignObject>a</foreignObject>"), [RULE_SVG_ELEMENT])
+
+    def test_character_data_and_references_are_accepted(self) -> None:
+        for content in (
+            "",
+            "Flow of orders",
+            "Flow &lt;of&gt; orders",
+            "&lt;/title&gt;&lt;img src=x&gt;",
+            "a\n b &#9;",
+        ):
+            with self.subTest(content=content):
+                self.assertEqual(_rules(f"<title>{content}</title><desc>{content}</desc>"), [])
+
+    def test_comments_and_elements_outside_title_and_desc_are_accepted(self) -> None:
+        self.assertEqual(_rules("<!-- a --><g><!-- b --><text>t<tspan>u</tspan></text></g>"), [])
+        self.assertEqual(_rules('<x:title xmlns:x="urn:x"><x:b/><!-- c --></x:title>'), [])
+
+    def test_the_messages_name_the_element_and_keep_the_fix(self) -> None:
+        cases = {
+            "<title>a<tspan>b</tspan></title>": (
+                "the element `tspan` inside the `title` element is read as HTML by an HTML page that inlines the SVG",
+                "fix: write the content as text only (escape `<` as `&lt;`), or remove the element",
+            ),
+            "<desc>a<!-- b --></desc>": (
+                "a comment inside the `desc` element is read as HTML by an HTML page that inlines the SVG",
+                "fix: remove the comment",
+            ),
+        }
+        for content, (cause, fix) in cases.items():
+            with self.subTest(content=content):
+                with self.assertRaises(SvgSecurityError) as ctx:
+                    check_security(f"{_OPEN}{content}</svg>")
+                self.assertIn(cause, str(ctx.exception))
+                self.assertTrue(str(ctx.exception).endswith(fix), str(ctx.exception))
+
+
+class TestHrefHoldsNoWhitespace(unittest.TestCase):
+    """Rule (c), closed (feat-275-svg Task 220.110, review 4 E2): an ``href`` holds no whitespace."""
+
+    def test_a_literal_tab_line_feed_or_carriage_return_is_rejected_on_every_element(self) -> None:
+        for whitespace in ("\t", "\n", "\r", "\r\n", " "):
+            for href in (f"java{whitespace}script:alert(1)", f"/{whitespace}/evil.example/p", f"a{whitespace}b.html"):
+                for attribute in ("href", "xlink:href"):
+                    with self.subTest(whitespace=whitespace, href=href, attribute=attribute):
+                        self.assertEqual(_rules(f'<a {attribute}="{href}"><rect/></a>'), [RULE_HREF])
+                        self.assertEqual(_rules(f'<use {attribute}="#a{whitespace}b"/>'), [RULE_HREF])
+
+    def test_leading_and_trailing_whitespace_is_rejected(self) -> None:
+        for href in (" #b", "#b ", "\t#b", " page.html", "https://example.org/\n"):
+            with self.subTest(href=href):
+                self.assertEqual(_rules(f'<a href="{href}"><rect/></a>'), [RULE_HREF])
+        self.assertEqual(_rules('<use xlink:href=" #b"/>'), [RULE_HREF])
+
+    def test_a_rebound_xlink_prefix_is_checked_for_whitespace(self) -> None:
+        self.assertEqual(_rules('<a xmlns:xlink="urn:x" xlink:href="java\tscript:x"><rect/></a>'), [RULE_HREF])
+
+    def test_whitespace_inside_the_base64_payload_of_an_accepted_image_is_accepted(self) -> None:
+        for href in ("data:image/png;base64,AAAA\nBBBB\n  CCCC", "data:image/gif;base64,\r\n AAAA\t"):
+            with self.subTest(href=href):
+                self.assertEqual(_rules(f'<image href="{href}"/>'), [])
+
+    def test_whitespace_outside_the_base64_payload_is_rejected(self) -> None:
+        for href in (
+            " data:image/png;base64,AAAA",
+            "data:image/png; base64,AAAA",
+            "data\n:image/png;base64,AAAA",
+            "data:image/png;base64 ,AAAA",
+            "data:image/png,AA AA",
+        ):
+            with self.subTest(href=href):
+                self.assertEqual(_rules(f'<image href="{href}"/>'), [RULE_HREF])
+
+    def test_an_href_in_another_namespace_is_not_checked(self) -> None:
+        self.assertEqual(_rules('<rect xmlns:x="urn:example" x:href="a b"/>'), [])
+
+    def test_the_message_names_the_whitespace_and_keeps_the_fix(self) -> None:
+        with self.assertRaises(SvgSecurityError) as ctx:
+            check_security(f'{_OPEN}\n<a href="java\tscript:alert(1)"><rect/></a></svg>')
+
+        message = str(ctx.exception)
+        self.assertIn("`href` of the `a` element holds whitespace (`java script:alert(1)`)", message)
+        self.assertIn("(file line 2)", message)
+        self.assertTrue(message.endswith("fix: remove the whitespace, or write a space as `%20`"), message)
 
 
 class TestCheckSecurity(unittest.TestCase):

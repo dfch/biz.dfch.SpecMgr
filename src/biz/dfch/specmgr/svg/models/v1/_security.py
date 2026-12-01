@@ -40,7 +40,12 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     any namespace, since an HTML parser maps the prefix, not the URI; Task 210.110) is accepted only
     as a ``#fragment``; on an SVG ``a`` element also as a relative reference or a link with a scheme of
     the packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster type of
-    the packaged list.
+    the packaged list. An accepted ``href`` holds no whitespace (any place, leading and trailing
+    included), except inside the base64 payload of an accepted ``data:image/...;base64,`` URL (Task
+    220.110): expat normalizes a literal TAB, LF and CR in an attribute value to a space, so every
+    space the check sees may be one of them, which an HTML parser keeps and the URL parser removes
+    (``java<TAB>script:`` is a relative reference to the check and a ``javascript:`` link to an
+    inlined page; ``/<TAB>/host`` becomes a network-path reference).
 (d) CSS, in every element named ``style`` (in any namespace, Task 210.110) and in every attribute
     value: ``url()`` is accepted only with a ``#fragment``, and ``@import`` is rejected. The CSS is
     read the way a browser reads it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`,
@@ -64,29 +69,47 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     An accepted one may not hold a ``>``, where an HTML parser ends it (Task 210.110). A
     processing instruction inside the block is the block rule's to reject.
 (f) Comments (Task 210.110): a comment whose text starts with ``>`` or ``->`` is rejected, because
-    an HTML parser ends ``<!-->`` and ``<!--->`` at once. An XML comment holds no ``--``, so every
-    other comment ends at the same ``-->`` under both parsers.
-(g) HTML integration points (Task 210.110): an HTML parser reads the content of an SVG ``title``,
-    ``desc`` or ``foreignObject`` element as HTML. Inside one, at any depth, a CDATA section and a
-    processing instruction are rejected (HTML ends them at the first ``>``), an element written as
-    an empty-element tag ``<x/>`` is rejected (HTML never closes it, so the rest of the image
-    becomes HTML), and a comment inside a ``style`` element is rejected (an HTML ``style`` element
-    is raw text, so the comment's text is CSS). A comment elsewhere inside one is accepted (rule
-    (f) covers the only place where the two parsers end it differently; the corpus form
-    ``title-with-markup.svg`` holds one), and an element with a start tag and an end tag is
-    accepted.
+    an HTML parser ends ``<!-->`` and ``<!--->`` at once. An XML comment holds no ``--``, so in SVG
+    content (where the HTML tokenizer stays in its data state, see below) every other comment ends
+    at the same ``-->`` under both parsers; inside an integration point no comment is accepted
+    (rule (g)), because there an open RCDATA element would end before the ``-->`` (Task 220.100).
+(g) HTML integration points (Task 210.110, closed by Task 220.100): an HTML parser reads the content
+    of an SVG ``title``, ``desc`` or ``foreignObject`` element as HTML, so such an element holds
+    character data only. Inside one, at any depth, every element (with an end tag or as an
+    empty-element tag, of any namespace), comment, CDATA section and processing instruction is
+    rejected; text and character and entity references are accepted (``&lt;`` stays text under both
+    parsers). ``foreignObject`` itself is not on the element list (rule (a)).
 
-A URL with a control character, and a network-path reference (the first two characters are each
-``/`` or ``\\``: ``//``, ``\\\\``, ``/\\``, ``\\/``, Task 190.120), is rejected everywhere;
-schemes are compared without regard to case.
+The inline reading depends on these switches of the HTML tokenizer state (HTML Living Standard
+13.2.5 and 13.2.6), which this profile keeps out of reach. In SVG content (foreign content) the tree
+builder never switches the tokenizer: it stays in the data state, so a ``title`` or ``style`` of the
+SVG namespace is an ordinary element, a comment ends at its ``-->`` (``<!-->``/``<!--->`` at once,
+rule (f)), a processing instruction is a bogus comment that ends at the first ``>`` (rule (e)), and
+a CDATA section is read as one. An integration point switches to HTML content (the "in body"
+insertion mode): there a start tag of ``title`` or ``textarea`` switches to the RCDATA state, one of
+``style``, ``xmp``, ``iframe``, ``noembed``, ``noframes`` (and ``noscript``) to the RAWTEXT state,
+``script`` to the script data state and ``plaintext`` to the PLAINTEXT state, in which a comment is
+text and the element ends at the first matching end tag (``</title>`` inside an XML comment, review
+4 E1); a CDATA section or a processing instruction is a bogus comment that ends at the first ``>``;
+an empty-element tag of an HTML element is not closed. Rule (g) rejects every element, comment,
+CDATA section and processing instruction there, so no such switch can happen. No element of the
+list (rule (a)) is one of the HTML elements that end SVG content ("breakout" elements such as ``p``,
+``img``, ``font``). In an attribute value the HTML tokenizer keeps a TAB, LF or CR (only a CR LF
+pair becomes LF), while expat normalizes each to a space; the URL parser then removes every TAB, LF
+and CR and the leading and trailing spaces and controls (rule (c), Task 220.110).
 
-Remaining risk, named because the profile is no sanitizer guarantee: inside an HTML integration
-point a ``style`` element is HTML raw text, in which a character or entity reference is not
-decoded; the check reads the decoded XML text, which can differ from what an HTML page sees there
-(no way to make a ``url``, an ``@import`` or a ``</style>`` from that difference is known). An
-``attr()`` outside a URL function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a
-``-webkit-cross-fade()`` string are not checked as URLs (no browser was found to load them). A
-viewer that follows neither the HTML parsing rules nor CSS Syntax 3 is outside the profile.
+A URL with a control character is rejected everywhere: in an attribute value such a character
+reaches the check only through a character reference (``&#9;``), because expat normalizes a literal
+TAB, LF and CR to a space (review 4 D2), and rule (c) rejects that space in an ``href``. A
+network-path reference (the first two characters are each ``/`` or ``\\``: ``//``, ``\\\\``,
+``/\\``, ``\\/``, Task 190.120) is rejected everywhere; schemes are compared without regard to case.
+
+Remaining risk, named because the profile is no sanitizer guarantee: an ``attr()`` outside a URL
+function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a ``-webkit-cross-fade()``
+string are not checked as URLs (no browser was found to load them). A viewer that follows neither
+the HTML parsing rules nor CSS Syntax 3 is outside the profile. (The risk named in Phase 210, a
+``style`` element inside an integration point read as HTML raw text, is gone: rule (g) rejects every
+element there, Task 220.100.)
 
 Every user-supplied part of a message (a name, a URL) is shortened, so a message keeps its cause,
 its line and its fix within the cap of the ``ValidateResult`` (Task 190.140).
@@ -102,7 +125,7 @@ from functools import lru_cache
 from importlib import resources
 from xml.parsers import expat
 
-from ._block import _EMPTY_ELEMENT_TAG_END, NAMESPACE_SEPARATOR, SVG_NAMESPACE, _tag_end
+from ._block import NAMESPACE_SEPARATOR, SVG_NAMESPACE
 from ._css import KIND_AT_KEYWORD, KIND_BAD_URL, KIND_CLOSE, KIND_FUNCTION, KIND_OPEN, KIND_STRING, KIND_URL
 from ._css import css_tokens, preprocess
 from ._errors import SvgSecurityError, describe, syntax_error
@@ -194,6 +217,9 @@ _KIND_UNTERMINATED_FUNCTION = "an unterminated function"
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 _SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.\-]*):")
 _WHITESPACE = re.compile(r"\s+")
+_ANY_WHITESPACE = re.compile(r"\s")
+_DATA_COMMA = ","
+_BASE64_SUFFIX = ";base64"
 
 #: The CSS functions whose direct strings are URLs, matched by the end of the function's name, so
 #: every vendor prefix (``-webkit-image-set``) is included: ``image-set()``, ``image()``, ``src()``.
@@ -216,6 +242,8 @@ _Add = Callable[[str, str, str, int, int], None]
 _FIX_REMOVE = "remove it, or export the image without it (specmgr rejects, it never sanitizes)"
 _FIX_REFERENCE = "embed the content and refer to it as `#id`, or remove the reference"
 _FIX_SUBSTITUTION = "write the `#fragment` URL directly inside the URL function, without another function"
+_FIX_TEXT_ONLY = "write the content as text only (escape `<` as `&lt;`), or remove the element"
+_FIX_WHITESPACE = "remove the whitespace, or write a space as `%20`"
 _INLINED = "an HTML page that inlines the SVG"
 
 
@@ -454,14 +482,10 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             )
             add(RULE_STYLE_CHILD, cause, "write the style sheet as text, without child elements", line, index)
         inside = integration_point()
-        if inside is not None and data[_tag_end(data, index) - len(_EMPTY_ELEMENT_TAG_END) :].startswith(
-            _EMPTY_ELEMENT_TAG_END
-        ):
-            cause = (
-                f"the element `{_name(local)}` inside the `{inside}` element is an empty-element tag (`<.../>`), "
-                f"which {_INLINED} never closes (the rest of the image becomes HTML)"
-            )
-            add(RULE_INTEGRATION_POINT, cause, "write it with a start tag and an end tag, or remove it", line, index)
+        if inside is not None:
+            # Task 220.100: an integration point holds character data only, so every element inside it is rejected.
+            cause = f"the element `{_name(local)}` inside the `{inside}` element is read as HTML by {_INLINED}"
+            add(RULE_INTEGRATION_POINT, cause, _FIX_TEXT_ONLY, line, index)
         is_svg = uri == SVG_NAMESPACE
         is_block = is_svg and local == _BLOCK_ELEMENT and attrs.get(_ID_ATTRIBUTE) == _BLOCK_ID
         entering = local if is_svg and local in _INTEGRATION_POINTS else None
@@ -539,8 +563,8 @@ def security_findings(data: bytes) -> list[SecurityFinding]:
             cause = f"the comment's text starts with `{opening}`, so {_INLINED} ends it at once (`<!--{opening}`)"
             add(RULE_COMMENT, cause, "start the comment's text with a space, or remove the comment", line, index)
         inside = integration_point()
-        if inside is not None and stack[-1].is_style:
-            cause = f"a comment inside a `style` element in the `{inside}` element is style sheet text for {_INLINED}"
+        if inside is not None:
+            cause = f"a comment inside the `{inside}` element is read as HTML by {_INLINED}"
             add(RULE_INTEGRATION_POINT, cause, "remove the comment", line, index)
 
     def cdata() -> None:
@@ -614,6 +638,12 @@ def _check_attribute(allowlist: Allowlist, place: _Place, attr_name: _Name, valu
         if kind not in allowed:
             cause = f"`{_name(attr_local)}` of the `{_name(local)}` element is {kind} (`{_shown(value)}`); {accepted}"
             add(RULE_HREF, cause, _FIX_REFERENCE, line, index)
+        elif _holds_whitespace(value, kind):
+            cause = (
+                f"`{_name(attr_local)}` of the `{_name(local)}` element holds whitespace (`{_shown(value)}`), "
+                f"where {_INLINED} may keep a tab or a line break that its URL parser removes"
+            )
+            add(RULE_HREF, cause, _FIX_WHITESPACE, line, index)
 
     _check_css(value, where, line, index, add)
 
@@ -736,6 +766,23 @@ def _classify_url(value: str, allowlist: Allowlist) -> str:
     if any(compact.startswith((f"data:image/{kind};", f"data:image/{kind},")) for kind in allowlist.image_data_types):
         return _KIND_DATA_IMAGE
     result = _KIND_EXTERNAL
+    return result
+
+
+def _holds_whitespace(value: str, kind: str) -> bool:
+    """Whether an accepted ``href`` value holds whitespace outside the base64 payload of a ``data:image`` URL.
+
+    Expat has normalized a literal TAB, LF and CR in an attribute value to a space already, so every
+    space may be a normalized tab or line break, which an HTML parser keeps and the URL parser
+    removes (``java<TAB>script:`` is a ``javascript:`` link there; feat-275-svg Task 220.110). Only
+    the payload after the comma of an accepted ``data:image/...;base64,`` URL may hold whitespace
+    (a base64 decoder skips it, and it is after the scheme and the media type).
+    """
+    head, comma, _payload = value.partition(_DATA_COMMA)
+    if kind == _KIND_DATA_IMAGE and comma and head.lower().endswith(_BASE64_SUFFIX):
+        result_payload = _ANY_WHITESPACE.search(head) is not None
+        return result_payload
+    result = _ANY_WHITESPACE.search(value) is not None
     return result
 
 

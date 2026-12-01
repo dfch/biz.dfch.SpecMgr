@@ -28,7 +28,7 @@ To regenerate, run the same two steps with the same images and replace the files
 
 ## Input forms
 
-The files in `forms/` are hand-written, one per accepted input form: a plain file, a file without a root `title`, a byte order mark, CRLF line endings, an XML declaration, a comment before the root, one single line, `>` inside an attribute value, a root `desc` without a `title`, a root `title` that is not the first child, a root `title` with child markup, a nested `title` only, CSS with `url(#fragment)`, a link and a `use`, an embedded PNG, and editor data in other namespaces (Inkscape style).
+The files in `forms/` are hand-written, one per accepted input form: a plain file, a file without a root `title`, a byte order mark, CRLF line endings, an XML declaration, a comment before the root, one single line, `>` inside an attribute value, a root `desc` without a `title`, a root `title` that is not the first child, a root `title` with escaped markup (`&lt;`; a `title` or `desc` holds text only, so the earlier form with child markup and a comment, `title-with-markup.svg`, is an attack sample since feat-275-svg Task 220.100), a nested `title` only, CSS with `url(#fragment)`, a link and a `use`, an embedded PNG, and editor data in other namespaces (Inkscape style).
 
 ## Attack samples
 

@@ -25,7 +25,12 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     any namespace, since an HTML parser maps the prefix, not the URI; Task 210.110) is accepted only
     as a ``#fragment``; on an SVG ``a`` element also as a relative reference or a link with a scheme of
     the packaged list; on an SVG ``image`` element also as a ``data:image/...`` URL of a raster type of
-    the packaged list.
+    the packaged list. An accepted ``href`` holds no whitespace (any place, leading and trailing
+    included), except inside the base64 payload of an accepted ``data:image/...;base64,`` URL (Task
+    220.110): expat normalizes a literal TAB, LF and CR in an attribute value to a space, so every
+    space the check sees may be one of them, which an HTML parser keeps and the URL parser removes
+    (``java<TAB>script:`` is a relative reference to the check and a ``javascript:`` link to an
+    inlined page; ``/<TAB>/host`` becomes a network-path reference).
 (d) CSS, in every element named ``style`` (in any namespace, Task 210.110) and in every attribute
     value: ``url()`` is accepted only with a ``#fragment``, and ``@import`` is rejected. The CSS is
     read the way a browser reads it: one pass of the CSS Syntax 3 tokenizer (:mod:`._css`,
@@ -49,29 +54,47 @@ The rules, checked in one expat pass with names by namespace URI, local name and
     An accepted one may not hold a ``>``, where an HTML parser ends it (Task 210.110). A
     processing instruction inside the block is the block rule's to reject.
 (f) Comments (Task 210.110): a comment whose text starts with ``>`` or ``->`` is rejected, because
-    an HTML parser ends ``<!-->`` and ``<!--->`` at once. An XML comment holds no ``--``, so every
-    other comment ends at the same ``-->`` under both parsers.
-(g) HTML integration points (Task 210.110): an HTML parser reads the content of an SVG ``title``,
-    ``desc`` or ``foreignObject`` element as HTML. Inside one, at any depth, a CDATA section and a
-    processing instruction are rejected (HTML ends them at the first ``>``), an element written as
-    an empty-element tag ``<x/>`` is rejected (HTML never closes it, so the rest of the image
-    becomes HTML), and a comment inside a ``style`` element is rejected (an HTML ``style`` element
-    is raw text, so the comment's text is CSS). A comment elsewhere inside one is accepted (rule
-    (f) covers the only place where the two parsers end it differently; the corpus form
-    ``title-with-markup.svg`` holds one), and an element with a start tag and an end tag is
-    accepted.
+    an HTML parser ends ``<!-->`` and ``<!--->`` at once. An XML comment holds no ``--``, so in SVG
+    content (where the HTML tokenizer stays in its data state, see below) every other comment ends
+    at the same ``-->`` under both parsers; inside an integration point no comment is accepted
+    (rule (g)), because there an open RCDATA element would end before the ``-->`` (Task 220.100).
+(g) HTML integration points (Task 210.110, closed by Task 220.100): an HTML parser reads the content
+    of an SVG ``title``, ``desc`` or ``foreignObject`` element as HTML, so such an element holds
+    character data only. Inside one, at any depth, every element (with an end tag or as an
+    empty-element tag, of any namespace), comment, CDATA section and processing instruction is
+    rejected; text and character and entity references are accepted (``&lt;`` stays text under both
+    parsers). ``foreignObject`` itself is not on the element list (rule (a)).
 
-A URL with a control character, and a network-path reference (the first two characters are each
-``/`` or ``\``: ``//``, ``\\``, ``/\``, ``\/``, Task 190.120), is rejected everywhere;
-schemes are compared without regard to case.
+The inline reading depends on these switches of the HTML tokenizer state (HTML Living Standard
+13.2.5 and 13.2.6), which this profile keeps out of reach. In SVG content (foreign content) the tree
+builder never switches the tokenizer: it stays in the data state, so a ``title`` or ``style`` of the
+SVG namespace is an ordinary element, a comment ends at its ``-->`` (``<!-->``/``<!--->`` at once,
+rule (f)), a processing instruction is a bogus comment that ends at the first ``>`` (rule (e)), and
+a CDATA section is read as one. An integration point switches to HTML content (the "in body"
+insertion mode): there a start tag of ``title`` or ``textarea`` switches to the RCDATA state, one of
+``style``, ``xmp``, ``iframe``, ``noembed``, ``noframes`` (and ``noscript``) to the RAWTEXT state,
+``script`` to the script data state and ``plaintext`` to the PLAINTEXT state, in which a comment is
+text and the element ends at the first matching end tag (``</title>`` inside an XML comment, review
+4 E1); a CDATA section or a processing instruction is a bogus comment that ends at the first ``>``;
+an empty-element tag of an HTML element is not closed. Rule (g) rejects every element, comment,
+CDATA section and processing instruction there, so no such switch can happen. No element of the
+list (rule (a)) is one of the HTML elements that end SVG content ("breakout" elements such as ``p``,
+``img``, ``font``). In an attribute value the HTML tokenizer keeps a TAB, LF or CR (only a CR LF
+pair becomes LF), while expat normalizes each to a space; the URL parser then removes every TAB, LF
+and CR and the leading and trailing spaces and controls (rule (c), Task 220.110).
 
-Remaining risk, named because the profile is no sanitizer guarantee: inside an HTML integration
-point a ``style`` element is HTML raw text, in which a character or entity reference is not
-decoded; the check reads the decoded XML text, which can differ from what an HTML page sees there
-(no way to make a ``url``, an ``@import`` or a ``</style>`` from that difference is known). An
-``attr()`` outside a URL function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a
-``-webkit-cross-fade()`` string are not checked as URLs (no browser was found to load them). A
-viewer that follows neither the HTML parsing rules nor CSS Syntax 3 is outside the profile.
+A URL with a control character is rejected everywhere: in an attribute value such a character
+reaches the check only through a character reference (``&#9;``), because expat normalizes a literal
+TAB, LF and CR to a space (review 4 D2), and rule (c) rejects that space in an ``href``. A
+network-path reference (the first two characters are each ``/`` or ``\``: ``//``, ``\\``,
+``/\``, ``\/``, Task 190.120) is rejected everywhere; schemes are compared without regard to case.
+
+Remaining risk, named because the profile is no sanitizer guarantee: an ``attr()`` outside a URL
+function, a string in ``@font-face`` ``src`` and in ``@namespace``, and a ``-webkit-cross-fade()``
+string are not checked as URLs (no browser was found to load them). A viewer that follows neither
+the HTML parsing rules nor CSS Syntax 3 is outside the profile. (The risk named in Phase 210, a
+``style`` element inside an integration point read as HTML raw text, is gone: rule (g) rejects every
+element there, Task 220.100.)
 
 Every user-supplied part of a message (a name, a URL) is shortened, so a message keeps its cause,
 its line and its fix within the cap of the ``ValidateResult`` (Task 190.140).
@@ -183,6 +206,17 @@ still open at the end of the text, are rejected. Brackets are matched as CSS mat
 ### `_classify_url(value: 'str', allowlist: 'Allowlist') -> 'str'`
 
 Return the kind of a URL value, one of the ``_KIND_*`` constants.
+
+
+### `_holds_whitespace(value: 'str', kind: 'str') -> 'bool'`
+
+Whether an accepted ``href`` value holds whitespace outside the base64 payload of a ``data:image`` URL.
+
+Expat has normalized a literal TAB, LF and CR in an attribute value to a space already, so every
+space may be a normalized tab or line break, which an HTML parser keeps and the URL parser
+removes (``java<TAB>script:`` is a ``javascript:`` link there; feat-275-svg Task 220.110). Only
+the payload after the comma of an accepted ``data:image/...;base64,`` URL may hold whitespace
+(a base64 decoder skips it, and it is after the scheme and the media type).
 
 
 ### `_name(name: 'str') -> 'str'`

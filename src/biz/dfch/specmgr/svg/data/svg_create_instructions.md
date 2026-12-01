@@ -43,10 +43,12 @@ Read the `specmgr://svg/rules` resource for the full rules. In short:
   `<?plantuml ...?>` instructions are accepted). The profile also holds
   when the image is inlined into an HTML page: editor data of another
   namespace needs a prefix (`inkscape:`), a comment must not start with
-  `>`, and a `title` or `desc` holds no CDATA section, processing
-  instruction or empty-element tag (`<g/>`). specmgr rejects; it never
-  removes content for you. A rejection names the line in the text you
-  passed.
+  `>`, a `title` or `desc` holds text only (no element such as `tspan`, no
+  comment, CDATA section or processing instruction; write `&lt;` for a
+  `<`), and an `href` holds no space, tab or line break (write `%20`;
+  only the base64 data of an embedded image may be split over lines).
+  specmgr rejects; it never removes content for you. A rejection names
+  the line in the text you passed.
 - The specmgr block is written by specmgr as the first child of the root.
   A block already in the file you pass is discarded unread; two blocks, or
   `id="specmgr"` on another element, are rejected.

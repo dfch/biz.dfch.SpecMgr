@@ -46,6 +46,7 @@ from biz.dfch.specmgr.svg.models.v1._errors import (
 )
 
 from ._fixtures import (
+    ATTACKS,
     CORPUS,
     PLAIN_BODY,
     SAMPLE_FRONTMATTER,
@@ -215,15 +216,17 @@ class TestLocate(unittest.TestCase):
 
     def test_title_is_the_first_root_title_with_all_its_character_data(self) -> None:
         cases = {
-            "title-with-markup.svg": "Flow of orders",
-            "title-not-first.svg": "Late title",
-            "plain.svg": "Plain image",
-            "crlf.svg": "CRLF",
-            "bom.svg": "With BOM",
+            # An attack sample since feat-275-svg Task 220.100 (a `title` holds text only); `locate` still reads it.
+            ATTACKS / "title-with-markup.svg": "Flow of orders",
+            CORPUS / "forms" / "title-with-escaped-markup.svg": "Flow <of> orders",
+            CORPUS / "forms" / "title-not-first.svg": "Late title",
+            CORPUS / "forms" / "plain.svg": "Plain image",
+            CORPUS / "forms" / "crlf.svg": "CRLF",
+            CORPUS / "forms" / "bom.svg": "With BOM",
         }
-        for name, expected in cases.items():
-            with self.subTest(file=name):
-                self.assertEqual(locate(read_fixture(CORPUS / "forms" / name)).title_text, expected)
+        for path, expected in cases.items():
+            with self.subTest(file=path.name):
+                self.assertEqual(locate(read_fixture(path)).title_text, expected)
 
     def test_a_nested_title_is_not_the_artifact_title(self) -> None:
         located = locate(read_fixture(CORPUS / "forms" / "title-nested-only.svg"))

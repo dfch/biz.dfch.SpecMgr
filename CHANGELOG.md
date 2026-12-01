@@ -48,10 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     inlined into an HTML page: an unprefixed element of a non-SVG namespace,
     a rebound `xlink:` prefix, a CSS-carrying `style` element of another
     namespace, a comment starting with `>` or `->`, a processing instruction
-    holding `>`, and a CDATA section, a processing instruction, an
-    empty-element tag or a comment in a `style` element inside an SVG
-    `title`/`desc` are rejected; the remaining risk is named in
-    `specmgr://svg/rules`.
+    holding `>`, any element, comment, CDATA section or processing
+    instruction inside an SVG `title`/`desc` (they hold text only, so a
+    nested `title` cannot open an HTML RCDATA element), and whitespace in
+    an `href` (a literal tab or line break, which an XML parser reads as a
+    space and the URL parser removes; only the base64 data of an embedded
+    image may be split over lines) are rejected; the remaining risk is
+    named in `specmgr://svg/rules`.
     specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
     (an `AssertionError`), a `pydantic.ValidationError` or a
     `yaml.YAMLError` whose message names the cause, the line of the text the

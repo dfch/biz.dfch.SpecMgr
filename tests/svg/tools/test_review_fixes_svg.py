@@ -217,6 +217,11 @@ _MORE_WORST_CASES = {
     "css-url: a function inside a URL function": f'<{_FOREIGN} {_LONG}="mask: -{_LONG}-image-set(--{_LONG}(x))"/>',
     "processing-instruction: a `>` in the data": f"<?plantuml {_LONG}>?>",
     "html-integration-point: CDATA": f"<desc><![CDATA[{_LONG}]]></desc>",
+    # feat-275-svg Tasks 220.100 and 220.110 (the closed rules for `title`, `desc` and `href`)
+    "html-integration-point: an element with an end tag": f"<desc><{_FOREIGN}>x</f:{_LONG}></desc>",
+    "html-integration-point: a comment": f"<title><!-- {_LONG} --></title>",
+    "html-integration-point: a processing instruction": f"<desc><?plantuml {_LONG}?></desc>",
+    "href: whitespace": f'<{_FOREIGN}><a href="java script:{"é" * 300}"><rect/></a></f:{_LONG}>',
 }
 
 

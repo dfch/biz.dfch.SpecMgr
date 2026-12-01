@@ -144,7 +144,14 @@ prefix `xlink:` bound to any namespace, because an HTML parser maps the
 prefix, not the namespace) is accepted only as a `#fragment`; on an `a`
 element also as a relative reference or a link with one of the link
 schemes below; on an `image` element also as a `data:image/<type>` URL of
-one of the raster types below.
+one of the raster types below. An accepted `href` holds no whitespace,
+anywhere (leading and trailing included), except inside the base64 payload
+of an accepted `data:image/<type>;base64,` URL (a URL split over lines):
+an XML parser reads a tab or a line break in an attribute value as a
+space, while an HTML parser keeps it and the URL parser removes it, so
+`java<TAB>script:` is a `javascript:` link and `/<TAB>/host` a
+network-path reference when the file is inlined. Write a space in a link
+as `%20`.
 
 (d) CSS, in every element named `style` (in any namespace) and in every
 attribute value: `url()` is accepted only with a `#fragment`, and `@import`
@@ -190,33 +197,36 @@ instruction inside the specmgr block is rejected by the block rule
 (f) Comments: a comment whose text starts with `>` or `->` is rejected
 (rule `comment`): an HTML parser ends `<!-->` and `<!--->` at once, so the
 rest of the comment is markup when the file is inlined. An XML comment holds
-no `--`, so every other comment ends at the same `-->` under both parsers.
+no `--`, so in the SVG content every other comment ends at the same `-->`
+under both parsers. Inside a `title`, `desc` or `foreignObject` element no
+comment is accepted (rule (g)).
 
 (g) HTML integration points: an HTML parser reads the content of an SVG
 `title`, `desc` or `foreignObject` element as HTML (rule
-`html-integration-point`). Inside one, at any depth, a CDATA section and a
-processing instruction are rejected (HTML ends them at the first `>`); an
-element written as an empty-element tag (`<g/>`) is rejected (HTML never
-closes it, so the rest of the image becomes HTML): write it with a start
-tag and an end tag; and a comment inside a `style` element is rejected
-(there the `style` element is HTML raw text, so the comment's text is CSS).
-A comment elsewhere inside one is accepted (rule (f) covers the one place
-where the two parsers end it differently), and so is an element with a
-start tag and an end tag (`<title>Flow <tspan>of</tspan> orders</title>`).
+`html-integration-point`), so such an element holds text only. Inside one,
+at any depth, every element (with a start tag and an end tag or as an
+empty-element tag `<g/>`, of any namespace), comment, CDATA section and
+processing instruction is rejected. There an HTML parser reads a nested
+`title` as text that ends at the first `</title>`, also one inside a
+comment, so `<title>a<title><!-- </title><img ...> --></title></title>`
+runs the `img` element's handler when the file is inlined; it ends a CDATA
+section and a processing instruction at the first `>`, and it never closes
+an empty-element tag. Text and character and entity references are
+accepted: write `&lt;` for a `<` in a title (`<title>Flow &lt;of&gt;
+orders</title>`), and put markup such as `tspan` into a `text` element
+instead.
 
-A URL with a control character, and a network-path reference (one whose
-first two characters are each `/` or `\`: `//`, `\\`, `/\` and `\/`), is
-rejected everywhere; schemes are compared case-insensitively.
+A URL with a control character is rejected everywhere (in an attribute
+value it can only be written as a character reference such as `&#9;`; a
+literal tab or line break is whitespace, see rule (c)), and so is a
+network-path reference (one whose first two characters are each `/` or
+`\`: `//`, `\\`, `/\` and `\/`); schemes are compared case-insensitively.
 
-The remaining risk, which no rule removes: inside an HTML integration point
-a `style` element is HTML raw text, where character and entity references
-are not decoded, while the check reads the decoded XML text (no way is
-known to make a `url(`, an `@import` or a `</style>` from that
-difference). An `attr()` outside a URL function, a string in an
-`@font-face` `src` or in `@namespace`, and a string in `-webkit-cross-fade()`
-are not checked as URLs (no browser was found to load them). A viewer that
-follows neither the HTML parsing rules nor CSS Syntax Level 3 is outside the
-profile.
+The remaining risk, which no rule removes: an `attr()` outside a URL
+function, a string in an `@font-face` `src` or in `@namespace`, and a
+string in `-webkit-cross-fade()` are not checked as URLs (no browser was
+found to load them). A viewer that follows neither the HTML parsing rules
+nor CSS Syntax Level 3 is outside the profile.
 
 The lists are the ones the parser reads (`svg/data/svg_allowlist.json`).
 

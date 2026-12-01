@@ -869,10 +869,17 @@ type or cross-cutting:
   prefixed editor data stays accepted), `xlink:`/`xml:` attributes are
   checked by prefix as well as by namespace, every element named `style`
   is checked as CSS, a comment starting with `>`/`->` (rule `comment`) and
-  an accepted processing instruction holding `>` are rejected, and inside
-  an SVG `title`/`desc`/`foreignObject` (rule `html-integration-point`) a
-  CDATA section, a processing instruction, an empty-element tag and a
-  comment inside a `style` element are rejected; the remaining risk is
+  an accepted processing instruction holding `>` are rejected, an SVG
+  `title`/`desc`/`foreignObject` holds character data only (rule
+  `html-integration-point`, closed in Task 220.100: every element,
+  comment, CDATA section and processing instruction inside one, at any
+  depth, is rejected, since HTML reads its content as HTML and a nested
+  `title` opens RCDATA that ends at a `</title>` inside an XML comment),
+  and an `href` holds no whitespace outside the base64 payload of an
+  accepted `data:image/...;base64,` URL (rule `href`, Task 220.110: expat
+  normalizes a literal TAB/LF/CR to a space, which HTML keeps and the URL
+  parser strips, so `java<TAB>script:` was a relative reference to the
+  check); the remaining risk is
   named in `specmgr://svg/rules` section 4. Line numbers count `CRLF`,
   `CR` and `LF` as one line break each, as expat does
   (`_lines.line_breaks`, Task 210.120). Every rejection names the line
