@@ -301,6 +301,23 @@ def _block_size(frontmatter_: SvgFrontmatter) -> int:
 class TestBlockSizeGuard(_SvgWriteTestCase):
     """Task 250.110 (G1): an oversized specmgr block is a ``ValueError`` naming the limit and the fix."""
 
+    #: The block size these tests compute includes the ``updated`` timestamp a write sets. ``now_timestamp``
+    #: renders the local UTC offset, ``Z`` under UTC (CI) and ``+01:00`` here, so the written block would be
+    #: five bytes shorter on a UTC machine than the fixture's ``+01:00`` timestamps. The clock is pinned to a
+    #: timestamp of the fixture's length so the exact-limit cases do not depend on the machine's time zone.
+    _PINNED_NOW = "2026-12-02T12:00:00.000+01:00"
+
+    def setUp(self) -> None:
+        super().setUp()
+        for module in (
+            "biz.dfch.specmgr.general.tools.set_status",
+            "biz.dfch.specmgr.general.tools.set_classification",
+            "biz.dfch.specmgr.svg.tools._content",
+        ):
+            patcher = mock.patch.object(importlib.import_module(module), "now_timestamp", lambda: self._PINNED_NOW)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
     def _frontmatter_at_the_limit(self) -> SvgFrontmatter:
         """The stored frontmatter (status ``draft``) with a classification that fills the block exactly."""
         stored = parse_svg(self.text()).frontmatter
