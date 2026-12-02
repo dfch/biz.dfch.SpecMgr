@@ -26,9 +26,10 @@ Rollout complete (REQ-003/ACC-007): every whole-body domain's own ``_STATUS_TRAN
 has landed (next to the domain's own ``_ALLOWED_STATUSES`` in its ``models/<v>/frontmatter.py``)
 and is enforced -- ``req`` as the Phase 110 pilot, the remaining whole-body domains as of Phase
 120. The import-time drift assert below is the full-coverage form: keys equal the shared
-``general.tools._domains`` registry (the 14 whole-body domains), and no entry is ``None``. The
-pure core :func:`decide_transition` still treats a ``None`` table as a passthrough (the
-total-decision seam, exercised by tests with temporary tables and by unregistered types).
+``general.tools._domains`` registry (every whole-body domain, ``svg`` since feat-275 Task
+130.100), and no entry is ``None``. The pure core :func:`decide_transition` still treats a
+``None`` table as a passthrough (the total-decision seam, exercised by tests with temporary
+tables and by unregistered types).
 
 **No ``mcp`` dependency here**, like every other private ``general/tools/`` support module: this
 module is plain data plus pure functions (it imports the per-domain closed vocabularies and the

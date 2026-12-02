@@ -72,6 +72,8 @@ from ..txt.models.v1 import SCHEMA_COMMENT_VERSION as TXT_SCHEMA_COMMENT_VERSION
 from ..txt.models.v1.document import TxtDocument
 from ..set.models.v1 import SCHEMA_COMMENT_VERSION as SET_SCHEMA_COMMENT_VERSION
 from ..set.models.v1.document import SetDocument
+from ..svg.models.v1 import SCHEMA_COMMENT_VERSION as SVG_SCHEMA_COMMENT_VERSION
+from ..svg.models.v1.document import SvgDocument
 from ..uc.models.v2 import SCHEMA_COMMENT_VERSION as UC_SCHEMA_COMMENT_VERSION
 from ..uc.models.v2.document import UcDocument
 from ..vcr.models.v1 import SCHEMA_COMMENT_VERSION as VCR_SCHEMA_COMMENT_VERSION
@@ -340,6 +342,23 @@ def generate_set_schema() -> str:
     return json.dumps(schema_dict, indent=2, sort_keys=True) + "\n"
 
 
+def generate_svg_schema() -> str:
+    """Generate SVG's JSON Schema (2020-12 dialect) from ``SvgDocument.model_json_schema()`` (feat-275-svg Phase 120).
+
+    Mirrors :func:`generate_req_schema` exactly, but for ``svg.models.v1``: the ``"$schema"``
+    key is injected the same way, and ``"$comment"`` holds ``svg.models.v1.SCHEMA_COMMENT_VERSION``.
+    ``SvgDocument`` is the parsed view of an ``svg`` document (the frontmatter, the root
+    ``title``/``desc`` texts and the text set); the image body is not part of it.
+
+    Serializes with ``indent=2, sort_keys=True`` plus a trailing newline, for the same
+    byte-identical-output/drift-detection reason as :func:`generate_req_schema`.
+    """
+    schema_dict = SvgDocument.model_json_schema()
+    schema_dict["$schema"] = GenerateJsonSchema.schema_dialect
+    schema_dict["$comment"] = SVG_SCHEMA_COMMENT_VERSION
+    return json.dumps(schema_dict, indent=2, sort_keys=True) + "\n"
+
+
 #: Registry mapping a doc-type name (as accepted by ``--type``) to its
 #: ``generate_x() -> str`` function. Add an entry here when a new document
 #: type's schema generator is implemented.
@@ -353,6 +372,7 @@ _GENERATORS: dict[str, Callable[[], str]] = {
     "rsk": generate_rsk_schema,
     "set": generate_set_schema,
     "sop": generate_sop_schema,
+    "svg": generate_svg_schema,
     "sysrs": generate_sysrs_schema,
     "tsk": generate_tsk_schema,
     "txt": generate_txt_schema,

@@ -29,7 +29,7 @@ stay in exactly one place.
 **Candidate enumeration (REQ-006/REQ-012).** :func:`iter_candidate_paths`
 yields every ``(domain name, on-disk path)`` candidate pair across the
 target whole-body domains -- the full registry set (req, uc, tsk, qa,
-prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set) by default, a
+prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set, svg) by default, a
 caller-supplied, order-preserving, de-duplicated subset otherwise --
 the sharded domains via the shared ``iter_doc_paths`` and ``feat``'s
 ``<base>/<id>/README.md`` folder shape via its own bespoke
@@ -71,6 +71,16 @@ cache's ``embed_fn`` closures, where it is called on the exact
 already-read file text and never re-reads the file itself (the cache's
 own TOCTOU contract, DEC bfd76370).
 
+**The ``svg`` domain (feat-275-svg Task 170.110, REQ-017).** An ``svg``
+candidate is not markdown: :func:`candidate_similarity_text` handles it in
+its own branch, before the markdown split, by running ``parse_svg`` and
+composing the embedding text from the root ``title`` (the title), the
+non-bookkeeping frontmatter fields and the root ``desc`` (the body) -- the
+text set, never the raw image text, nested ``title`` elements or ``text``
+labels. An ``svg`` file that fails to parse is the failed candidate whose
+embedding text is the ``FAILED_TO_PARSE_MARKER`` only (never the raw file
+text, which is image markup); :func:`svg_failed_similarity_text` builds it.
+
 **Dependency-light.** Standard library + ``python-frontmatter`` (base
 dependency) + the Phase 1/2 ``general.tools`` siblings only -- no
 ``fastembed``, no ``numpy``, no ``mcp``: importable on a base/
@@ -87,8 +97,9 @@ from typing import Any
 
 import frontmatter
 
+from ...svg.models.v1 import parse_svg
 from ._domains import WHOLE_BODY_DOMAINS, whole_body_domain
-from ._listing import DEFAULT_ERROR_TYPES
+from ._listing import DEFAULT_ERROR_TYPES, FAILED_TO_PARSE_MARKER
 from ._path_safety import assert_within, validate_id
 from ._similarity_text import (
     SimilarityText,
@@ -98,11 +109,17 @@ from ._similarity_text import (
 )
 
 __all__ = [
+    "SVG_DOMAIN",
     "candidate_similarity_text",
     "is_parseable",
     "iter_candidate_paths",
     "resolve_source",
+    "svg_failed_similarity_text",
 ]
+
+#: The ``svg`` domain name: the one candidate domain whose text is not markdown (feat-275-svg Task
+#: 170.110).
+SVG_DOMAIN = "svg"
 
 
 def iter_candidate_paths(target_types: Sequence[str] | None = None) -> Iterator[tuple[str, Path]]:
@@ -110,7 +127,7 @@ def iter_candidate_paths(target_types: Sequence[str] | None = None) -> Iterator[
 
     The default target set is the full :data:`WHOLE_BODY_DOMAINS`
     registry set (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr,
-    sysrs, txt, set); a
+    sysrs, txt, set, svg); a
     caller-supplied ``target_types`` restricts the walk to that
     (order-preserving, de-duplicated) subset. Within each domain the
     paths come from the domain's own registry adapter -- the shared
@@ -280,6 +297,49 @@ def is_parseable(domain: str, text: str) -> bool:
     return True
 
 
+def svg_failed_similarity_text() -> SimilarityText:
+    """Build the failed ``svg`` candidate's :class:`SimilarityText` (feat-275-svg Task 170.110, REQ-017).
+
+    The ``FAILED_TO_PARSE_MARKER`` title/status with ``id = None``, like every failed candidate,
+    but the embedding text is the marker only: an ``svg`` file is image markup, and its raw text
+    is never embedded (a markdown domain's failed candidate embeds its raw text,
+    ``failed_similarity_text``).
+
+    Returns:
+        The marker :class:`SimilarityText` of a failed ``svg`` candidate.
+    """
+    result = failed_similarity_text(FAILED_TO_PARSE_MARKER)
+    return result
+
+
+def _svg_similarity_text(text: str) -> SimilarityText:
+    """Build one ``svg`` candidate's :class:`SimilarityText` from its exact file text (REQ-017).
+
+    ``parse_svg`` runs over ``text``; every failure in the three shared parse-failure channels
+    (:data:`DEFAULT_ERROR_TYPES` -- every ``SvgParseError`` is an ``AssertionError``) is the failed
+    ``svg`` candidate (:func:`svg_failed_similarity_text`), so no parse failure leaves this
+    function. A parsed document's embedding text is :func:`compose_embedding_text` over the root
+    ``title`` (the title), the frontmatter (its bookkeeping keys and ``None`` values filtered
+    there) and the root ``desc`` (the body; empty when the image has none).
+    """
+    assert isinstance(text, str), type(text)
+
+    try:
+        doc = parse_svg(text)
+    except DEFAULT_ERROR_TYPES:
+        result = svg_failed_similarity_text()
+        return result
+
+    embedding_text = compose_embedding_text(doc.title, doc.frontmatter.model_dump(), doc.desc or "")
+    result = SimilarityText(
+        embedding_text=embedding_text,
+        title=doc.title,
+        id_=doc.frontmatter.id,
+        status=doc.frontmatter.status,
+    )
+    return result
+
+
 def candidate_similarity_text(domain: str, text: str) -> SimilarityText:
     """Build one candidate document's :class:`SimilarityText` (REQ-005/REQ-009).
 
@@ -298,6 +358,9 @@ def candidate_similarity_text(domain: str, text: str) -> SimilarityText:
       ``_similarity_text.failed_similarity_text``: the full raw text as
       the embedding input, the ``FAILED_TO_PARSE_MARKER`` title/status,
       ``id = None`` (REQ-009).
+    - **``svg``** (feat-275-svg Task 170.110, REQ-017) -- handled first, in its own branch:
+      the text set (root ``title`` + non-bookkeeping frontmatter + root ``desc``) for a parsed
+      image, the marker-only failed candidate for one that fails to parse.
 
     Purely a function of ``(domain, text)`` -- no file I/O of its own:
     called on the exact already-read file text inside the embedding
@@ -324,6 +387,12 @@ def candidate_similarity_text(domain: str, text: str) -> SimilarityText:
     """
     assert isinstance(domain, str), type(domain)
     assert isinstance(text, str), type(text)
+
+    # feat-275-svg Task 170.110: an svg file is not markdown -- the frontmatter split and the
+    # first-H1 assert below would raise for it outside the caught parse, so it branches off first.
+    if domain == SVG_DOMAIN:
+        result = _svg_similarity_text(text)
+        return result
 
     parse_fn = whole_body_domain(domain).parse_text
     try:

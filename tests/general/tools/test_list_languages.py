@@ -360,7 +360,8 @@ class TestListLanguagesGuards(_TempDocsMixin):
         self.assertIn(clause, str(write_guard.exception))
         self.assertIn(clause, str(listing_guard.exception))
 
-    def test_all_thirteen_domains_are_accepted_by_the_type_guard(self):
+    def test_all_fourteen_domains_are_accepted_by_the_type_guard(self):
+        self.assertEqual(len(LANGUAGE_AWARE_DOMAINS), 14)
         for domain in LANGUAGE_AWARE_DOMAINS:
             with self.subTest(domain=domain):
                 with self.assertRaises(LookupError):  # past the guards: only the not-found of a missing id

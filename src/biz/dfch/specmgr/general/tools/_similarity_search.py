@@ -102,7 +102,12 @@ from pathlib import Path
 from ..models import SimilarityHit
 from ._embedding import EmbeddingProvider, Vector, _similarity_availability, get_default_provider
 from ._embedding_cache import read_embedding
-from ._similarity_corpus import candidate_similarity_text, iter_candidate_paths
+from ._similarity_corpus import (
+    SVG_DOMAIN,
+    candidate_similarity_text,
+    iter_candidate_paths,
+    svg_failed_similarity_text,
+)
 from ._similarity_text import SimilarityText
 
 __all__ = [
@@ -242,6 +247,14 @@ def collect_candidates(
             ``list_<domain>``): the walk continues with the remaining
             candidates. Any other failure (a provider failure on a cache
             miss, a parser invariant break) propagates uncaught.
+        UnicodeDecodeError:
+            Does **not** raise for an ``svg`` candidate whose bytes are not
+            UTF-8 (feat-275-svg Task 170.110, REQ-017; SVG files are
+            produced by external tools): it becomes the failed ``svg``
+            candidate (the marker-only embedding text, embedded on every
+            call and never cached, since the shared embedding cache stays
+            unchanged). A markdown candidate's ``UnicodeDecodeError`` still
+            propagates, as before.
     """
     assert provider is not None, type(provider)
     assert isinstance(candidates, Iterator), type(candidates)
@@ -252,6 +265,11 @@ def collect_candidates(
             vector, similarity_text = read_embedding(domain, path, make_embed_fn(provider, domain))
         except FileNotFoundError:
             continue
+        except UnicodeDecodeError:
+            if domain != SVG_DOMAIN:
+                raise
+            similarity_text = svg_failed_similarity_text()
+            vector = provider.embed([similarity_text.embedding_text])[0]
         collected.append(CollectedCandidate(domain=domain, path=path, text=similarity_text, vector=vector))
 
     result = collected

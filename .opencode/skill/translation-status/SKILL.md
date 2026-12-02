@@ -1,6 +1,6 @@
 ---
 name: translation-status
-description: Use when checking which languages a specmgr document exists in or whether a translation is still in sync with its source -- e.g. "which languages exist for REQ ...", "list the translations of ...", "is the German translation of ... up to date", "check translation drift", "is the German version of this decision stale" (the read-only list_languages and check_translation_drift MCP tools) -- whether surfaced by an explicit /translation-status request or organically while working with specmgr documents and language variants. Whole-body domains req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set only; feat is always English and out of scope.
+description: Use when checking which languages a specmgr document exists in or whether a translation is still in sync with its source -- e.g. "which languages exist for REQ ...", "list the translations of ...", "is the German translation of ... up to date", "check translation drift", "is the German version of this decision stale" (the read-only list_languages and check_translation_drift MCP tools) -- whether surfaced by an explicit /translation-status request or organically while working with specmgr documents and language variants. Whole-body domains req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set/svg only; feat is always English and out of scope.
 ---
 
 # Translation Status
@@ -29,7 +29,9 @@ deterministic specmgr tools; you only call them and report what they return.
    than the variant's, with both timestamps and `source_ahead_by_seconds`).
    `in_sync` is true only when there is no structural finding, the variant is
    not stale, and the timestamps could be compared. Prose, wording, frontmatter
-   values, and `prb`'s English `problem_statement` are never compared.
+   values, and `prb`'s English `problem_statement` are never compared. For an
+   `svg` image structure is not compared at all: its only structural finding
+   is `unparseable`, never `missing`, `extra` or `reordered`.
 3. **Report** the findings as returned (language list, structural findings with
    their heading and positions, the staleness verdict). If drift is found,
    suggest the `/translate` command (the `translate-artifact` skill) to bring

@@ -25,7 +25,7 @@ the reference-graph rulebook (``specmgr://reference-graph`` /
 ``general/data/general_reference_graph.md`` §2–§5): one node per artifact
 (label = the document title, truncated to the ``SPECMGR_DIAGRAM_MAX_TITLE``
 label limit, default 40), a stereotype + colour per artifact type (the
-frozen 15-entry palette), nodes grouped into per-domain curly
+frozen 16-entry palette), nodes grouped into per-domain curly
 ``component "TYPE" { … }`` domain groups (the 2026-10-15 corrected form,
 rulebook §2.7), one label-free edge per unique reference (``{src} -->
 {dst}`` -- the referenced item carries the incoming arrow), every edge
@@ -47,7 +47,7 @@ existing-but-broken source returns the non-raising
 :class:`~biz.dfch.specmgr.general.models.ParseFailureResult` -- case 3 of the
 DEC 519d1206 workaround chain -- with the ``error`` text byte-identical to
 the domain's ``list_<d>`` failed-row ``error`` for the same file (DEC
-9080b37c) for the 14 whole-body domains, time-qualified by DEC 3982712a for
+9080b37c) for the 15 whole-body domains, time-qualified by DEC 3982712a for
 ``feat`` (``get_feat`` the unconditional full-fidelity authority), the
 ``title`` override (replaces the graph's title before rendering; the
 renderer sanitizes the title but never truncates it), and the ``max_label``
@@ -78,7 +78,7 @@ from ...general.tools._reference_graph import (
     build_source_graph,
 )
 from ...server import mcp
-from ._domains import ALL_DOMAINS, FEAT, WholeBodyType
+from ._domains import ALL_DOMAINS, FEAT, WholeBodyType, whole_body_domain
 
 __all__ = ["get_reference_diagram"]
 
@@ -165,7 +165,8 @@ def _broken_source_failure(type_: str, id_: str) -> ParseFailureResult | None:
     if type_ == FEAT:
         failure = find_feat_parse_failure(base_dir, id_)
     else:
-        failure = find_parse_failure(base_dir, id_, read_fn)
+        # feat-275-svg Task 170.120: the name match uses the domain's own suffix (``.svg`` for svg).
+        failure = find_parse_failure(base_dir, id_, read_fn, suffix=whole_body_domain(type_).suffix)
     if failure is None:
         result: ParseFailureResult | None = None
         return result
@@ -202,7 +203,7 @@ def _broken_source_failure(type_: str, id_: str) -> ParseFailureResult | None:
         "source raises the source domain's own `XNotFoundError`; an existing-but-broken source "
         "returns the non-raising `ParseFailureResult` (`error`/`path`/`id`, the `error` text "
         "byte-identical to the domain's `list_<d>` failed-row `error` for the same file (DEC "
-        "9080b37c) for the 14 whole-body domains -- time-qualified by DEC 3982712a for `feat`). "
+        "9080b37c) for the 15 whole-body domains -- time-qualified by DEC 3982712a for `feat`). "
         "Returns PlantUML source (not a specmgr document) "
         "-- run it through "
         "`specmgr plantuml-check` (CLI) or the `validate_plantuml` tool for a validation verdict."
@@ -222,7 +223,7 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
 
     The source is identified by ``type`` (every whole-body domain
     ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-    ``feat``/``vcr``/``sysrs``/``txt``/``set``) and its own
+    ``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) and its own
     ``id``. The graph
     is the source document, its outgoing reference neighbourhood to
     ``depth`` (level 0 = the source; a level-k node is expanded only if
@@ -247,7 +248,7 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
     :class:`~biz.dfch.specmgr.general.models.ParseFailureResult` (case 3 of
     the DEC 519d1206 workaround chain) instead of raising -- its ``error``
     text is byte-identical to that domain's ``list_<d>`` failed-row
-    ``error`` for the same file (DEC 9080b37c) for the 14 whole-body
+    ``error`` for the same file (DEC 9080b37c) for the 15 whole-body
     domains -- time-qualified by DEC 3982712a for ``feat`` (``get_feat``
     the unconditional full-fidelity authority). The build then never
     raises for target-side content (a dangling target becomes the unresolved
@@ -267,7 +268,7 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
     type:
         The source document's type / domain: one of ``req``,
         ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``,
-        ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     id:
         The source document's specmgr-assigned identifier (the canonical
         lowercase-hex UUID for every domain other than ``feat``; the full
@@ -279,7 +280,7 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
         (rulebook §3.2).
     reverse:
         When ``True``, add the direct incoming references to the source
-        (the additive 14-domain scan, rulebook §3.2).
+        (the additive 15-domain scan, rulebook §3.2).
     include_feat:
         When ``False``, apply the FEAT exclusion (rulebook §3.5) last: drop
         every FEAT node except this source (when it is one), then every
@@ -299,7 +300,7 @@ def get_reference_diagram(  # pylint: disable=too-many-arguments,too-many-positi
     Raises
     ------
     ValueError
-        ``type`` is outside the 14-domain vocabulary, ``id`` is a
+        ``type`` is outside the 15-domain vocabulary, ``id`` is a
         path-injection attempt or not in the dispatched domain's own format
         (for ``feat``: not a full ``feat-NNN-slug``), or ``depth`` is not a
         plain ``int`` in 1..5 -- all raised before any filesystem access;

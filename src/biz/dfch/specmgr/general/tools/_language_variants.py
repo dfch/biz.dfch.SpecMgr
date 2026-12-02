@@ -27,10 +27,13 @@ position), and discovers the
 language directories of a domain through the shared :func:`~biz.dfch.specmgr.general.tools._doc_paths.
 iter_language_dirs`. Nothing here writes, creates, or invalidates anything.
 
-**Per-domain adapters.** The thirteen i18n-eligible domains (:data:`~biz.dfch.specmgr.general.tools._language_guard.
+**Per-domain adapters.** The fourteen i18n-eligible domains (:data:`~biz.dfch.specmgr.general.tools._language_guard.
 LANGUAGE_AWARE_DOMAINS`) all expose the same three callables under the same names -- ``<d>.tools._paths.<d>_base_dir``,
 ``<d>.tools._io.load_by_id``, ``<d>.tools._cache.read_<d>`` -- so the adapter table is built by one loop instead of
-33 hand-written imports; a domain that lacks one fails at import time, loudly.
+42 hand-written imports; a domain that lacks one fails at import time, loudly. The fourth adapter field, the document
+file suffix, is read from the domain registry (``WholeBodyDomain.suffix``: ``.md`` for every markdown domain, ``.svg``
+for ``svg``, feat-275-svg Task 180.100), so a document of a domain with another suffix is located (and its parse
+failure surfaced) exactly like a markdown document.
 
 **Located, parseable or not.** :func:`locate` returns a :class:`Location` for a document that exists on disk: a
 healthy one carries ``parseable=True``; a document that exists but fails to parse (a broken file, or a language whose
@@ -51,6 +54,7 @@ from pydantic import ValidationError
 
 from ..models.language_list_result import LanguageEntry, LanguageListResult
 from ._doc_paths import doc_domain_base_dir, find_parse_failure, iter_language_dirs
+from ._domains import whole_body_domain
 from ._language_guard import LANGUAGE_AWARE_DOMAINS
 from ._path_safety import DEFAULT_LANGUAGE, assert_within
 
@@ -59,11 +63,12 @@ __all__ = ["Location", "list_language_variants", "locate"]
 
 @dataclass(frozen=True)
 class _DomainAdapter:
-    """One domain's three language-aware callables (see the module docstring)."""
+    """One domain's three language-aware callables plus its document file suffix (see the module docstring)."""
 
     base_dir: Callable[[str | None], Path]
     load_by_id: Callable[[Path, str], tuple[Path, object]]
     read: Callable[[Path], object]
+    suffix: str
 
 
 @dataclass(frozen=True)
@@ -99,6 +104,7 @@ def _build_adapters() -> dict[str, _DomainAdapter]:
             base_dir=getattr(paths, f"{domain}_base_dir"),
             load_by_id=io.load_by_id,
             read=getattr(cache, f"read_{domain}"),
+            suffix=whole_body_domain(domain).suffix,
         )
     return result
 
@@ -137,7 +143,7 @@ def locate(type_: str, id_: str, language: str) -> Location:
     Parameters
     ----------
     type_:
-        One of the thirteen i18n-eligible domains.
+        One of the fourteen i18n-eligible domains.
     id_:
         The document id (shared by every language variant).
     language:
@@ -165,7 +171,7 @@ def locate(type_: str, id_: str, language: str) -> Location:
     try:
         path, _document = adapter.load_by_id(base_dir, id_)
     except LookupError:
-        failure = find_parse_failure(base_dir, id_, _reader_reporting_table_errors(adapter.read))
+        failure = find_parse_failure(base_dir, id_, _reader_reporting_table_errors(adapter.read), suffix=adapter.suffix)
         if failure is None:
             raise
         failure_path, error = failure
@@ -186,14 +192,14 @@ def list_language_variants(type_: str, id_: str) -> LanguageListResult:
     above already covered it, the same ``DEFAULT_LANGUAGE`` skip :func:`~biz.dfch.specmgr.general.tools._doc_paths.
     iter_doc_paths_all_languages` carries), each through :func:`locate`. ``"en"`` leads the result when the EN
     source exists and is never invented when it does not; the other languages follow sorted by code. A variant
-    that exists but fails to parse is listed with ``parseable=False``. Only ``.md`` documents participate (the
-    domains' own scans are ``*.md`` globs), so a non-``.md`` sibling asset or a shape-invalid directory name is
-    never reported.
+    that exists but fails to parse is listed with ``parseable=False``. Only documents with the domain's own file
+    suffix participate (the domains' own scans are ``*.md`` globs, ``*.svg`` for ``svg``), so a sibling asset of
+    another suffix or a shape-invalid directory name is never reported.
 
     Parameters
     ----------
     type_:
-        One of the thirteen i18n-eligible domains (already validated by the caller).
+        One of the fourteen i18n-eligible domains (already validated by the caller).
     id_:
         The document id (already validated by the caller).
 

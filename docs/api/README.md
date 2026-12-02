@@ -407,6 +407,44 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.sop.tools.get_sop_template`](biz.dfch.specmgr.sop.tools.get_sop_template.md) — ``@mcp.tool()`` wrapper: get_sop_template (Task 2.2).
 - [`biz.dfch.specmgr.sop.tools.list_sop`](biz.dfch.specmgr.sop.tools.list_sop.md) — ``@mcp.tool()`` wrapper: list_sop (Task 2.2).
 - [`biz.dfch.specmgr.sop.tools.parse_sop`](biz.dfch.specmgr.sop.tools.parse_sop.md) — ``@mcp.tool()`` wrapper: parse_sop (Task 2.2).
+- [`biz.dfch.specmgr.svg`](biz.dfch.specmgr.svg.md) — SVG (``svg``) domain -- an SVG image that carries the specmgr frontmatter inside the SVG itself.
+- [`biz.dfch.specmgr.svg.models`](biz.dfch.specmgr.svg.models.md) — SVG (``svg``) models -- the versioned schema and parser of ``svg`` documents.
+- [`biz.dfch.specmgr.svg.models.v1`](biz.dfch.specmgr.svg.models.v1.md) — SVG (``svg``) models v1 -- the frontmatter model, the document model and the parser.
+- [`biz.dfch.specmgr.svg.models.v1._block`](biz.dfch.specmgr.svg.models.v1._block.md) — The specmgr block and the body of an ``svg`` file (feat-275-svg Phase 100, REQ-003 to REQ-005, REQ-008, REQ-009).
+- [`biz.dfch.specmgr.svg.models.v1._css`](biz.dfch.specmgr.svg.models.v1._css.md) — A CSS tokenizer for rule (d) of the security profile (feat-275-svg Task 200.100).
+- [`biz.dfch.specmgr.svg.models.v1._errors`](biz.dfch.specmgr.svg.models.v1._errors.md) — The failure exceptions of the ``svg`` parser (feat-275-svg Phase 100).
+- [`biz.dfch.specmgr.svg.models.v1._lines`](biz.dfch.specmgr.svg.models.v1._lines.md) — Map the lines of a composed text back to the lines of the caller's text (feat-275-svg Task 190.130).
+- [`biz.dfch.specmgr.svg.models.v1._precheck`](biz.dfch.specmgr.svg.models.v1._precheck.md) — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
+- [`biz.dfch.specmgr.svg.models.v1._security`](biz.dfch.specmgr.svg.models.v1._security.md) — The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
+- [`biz.dfch.specmgr.svg.models.v1._text`](biz.dfch.specmgr.svg.models.v1._text.md) — The text set of an ``svg`` document (feat-275-svg Phase 100, REQ-017).
+- [`biz.dfch.specmgr.svg.models.v1.adopt_result`](biz.dfch.specmgr.svg.models.v1.adopt_result.md) — Pydantic model for the result of ``adopt_svg`` (feat-275-svg Phase 120, REQ-013).
+- [`biz.dfch.specmgr.svg.models.v1.document`](biz.dfch.specmgr.svg.models.v1.document.md) — Pydantic model for a parsed ``svg`` document (feat-275-svg Phase 100).
+- [`biz.dfch.specmgr.svg.models.v1.frontmatter`](biz.dfch.specmgr.svg.models.v1.frontmatter.md) — SVG (``svg``) frontmatter, narrowing the generic ``MarkdownFrontmatter`` (REQ-006, REQ-007).
+- [`biz.dfch.specmgr.svg.models.v1.parser`](biz.dfch.specmgr.svg.models.v1.parser.md) — Parse the text of an ``svg`` file into an :class:`SvgDocument` (feat-275-svg Phase 100).
+- [`biz.dfch.specmgr.svg.models.v1.summary`](biz.dfch.specmgr.svg.models.v1.summary.md) — Pydantic model for one line of ``svg`` listing output (``list_svg``, feat-275-svg Phase 120).
+- [`biz.dfch.specmgr.svg.prompts`](biz.dfch.specmgr.svg.prompts.md) — MCP prompt wrappers for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.prompts.create_svg`](biz.dfch.specmgr.svg.prompts.create_svg.md) — ``@mcp.prompt()``: create_svg (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.prompts.update_svg`](biz.dfch.specmgr.svg.prompts.update_svg.md) — ``@mcp.prompt()``: update_svg (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.resources`](biz.dfch.specmgr.svg.resources.md) — MCP resource registrations for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.resources.svg_example`](biz.dfch.specmgr.svg.resources.svg_example.md) — Resource: specmgr://svg/example (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.resources.svg_rules`](biz.dfch.specmgr.svg.resources.svg_rules.md) — Resource: specmgr://svg/rules (feat-275-svg Phase 120, REQ-010, REQ-014, REQ-016, REQ-017).
+- [`biz.dfch.specmgr.svg.resources.svg_template`](biz.dfch.specmgr.svg.resources.svg_template.md) — Resource: specmgr://svg/template (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.tools`](biz.dfch.specmgr.svg.tools.md) — MCP tool wrappers for ``svg`` documents (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.tools._cache`](biz.dfch.specmgr.svg.tools._cache.md) — Per-domain content-hash-validated read cache singleton for ``svg`` documents (feat-275-svg Phase 120).
+- [`biz.dfch.specmgr.svg.tools._content`](biz.dfch.specmgr.svg.tools._content.md) — Argument checks and body preparation shared by ``create_svg`` and ``adopt_svg`` (feat-275-svg Phase 120).
+- [`biz.dfch.specmgr.svg.tools._io`](biz.dfch.specmgr.svg.tools._io.md) — Thin file read helpers over ``parse_svg`` (feat-275-svg Phase 120).
+- [`biz.dfch.specmgr.svg.tools._lock`](biz.dfch.specmgr.svg.tools._lock.md) — Per-document in-process lock guarding ``svg`` document mutations (feat-275-svg Phase 120).
+- [`biz.dfch.specmgr.svg.tools._paths`](biz.dfch.specmgr.svg.tools._paths.md) — SVG (``svg``) base directory resolution and id -> path lookup (feat-275-svg Phase 120, REQ-002).
+- [`biz.dfch.specmgr.svg.tools._splice`](biz.dfch.specmgr.svg.tools._splice.md) — The line-range splice of an ``svg`` body for the generic ``update`` tool (feat-275-svg Task 150.100).
+- [`biz.dfch.specmgr.svg.tools._write`](biz.dfch.specmgr.svg.tools._write.md) — Compose, validate and write an ``svg`` document (feat-275-svg Phase 120, REQ-005).
+- [`biz.dfch.specmgr.svg.tools.adopt_svg`](biz.dfch.specmgr.svg.tools.adopt_svg.md) — ``@mcp.tool()`` wrapper: adopt_svg (feat-275-svg Phase 120, REQ-013).
+- [`biz.dfch.specmgr.svg.tools.create_svg`](biz.dfch.specmgr.svg.tools.create_svg.md) — ``@mcp.tool()`` wrapper: create_svg (feat-275-svg Phase 120, REQ-012).
+- [`biz.dfch.specmgr.svg.tools.get_svg`](biz.dfch.specmgr.svg.tools.get_svg.md) — ``@mcp.tool()`` wrapper: get_svg (feat-275-svg Phase 120, REQ-014, REQ-016).
+- [`biz.dfch.specmgr.svg.tools.get_svg_example`](biz.dfch.specmgr.svg.tools.get_svg_example.md) — ``@mcp.tool()`` wrapper: get_svg_example (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.tools.get_svg_schema`](biz.dfch.specmgr.svg.tools.get_svg_schema.md) — ``@mcp.tool()`` wrapper: get_svg_schema (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.tools.get_svg_template`](biz.dfch.specmgr.svg.tools.get_svg_template.md) — ``@mcp.tool()`` wrapper: get_svg_template (feat-275-svg Phase 120, REQ-014).
+- [`biz.dfch.specmgr.svg.tools.list_svg`](biz.dfch.specmgr.svg.tools.list_svg.md) — ``@mcp.tool()`` wrapper: list_svg (feat-275-svg Phase 120, REQ-014, REQ-016).
+- [`biz.dfch.specmgr.svg.tools.parse_svg`](biz.dfch.specmgr.svg.tools.parse_svg.md) — ``@mcp.tool()`` wrapper: parse_svg (feat-275-svg Phase 120, REQ-014).
 - [`biz.dfch.specmgr.sysrs`](biz.dfch.specmgr.sysrs.md) — System Requirements Specification (SYSRS) domain -- an aggregator document type that
 - [`biz.dfch.specmgr.sysrs.models`](biz.dfch.specmgr.sysrs.models.md) — System Requirements Specification (SYSRS) models -- Pydantic schema and parser powered by the generic
 - [`biz.dfch.specmgr.sysrs.models.v1`](biz.dfch.specmgr.sysrs.models.v1.md) — System Requirements Specification (SYSRS) models -- Pydantic schema and parser powered by the generic

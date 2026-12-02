@@ -40,6 +40,13 @@ Drift is about structure and staleness, never about wording or translation quali
 values and ``prb``'s regex-locked English ``problem_statement`` lead paragraph (DEC 38efdb66 item 11) are invisible
 to it. The tool is strictly read-only: it writes, creates, and invalidates nothing.
 
+**``svg`` (feat-275-svg Task 180.100, REQ-019).** An image has no heading skeleton, so structure is not compared for
+``svg``: a side is never reduced to a skeleton, and the only structural finding is the ``unparseable`` one for a side
+that fails to parse (never ``missing``, ``extra`` or ``reordered``). Staleness compares the ``updated`` values of the
+two frontmatters, each read from the side's specmgr ``metadata`` block (by its XML meaning, independent of whether the
+rest of the file parses); a side whose block cannot be read has no timestamp, reported in ``staleness_error``. The
+result model is unchanged.
+
 **Languages.** ``language`` is the variant (always non-EN: ``"en"`` is the canonical source form, never a translation
 target -- the ``translate_artifact`` prompt's own rule); ``source_language`` (default ``"en"``) may be any language
 with a heading table, since both sides are resolved the same way. Both are shape-guarded and table-probed before any
@@ -59,6 +66,8 @@ import yaml
 
 from ...models.md._markdown import format_text
 from ...server import mcp
+from ...svg.models.v1 import SvgParseError
+from ...svg.models.v1._block import split as split_svg
 from ..models.heading_table import resolve_heading_table
 from ..models.translation_drift import (
     DriftFinding,
@@ -85,14 +94,40 @@ def _locate_or_explain(type_: str, id_: str, language: str, role: str) -> Locati
     return result
 
 
+#: The one domain whose documents are not markdown (feat-275-svg): no heading skeleton, the frontmatter in the
+#: specmgr ``metadata`` block.
+_SVG_DOMAIN = "svg"
+
+
+def _read_svg_updated(text: str) -> object:
+    """Return the raw ``updated`` value of an ``svg`` file's frontmatter, or ``None`` if the block cannot be read.
+
+    The frontmatter text is the character data of the specmgr block (``svg.models.v1._block.split``, read by its XML
+    meaning), loaded like a markdown document's leading frontmatter. A file with no block, more than one block, a
+    block in another form or a text that is not well-formed has no readable timestamp (its parse error, if any, is
+    already carried by the ``unparseable`` finding).
+    """
+    try:
+        frontmatter_text, _body = split_svg(text)
+        post = frontmatter.loads(frontmatter_text)
+    except (SvgParseError, yaml.YAMLError, ValueError):
+        result: object = None
+        return result
+    result = post.metadata.get("updated")
+    return result
+
+
 def _read_side(
+    type_: str,
     location: Location,
 ) -> tuple[list[SkeletonEntry] | None, object, DriftFinding | None]:
     """Read one document's heading skeleton and raw ``updated`` value, plus its ``unparseable`` finding if any.
 
     The skeleton and the timestamp are read from the raw on-disk text (frontmatter split, body mdformat-normalized
     exactly as the parser does), independent of whether the document parses -- a document whose frontmatter cannot
-    be split yields ``(None, None, ...)`` for them (its parse error is already carried by the finding).
+    be split yields ``(None, None, ...)`` for them (its parse error is already carried by the finding). An ``svg``
+    document never has a skeleton (``None``: structure is not compared for an image, feat-275-svg REQ-019); its
+    timestamp is read from the specmgr block (:func:`_read_svg_updated`).
     """
     finding: DriftFinding | None = None
     if not location.parseable:
@@ -104,6 +139,10 @@ def _read_side(
             message=f"the {location.language!r} document at {location.path} fails to parse: {location.error}",
         )
     text = location.path.read_text(encoding="utf-8")
+    if type_ == _SVG_DOMAIN:
+        skeleton_none: list[SkeletonEntry] | None = None
+        result = skeleton_none, _read_svg_updated(text), finding
+        return result
     try:
         post = frontmatter.loads(text)
     except (yaml.YAMLError, ValueError):
@@ -130,7 +169,9 @@ def _read_side(
         "each `missing` (a source section the variant lacks), `extra` (a variant section the source lacks) and "
         "`reordered` section with its canonical `heading`, `path`, `level` and positions; a document that fails to "
         "parse is an `unparseable` finding carrying the parse error (byte-identical to list_<d>'s failure text), "
-        "never raised. STALENESS: `stale` is true iff the source's frontmatter `updated` is strictly newer than the "
+        "never raised. For `svg` (an image) structure is not compared: the only structural finding is `unparseable`, "
+        "never `missing`, `extra` or `reordered`, and the timestamps are read from the specmgr metadata block. "
+        "STALENESS: `stale` is true iff the source's frontmatter `updated` is strictly newer than the "
         "variant's (compared as offset-aware datetimes; equal is not stale), with both timestamps, the signed "
         "`source_ahead_by_seconds`, and `staleness_error` when a timestamp is missing or unparseable. `in_sync` is "
         "true iff there is no structural finding, the variant is not stale and staleness could be determined. "
@@ -152,9 +193,9 @@ def check_translation_drift(
     Parameters
     ----------
     type:
-        The document type: one of the thirteen i18n-eligible domains ``req``, ``uc``, ``tsk``, ``qa``, ``prb``,
-        ``gol``, ``rsk``, ``dec``, ``sop``, ``vcr``, ``sysrs``, ``txt``, ``set`` (``feat`` is permanently
-        English and rejected).
+        The document type: one of the fourteen i18n-eligible domains ``req``, ``uc``, ``tsk``, ``qa``, ``prb``,
+        ``gol``, ``rsk``, ``dec``, ``sop``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg`` (``feat`` is permanently
+        English and rejected; for ``svg`` structure is not compared, only staleness and ``unparseable``).
     id:
         The artifact's specmgr-assigned id (shared by both languages).
     language:
@@ -180,7 +221,7 @@ def check_translation_drift(
         filesystem access).
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError / PrbNotFoundError /
     GolNotFoundError / RskNotFoundError / DecNotFoundError / SopNotFoundError / VcrNotFoundError /
-    SysrsNotFoundError
+    SysrsNotFoundError / TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         The source or the variant document does not exist at all (the domain's own not-found error, naming the
         missing side); a document that exists but fails to parse is an ``unparseable`` finding instead.
     """
@@ -199,8 +240,8 @@ def check_translation_drift(
     source = _locate_or_explain(type, id, source_language, "source")
     variant = _locate_or_explain(type, id, language, "variant")
 
-    source_skeleton, source_updated, source_failure = _read_side(source)
-    variant_skeleton, variant_updated, variant_failure = _read_side(variant)
+    source_skeleton, source_updated, source_failure = _read_side(type, source)
+    variant_skeleton, variant_updated, variant_failure = _read_side(type, variant)
 
     structural = [finding for finding in (source_failure, variant_failure) if finding is not None]
     if source_skeleton is not None and variant_skeleton is not None:

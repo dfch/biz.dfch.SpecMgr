@@ -75,7 +75,13 @@ feat one), so no test observes another test's cached state under
 a hand-listed tuple) with ``self.subTest(domain=...)``, so a future 13th
 flat domain is picked up by construction; the six dedicated feat classes use
 ``SPECMGR_FEAT_DIR`` plus the real ``create_feat`` lifecycle instead,
-mirroring the structural test's own flat/feat split.
+mirroring the structural test's own flat/feat split. The delete rows (``svg`` included since
+feat-275 Phase 160), the update rows (``svg`` included
+since feat-275 Phase 150, which changes its root ``title`` line instead of an H1), the set_status and
+set_classification rows (``svg`` included since feat-275 Phase 140), the create and the list rows
+cover every flat domain, ``svg`` included, whose fixtures are the packaged
+``.svg`` template (the ``id:`` line inside the CDATA block, ``.svg`` file names, the body split off
+with the ``svg`` block model).
 
 **Per-row ``set_status`` targets.** Each row transitions the fixture from its
 own starting status (the packaged template's frontmatter ``status`` --
@@ -114,13 +120,19 @@ from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR, README_FILENAME
 from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.general.models import InvalidStatusResult, UpdateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR, doc_base_dir
-from biz.dfch.specmgr.general.tools._domains import FEAT, WHOLE_BODY_DOMAINS, WHOLE_BODY_NO_FEAT_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import (
+    FEAT,
+    WHOLE_BODY_DOMAINS,
+    WHOLE_BODY_NO_FEAT_DOMAINS,
+    whole_body_domain,
+)
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools.delete import delete
 from biz.dfch.specmgr.general.tools.set_classification import set_classification
 from biz.dfch.specmgr.general.tools.set_status import _ALLOWED_STATUSES_BY_TYPE  # pylint: disable=protected-access
 from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.general.tools.update import update
+from biz.dfch.specmgr.svg.models.v1._block import split as split_svg
 
 #: The generic-tool caller modules whose OWN bound names the spies patch (REQ-007) -- resolved
 #: via ``import_module`` because ``general.tools.__init__`` re-exports the tool FUNCTIONS under
@@ -180,6 +192,7 @@ _SET_STATUS_TARGETS_BY_DOMAIN: dict[str, str] = {
     "sysrs": "review",
     "txt": "progress",
     "set": "progress",
+    "svg": "review",
 }
 
 assert set(_SET_STATUS_TARGETS_BY_DOMAIN) == set(WHOLE_BODY_DOMAINS), (
@@ -245,6 +258,33 @@ _FEAT_MINIMAL_BODY = textwrap.dedent(
 )
 
 
+#: The ``svg`` domain (feat-275-svg): its template is an SVG file whose frontmatter lives in the
+#: specmgr ``metadata`` block (the ``id:`` line is inside the CDATA section, so the same ``id:``
+#: line pattern applies), and its body is the file without that block.
+_SVG = "svg"
+
+#: The flat domains of each generic-tool row type. ``create`` and ``list`` are domain tools, so every
+#: flat domain has a row; ``set_status`` and ``set_classification`` support every flat domain since
+#: feat-275 Phase 140, ``update`` since Phase 150 and ``delete`` since Phase 160, so every row
+#: iterates the plain registry.
+_UPDATE_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
+_SET_STATUS_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
+_SET_CLASSIFICATION_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
+_DELETE_FLAT_DOMAINS = WHOLE_BODY_NO_FEAT_DOMAINS
+
+
+def _suffix(domain: str) -> str:
+    """The domain's document file suffix (the registry's ``suffix`` field: ``.md``, ``.svg`` for ``svg``)."""
+    result = whole_body_domain(domain).suffix
+    return result
+
+
+def _template_text(domain: str) -> str:
+    """The domain's packaged template file text (``<domain>_template<suffix>``)."""
+    result = read_packaged_text(domain, "template", _suffix(domain).removeprefix("."))
+    return result
+
+
 def _with_id(template_text: str, new_id: str) -> str:
     """Return ``template_text`` with its frontmatter ``id: ...`` line replaced by ``new_id``."""
     result, count = _ID_LINE_PATTERN.subn(f"id: {new_id}", template_text, count=1)
@@ -254,14 +294,17 @@ def _with_id(template_text: str, new_id: str) -> str:
 
 def _template_body(domain: str) -> str:
     """Return the domain's packaged template with its leading frontmatter block stripped (the create rows' body fixture)."""
-    result, count = _FRONTMATTER_BLOCK_PATTERN.subn("", read_packaged_text(domain, "template"), count=1)
+    if domain == _SVG:
+        _frontmatter_text, body = split_svg(_template_text(domain))
+        return body
+    result, count = _FRONTMATTER_BLOCK_PATTERN.subn("", _template_text(domain), count=1)
     assert count == 1, f"expected a leading frontmatter block in the {domain} packaged template"
     return result.lstrip("\n")
 
 
 def _template_status(domain: str) -> str:
     """Return the domain's packaged template's own frontmatter ``status`` (the non-create rows' fixture starting status)."""
-    match = _STATUS_LINE_PATTERN.search(read_packaged_text(domain, "template"))
+    match = _STATUS_LINE_PATTERN.search(_template_text(domain))
     assert match is not None, f"expected a 'status: ...' frontmatter line in the {domain} packaged template"
     result = match.group(1).strip()
     return result
@@ -290,9 +333,32 @@ def _changed_h1(domain: str, body: str) -> str:
 
 def _body_with_changed_h1(domain: str, body: str) -> str:
     """Return ``body`` with its own H1 line replaced by :func:`_changed_h1`'s (the whole-body update rows' content)."""
+    if domain == _SVG:
+        offset, line = _changed_title_line(body)
+        lines = body.splitlines()
+        lines[offset - 1] = line
+        result = "\n".join(lines)
+        return result
     lines = body.splitlines()
     lines[0] = _changed_h1(domain, body)
     result = "\n".join(lines)
+    return result
+
+
+def _changed_title_line(body: str) -> tuple[int, str]:
+    """For an ``svg`` body: the 1-based number of its root ``title`` line and that line with the title changed."""
+    lines = body.splitlines()
+    index = next(i for i, line in enumerate(lines) if line.startswith("<title>"))
+    result = (index + 1, lines[index].replace("</title>", " (updated)</title>"))
+    return result
+
+
+def _range_update(domain: str, body: str) -> tuple[int, str]:
+    """The range update rows' ``offset`` and one-line ``content``: the H1 line, for ``svg`` the root ``title`` line."""
+    if domain == _SVG:
+        result = _changed_title_line(body)
+        return result
+    result = (1, _changed_h1(domain, body))
     return result
 
 
@@ -313,9 +379,9 @@ class _FlatDomainWiringTestCase(unittest.TestCase):
         """Write ``domain``'s FULL packaged template (only its frontmatter ``id`` line substituted) to disk,
         sharded under the fixture id's own shard (feat-245's uniform layout); return its path."""
         base_dir = doc_base_dir(domain)
-        path = base_dir / fixture_id[:2] / f"{domain}-{fixture_id}.md"
+        path = base_dir / fixture_id[:2] / f"{domain}-{fixture_id}{_suffix(domain)}"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_with_id(read_packaged_text(domain, "template"), fixture_id), encoding="utf-8")
+        path.write_text(_with_id(_template_text(domain), fixture_id), encoding="utf-8")
         return path
 
 
@@ -358,9 +424,9 @@ class TestAcc001CreateWarmForEveryFlatDomain(_FlatDomainWiringTestCase):
                 spy.assert_called_once_with(written)
 
     def _sole_written_path(self, domain: str, doc_id: str) -> Path:
-        """The sole ``*.md`` carrying ``doc_id`` in the domain's base dir -- the create row's written path."""
+        """The sole document file carrying ``doc_id`` in the domain's base dir -- the create row's written path."""
         base_dir = doc_base_dir(domain)
-        matches = [path for path in base_dir.rglob("*.md") if doc_id in path.name]
+        matches = [path for path in base_dir.rglob(f"*{_suffix(domain)}") if doc_id in path.name]
         self.assertEqual(len(matches), 1)
         return matches[0]
 
@@ -369,7 +435,7 @@ class TestAcc002UpdateWarmForEveryFlatDomain(_FlatDomainWiringTestCase):
     """ACC-002 (flat, update): a real ``update`` invokes its caller-bound ``read_<domain>`` exactly once, on both paths."""
 
     def test_update_invokes_the_caller_bound_read_exactly_once_on_both_paths(self) -> None:
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        for domain in _UPDATE_FLAT_DOMAINS:
             with self.subTest(domain=domain, mode="whole-body"):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)
@@ -388,11 +454,11 @@ class TestAcc002UpdateWarmForEveryFlatDomain(_FlatDomainWiringTestCase):
             with self.subTest(domain=domain, mode="range-splice"):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)
-                new_h1 = _changed_h1(domain, _template_body(domain))
+                offset, new_line = _range_update(domain, _template_body(domain))
                 real_read = getattr(_UPDATE_MODULE, f"read_{domain}")
 
                 with mock.patch.object(_UPDATE_MODULE, f"read_{domain}", wraps=real_read) as spy:
-                    updated = update(id=fixture_id, type=domain, content=new_h1, offset=1, limit=1)
+                    updated = update(id=fixture_id, type=domain, content=new_line, offset=offset, limit=1)
 
                 # feat-153-off-by-n Phase 2: UpdateResult wrapper; range mode (limit given) -> snippet set.
                 self.assertIsInstance(updated, UpdateResult)
@@ -405,7 +471,7 @@ class TestAcc002SetStatusWarmForEveryFlatDomain(_FlatDomainWiringTestCase):
     """ACC-002 (flat, set_status): a real, non-no-op ``set_status`` invokes its caller-bound ``read_<domain>`` exactly once."""
 
     def test_set_status_invokes_the_caller_bound_read_exactly_once(self) -> None:
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        for domain in _SET_STATUS_FLAT_DOMAINS:
             with self.subTest(domain=domain):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)
@@ -427,7 +493,7 @@ class TestAcc002SetClassificationWarmForEveryFlatDomain(_FlatDomainWiringTestCas
     """ACC-002 (flat, set_classification): a real ``set_classification`` invokes its caller-bound ``read_<domain>`` exactly once."""
 
     def test_set_classification_invokes_the_caller_bound_read_exactly_once(self) -> None:
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        for domain in _SET_CLASSIFICATION_FLAT_DOMAINS:
             with self.subTest(domain=domain):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)
@@ -444,7 +510,7 @@ class TestAcc003DeleteInvalidatesForEveryFlatDomain(_FlatDomainWiringTestCase):
     """ACC-003 (flat): a real ``delete`` invokes its caller-bound ``invalidate_<domain>_cache`` exactly once and drops the entry."""
 
     def test_delete_invokes_the_caller_bound_invalidate_exactly_once_and_drops_the_entry(self) -> None:
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        for domain in _DELETE_FLAT_DOMAINS:
             with self.subTest(domain=domain):
                 fixture_id = str(uuid.uuid4())
                 path = self._write_flat_fixture(domain, fixture_id)

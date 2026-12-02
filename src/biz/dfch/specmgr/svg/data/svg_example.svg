@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="520" height="200" viewBox="0 0 520 200">
+<metadata id="specmgr"><![CDATA[
+---
+created: '2026-04-14T09:32:11.482Z'
+id: deaddead-c0de-4c0d-8c0d-deaddeadc0de
+status: review
+type: svg
+updated: '2026-04-28T16:05:44.120Z'
+version: 1.0.0
+---
+]]></metadata>
+<title>Order service context</title>
+<desc>System context of the order service: a customer places orders through the web shop, which calls the order service. Shows REQ 00000000-0000-4000-8000-000000000001.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+<path d="M 0 0 L 10 5 L 0 10 z" fill="#333333"/>
+</marker>
+<linearGradient id="box" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset="1" stop-color="#dde6f0"/>
+</linearGradient>
+</defs>
+<g id="customer">
+<title>Customer: a person who places orders</title>
+<circle cx="60" cy="70" r="22" fill="url(#box)" stroke="#333333"/>
+<text x="60" y="125" font-family="sans-serif" font-size="13" text-anchor="middle">Customer</text>
+</g>
+<g id="web-shop">
+<rect x="170" y="40" width="140" height="70" rx="6" fill="url(#box)" stroke="#333333"/>
+<text x="240" y="80" font-family="sans-serif" font-size="13" text-anchor="middle">Web shop</text>
+</g>
+<g id="order-service">
+<a href="https://example.com/order-service">
+<rect x="370" y="40" width="140" height="70" rx="6" fill="url(#box)" stroke="#333333"/>
+<text x="440" y="80" font-family="sans-serif" font-size="13" text-anchor="middle">Order service</text>
+</a>
+</g>
+<line x1="84" y1="72" x2="168" y2="75" stroke="#333333" marker-end="url(#arrow)"/>
+<line x1="312" y1="75" x2="368" y2="75" stroke="#333333" marker-end="url(#arrow)"/>
+<text x="260" y="180" font-family="sans-serif" font-size="11" text-anchor="middle">Places orders via HTTPS/JSON</text>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <title>Font</title>
+  <style>@font-face { font-family: "X"; src: url(data:font/woff2;base64,d09GMgABAAAAAA) format("woff2"); }</style>
+  <text x="1" y="8">a</text>
+</svg>

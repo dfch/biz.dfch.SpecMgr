@@ -35,7 +35,8 @@ from pathlib import Path
 
 import yaml
 
-from biz.dfch.specmgr.general.tools._domains import UUID_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import UUID_DOMAINS, whole_body_domain
+from biz.dfch.specmgr.svg.models.v1._block import split as split_svg
 
 #: The repository root (this file lives at ``tests/test_repo_doc_layout.py``).
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -57,8 +58,15 @@ def _tracked_files(rel_dir: str) -> list[str]:
 
 
 def _frontmatter_id(path: Path) -> str | None:
-    """The frontmatter ``id`` of a tracked document (``None`` when absent)."""
+    """The frontmatter ``id`` of a tracked document (``None`` when absent).
+
+    An ``svg`` document (feat-275-svg) holds its frontmatter in the specmgr ``metadata`` block, so
+    the block's ``---`` delimited YAML is read instead of the head of the file.
+    """
     text = path.read_text(encoding="utf-8")
+    if path.suffix == ".svg":
+        text, _body = split_svg(text)
+        text = f"{text}\n"
     assert text.startswith("---\n"), path
     frontmatter = yaml.safe_load(text.split("\n---\n", 1)[0].removeprefix("---\n"))
     result = frontmatter.get("id") if isinstance(frontmatter, dict) else None
@@ -72,12 +80,16 @@ class TestRepoDocLayout(unittest.TestCase):
     def test_every_tracked_sharded_domain_file_has_the_sharded_shape(self):
         total = 0
         for domain in UUID_DOMAINS:
-            pattern = re.compile(rf"^docs/{domain}/[a-z]{{2}}/(?P<shard>[0-9a-f]{{2}})/(?P<id>{_UUID})-[^/]+\.md$")
+            # The file suffix comes from the registry (``.md``; ``.svg`` for ``svg``, feat-275-svg).
+            suffix = whole_body_domain(domain).suffix
+            pattern = re.compile(
+                rf"^docs/{domain}/[a-z]{{2}}/(?P<shard>[0-9a-f]{{2}})/(?P<id>{_UUID})-[^/]+{re.escape(suffix)}$"
+            )
             for rel in _tracked_files(f"docs/{domain}/"):
                 total += 1
                 with self.subTest(path=rel):
                     match = pattern.fullmatch(rel)
-                    self.assertIsNotNone(match, f"{rel} is not docs/{domain}/<lang>/<2-hex>/<uuid>-<slug>.md")
+                    self.assertIsNotNone(match, f"{rel} is not docs/{domain}/<lang>/<2-hex>/<uuid>-<slug>{suffix}")
                     assert match is not None
                     self.assertEqual(match.group("shard"), match.group("id")[:2], rel)
                     self.assertEqual(_frontmatter_id(_REPO_ROOT / rel), match.group("id"), rel)

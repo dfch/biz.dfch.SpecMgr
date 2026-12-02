@@ -34,7 +34,9 @@ resources to get_<d>_schema tools"):
   tools`` line, so every test process that imports
   ``biz.dfch.specmgr.server`` registers the whole ``txt`` decorator
   surface on the live ``mcp`` singleton ahead of Phase 160's own
-  ``server.py`` bottom-line import (which is then a no-op re-import).
+  ``server.py`` bottom-line import (which is then a no-op re-import);
+- feat-275-svg Phase 120 registered the standalone ``svg`` domain in ``server.py`` before its
+  registry entry: 8 tools and 3 resources (re-measured against the live surface).
 """
 
 from __future__ import annotations
@@ -84,7 +86,7 @@ class TestSchemaSurfaceRegistration(unittest.TestCase):
         offenders = sorted(name for name in names if retired in name.lower())
         self.assertEqual(offenders, [], f"retired-artifact surface still registered: {offenders}")
 
-    def test_tool_total_is_120(self) -> None:
+    def test_tool_total_is_128(self) -> None:
         """103 tools (the worktree surface at that decision's writing time) + 12 = 115, + 7 txt tools
         (feat-229 Phase 130 import edge: ``general.tools._domains``'s module-level
         ``txt.tools._io``/``txt.tools._paths`` imports run ``txt/__init__.py``'s
@@ -96,12 +98,15 @@ class TestSchemaSurfaceRegistration(unittest.TestCase):
         ``general.tools._domains``'s module-level ``set.tools._io``/``set.tools._paths``
         imports run ``set/__init__.py``'s ``from . import prompts, resources, tools``
         line) = 131, - 11 for the retired domain's tools (feat-46 Phase 140)
-        = 120 (measured against the post-merge live surface)."""
+        = 120 (measured against the post-merge live surface), + 8 svg tools (feat-275-svg Phase 120:
+        ``create_svg``, ``adopt_svg``, ``parse_svg``, ``list_svg``, ``get_svg``, ``get_svg_example``,
+        ``get_svg_template``, ``get_svg_schema``, registered by the ``server.py`` import line before
+        ``svg`` is in the domain registry) = 128 (re-measured against the live surface)."""
         result = len(self._tools)
 
-        self.assertEqual(result, 120)
+        self.assertEqual(result, 128)
 
-    def test_resource_total_is_44(self) -> None:
+    def test_resource_total_is_47(self) -> None:
         """49 resources (12 schema + 36 static + 1 template) - 12 = 37, + 2 txt resources
         (``specmgr://txt/example``/``specmgr://txt/template``, the same Phase 130 import
         edge -- ``txt/__init__.py`` pulls ``txt.resources`` in with ``txt.tools``), + 1 for
@@ -113,10 +118,12 @@ class TestSchemaSurfaceRegistration(unittest.TestCase):
         (``specmgr://set/example``/``specmgr://set/template``, the same Phase 180 import
         edge -- ``set/__init__.py`` pulls ``set.resources`` in with ``set.tools``)
         = 45, - 1 for the retired URI template (feat-46 Phase 140) = 44
-        (measured against the post-merge live surface)."""
+        (measured against the post-merge live surface), + 3 svg resources (feat-275-svg Phase 120:
+        ``specmgr://svg/example``, ``specmgr://svg/template``, ``specmgr://svg/rules``) = 47
+        (re-measured against the live surface)."""
         result = len(self._resources) + len(self._templates)
 
-        self.assertEqual(result, 44)
+        self.assertEqual(result, 47)
 
 
 if __name__ == "__main__":

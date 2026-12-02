@@ -205,22 +205,27 @@ class TestAliasAndConstants(unittest.TestCase):
 
     def test_domain_order_constant_matches_all_domains(self):
         # the one constant the import-free module may not import from
-        # general.tools._domains -- the drift is pinned here
+        # general.tools._domains -- the drift is pinned here (``svg`` joined
+        # after ``set`` in feat-275-svg Task 170.120).
         from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 
         self.assertEqual(_DOMAIN_ORDER, ALL_DOMAINS)
+        self.assertEqual(len(_DOMAIN_ORDER), 15)
+        self.assertEqual(_DOMAIN_ORDER[-2:], ("set", "svg"))
 
-    def test_palette_is_the_frozen_15_entries_in_block_order(self):
-        # the frozen 15-entry palette (rulebook §2.5): the 14 domain
+    def test_palette_is_the_frozen_16_entries_in_block_order(self):
+        # the frozen 16-entry palette (rulebook §2.5): the 15 domain
         # stereotypes in the group order, then UNRESOLVED last -- the TXT
         # entry (LightGrey) was added by feat-229-txt Phase 150 after
-        # SYSRS, and the SET entry (Wheat) by feat-173-req-iso29148-level-set
-        # Phase 180 after TXT, before UNRESOLVED (positions 12/13, 0-based)
-        self.assertEqual(len(_PALETTE), 15)
+        # SYSRS, the SET entry (Wheat) by feat-173-req-iso29148-level-set
+        # Phase 180 after TXT, and the SVG entry (Plum) by feat-275-svg
+        # Phase 170 after SET, before UNRESOLVED (positions 12/13/14, 0-based)
+        self.assertEqual(len(_PALETTE), 16)
         self.assertEqual(_PALETTE[11], ("SYSRS", "Thistle"))
         self.assertEqual(_PALETTE[12], ("TXT", "LightGrey"))
         self.assertEqual(_PALETTE[13], ("SET", "Wheat"))
-        self.assertEqual(_PALETTE[14], ("UNRESOLVED", "DarkRed"))
+        self.assertEqual(_PALETTE[14], ("SVG", "Plum"))
+        self.assertEqual(_PALETTE[15], ("UNRESOLVED", "DarkRed"))
         self.assertEqual(
             [stereotype for stereotype, _colour in _PALETTE],
             [domain.upper() for domain in _DOMAIN_ORDER] + ["UNRESOLVED"],

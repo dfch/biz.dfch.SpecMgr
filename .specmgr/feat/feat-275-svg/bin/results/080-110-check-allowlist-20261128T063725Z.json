@@ -1,0 +1,25 @@
+{
+  "task": "080-110",
+  "slug": "check-allowlist",
+  "utc": "20261128T063725Z",
+  "attacks": 37,
+  "accepted_attacks": [],
+  "benign": 58,
+  "rejected_benign": {
+    "work/corpus-synthetic/animated.svg": [
+      "svg-element-not-allowed: animate"
+    ],
+    "work/corpus-synthetic/css-embedded-font.svg": [
+      "css-url-external: style element: data:font/woff2;base64,d09GMgABAAAAAA"
+    ]
+  },
+  "by_rule": {
+    "svg-element-not-allowed": {
+      "animate": 1
+    },
+    "css-url-external": {
+      "style element": 1
+    }
+  },
+  "result": "PASS every attack rejected; 2 of 58 benign files rejected (see the list)"
+}

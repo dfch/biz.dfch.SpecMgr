@@ -23,11 +23,14 @@ The generic, cross-domain cross-reference listing tool (DEC 36905d5b's
 dispatch-only convention: one ``general/tools/`` module, not a per-domain
 ``list_references_<d>``). It takes a *source* document's ``type``/``id`` --
 every whole-body domain (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/
-``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``) --
+``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) --
 reads
 the source as raw, frontmatter-stripped body text
 (``general.tools._splice.body_text``: the doc-cache does **not** apply to
-the source, since extraction needs the literal markdown), extracts every
+the source, since extraction needs the literal markdown; an ``svg`` source
+is read as its REQ-017 text set instead -- the root ``title`` and the root
+``desc`` only, ``_references.source_reference_text``, feat-275-svg Phase
+170), extracts every
 ``<TYPE> <id>`` cross-reference from it (via
 ``general.tools._references.find_references``: the UUID tags with a
 canonical 8-4-4-4-12 hex id, plus the ``FEAT`` tag carrying the full
@@ -96,6 +99,8 @@ from ...txt.tools._io import load_by_id as load_txt_by_id
 from ...txt.tools._paths import txt_base_dir
 from ...set.tools._io import load_by_id as load_set_by_id
 from ...set.tools._paths import set_base_dir
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._paths import svg_base_dir
 from ...uc.tools._io import load_by_id as load_uc_by_id
 from ...uc.tools._paths import uc_base_dir
 from ...vcr.tools._io import load_by_id as load_vcr_by_id
@@ -103,8 +108,7 @@ from ...vcr.tools._paths import vcr_base_dir
 from ._domains import ALL_DOMAINS
 from ._paging import normalize_paging, paginate
 from ._path_safety import assert_within, validate_id
-from ._references import find_references, resolve_reference
-from ._splice import body_text
+from ._references import find_references, resolve_reference, source_reference_text
 
 __all__ = ["list_references"]
 
@@ -130,6 +134,7 @@ _SOURCE_LOADERS: dict[str, tuple[Callable[[], Path], Callable[[Path, str], tuple
     "sysrs": (sysrs_base_dir, load_sysrs_by_id),
     "txt": (txt_base_dir, load_txt_by_id),
     "set": (set_base_dir, load_set_by_id),
+    "svg": (svg_base_dir, load_svg_by_id),
 }
 
 assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
@@ -165,15 +170,17 @@ def _load_source_path(type_: str, id_: str) -> tuple[Path, Path]:
     description=(
         "Cross-references of one source document, resolved and paged. `type` is the source "
         f"document's domain (one of {', '.join(ALL_DOMAINS)}) and `id` the source's own "
-        "identifier. The tool scans the source's frontmatter-stripped body for reference tags "
+        "identifier. The tool scans the source's frontmatter-stripped body (for an `svg` source: its "
+        "root `title` and root `desc` text only) for reference tags "
         "(the shared reference-tag vocabulary in general.tools._references: the UUID tags "
-        "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT, each carrying a canonical uuid id, plus FEAT, "
+        "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG, each carrying a canonical uuid id, plus FEAT, "
         "carrying the full feat-NNN-slug id or the bare feat-NNN number; case-insensitive tag, "
         "space/tab/dash separator, anywhere in a line), dedupes repeated occurrences "
         "(first-occurrence order preserved), and resolves each "
         "unique reference to the referenced document in its own target domain. Returns a "
         "`PagedResult` of one `ReferenceRow` per unique reference: `type`, `id`, `title` (the "
-        "referenced document's H1), and `path` (the referenced document's resolved absolute file "
+        "referenced document's H1; an `svg` document's root `title`), and `path` (the referenced "
+        "document's resolved absolute file "
         "path). A reference that cannot be resolved on disk is a row with null `title`/`path` and "
         "the target domain's not-found message in `error` -- it never raises. `max_results`/"
         "`offset` control paging (default page size 25, capped at 100); out-of-range values are "
@@ -192,11 +199,13 @@ def list_references(
 
     The source is identified by ``type`` (every whole-body domain
     ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-    ``feat``/``vcr``/``sysrs``/``txt``/``set``) and its own
+    ``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``) and its own
     ``id``, and is validated via ``_path_safety.validate_id`` before any
     filesystem access (ACC-005). The source is then read as raw, frontmatter-stripped
     body text (``_splice.body_text`` -- the doc-cache does not apply to it,
-    since extraction needs the literal markdown), and every ``<TYPE> <id>``
+    since extraction needs the literal markdown; an ``svg`` source is read
+    as its text set, the root ``title`` and root ``desc`` text only --
+    ``_references.source_reference_text``, feat-275-svg REQ-017), and every ``<TYPE> <id>``
     cross-reference in that text is extracted
     (``_references.find_references``: the UUID tags with a canonical
     8-4-4-4-12 hex id, plus the ``FEAT`` tag carrying the full
@@ -230,7 +239,7 @@ def list_references(
     type:
         The source document's type / domain: one of ``req``,
         ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``,
-        ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     id:
         The source document's specmgr-assigned identifier (the
         ``feat-NNN-slug`` folder name for ``feat``).
@@ -262,7 +271,7 @@ def list_references(
     QaNotFoundError / PrbNotFoundError / GolNotFoundError /
     RskNotFoundError / DecNotFoundError / SopNotFoundError /
     FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError /
-    TxtNotFoundError
+    TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         No document of the dispatched source ``type`` has this ``id`` --
         the source domain's own not-found error, propagated unchanged from
         the source domain's own ``load_by_id`` (identical to ``get_<d>``)
@@ -273,7 +282,9 @@ def list_references(
     # feat-144 REQ-001/ACC-006: resolve the source through its own domain's id resolution.
     base_dir, path = _load_source_path(type, id)
     assert_within(base_dir, path)  # feat-144 REQ-006: defense-in-depth
-    text = body_text(path)  # feat-144 REQ-006: the raw, frontmatter-stripped markdown to scan
+    # feat-144 REQ-006: the raw, frontmatter-stripped markdown to scan (an svg source: its text set,
+    # feat-275-svg REQ-017).
+    text = source_reference_text(type, path)
     # feat-144 REQ-002/REQ-005: unique references, first-occurrence order.
     rows: list[ReferenceRow] = []
     seen: set[tuple[str, str]] = set()

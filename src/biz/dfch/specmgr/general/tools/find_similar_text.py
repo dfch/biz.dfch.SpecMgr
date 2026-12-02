@@ -24,7 +24,7 @@ document is resolved (there is nothing to resolve against yet), the
 query itself is the query-side vector (embedded through the provider's
 ``embed_query`` -- the default backend's retrieval-instruction prefix,
 REQ-010), and every candidate document across the target whole-body
-domains (all of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set by
+domains (all of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg by
 default; a caller-supplied
 ``target_types`` subset otherwise) is ranked against it with the same
 pure-Python cosine (dot-on-normalized) ``_similarity_ranking.
@@ -63,12 +63,14 @@ __all__ = ["find_similar_text"]
         "Find the documents most semantically similar to a free-form `query` text (for "
         "pre-creation dedup/discovery checks), ranked by cosine similarity of local sentence "
         "embeddings (`fastembed`/`bge-small`, the `similarity` extra). By default every whole-body "
-        "domain is searched (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set) -- "
+        "domain is searched (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set, svg; an "
+        "`svg` image is matched on its root `title` and root `desc` text only) -- "
         "restrict with `target_types`. Returns up to `top_k` "
         "(default 10, "
         "validated 1..100) hits as `{type, id, title, status, path, score}` rows, sorted by `score` "
         "descending; `min_score` (default: no filter) is an inclusive cosine lower bound. An "
-        "unparseable candidate still appears, embedded from its full raw text, with `id = null` and "
+        "unparseable candidate still appears, embedded from its full raw text (an `svg` file from the "
+        "marker only), with `id = null` and "
         "the `<failed to parse>` marker title/status. When the embedding feature is unavailable "
         "(`SPECMGR_SIMILARITY_DISABLED` present, or the backend/model fails to load), returns the "
         "structured `{available: false, reason, message}` result instead of raising. A bad "
@@ -90,7 +92,7 @@ def find_similar_text(
     ``embed_query`` output (the default backend's retrieval-instruction
     prefix, REQ-010). Every candidate document across the target
     whole-body domains (all of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/
-    vcr/sysrs/txt/set by default, or the caller-supplied
+    vcr/sysrs/txt/set/svg by default, or the caller-supplied
     ``target_types`` subset) is ranked
     against it by cosine similarity (dot product on L2-normalized
     vectors). Unparseable candidates still appear: embedded from their
@@ -115,7 +117,7 @@ def find_similar_text(
     target_types:
         The domains to search (each one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``), in the order to enumerate them in;
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``), in the order to enumerate them in;
         ``None`` (the default) means every whole-body domain.
     top_k:
         The maximum number of hits to return (1..100, default 10).

@@ -17,8 +17,9 @@
 
 """feat-253-md-line-offset ACC-009: example-file oracle for every parsed child's `_line` (GitHub issue #253).
 
-Parses the packaged `{domain}_example.md` of every whole-body domain (all of
-them are built on the shared `models/md` engine) and checks, for every parsed
+Parses the packaged `{domain}_example.md` of every markdown whole-body domain
+(all of them are built on the shared `models/md` engine; `svg`, the one
+non-markdown domain, is excluded explicitly and permanently) and checks, for every parsed
 child at every nesting level, that line `child._line` of the mdformat-
 normalized body is the first line of that child's own text (`str(child)`).
 
@@ -167,11 +168,18 @@ def _line_mismatches(label: str, body_text: str, children: list[MarkdownStr]) ->
     return result
 
 
+#: The whole-body domains built on the shared `models/md` engine: every registered domain except
+#: `svg` (feat-275-svg), the one non-markdown domain, whose example is an SVG file with no markdown
+#: children. The exclusion is explicit and permanent: this oracle checks the `models/md` line
+#: references, which `svg` does not use.
+_MARKDOWN_DOMAINS = tuple(domain for domain in WHOLE_BODY_DOMAINS if domain != "svg")
+
+
 class TestExampleFileLineOracle(unittest.TestCase):
     """ACC-009: every parsed child's `_line` points at the first line of its own text in the normalized body."""
 
     def test_every_example_has_parsed_children(self) -> None:
-        sut = {domain: len(_parse_example(domain)[1]) for domain in WHOLE_BODY_DOMAINS}
+        sut = {domain: len(_parse_example(domain)[1]) for domain in _MARKDOWN_DOMAINS}
 
         result = [domain for domain, count in sut.items() if count == 0]
 
@@ -179,7 +187,7 @@ class TestExampleFileLineOracle(unittest.TestCase):
 
     def test_every_parsed_child_line_is_the_first_line_of_its_text(self) -> None:
         sut = [
-            mismatch for domain in WHOLE_BODY_DOMAINS for mismatch in _line_mismatches(domain, *_parse_example(domain))
+            mismatch for domain in _MARKDOWN_DOMAINS for mismatch in _line_mismatches(domain, *_parse_example(domain))
         ]
 
         self.assertFalse(sut, f"{len(sut)} child line(s) wrong, first: {sut[:5]}")

@@ -14,7 +14,7 @@ stay in exactly one place.
 **Candidate enumeration (REQ-006/REQ-012).** :func:`iter_candidate_paths`
 yields every ``(domain name, on-disk path)`` candidate pair across the
 target whole-body domains -- the full registry set (req, uc, tsk, qa,
-prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set) by default, a
+prb, gol, rsk, dec, sop, feat, vcr, sysrs, txt, set, svg) by default, a
 caller-supplied, order-preserving, de-duplicated subset otherwise --
 the sharded domains via the shared ``iter_doc_paths`` and ``feat``'s
 ``<base>/<id>/README.md`` folder shape via its own bespoke
@@ -56,6 +56,16 @@ cache's ``embed_fn`` closures, where it is called on the exact
 already-read file text and never re-reads the file itself (the cache's
 own TOCTOU contract, DEC bfd76370).
 
+**The ``svg`` domain (feat-275-svg Task 170.110, REQ-017).** An ``svg``
+candidate is not markdown: :func:`candidate_similarity_text` handles it in
+its own branch, before the markdown split, by running ``parse_svg`` and
+composing the embedding text from the root ``title`` (the title), the
+non-bookkeeping frontmatter fields and the root ``desc`` (the body) -- the
+text set, never the raw image text, nested ``title`` elements or ``text``
+labels. An ``svg`` file that fails to parse is the failed candidate whose
+embedding text is the ``FAILED_TO_PARSE_MARKER`` only (never the raw file
+text, which is image markup); :func:`svg_failed_similarity_text` builds it.
+
 **Dependency-light.** Standard library + ``python-frontmatter`` (base
 dependency) + the Phase 1/2 ``general.tools`` siblings only -- no
 ``fastembed``, no ``numpy``, no ``mcp``: importable on a base/
@@ -68,6 +78,18 @@ corpus.
 ### `_iter_candidate_paths(names: 'tuple[str, ...]') -> 'Iterator[tuple[str, Path]]'`
 
 The actual lazy walk over the validated domain names (see :func:`iter_candidate_paths`).
+
+
+### `_svg_similarity_text(text: 'str') -> 'SimilarityText'`
+
+Build one ``svg`` candidate's :class:`SimilarityText` from its exact file text (REQ-017).
+
+``parse_svg`` runs over ``text``; every failure in the three shared parse-failure channels
+(:data:`DEFAULT_ERROR_TYPES` -- every ``SvgParseError`` is an ``AssertionError``) is the failed
+``svg`` candidate (:func:`svg_failed_similarity_text`), so no parse failure leaves this
+function. A parsed document's embedding text is :func:`compose_embedding_text` over the root
+``title`` (the title), the frontmatter (its bookkeeping keys and ``None`` values filtered
+there) and the root ``desc`` (the body; empty when the image has none).
 
 
 ### `_validated_target_types(target_types: 'Sequence[str] | None') -> 'tuple[str, ...]'`
@@ -99,6 +121,9 @@ the text to ``_similarity_text``'s domain-agnostic extraction:
   ``_similarity_text.failed_similarity_text``: the full raw text as
   the embedding input, the ``FAILED_TO_PARSE_MARKER`` title/status,
   ``id = None`` (REQ-009).
+- **``svg``** (feat-275-svg Task 170.110, REQ-017) -- handled first, in its own branch:
+  the text set (root ``title`` + non-bookkeeping frontmatter + root ``desc``) for a parsed
+  image, the marker-only failed candidate for one that fails to parse.
 
 Purely a function of ``(domain, text)`` -- no file I/O of its own:
 called on the exact already-read file text inside the embedding
@@ -159,7 +184,7 @@ Yield every candidate ``(domain name, on-disk path)`` pair across the target dom
 
 The default target set is the full :data:`WHOLE_BODY_DOMAINS`
 registry set (req, uc, tsk, qa, prb, gol, rsk, dec, sop, feat, vcr,
-sysrs, txt, set); a
+sysrs, txt, set, svg); a
 caller-supplied ``target_types`` restricts the walk to that
 (order-preserving, de-duplicated) subset. Within each domain the
 paths come from the domain's own registry adapter -- the shared
@@ -235,4 +260,17 @@ Raises:
         subclass, per domain): no document of ``type_`` has this
         ``id_`` -- propagated unchanged from the domain's own
         ``load_by_id``.
+
+
+### `svg_failed_similarity_text() -> 'SimilarityText'`
+
+Build the failed ``svg`` candidate's :class:`SimilarityText` (feat-275-svg Task 170.110, REQ-017).
+
+The ``FAILED_TO_PARSE_MARKER`` title/status with ``id = None``, like every failed candidate,
+but the embedding text is the marker only: an ``svg`` file is image markup, and its raw text
+is never embedded (a markdown domain's failed candidate embeds its raw text,
+``failed_similarity_text``).
+
+Returns:
+    The marker :class:`SimilarityText` of a failed ``svg`` candidate.
 

@@ -8,7 +8,7 @@ Thin over the feat-144-ref-artifact reference machinery (``general.tools._refere
 tool's own per-domain source-scan legs (the ``(<d>_base_dir, load_<d>_by_id)``
 pairs the tool's ``_SOURCE_LOADERS`` table holds, here re-dispatched over
 ``general.tools._domains.ALL_DOMAINS``): the reference extraction and target
-resolution semantics are inherited verbatim -- the 11-tag ``<TYPE> <id>``
+resolution semantics are inherited verbatim -- the 12-tag ``<TYPE> <id>``
 vocabulary (the UUID tags with a canonical uuid id, plus ``FEAT`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), the code-fence
 extraction caveat, and the feat dual-spelling behaviour (rulebook §3.7).
@@ -19,11 +19,11 @@ Two builders, one frozen construction semantics each (rulebook §3):
   document, its outgoing reference neighbourhood to ``depth`` (level 0 = the
   source; a level-k node is expanded only if k < depth and it resolved to an
   existing document, its body read through the domain's own read path -- the
-  cache-aware leg for the 14 whole-body domains), optionally plus the direct
+  cache-aware leg for the 15 whole-body domains), optionally plus the direct
   incoming references to the source (``reverse``: a full scan of all 14
   source domains, additive and direct-only on the incoming side, with the
   feat dual-spelling match rule).
-- :func:`build_registry_graph` -- the registry-wide graph: the same 14-domain
+- :func:`build_registry_graph` -- the registry-wide graph: the same 15-domain
   scan; every successfully parsed document is a node; every extracted
   reference an edge; a target not present as a scanned document gets its
   title via :func:`resolve_reference` (dangling ⇒ the unresolved node).
@@ -99,7 +99,9 @@ The same per-domain derivation ``general.tools._references``'s target
 resolvers use (so a node reached via a reference and the same document
 loaded as a source or scanned in a full scan always carry the identical
 title): the ``feat`` H1 with its ``Feature: `` prefix stripped
-(:func:`feature_title`), every other domain's body H1 (``doc.body.text``).
+(:func:`feature_title`), an ``svg`` image's root ``title`` text
+(``doc.title``, feat-275-svg Task 170.120), every other domain's body
+H1 (``doc.body.text``).
 
 
 ### `_iter_source_documents() -> 'Iterator[tuple[str, Path, Any]]'`
@@ -178,6 +180,22 @@ Strict (type, id) equality for the UUID domains; for a full
 extraction caveat, rulebook §3.7).
 
 
+### `_scan_references(type_: 'str', path: 'Path') -> 'list[tuple[str, str]] | None'`
+
+The EXTRACTION leg: the unique references of the document at ``path``, or ``None`` to skip it.
+
+The text is :func:`source_reference_text` -- the raw, frontmatter-stripped
+body for a markdown domain (``_splice.body_text``, unchanged), the REQ-017
+text set (root ``title`` + root ``desc``) for an ``svg`` document
+(feat-275-svg Task 170.120: an SVG file is never split as markdown).
+``None`` means the document vanished since the parse leg
+(``FileNotFoundError``, every domain) or -- for an ``svg`` document only,
+whose extraction is a full parse -- no longer parses (a concurrent
+change); the callers skip it exactly like a vanished document. A markdown
+domain's extraction errors other than ``FileNotFoundError`` propagate as
+before.
+
+
 ### `_unique_references(text: 'str') -> 'list[tuple[str, str]]'`
 
 ``find_references`` with repeated (type, id) occurrences deduped (first-occurrence order kept).
@@ -191,7 +209,7 @@ edge + one node).
 
 Build the registry-wide reference graph (rulebook §3.3/§3.5).
 
-The same full 14-domain scan the reverse pass uses: every successfully
+The same full 15-domain scan the reverse pass uses: every successfully
 parsed document is a node (title via :func:`_doc_title`); every
 extracted reference is an edge (deduped per source document); a target
 not present as a scanned document gets its title via
@@ -242,7 +260,7 @@ frontmatter-stripped markdown, the ``list_references`` source-read
 precedent); each unique (type, id) reference adds exactly one edge +
 one node (the node title via :func:`resolve_reference`; a dangling
 target = ``title=None`` = the unresolved node). ``reverse=True`` is
-ADDITIVE and direct-only on the incoming side: the full 14-domain scan
+ADDITIVE and direct-only on the incoming side: the full 15-domain scan
 adds a scanned document as a node + one incoming edge to the source iff
 it carries a reference matching the source on (type, id) (the feat
 dual-spelling rule: a full ``feat-NNN-slug`` source also matches a bare
@@ -264,7 +282,7 @@ Parameters
 ----------
 source_type:
     The source document's lowercase domain name: one of
-    ``ALL_DOMAINS`` (the 14 whole-body domains). Assumed validated by the
+    ``ALL_DOMAINS`` (the 15 whole-body domains). Assumed validated by the
     caller (the Phase 120 tool's own ``type`` parameter); a name outside
     ``ALL_DOMAINS`` is a ``KeyError`` programming error.
 source_id:
@@ -278,7 +296,7 @@ depth:
     ``assert``s the contract). Governs the forward part only.
 reverse:
     When ``True``, add the direct incoming references to the source
-    (the additive 14-domain scan, rulebook §3.2).
+    (the additive 15-domain scan, rulebook §3.2).
 include_feat:
     When ``False``, apply the FEAT exclusion (rulebook §3.5) last:
     drop every FEAT node except this source (when it is one), then

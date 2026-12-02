@@ -1,0 +1,19 @@
+{
+  "task": "060-110",
+  "slug": "roundtrip-rewriters",
+  "utc": "20261128T063652Z",
+  "tools": [
+    "python-etree",
+    "python-minidom",
+    "scour",
+    "scour-keep-editor-data",
+    "svgo-default",
+    "xmllint-c14n",
+    "xmllint-format",
+    "xmllint-nocdata"
+  ],
+  "sources": 55,
+  "errors": {},
+  "net": true,
+  "result": "PASS 8 rewriters over 55 files"
+}

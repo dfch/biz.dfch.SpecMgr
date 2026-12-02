@@ -48,6 +48,7 @@ from biz.dfch.specmgr.req.models.v1.frontmatter import _STATUS_TRANSITIONS as _R
 from biz.dfch.specmgr.rsk.models.v1.frontmatter import _STATUS_TRANSITIONS as _RSK_LANDED_TABLE
 from biz.dfch.specmgr.set.models.v1.frontmatter import _STATUS_TRANSITIONS as _SET_LANDED_TABLE
 from biz.dfch.specmgr.sop.models.v1.frontmatter import _STATUS_TRANSITIONS as _SOP_LANDED_TABLE
+from biz.dfch.specmgr.svg.models.v1.frontmatter import _STATUS_TRANSITIONS as _SVG_LANDED_TABLE
 from biz.dfch.specmgr.sysrs.models.v1.frontmatter import _STATUS_TRANSITIONS as _SYSRS_LANDED_TABLE
 from biz.dfch.specmgr.tsk.models.v1.frontmatter import _STATUS_TRANSITIONS as _TSK_LANDED_TABLE
 from biz.dfch.specmgr.txt.models.v1.frontmatter import _STATUS_TRANSITIONS as _TXT_LANDED_TABLE
@@ -77,6 +78,7 @@ _LANDED_TABLES_BY_TYPE: dict[str, dict[str, frozenset[str]]] = {
     "sysrs": _SYSRS_LANDED_TABLE,
     "txt": _TXT_LANDED_TABLE,
     "set": _SET_LANDED_TABLE,
+    "svg": _SVG_LANDED_TABLE,
 }
 
 assert set(_LANDED_TABLES_BY_TYPE) == set(WHOLE_BODY_DOMAINS), (

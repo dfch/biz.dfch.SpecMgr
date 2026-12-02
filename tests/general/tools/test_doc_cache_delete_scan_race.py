@@ -78,7 +78,7 @@ from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR, find_doc
 #: ``general.tools._domains`` source, feat-125-domain-lists Phase 4, REQ-008),
 #: all wired identically through the shared
 #: ``general.tools._doc_paths.find_doc_path_by_id``.
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_NO_FEAT_DOMAINS, whole_body_domain
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 
 #: Every ``*.md`` packaged template's frontmatter ``id: ...`` line, unquoted, own line.
@@ -89,6 +89,25 @@ def _with_id(template_text: str, new_id: str) -> str:
     """Return ``template_text`` with its frontmatter ``id: ...`` line replaced by ``new_id``."""
     result, count = _ID_LINE_PATTERN.subn(f"id: {new_id}", template_text, count=1)
     assert count == 1, "expected exactly one 'id: ...' frontmatter line in the packaged template"
+    return result
+
+
+def _suffix(domain: str) -> str:
+    """The domain's document file suffix (the registry's ``suffix``: ``.md``, ``.svg`` for ``svg``)."""
+    result = whole_body_domain(domain).suffix
+    return result
+
+
+def _template_text(domain: str) -> str:
+    """The domain's packaged template (``.svg`` for ``svg``, whose ``id:`` line is inside the CDATA block)."""
+    result = read_packaged_text(domain, "template", _suffix(domain).removeprefix("."))
+    return result
+
+
+def _fixture_id(domain: str, readable: str, number: int) -> str:
+    """The fixture id: ``readable`` for the markdown domains, whose frontmatter accepts any id, and a canonical
+    UUID in the same two-hex shard for ``svg``, whose frontmatter requires one (feat-275-svg REQ-006)."""
+    result = f"{readable[:2]}000000-0000-4000-8000-{number:012d}" if domain == "svg" else readable
     return result
 
 
@@ -149,13 +168,15 @@ class TestAcc016FindDocPathByIdSkipsAFileThatVanishesMidScan(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     base_dir = Path(tmp_dir)
                     # feat-245's shard-only scan: each file in its id's own shard ("ab"/"cd").
-                    template_text = read_packaged_text(domain, "template")
-                    target = base_dir / "ab" / "a-target.md"
-                    victim = base_dir / "cd" / "b-victim.md"
+                    template_text = _template_text(domain)
+                    suffix = _suffix(domain)
+                    target_id = _fixture_id(domain, "ab-target-id", 1)
+                    target = base_dir / "ab" / f"a-target{suffix}"
+                    victim = base_dir / "cd" / f"b-victim{suffix}"
                     target.parent.mkdir(parents=True)
                     victim.parent.mkdir(parents=True)
-                    target.write_text(_with_id(template_text, "ab-target-id"), encoding="utf-8")
-                    victim.write_text(_with_id(template_text, "cd-victim-id"), encoding="utf-8")
+                    target.write_text(_with_id(template_text, target_id), encoding="utf-8")
+                    victim.write_text(_with_id(template_text, _fixture_id(domain, "cd-victim-id", 2)), encoding="utf-8")
 
                     def _vanish_then_read(path: Path, _victim: Path = victim, _real: Any = real_read_fn) -> Any:
                         if path == _victim:
@@ -163,7 +184,7 @@ class TestAcc016FindDocPathByIdSkipsAFileThatVanishesMidScan(unittest.TestCase):
                         return _real(path)
 
                     resolved = find_doc_path_by_id(
-                        base_dir, "ab-target-id", _vanish_then_read, _get_id, reconcile_fn=reconcile_fn
+                        base_dir, target_id, _vanish_then_read, _get_id, reconcile_fn=reconcile_fn, suffix=suffix
                     )
                     self.assertEqual(resolved, target)
 
@@ -192,14 +213,15 @@ class TestAcc017LoadByIdTranslatesAVanishedSecondRead(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as tmp_dir:
                     base_dir = Path(tmp_dir)
                     # feat-245's shard-only scan: the file in its id's own shard ("ab").
-                    template_text = read_packaged_text(domain, "template")
-                    path = base_dir / "ab" / "a.md"
+                    template_text = _template_text(domain)
+                    target_id = _fixture_id(domain, "ab-target-id", 1)
+                    path = base_dir / "ab" / f"a{_suffix(domain)}"
                     path.parent.mkdir(parents=True)
-                    path.write_text(_with_id(template_text, "ab-target-id"), encoding="utf-8")
+                    path.write_text(_with_id(template_text, target_id), encoding="utf-8")
 
                     with mock.patch.object(io_module, f"read_{domain}", side_effect=FileNotFoundError("vanished")):
                         with self.assertRaises(not_found_error) as ctx:
-                            io_module.load_by_id(base_dir, "ab-target-id")
+                            io_module.load_by_id(base_dir, target_id)
                     self.assertIn("could not be read", str(ctx.exception))
 
 
@@ -230,13 +252,17 @@ class TestAcc018ListDomainSilentlyOmitsAVanishedFile(unittest.TestCase):
                         # file in its id's own shard ("ef"/"0a").
                         base_dir = docs_root / domain / "en"
                         base_dir.mkdir(parents=True)
-                        template_text = read_packaged_text(domain, "template")
-                        kept = base_dir / "ef" / "a-kept.md"
-                        vanished = base_dir / "0a" / "b-vanished.md"
+                        template_text = _template_text(domain)
+                        suffix = _suffix(domain)
+                        kept_id = _fixture_id(domain, "ef-kept-id", 1)
+                        kept = base_dir / "ef" / f"a-kept{suffix}"
+                        vanished = base_dir / "0a" / f"b-vanished{suffix}"
                         kept.parent.mkdir(parents=True)
                         vanished.parent.mkdir(parents=True)
-                        kept.write_text(_with_id(template_text, "ef-kept-id"), encoding="utf-8")
-                        vanished.write_text(_with_id(template_text, "0a-vanished-id"), encoding="utf-8")
+                        kept.write_text(_with_id(template_text, kept_id), encoding="utf-8")
+                        vanished.write_text(
+                            _with_id(template_text, _fixture_id(domain, "0a-vanished-id", 2)), encoding="utf-8"
+                        )
 
                         def _vanish_then_read(path: Path, _vanished: Path = vanished, _real: Any = real_read_fn) -> Any:
                             if path == _vanished:
@@ -250,7 +276,7 @@ class TestAcc018ListDomainSilentlyOmitsAVanishedFile(unittest.TestCase):
                         self.assertEqual(sut.total, 1)
                         self.assertEqual(sut.error_count, 0)
                         ids = {summary.id for summary in sut.results}
-                        self.assertEqual(ids, {"ef-kept-id"})
+                        self.assertEqual(ids, {kept_id})
 
 
 if __name__ == "__main__":

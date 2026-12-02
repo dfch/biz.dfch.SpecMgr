@@ -1,0 +1,37 @@
+{
+  "task": "080-110",
+  "slug": "check-allowlist",
+  "utc": "20261128T064151Z",
+  "attacks": 37,
+  "accepted_attacks": [],
+  "benign": 58,
+  "rejected_benign": {
+    "work/corpus-synthetic/animated.svg": [
+      "svg-element-not-allowed: animate"
+    ],
+    "work/corpus-synthetic/css-embedded-font.svg": [
+      "css-url-external: style element: data:font/woff2;base64,d09GMgABAAAAAA"
+    ],
+    "work/corpus-synthetic/drawio-style.svg": [
+      "svg-element-not-allowed: foreignObject",
+      "xhtml-element-not-allowed: b",
+      "xhtml-element-not-allowed: br",
+      "xhtml-element-not-allowed: div"
+    ]
+  },
+  "by_rule": {
+    "svg-element-not-allowed": {
+      "animate": 1,
+      "foreignObject": 1
+    },
+    "css-url-external": {
+      "style element": 1
+    },
+    "xhtml-element-not-allowed": {
+      "div": 3,
+      "br": 1,
+      "b": 1
+    }
+  },
+  "result": "PASS every attack rejected; 3 of 58 benign files rejected (see the list)"
+}

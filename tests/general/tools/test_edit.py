@@ -1423,7 +1423,7 @@ class TestEditRegistration(unittest.TestCase):
         type_prop = schema["properties"]["type"]
         self.assertEqual(type_prop["enum"], list(WHOLE_BODY_DOMAINS))
         self.assertEqual(type_prop["type"], "string")
-        self.assertEqual(len(type_prop["enum"]), 14)
+        self.assertEqual(len(type_prop["enum"]), 15)
         self.assertEqual(schema["required"], ["id", "type", "old_str", "new_str"])
 
         replace_all_prop = schema["properties"]["replace_all"]

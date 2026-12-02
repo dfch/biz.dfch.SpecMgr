@@ -1,0 +1,33 @@
+# `biz.dfch.specmgr.svg.prompts.create_svg`
+
+``@mcp.prompt()``: create_svg (feat-275-svg Phase 120, REQ-014).
+
+Returns instructional text -- not itself a tool call -- that guides an LLM through storing a new
+``svg`` document with the ``svg`` tool surface (``list_svg``, ``adopt_svg``, ``create_svg``,
+``specmgr://svg/rules``, the template/example/schema tools). The prompt has the same name as the
+``create_svg`` tool; the MCP protocol keeps prompts and tools in separate registries, the
+precedent of every markdown domain.
+
+specmgr never draws an image: the narrated flow stores an SVG file that another tool produced
+(``adopt_svg`` with its path) or a small SVG text (``create_svg``), with the root ``title``
+from the image or from the ``title`` parameter. The text lives in the packaged
+``svg/data/svg_create_instructions.md``, read fresh on every call; the ``$topic`` placeholder
+uses ``string.Template``, so the file is free to use ``{...}`` braces.
+
+## Functions
+
+### `create_svg(topic: 'str') -> 'str'`
+
+Return instructional text for storing a new ``svg`` document about ``topic``.
+
+Parameters
+----------
+topic:
+    Free-text description of the image to store (for example the diagram it shows, or the
+    path of the file to adopt).
+
+Returns
+-------
+str
+    Instructional text (auto-wrapped as a single ``UserMessage`` by the MCP SDK).
+

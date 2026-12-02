@@ -1,0 +1,16 @@
+@startuml
+title Adopt an SVG file
+actor Author
+participant "Coding agent" as A
+participant "specmgr" as S
+database "docs/svg" as D
+Author -> A : adopt diagram.svg
+A -> S : adopt_svg(path, title)
+activate S
+S -> S : validate, embed block
+S -> D : write sharded file
+S --> A : frontmatter
+deactivate S
+note right of S : the source file\nis not changed
+A --> Author : id and path
+@enduml

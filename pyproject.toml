@@ -161,6 +161,11 @@ namespaces = true
     "data/*.md",
     "data/*.json"
 ]
+"biz.dfch.specmgr.svg" = [
+    "data/*.svg",
+    "data/*.md",
+    "data/*.json"
+]
 "biz.dfch.specmgr.sysrs" = [
     "data/*.md",
     "data/*.json"
