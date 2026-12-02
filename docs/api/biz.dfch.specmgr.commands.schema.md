@@ -160,6 +160,19 @@ the same byte-identical-output/drift-detection reason as
 :func:`generate_req_schema`.
 
 
+### `generate_svg_schema() -> str`
+
+Generate SVG's JSON Schema (2020-12 dialect) from ``SvgDocument.model_json_schema()`` (feat-275-svg Phase 120).
+
+Mirrors :func:`generate_req_schema` exactly, but for ``svg.models.v1``: the ``"$schema"``
+key is injected the same way, and ``"$comment"`` holds ``svg.models.v1.SCHEMA_COMMENT_VERSION``.
+``SvgDocument`` is the parsed view of an ``svg`` document (the frontmatter, the root
+``title``/``desc`` texts and the text set); the image body is not part of it.
+
+Serializes with ``indent=2, sort_keys=True`` plus a trailing newline, for the same
+byte-identical-output/drift-detection reason as :func:`generate_req_schema`.
+
+
 ### `generate_sysrs_schema() -> str`
 
 Generate SYSRS's JSON Schema (2020-12 dialect) from ``SysrsDocument.model_json_schema()``.

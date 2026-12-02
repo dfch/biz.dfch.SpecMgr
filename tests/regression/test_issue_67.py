@@ -75,7 +75,7 @@ _SPECMGR_PACKAGE_DIR = _REPO_ROOT / "src" / "biz" / "dfch" / "specmgr"
 
 
 def _iter_template_and_example_files() -> list[Path]:
-    """Collect every domain's `*_template.md`/`*_example.md` file under `<domain>/data/`.
+    """Collect every domain's `*_template.md`/`*_example.md` (and `*_template.svg`/`*_example.svg`) file under `<domain>/data/`.
 
     Returns:
         A sorted list of matching file paths, across every domain package.
@@ -87,6 +87,10 @@ def _iter_template_and_example_files() -> list[Path]:
             continue
         result.extend(sorted(data_dir.glob("*_template.md")))
         result.extend(sorted(data_dir.glob("*_example.md")))
+        # feat-275-svg Phase 120: the svg domain's template and example are SVG files whose frontmatter
+        # timestamps live in the specmgr block; the same checks apply to them.
+        result.extend(sorted(data_dir.glob("*_template.svg")))
+        result.extend(sorted(data_dir.glob("*_example.svg")))
     return result
 
 

@@ -5,7 +5,7 @@
 The generic, cross-domain, type-dispatched dry-run validation tool for the
 whole-body document types
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_validate_<d>``), each a
 verbatim port of the deleted ``validate_<d>`` tool's body: ``has_frontmatter``
 detection via ``bool(frontmatter.loads(content).metadata)``, then either
@@ -42,7 +42,8 @@ content-shape mismatch (``full=True`` with body-only content, or
 content-validation failure, and is **not** in that catch set: it is a bare
 ``ValueError`` raised by the adapter itself, before the wrapped parse call
 ever runs, and it still propagates through :func:`validate` unchanged, same
-as it always did through the retired per-domain tools. An unsupported
+as it always did through the retired per-domain tools (``svg`` has no shape
+check: both shapes are complete SVG files, see ``_validate_svg``). An unsupported
 ``type`` is likewise a ``ValueError``, raised before any adapter runs at
 all. See DEC 078bf395-0a5f-4afd-84f6-b7a2191a00e6, which extends DEC
 36905d5b-8057-4294-8665-c7eed5534db0's dispatch-only convention
@@ -175,6 +176,20 @@ Validate ``content`` as SOP markdown -- verbatim port of the retired ``validate_
 See :func:`_validate_req` for the shared semantics.
 
 
+### `_validate_svg(content: 'str', full: 'bool') -> 'None'`
+
+Validate ``content`` as an ``svg`` body or a complete stored ``svg`` file (feat-275-svg Task 130.120, REQ-015).
+
+Unlike every markdown adapter, there is no ``full``/content-shape check: a body and a stored
+file are both complete XML files, so the shape cannot tell them apart (Design Notes
+"Validate semantics"). ``full=False`` checks a body: one specmgr block in the text is removed
+without reading it, then everything REQ-008 to REQ-010 require (the input form, the security
+profile, a non-empty root ``title``) -- exactly what ``create_svg`` accepts without a ``title``
+parameter. ``full=True`` checks a complete stored file: the same plus exactly one valid block;
+a missing block is a content failure (``valid=False``) whose message points at ``adopt_svg``
+(REQ-016), never a ``ValueError``.
+
+
 ### `_validate_sysrs(content: 'str', full: 'bool') -> 'None'`
 
 Validate ``content`` as System Requirements Specification markdown.
@@ -221,7 +236,7 @@ Validate ``content`` as markdown of the given document ``type``, without reading
 
 Cross-domain generic for every whole-body document type
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``); dispatches on ``type`` to the domain's own
 private adapter (same ``has_frontmatter`` detection, same
 ``full=True``/``full=False`` body-only-vs-complete-document semantics,
 same ``wrap_tool_errors`` message enrichment as every retired
@@ -254,18 +269,29 @@ wrong shape raises ``ValueError`` before the domain's own parse/
 validation logic ever runs. An unsupported ``type`` is likewise a
 ``ValueError``, raised before any adapter is dispatched.
 
+``svg`` (feat-275-svg Task 130.120, REQ-015) has no shape check, because
+a body and a stored file are both complete XML files: ``full=False``
+validates a body (one specmgr block in it is removed without reading it,
+then the input form, the security profile and a non-empty root
+``title`` are checked -- the content ``update`` and ``create_svg``
+without a ``title`` parameter accept), and ``full=True`` validates a
+complete stored file (the same plus exactly one valid block). Neither
+value of ``full`` raises ``ValueError`` for ``svg``: a missing block
+under ``full=True`` is ``valid=False`` with the ``adopt_svg`` pointer.
+
 Parameters
 ----------
 type:
     The document type / domain: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 content:
-    The markdown to validate.
+    The markdown (for ``svg``: the SVG text) to validate.
 full:
-    ``False`` (default): ``content`` must be body markdown only.
+    ``False`` (default): ``content`` must be body markdown only
+    (``svg``: a body, see above).
     ``True``: ``content`` must be a complete document (frontmatter and
-    body together).
+    body together; ``svg``: a stored file with its specmgr block).
 
 Returns
 -------
@@ -278,5 +304,6 @@ Raises
 ------
 ValueError
     ``type`` is not one of the supported domains, or ``full`` does not
-    match whether ``content`` carries a frontmatter block.
+    match whether ``content`` carries a frontmatter block (never for
+    ``svg``).
 

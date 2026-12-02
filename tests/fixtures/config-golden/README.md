@@ -73,3 +73,18 @@ changed no observable behaviour, and the contract text above about that
 baseline stays true. `test_config.py` additionally pins the distinction
 itself (the pre-migration fixture's thirteen `base_dir` values carry no
 `/en` suffix; the post-sharding one's do).
+
+## feat-275-svg recapture of `specmgr-config.post-sharding.json`
+
+feat-275-svg Task 160.130 added the `svg` domain to `specmgr://config`, an
+intended observable payload change: the post-sharding fixture was captured
+again, through the same serialization path and under the same controlled
+conditions (a fresh `tempfile.mkdtemp` CWD, every registered env var plus
+`SPECMGR_TESTS_NO_DOTENV` removed, the all-extras venv, `cli` not
+imported). The only intended difference to the previous capture is the new
+`svg` entry after `set` (`base_dir` `<T0>/docs/svg/en`, `env_var`
+`SPECMGR_DOCS_DIR`, `env_var_set` `false`); the `T0` prefix is the new
+capture's own. The fixture's name is kept, so it stays the live comparison
+target of `TestConfigGoldenIdentity`. `specmgr-config.pre-migration.json` is
+not changed (it never held `svg`); the provenance pin that compares the two
+fixtures iterates the domains the pre-migration fixture holds.

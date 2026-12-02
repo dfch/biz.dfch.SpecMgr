@@ -19,11 +19,10 @@
 
 """``@mcp.tool()`` wrapper: list_languages (feat-197-i18n Phase 140, Task 140.120, REQ-012, ACC-008).
 
-The generic, read-only language-listing tool for one artifact: given a ``type`` (one of the thirteen i18n-eligible
-domains ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``vcr``/``sysrs``/``txt``/``set``) and an
-``id``, it
-reports the language codes the artifact currently exists in -- the dedicated tool DEC 38efdb66 item 7 names in place of
-an "all languages" mode of ``list_<d>``. The result is a
+The generic, read-only language-listing tool for one artifact: given a ``type`` (one of the fourteen i18n-eligible
+domains ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``vcr``/``sysrs``/``txt``/``set``/
+``svg``) and an ``id``, it reports the language codes the artifact currently exists in -- the dedicated tool DEC
+38efdb66 item 7 names in place of an "all languages" mode of ``list_<d>``. The result is a
 :class:`~biz.dfch.specmgr.general.models.language_list_result.LanguageListResult`: ``languages`` (``"en"`` first when
 the EN source exists -- ACC-008 -- then every other language that holds a variant, sorted by code) plus one entry per
 language with its resolved path and a ``parseable`` flag (a variant that exists but fails to parse is listed, flagged,
@@ -31,10 +30,11 @@ with the parse error -- never dropped, never raised).
 
 **Layout probing, not scanning.** The tool never uses or alters the EN-only scans of the other tools (REQ-013): it
 probes the ``docs/{type}/en/`` sharded directory and each shape-valid ``docs/{type}/{language}/`` sharded directory
-through the domain's own language-aware readers (:mod:`._language_variants`). Only ``*.md`` documents participate: a
-non-``.md`` sibling (the ``.pdf`` next to a ``sysrs`` document) and a shape-invalid directory name (``Notes``,
-``de-DE``) are ignored. An id with variants but no EN source is reported as such (no ``"en"``); an id that exists in
-all raises the domain's own not-found error. Strictly read-only: it writes, creates, and invalidates nothing.
+through the domain's own language-aware readers (:mod:`._language_variants`). Only documents with the domain's own
+file suffix participate (``*.md``; ``*.svg`` for ``svg``, feat-275-svg Task 180.105): a sibling of another suffix (the
+``.pdf`` next to a ``sysrs`` document) and a shape-invalid directory name (``Notes``, ``de-DE``) are ignored. An id
+with variants but no EN source is reported as such (no ``"en"``); an id that exists in no language at all raises the
+domain's own not-found error. Strictly read-only: it writes, creates, and invalidates nothing.
 
 **Error semantics.** ``feat`` is permanently English (REQ-002): it is rejected with the
 permanent "always English" ``ValueError``, before the id is looked at; an unknown ``type``, a path-injection attempt, or
@@ -65,9 +65,10 @@ __all__ = ["list_languages"]
         "code -- and one `entries` row per language with `language`, `path` (the resolved absolute file path), "
         "`parseable`, and `error`; a variant that exists but fails to parse is listed with `parseable=false` and "
         "the parse error (byte-identical to the domain's list_<d>/get_<d> failure text for that file), never "
-        "dropped and never raised. Only .md documents under docs/{type}/en/ (EN) and docs/{type}/{language}/ "
-        "participate; non-.md siblings and directory names that are not a two-letter lowercase language code are "
-        "ignored. An id that exists in no language raises the domain's own not-found error; an unknown type or a "
+        "dropped and never raised. Only documents with the domain's own suffix (.md; .svg for svg) under "
+        "docs/{type}/en/ (EN) and docs/{type}/{language}/ participate; siblings of another suffix and "
+        "directory names that are not a two-letter lowercase language code are ignored. An id that exists "
+        "in no language raises the domain's own not-found error; an unknown type or a "
         "path-injection/wrong-format id is a ValueError raised before any file access. It writes, creates and "
         "invalidates nothing. To translate use the translate_artifact prompt; to compare a variant with its "
         "source use check_translation_drift."
@@ -79,8 +80,8 @@ def list_languages(type: WholeBodyType, id: str) -> LanguageListResult:
     Parameters
     ----------
     type:
-        The document type: one of the thirteen i18n-eligible domains ``req``, ``uc``, ``tsk``, ``qa``, ``prb``,
-        ``gol``, ``rsk``, ``dec``, ``sop``, ``vcr``, ``sysrs``, ``txt``, ``set``. ``feat`` is accepted
+        The document type: one of the fourteen i18n-eligible domains ``req``, ``uc``, ``tsk``, ``qa``, ``prb``,
+        ``gol``, ``rsk``, ``dec``, ``sop``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``. ``feat`` is accepted
         by the schema only so that it gets an explanation: it is permanently English and is rejected.
     id:
         The artifact's specmgr-assigned id (shared by every language variant).
@@ -99,7 +100,7 @@ def list_languages(type: WholeBodyType, id: str) -> LanguageListResult:
         the domain's own format (raised before any filesystem access).
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError / PrbNotFoundError /
     GolNotFoundError / RskNotFoundError / DecNotFoundError / SopNotFoundError / VcrNotFoundError /
-    SysrsNotFoundError
+    SysrsNotFoundError / TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         The artifact exists in no language at all (neither the EN source nor any variant) -- the domain's own
         not-found error, as ``get_<d>`` raises it.
     """

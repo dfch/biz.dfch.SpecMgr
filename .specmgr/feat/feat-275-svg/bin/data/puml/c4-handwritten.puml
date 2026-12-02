@@ -1,0 +1,16 @@
+@startuml
+!include <C4/C4_Container>
+title Container diagram for specmgr
+Person(author, "Author", "Maintains specification artifacts")
+System_Boundary(sm, "specmgr") {
+  Container(cli, "CLI", "Python, Typer", "Lint and diagram commands")
+  Container(srv, "MCP server", "Python", "Tools per document type")
+  ContainerDb(docs, "Document store", "File system", "Sharded files")
+}
+System_Ext(tool, "Diagram tool", "Produces SVG images")
+Rel(author, cli, "Runs")
+Rel(srv, docs, "Reads and writes")
+Rel(cli, docs, "Reads")
+Rel(tool, docs, "Writes SVG files to")
+SHOW_LEGEND()
+@enduml

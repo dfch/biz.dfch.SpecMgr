@@ -95,8 +95,11 @@ _WORKFLOW_HEADINGS: tuple[str, ...] = (
     "## Diagram workflow (rendered reference graph)",  # feat-207 Phase 140: the fifth workflow row's section
 )
 _WORKFLOW_CONSTANTS: tuple[str, ...] = (
-    "req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set",
+    "req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg",
     "N = 2",
+    "12-tag",
+    "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT",
+    "16-entry palette",
 )
 # feat-207-reference-graph Phase 140 (pin g): the rendered-diagram workflow's
 # load-bearing wording -- the routing-table row, the frozen disambiguation, the
@@ -104,14 +107,16 @@ _WORKFLOW_CONSTANTS: tuple[str, ...] = (
 # diagram facts (env var, red-cycle syntax, FEAT switch).
 # (feat-229-txt Phase 170: both counts move with ``txt`` joining the whole-body
 # domains -- the canonical 13-domain string and the reconciliation note;
-# feat-173-req-iso29148-level-set Phase 180 moves them again with ``set``.)
+# feat-173-req-iso29148-level-set Phase 180 moves them again with ``set``,
+# feat-275-svg Task 170.125 with ``svg``, which also pins the 12-tag vocabulary
+# and the 16-entry palette.)
 _DIAGRAM_ROUTING_ROW_PHRASES: tuple[str, ...] = ("Diagram rendering", "The diagram workflow, below")
 _DISAMBIGUATION_PHRASES: tuple[str, ...] = (
     "stays with the multi-hop graph workflow",
     "must not be stolen",
 )
 _RECONCILIATION_PHRASES: tuple[str, ...] = (
-    "14 whole-body",
+    "15 whole-body",
     "both span the same",
 )
 _DIAGRAM_SURFACE_NAMES: tuple[str, ...] = (

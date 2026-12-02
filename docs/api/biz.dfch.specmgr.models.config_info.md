@@ -34,7 +34,7 @@ Parameters
 domains:
     A mapping of domain name (``"req"``, ``"uc"``, ``"tsk"``,
     ``"qa"``, ``"prb"``, ``"gol"``, ``"rsk"``, ``"dec"``, ``"sop"``,
-    ``"feat"``, ``"vcr"``, ``"sysrs"``, ``"txt"``, ``"set"``) to that domain's
+    ``"feat"``, ``"vcr"``, ``"sysrs"``, ``"txt"``, ``"set"``, ``"svg"``) to that domain's
     :class:`DomainConfig`.
 similarity:
     The static configuration of the semantic-similarity feature
