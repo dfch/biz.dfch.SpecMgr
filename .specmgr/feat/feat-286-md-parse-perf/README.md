@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T15:24:32.000+01:00'
+updated: '2026-12-02T16:04:30.000+01:00'
 version: 1.0.0
 ---
 
@@ -184,6 +184,42 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
   Items 1 and 4 cost O(remaining length) per node, which makes the total quadratic. `MarkdownIt.parse` is called about 1.5 times per `mdformat` call (mdformat's own parse plus `get_extent`'s), so a fix that removes only the `mdformat` renders would still leave an O(nodes × length) tokenizing cost.
 - **Upper bound.** If the body were normalized and tokenized once, `mdformat` time would fall from about 84% of the parse to roughly one document's worth. For `feat-l-1` that is about 20 s → about 3 s or less; for the 200-unit synthetic documents, well over 10 times faster.
 
+#### Fix options (Task 110.110, measured; decision pending)
+
+**What the internal renders change** (`bin/110-11-01-noop-renders.py`). Of 23,364 non-root `mdformat` renders over the whole corpus:
+
+| What the render does | Calls | Share |
+| --- | ---: | ---: |
+| Nothing: output equals input (mostly the `text == format_text(text)` preconditions) | 16,095 | 68.9% |
+| Removes leading blank lines (the `consume_leading_lines` hand-off) | 6,814 | 29.2% |
+| Dedents a list item's indented continuation, then strips | 410 | 1.8% |
+| Renumbers a single ordered-list item cut out of a list of 10 or more (`01.` → `1.`; only `uc` main scenarios) | 45 | 0.2% |
+
+The one root render per parse, which normalizes the user's input, is not counted.
+
+**Option A: memoize `mdformat`** (`bin/110-11-02-memo-experiment.py`, runtime patch, no `src/` change). A string that `mdformat` produced earlier in the same parse is returned unchanged, so every precondition check becomes a lookup. Idempotence was verified on every hit. Repeated inputs are cached.
+- Result: **~2.0×** (10 heaviest fixtures: 59.1 s → 29.9 s; `feat-l-1` 20.5 s → 9.3 s). All model goldens unchanged.
+- Still O(nodes × length), because the rest of the text is re-rendered at every hand-off.
+
+**Option B: A plus a cheap hand-off** (`bin/110-11-03-strip-rest-experiment.py`, runtime patch). `consume_leading_lines` hands on the rest without rendering it: the remaining lines, dedented, with leading blank lines removed and one final newline. The rest is registered as normalized, and each node's own slice is still rendered, so the dedent and renumbering cases stay exact.
+- Verification: all **19,998** hand-offs over the corpus equal a real render (0 mismatches).
+- Result: **5.7×** for the whole corpus (79.7 s → 13.9 s; `feat-l-1` 20.5 s → 3.4 s; the 200-unit synthetic documents 6 to 7 times faster). **All 50 model goldens and all 8 error goldens are byte-identical.**
+- Still slightly quadratic. Per doubling, `rsk` grows by 1.9, 2.4, 3.3 (0.038 → 0.072 → 0.172 → 0.566 s), because `get_extent` still tokenizes the whole remainder (`parse(text)`) for every node.
+- Open design points for a real implementation:
+  - The memo must be scoped to one parse (for example a `contextvars` scope opened by the root `from_text`), never process-global: a long-running MCP server would otherwise keep every rendered text alive.
+  - The precondition checks stay as they are, but are answered from that per-parse registry.
+  - The cheap hand-off relies on one property of mdformat output: a line suffix of a normalized text that starts at a block boundary is itself normalized after dedent and strip. A top-level rest is never indented, because mdformat fences code blocks. The corpus confirms this, and a verify mode in the tests would keep checking it.
+
+**Option C: tokenize once (structural).** Normalize the body once, tokenize it once, and let `get_extent` and `from_text` work on token and line ranges of that one stream instead of on re-sliced text. This removes the remaining quadratic tokenizing, so parsing becomes linear. A cheaper intermediate step would limit `get_extent`'s tokenizing to a candidate prefix: a section ends at the next column-0 heading of the same or a higher level outside a code fence.
+- Expected: linear growth, roughly another 2 to 3 times on the largest documents beyond B. Not measured: it cannot be patched in at runtime.
+- Cost: a rewrite of the `models/md` engine core (`MarkdownStr`, `MarkdownSection`, list item, paragraph, block quote). Highest risk to the feat-253 line-offset invariants. The goldens are the safety net.
+
+**Recommendation (for the decision):**
+1. **Implement B in Phase 120.** It removes about 83% of the parse time, keeps every result byte-identical on the corpus, and stays local to `_markdown.py`/`consume_leading_lines` plus a per-parse normalized-text registry.
+2. **Treat C as an optional later phase,** decided on the post-B measurements. It is only needed if documents grow far beyond today's largest (279 KB).
+3. **Proposed target for ACC-006:** total of CPU medians ≤ 16 s (at least 5 times faster than the 79.8 s baseline), and `feat-l-1` ≤ 4 s, measured with the same benchmark on a quiet machine.
+4. A DEC is needed if the precondition checks change meaning, for example by checking only at the root. B as measured keeps them.
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -220,7 +256,7 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
 #### Phase 110: Analysis
 
 - [x] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
-- [ ] Task 110.110: Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
+- [ ] Task 110.110: (Options measured 2026-12-02; **decision pending**, see Design Notes "Fix options".) Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
 - [x] Task 110.120: Record the correctness goldens for every fixture, plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006). `model_dump_json()` alone is not enough: it leaves out the private attributes `_value`, `_path` and `_line`, and `_line` and `_path` are exactly the feat-253 line references a fix could break. The golden therefore walks the model tree and records each `models/md` node's class, `_path`, `_line` and `_value` next to the public `model_dump`.
 
 #### Phase 120: Fix
@@ -237,7 +273,7 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 (fix options and the target) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is measured but **waiting for a decision**: option A (memo) 2.0×, option B (memo plus cheap hand-off) 5.7× with every golden unchanged, option C (tokenize once) linear but a rewrite of the engine core. The recommendation is B now, with C optional later (Design Notes "Fix options").
 
 ### Blockers
 
@@ -246,6 +282,16 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 16:04:30.000+01:00 - Task 110.110: fix options measured; decision pending
+
+The three fix options were tried as runtime patches against the frozen corpus and the goldens, with no `src/` change.
+- 99.8% of the internal `mdformat` renders change nothing, or only strip or dedent their input.
+- Option A (memoize `mdformat`): 2.0×.
+- Option B (A plus a hand-off without re-rendering): 5.7× for the corpus (79.7 s → 13.9 s; `feat-l-1` 20.5 s → 3.4 s). All 19,998 hand-offs equal a real render, and all 50 model goldens and 8 error goldens are byte-identical. B still grows slightly quadratically, because `get_extent` tokenizes the remainder for every node.
+- Option C (tokenize once): linear, but a rewrite of the engine core.
+
+Recommendation: B in Phase 120, C optional later. Proposed target: corpus ≤ 16 s, `feat-l-1` ≤ 4 s. **Stopped here for the decision** (option, target, and whether a DEC is needed).
 
 #### 2026-12-02 15:24:32.000+01:00 - Tasks 110.100 and 110.120 done: root cause confirmed; goldens recorded
 
