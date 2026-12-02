@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T15:16:01.000+01:00'
+updated: '2026-12-02T15:24:32.000+01:00'
 version: 1.0.0
 ---
 
@@ -166,6 +166,43 @@ Largest repository document per type: `feat-l-1` 279 KB / 249 nodes **20.46 s**;
 
 **Correction to the earlier numbers.** The initial probe (126 s for the 279 KB README) and the corpus-build timings (152.9 s for the same document, 82.5 s for `vcr-n0200-1`) were measured as wall time on a heavily loaded machine. Other sessions pushed the load average to 13 to 25 on 24 CPUs. Those numbers are 5 to 10 times too high in absolute terms. On a quiet machine the same parses take 20.5 s and 8.3 s. Only their ratios (the growth shape) still hold, and every later comparison uses this baseline.
 
+#### Analysis: root cause (Task 110.100, commit 7be1d54f)
+
+Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}`. It runs one profiled `validate(full=True)` per fixture after a warm-up call. A wrapper on `mdformat.text`, which is called only from `models/md/_markdown.format_text`, sums the characters it is handed. The **re-normalization factor** is that sum divided by the document size.
+
+**The working hypothesis is confirmed.**
+
+- **`mdformat` dominates.** Time inside `mdformat.text` is 77–91% of every parse, for every type and size.
+- **Every node re-formats the remaining text.** There are about 4.5 `mdformat.text` calls per model node (`rsk-n0200-1`: 1,104 calls for 226 nodes; `feat-l-1`: 1,554 for 249). Each call receives the whole not-yet-consumed remainder, so the re-normalization factor grows linearly with the node count: `rsk` 30, 49, 93, 188 for 51, 76, 126, 226 nodes; `set` 36, 61, 111, 211; `vcr` 42, 65, 114, 213. Even the smallest documents are re-formatted 6 to 20 times (`req` about 10, `txt-l-1` 6). Total work is therefore O(nodes × document length), which is quadratic in practice.
+- **The characters re-formatted are what predicts cost.** CPU time correlates with them at R² 0.962 (0.951 log-log), much better than with bytes (0.731), block tokens (0.790), model nodes (0.478) or call count (0.517). A fit through the origin gives about 1.27 µs per character handed to `mdformat`. It predicts 22.0 s for `feat-l-1` (actual 20.5 s; 17.3 million characters, 62 times the document) and 8.32 s for `vcr-n0200-1` (actual 8.25 s). Documents with many tiny units add per-call overhead on top (`rsk-n0200-1`: 1.33 s predicted, 4.15 s actual).
+- **The call sites, per node,** from reading `models/md/markdown_str.py`, `markdown_section.py` and `_markdown.py`:
+  1. `get_extent(remaining)` asserts the precondition `text == format_text(text)` (a full render of the remainder) and then tokenizes the whole remainder again (`parse(text)`) just to find where this one node ends.
+  2. `process_field`/`process_list_field` format the node's own slice (`format_text("\n".join(lines[:extent]))`).
+  3. `from_text(slice)` repeats the precondition check on that slice.
+  4. `consume_leading_lines(remaining, extent)` re-formats the whole rest to hand it on.
+
+  Items 1 and 4 cost O(remaining length) per node, which makes the total quadratic. `MarkdownIt.parse` is called about 1.5 times per `mdformat` call (mdformat's own parse plus `get_extent`'s), so a fix that removes only the `mdformat` renders would still leave an O(nodes × length) tokenizing cost.
+- **Upper bound.** If the body were normalized and tokenized once, `mdformat` time would fall from about 84% of the parse to roughly one document's worth. For `feat-l-1` that is about 20 s → about 3 s or less; for the 200-unit synthetic documents, well over 10 times faster.
+
+#### Correctness goldens (Task 110.120)
+
+`tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
+
+- **Model goldens**, one file per fixture. Each node of the parsed tree, in depth-first field order, is one compact line `[cls, path, line, value_len, value_sha256]`, which covers every `models/md` node's private `_path`/`_line`/`_value`. The file also holds the sha256 of the public `model_dump` and of the rendered body.
+- **Error golden** (`errors.json`): the full parse-error message of 8 deterministic mutations of frozen fixtures:
+  - a renamed late `## Progress` in `feat`
+  - a soft-wrapped `REQ-` item
+  - raw HTML before `## Source` in `rsk`
+  - `## Tags` demoted to H3
+  - a duplicate `set` item
+  - a `vcr` update entry out of newest-first order
+  - a broken `qa` question number
+  - a renamed `## Extensions` in `uc`
+
+  Six of the messages carry document-relative line numbers (lines 22, 46, 48, 110, 152) or field paths. The messages come from the model-level `parse_<d>`, not from `validate`, whose 300-character cap could cut them off.
+- **Runtime.** One generated test method per fixture, so `pytest -n auto` spreads them. The test takes about 52 to 58 s wall today, bounded by `feat-l-1`, and gets faster with the fix.
+- **Re-recording rules.** The goldens describe the committed parser at 7be1d54f. They are re-recorded only by a deliberate, recorded decision, never to make a failing test pass. The recorder refuses to run when `src/` is dirty.
+
 ### Related Decisions
 
 - None yet. A DEC is expected in Phase 110 if the fix changes the `models/md` engine contract (for example, normalizing once at the top level and passing offsets down instead of re-normalizing at every level).
@@ -182,9 +219,9 @@ Largest repository document per type: `feat-l-1` 279 KB / 249 nodes **20.46 s**;
 
 #### Phase 110: Analysis
 
-- [ ] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
+- [x] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
 - [ ] Task 110.110: Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
-- [ ] Task 110.120: Record the correctness goldens for every fixture, plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006). `model_dump_json()` alone is not enough: it leaves out the private attributes `_value`, `_path` and `_line`, and `_line` and `_path` are exactly the feat-253 line references a fix could break. The golden therefore walks the model tree and records each `models/md` node's class, `_path`, `_line` and `_value` next to the public `model_dump`.
+- [x] Task 110.120: Record the correctness goldens for every fixture, plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006). `model_dump_json()` alone is not enough: it leaves out the private attributes `_value`, `_path` and `_line`, and `_line` and `_path` are exactly the feat-253 line references a fix could break. The golden therefore walks the model tree and records each `models/md` node's class, `_path`, `_line` and `_value` next to the public `model_dump`.
 
 #### Phase 120: Fix
 
@@ -200,7 +237,7 @@ Largest repository document per type: `feat-l-1` 279 KB / 249 nodes **20.46 s**;
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110 (analysis) is in progress.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 (fix options and the target) is next.
 
 ### Blockers
 
@@ -209,6 +246,10 @@ Largest repository document per type: `feat-l-1` 279 KB / 249 nodes **20.46 s**;
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 15:24:32.000+01:00 - Tasks 110.100 and 110.120 done: root cause confirmed; goldens recorded
+
+The call counts confirm the hypothesis. Each model node triggers about 4.5 `mdformat` renders of the not-yet-consumed remainder, so the characters re-formatted per parse grow with nodes × length. They are 6 to 213 times the document size, and they explain 96% of the CPU-time variance at about 1.27 µs per character. `mdformat` is 77–91% of every parse. The four call sites are listed in Design Notes "Analysis: root cause". The correctness goldens are recorded before any fix: per-node `_path`/`_line`/`_value` for all 50 fixtures, plus 8 error-message mutations. Task 110.120 was done before 110.110, so the comparison of fix options can already be checked against the goldens.
 
 #### 2026-12-02 15:16:01.000+01:00 - Task 100.140 done: baseline recorded; Phase 100 complete
 
