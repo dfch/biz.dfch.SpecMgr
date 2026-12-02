@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: review
+status: progress
 type: feat
-updated: '2026-11-30T21:15:00.000+01:00'
+updated: '2026-12-01T21:11:43.000+01:00'
 version: 1.0.0
 ---
 
@@ -210,6 +210,18 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [x] Task 260.120: Done 2026-11-30: the final full run ran against this branch's HEAD `53985ca7` (pass, record `results/2026-11-30-53985ca7.json`, for the owner to commit), not against `dev` HEAD, because `dev` lacks this branch's `doc-repairer` fix (its `--area harness` run fails `opencode_harness` as expected) and has the feat-245 layout the harness does not know yet; a wheel and an sdist were built once and contain no harness file (ACC-001, ACC-002, ACC-003, ACC-004, ACC-006, ACC-008, ACC-009, ACC-014, ACC-015, ACC-016).
 - [x] Task 260.130: Run `--area` for one domain and for `transports` (ACC-011), and run against a commit with an injected defect on a throwaway local branch that is never pushed (ACC-005). Done 2026-11-30, see Updates.
 
+#### Phase 270: Port the harness to the feat-245 document layout of dev (before the pull request)
+
+- [ ] Task 270.100: Merge `dev` into this branch (4 commits since the fork, feat-245 `b34f373b` among them); resolve the two known conflicts in `CHANGELOG.md` and `docs/GENERATED.md`; regenerate `specmgr docs` and `specmgr harness-bundle`. The `doc-repairer` frontmatter fix `a20f3e16` of this branch must survive the merge.
+- [ ] Task 270.110: Move the 13 parse-failure fixtures under `plans/fixtures/parse-failure/` to the name `<uuid>-<slug>.md` (no type prefix: the name `create_<d>` writes; the old prefixed name would still resolve in the right shard, but is not used). Change their `cp` targets to `{{run.docs_dir}}/<type>/en/ba/` (every fixture id starts with `baddc0de`, so the shard is `ba`) and change every `cmp`/`rm` path and every expected `path` value to `{{run.docs_dir}}/<type>/en/ba/<uuid>-<slug>.md`, in the 13 domain plans and in `references-diagrams.toml`. The fixture paths change by a fixed rule.
+- [ ] Task 270.120: Change the `prompts.repair` step (`prompts.toml`), which copies `req-broken.md` to the flat path `{{run.docs_dir}}/req/req-baddc0de-...-0000000000f1-...md`, to `{{run.docs_dir}}/req/en/ba/baddc0de-0277-4000-8000-0000000000f1-broken-requirement-fixture.md`. On `dev` the flat path is invisible to the server, so the repair agent would not find the document.
+- [ ] Task 270.130: Change the `specmgr://config` expectations in `resources.toml` from `domains.<d>.base_dir == {{run.docs_dir}}/<d>` to `{{run.docs_dir}}/<d>/en` for the 13 UUID domains (compare `dev:tests/fixtures/config-golden/specmgr-config.post-sharding.json`); `feat` is unchanged.
+- [ ] Task 270.140: Port the path checks whose shard comes from a random id: the created-document regexes of the 13 domain plans and `general.toml` (`^{{run.docs_dir}}/<type>/en/[0-9a-f]{2}/[0-9a-f-]{36}-<slug>\.md$`) and the i18n path checks of `i18n.toml` (`<type>/de/<type>-{{seed.X}}-` becomes `<type>/de/<shard>/{{seed.X}}-`). A placeholder cannot slice an id, so this is not a fixed rule: either change the `contains` checks to regexes with `[0-9a-f]{2}` for the shard, or add a `shard` seed attribute (`SEED_ATTRIBUTES` in `plans.py`) that gives the id's first two characters. Default: the `shard` attribute, because it keeps the exact `contains` checks and fails on a wrong shard; record the choice in Decisions Made.
+- [ ] Task 270.150: Port `checks.py`. `data_files` takes `docs/<type>/en/` as English, not as a language variant (today every two-letter directory is a variant, so on `dev` the English documents count as variants and `lint` and `language_variants` fail). It counts every file at any depth, misplaced files included, and does not import specmgr's layout code: the harness runs on the host and judges the `--ref` commit, and `iter_doc_paths` hides misplaced files. `check_lint` also requires `layout=0` in the summary (`summary: linted=N failed=N skipped=N layout=N` on `dev`). `lint --all` on `dev` lints the variants too, so the expected `linted` count is English plus variant files; update the docstring of `check_language_variants`, which says that lint parses a variant as English. `check_leftover_fixtures` (id in the name or the content, the whole data directory) and `check_config`/`check_data_location` (prefix checks) need no change; confirm this with a test.
+- [ ] Task 270.160: Port the harness unit tests: the old-layout trees of `tests/evals/agent_test/test_checks.py` (leftover fixtures, language variants), `test_shipped_plans.py` (the fixtures and the plans), plus new cases: `en/` counts as English, a misplaced file is counted and fails, `layout=1` fails `lint`, a variant is counted in the `linted` total, the `shard` placeholder (if chosen in 270.140). Check the expectations of the `cli` plan's lint steps (`lint --all` 28 documents, the path-mode run on the broken fixture under `{{run.fixtures}}`, which is not under a `docs` directory and so keeps the parent-directory rule) against `dev`'s `specmgr lint`.
+- [ ] Task 270.170: Documentation: remove the feat-245 known issue from `evals/agent-test/README.md`; close Task 400.130 (language support in `specmgr lint`), which `dev`'s `specmgr lint` now has (feat-245: the sweep lints every language directory with its own heading table); `CHANGELOG.md` if the Added entry names the layout.
+- [ ] Task 270.180: Gate and runs: ruff, vulture, the full pytest suite on the merged code (Python 3.13 and `tests/evals/agent_test` on 3.11); a full real run against the merged HEAD (expected `pass`; its record replaces the one of Task 260.120 as the record to commit); `--area harness` against `dev` HEAD (expected: fail on `opencode_harness` only, the `doc-repairer` defect fixed on this branch; `seed_set` and `lint` pass). Re-check ACC-004 against the sharded layout.
+
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
 - [ ] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010].
@@ -223,14 +235,20 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 **As of 2026-11-30 (20:15 UTC)**: implementation complete, ready for review. Phases 100 to 260 are done; every acceptance criterion except the moved ACC-010 and ACC-013 is ticked with its evidence (Updates entry of 2026-11-30 20:15). The final full run against this branch's HEAD `53985ca7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-11-30-53985ca7.json` is untracked, for the owner to commit. Open: the harness does not know the sharded document layout of feat-245 that `dev` has since `b34f373b` (see Blockers), and the owner-to-confirm list in Decisions Made.
 
+**As of 2026-12-01**: Phase 270 (port to the feat-245 layout, before the pull request) is planned, not started.
+
 ### Blockers
 
-- The harness expects the flat document layout (`docs/<type>/<file>.md`); `dev` has the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/`, `b34f373b`), merged after this branch forked. Against `dev` (run `20261130T182607Z`) `seed_set` and `lint` fail, and about 200 path references in 18 plan files plus `checks.data_files` assume the old layout, so a full run of the merged code fails until the harness is ported. The owner decides whether the port is a phase before the merge (after merging `dev` into this branch) or a follow-up after it.
+- The harness expects the flat document layout (`docs/<type>/<file>.md`); `dev` has the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/`, `b34f373b`), merged after this branch forked. Against `dev` (run `20261130T182607Z`) `seed_set` and `lint` fail, and 191 path references in 18 plan files plus `checks.data_files` assume the old layout, so a full run of the merged code fails until the harness is ported. Owner decision 2026-12-01: the port is Phase 270, done before the pull request (after merging `dev` into this branch).
 - The intermittent `sse` reset (GitHub issue #284) can still fail a full run; it did not occur in this phase's runs.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-01 20:11:43.000Z - Phase 270 planned: port to the feat-245 layout before the pull request
+
+Owner decision: the port is a phase of this feature, done before the pull request. The scope comes from a check of the first port proposal against `dev` and this branch. Additions: the `prompts.repair` fixture (a 14th fixture, flat path), the 13 `specmgr://config` `base_dir` expectations (now `.../<d>/en`), the seed-id-derived shard of the created-document and i18n path checks (not a fixed rule), the harness unit tests, the `layout=` lint counter and variants in the `lint --all` count. Corrections: renaming the fixtures is optional (a type-prefixed name still resolves in the right shard; done anyway for consistency), and `check_leftover_fixtures` does not depend on the layout. Task 400.130 is resolved by `dev`'s language-aware `specmgr lint` (Task 270.170).
 
 #### 2026-11-30 20:15:00.000Z - Phase 260 done: quality gate, documentation, the final runs; feature ready for review
 
@@ -553,7 +571,7 @@ The choices below were made as defaults during the refinement and Phases 200 to 
 - Phase 260 (2): the run record to commit is the final full run's; the records of the partial, defect and `dev` runs are kept outside the repository.
 - Phase 260 (3): AGENTS.md gets one line in Developer Commands (the `scripts/release.sh` style), not a section.
 - Phase 260 (4): the harness cleanup removed three unused names and made `pipeline.write_result` use `report.write_json`; the two `_tail` helpers stay (different inputs and lengths).
-- Phase 260 (5): the port of the harness to the feat-245 document layout of `dev` is not done; the owner decides whether it is a phase before the merge (after merging `dev` into this branch) or a follow-up (see Blockers).
+- Phase 260 (5): the port of the harness to the feat-245 document layout of `dev` is not done; the owner decides whether it is a phase before the merge (after merging `dev` into this branch) or a follow-up (see Blockers). Owner decision 2026-12-01: a phase before the pull request, Phase 270.
 
 #### 2026-11-30 16:51:03.000Z - Step verdict "relaxed but visible" (owner decision) and the self-report rule
 
