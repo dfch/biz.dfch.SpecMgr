@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: progress
+status: review
 type: feat
-updated: '2026-12-02T16:47:21.000+01:00'
+updated: '2026-12-02T17:06:48.000+01:00'
 version: 1.0.0
 ---
 
@@ -324,18 +324,18 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 #### Phase 125: Option C Decision (optional)
 
-- [ ] Task 125.100: Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
+- [x] Task 125.100: (Decided 2026-12-02 by dfch: leave it. Option C is not pursued and no follow-up issue is opened; option B meets the target, and the slowest document now parses in 3.5 s.) Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
 
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
-- [ ] Task 130.110: Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
+- [ ] Task 130.110: (2026-12-02: traceability recorded, status moved to `review`, PR opened. Moving to `done` happens after the merge, per the post-merge bookkeeping SOP 1e6d965c.) Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Open: Task 125.100 (decide whether option C is worth a follow-up; dfch's decision) and Task 130.110 (close: status through `review` to `done`, together with the push/PR).
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Task 125.100 is decided: option C is left (dfch). Status `review`: the branch is pushed and a PR against `dev` is open. Moving to `done` happens after the merge (SOP 1e6d965c).
 
 ### Blockers
 
@@ -344,6 +344,10 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 17:06:48.000+01:00 - Task 125.100 decided; status → review; PR
+
+dfch decided to leave option C: it is not pursued and no follow-up issue is opened. The status moved from `progress` to `review`. The branch is merged with the latest `dev`, pushed, and opened as a PR against `dev`. Moving to `done` follows the merge, per SOP 1e6d965c.
 
 #### 2026-12-02 16:47:21.000+01:00 - Task 130.100 done: quality gate green; ACC-001 to ACC-006 met
 
