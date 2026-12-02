@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: planning
+status: progress
 type: feat
-updated: '2026-12-02T16:25:55.000+01:00'
+updated: '2026-12-02T16:37:22.000+01:00'
 version: 1.0.0
 ---
 
@@ -32,8 +32,8 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - [ ] ACC-002: The manifest hash test passes, and it fails when any fixture byte is changed (verified once by hand).
 - [ ] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
 - [ ] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
-- [ ] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
-- [ ] ACC-006: The post-fix benchmark meets the target recorded in Phase 110: total of CPU medians ≤ 16 s and `feat-l-1` ≤ 4 s (baseline 79.8 s and 20.5 s), and the full quality gate is green.
+- [x] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
+- [x] ACC-006: The post-fix benchmark meets the target recorded in Phase 110: total of CPU medians ≤ 16 s and `feat-l-1` ≤ 4 s (baseline 79.8 s and 20.5 s), and the full quality gate is green.
 
 ### Scope
 
@@ -237,6 +237,33 @@ The one root render per parse, which normalizes the user's input, is not counted
 - The full suite passes: 6,369 passed, 18 skipped, in 97 s. It took about 10 minutes before the fix.
 - `AGENTS.md` has a feat-286 paragraph after the feat-253 one.
 
+#### Post-fix measurement (Task 120.110, commit 186adffc)
+
+There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`: the same 50 fixtures, 3 repeats each, on a quiet machine (load 5.2 → 2.7). Each timed run starts from an empty normalization cache, so it measures a cold parse comparable with the baseline. The benchmark script clears the cache when the parser has one.
+
+**ACC-006 met:**
+
+| | Baseline | After fix | Speedup | Target |
+| --- | ---: | ---: | ---: | ---: |
+| Total of CPU medians | 79.68 s | **14.04 s** (14.04 and 14.03) | **5.7×** | ≤ 16 s |
+| `feat-l-1` (279 KB) | 20.46 s | **3.52 s** (3.52 and 3.51) | 5.8× | ≤ 4 s |
+
+- **Every fixture is faster:** at least 2.5× (`txt-l-1`, whose body is mostly opaque text), at most 7.5× (`uc-n0200-1`), 4.4× at the median.
+- **Largest documents per type:** `feat-p90-1` 4.32 → 0.93 s, `qa-l-1` 3.32 → 0.76 s, `sop-l-1` 2.41 → 0.43 s, `feat-m-1` 1.69 → 0.38 s, `sysrs-l-1` 0.87 → 0.17 s, `dec-l-1` 0.63 → 0.15 s.
+- **The two post-fix runs differ by at most 1.4%** (median 0.5%), within the ±2% noise band.
+- **Growth:** the synthetic series, before → after in seconds:
+
+| Units | `uc` | `prb` | `rsk` | `vcr` | `set` |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| example | 0.46 → 0.124 | 0.10 → 0.024 | 0.06 → 0.014 | 0.13 → 0.037 | 0.03 → 0.012 |
+| 25 | 0.62 → 0.154 | 0.15 → 0.035 | 0.20 → 0.038 | 0.40 → 0.091 | 0.29 → 0.066 |
+| 50 | 0.92 → 0.203 | 0.21 → 0.047 | 0.44 → 0.072 | 0.86 → 0.172 | 0.75 → 0.149 |
+| 100 | 2.08 → 0.349 | 0.34 → 0.073 | 1.20 → 0.174 | 2.47 → 0.419 | 2.41 → 0.402 |
+| 200 | 6.85 → 0.917 | 0.74 → 0.132 | 4.15 → 0.574 | 8.25 → 1.323 | 8.59 → 1.322 |
+
+  Per doubling, the modelled series now grow by about 1.9 to 3.3 times (`rsk`) and 2.3 to 3.3 times (`vcr`, `set`). Growth is still slightly faster than linear, as the option B experiment predicted. This remainder is the per-node tokenizing in `get_extent` that option C would remove (Task 125.100).
+- **Slowest fixtures after the fix:** `feat-l-1` 3.52 s, `vcr-n0200-1` 1.32 s, `set-n0200-1` 1.32 s, `feat-p90-1` 0.93 s, `uc-n0200-1` 0.92 s.
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -279,7 +306,7 @@ The one root render per parse, which normalizes the user's input, is not counted
 #### Phase 120: Fix
 
 - [x] Task 120.100: Implement the chosen fix in `models/md` (and in any affected domain parser), keeping the goldens byte-identical (ACC-005).
-- [ ] Task 120.110: Rerun the benchmark on the frozen corpus, record before and after in Design Notes, and check the target speedup (ACC-006).
+- [x] Task 120.110: Rerun the benchmark on the frozen corpus, record before and after in Design Notes, and check the target speedup (ACC-006).
 
 #### Phase 125: Option C Decision (optional)
 
@@ -294,7 +321,7 @@ The one root render per parse, which normalizes the user's input, is not counted
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 (post-fix benchmark) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Next: Task 125.100 (decide whether option C is worth a follow-up; dfch's decision) and Phase 130 (verify and close).
 
 ### Blockers
 
@@ -303,6 +330,10 @@ The one root render per parse, which normalizes the user's input, is not counted
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 16:37:22.000+01:00 - Task 120.110 done: ACC-006 met (5.7×); status → progress
+
+Two post-fix benchmark runs at 186adffc, each timed run starting from an empty normalization cache. The total of CPU medians fell from 79.68 s to 14.04 s (5.7×, target ≤ 16 s), and `feat-l-1` from 20.46 s to 3.52 s (target ≤ 4 s). Every fixture is faster (2.5× to 7.5×, median 4.4×), and the run-to-run difference is at most 1.4%. Growth is still slightly faster than linear (about 2 to 3.3 times per doubling), which is the input for the option C decision (Task 125.100). The feature status moved from `planning` to `progress`.
 
 #### 2026-12-02 16:25:55.000+01:00 - Decision taken; Task 120.100 done: option B implemented
 

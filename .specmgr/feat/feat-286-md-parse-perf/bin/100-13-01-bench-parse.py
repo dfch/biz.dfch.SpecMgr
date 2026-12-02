@@ -33,7 +33,9 @@ Output (``--out-dir``, default this feature folder's ``results/``):
 ``<label>.json`` (environment + every run) and ``<label>.md`` (a table). The
 environment records the commit, a dirty-tree flag, Python, platform, CPU model,
 CPU count and the 1-minute load average at start and end, because single runs
-swing a lot under CPU contention: run on an otherwise idle machine.
+swing a lot under CPU contention: run on an otherwise idle machine. Every timed run starts
+from an empty ``models/md`` normalization cache (feat-286 Phase 120), so it measures a cold
+parse that is comparable with the pre-cache baseline.
 
 ``--profile NAME`` (repeatable) prints a cProfile summary for those fixtures
 after the timed runs (profiled runs are never part of the timings).
@@ -121,12 +123,30 @@ def _load_corpus(only: list[str]) -> list[tuple[dict, str]]:
     return result
 
 
+def _clear_normalization_cache() -> None:
+    """Empty the ``models/md`` normalization cache (feat-286 Phase 120), if this parser has one.
+
+    Every timed run measures a cold parse: without this, runs 2..n of a fixture would be
+    answered from what run 1 cached, which is not comparable with the pre-cache baseline. A
+    parser without the cache (the baseline commits) is left untouched.
+    """
+    from biz.dfch.specmgr.models.md import _markdown
+
+    cache = getattr(_markdown, "_normalization_cache", None)
+    if cache is not None:
+        with _markdown._normalization_cache_lock:
+            cache.clear()
+            _markdown._normalization_cache_chars = 0
+
+
 def _validate_once(validate, entry: dict, text: str) -> tuple[float, float]:
-    """Validate one fixture once; return ``(wall, cpu)`` seconds (asserts validity).
+    """Validate one fixture once, from a cold normalization cache; return ``(wall, cpu)`` seconds.
 
     ``cpu`` is the process CPU time (``time.process_time``): far less sensitive to other
     processes competing for cores than wall time, so it is the primary comparison metric.
+    Asserts that the fixture is valid.
     """
+    _clear_normalization_cache()
     wall_start, cpu_start = time.perf_counter(), time.process_time()
     outcome = validate(type=entry["type"], content=text, full=True)
     result = (time.perf_counter() - wall_start, time.process_time() - cpu_start)
