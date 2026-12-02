@@ -2,9 +2,9 @@
 classification: null
 created: '2026-10-05T18:57:34.444+02:00'
 id: 1b36c754-2a57-431f-b0c5-98bcfa2dc535
-status: draft
+status: done
 type: tsk
-updated: '2026-10-06T06:26:05.955+02:00'
+updated: '2026-11-30T23:55:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -24,12 +24,16 @@ a stale task count. -->
 - [x] Task 2: Repair `feat-177-list-ref-feat`. Known error: a bare, unescaped `<fn>` token in prose is parsed as raw inline HTML and rejected at line 125. Fix: wrap it in a code span (e.g. `` `<fn>` ``) or write it as an HTML comment (e.g. `<!-- <fn> -->`) instead.
 - [x] Task 3: `feat-180-updates` -- no document defect; closed as server-version artifact. This doc is the plan for feat-180 itself (which added `UpdateEntryContent`: any-markdown `UpdateEntry` bodies). Its HEAD version parses cleanly under this checkout's current schema (verified via the repo's own `parse_feat`). The live MCP server (v0.34.0 PyPI release; feat-180 still `[Unreleased]` in `dev`) runs the pre-feat-180 single-paragraph schema and reports the false failure. A sub-agent's list->paragraph edit was reverted (`git checkout`). Resolves itself when the server restarts from a post-feat-180 checkout (e.g. enabling the local `specmgr-test` `uv run` config) or 0.35.0 ships.
 - [x] Task 4: Repair `feat-29-dec-source-roles`. Known error: a `### Known Limitations` H3 sits in `## Plan` where `### Task List` is expected, around body line 102. Fix: fold its content into `### Design Notes` (keep "Known Limitations" as a bold lead-in), every word preserved.
-- [ ] Task 5: Repair `feat-5-md-model-parser`. Known error: `### Requirements` begins with free-form reconciliation prose (a `**Note (2026-08-11 reconciliation):**` paragraph) instead of `REQ-NNN: ...` bullets, around body line 26. Fix: move the note verbatim into `### Design Notes`; also relocate the struck-through `- [x] ~~Task 1.5: ...~~` line and the `- **Note (rescoped 2026-08-11):** ...` line out of the Task List into Design Notes.
-- [ ] Task 6: Repair `feat-50-confluence`. Known error: a prose paragraph ("A post-completion, real-instance follow-up test ...") sits inside `#### Phase 100` where only checklist items (`- [ ]`/`- [x] Task N.M: ...`) are expected, around body line 162. Fix: move the paragraph verbatim into `### Design Notes` (or `### More Information`).
+- [x] Task 5: Repair `feat-5-md-model-parser`. Known error: `### Requirements` begins with free-form reconciliation prose (a `**Note (2026-08-11 reconciliation):**` paragraph) instead of `REQ-NNN: ...` bullets, around body line 26. Fix: move the note verbatim into `### Design Notes`; also relocate the struck-through `- [x] ~~Task 1.5: ...~~` line and the `- **Note (rescoped 2026-08-11):** ...` line out of the Task List into Design Notes.
+- [x] Task 6: Repair `feat-50-confluence`. Known error: a prose paragraph ("A post-completion, real-instance follow-up test ...") sits inside `#### Phase 100` where only checklist items (`- [ ]`/`- [x] Task N.M: ...`) are expected, around body line 162. Fix: move the paragraph verbatim into `### Design Notes` (or `### More Information`).
 
 ## Recent Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-11-30 23:55:00.000+01:00 - Tracker closed: Tasks 5/6 verified repaired; all six tasks done
+
+Both remaining documents parse cleanly under the current schema — `feat-5-md-model-parser` and `feat-50-confluence` were repaired on 2026-10-07, and full `get_feat` reads on 2026-11-30 return a healthy structured document for each, but this tracker's checkboxes were never turned around. Tasks 5/6 checked; the verification gate (every tracked document parses) is met, so the tracker's status advanced draft→active→done. Note: the session's MCP server (the PyPI 0.38.0 release, pre-feat-245) cannot see the sharded `docs/<type>/<lang>/<shard>/` layout — `get_tsk`/`list_tsk` report not-found/0 for every sharded document, including this one — so the status change was made with a host file edit rather than the generic `set_status` tool (the same documented server-version artifact class as Task 3's note; it self-resolves once the session runs a post-feat-245 server, e.g. `uv run --frozen specmgr mcp`).
 
 ### 2026-10-05 00:00:00.000Z - Created
 
