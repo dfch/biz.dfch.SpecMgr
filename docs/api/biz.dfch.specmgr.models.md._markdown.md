@@ -25,6 +25,18 @@ Args:
         token's `.children`) that has no `.map` of its own.
 
 
+### `_cached_normalization(text: str) -> str | None`
+
+Return the cached normalization of `text`, or `None` when `text` is not cached.
+
+Args:
+    text: Markdown source.
+
+Returns:
+    The cached `format_text(text)`, marked as most recently used; `None`
+    on a miss.
+
+
 ### `_first_differing_line(actual: str, expected: str) -> tuple[int, str, str]`
 
 Return the 1-based line number and both lines at the first point `actual`/`expected` differ.
@@ -63,9 +75,19 @@ Returns:
     in a code span, or write it as an HTML comment).
 
 
+### `_remember_normalization(text: str, normalized: str) -> None`
+
+Record `format_text(text) == normalized`, evicting least recently used entries past the bound.
+
+Args:
+    text: Markdown source.
+    normalized: Its `mdformat`-normalized form (`text` itself when `text`
+        is already normalized).
+
+
 ### `consume_leading_lines(text: str, count: int) -> tuple[str, int]`
 
-Slice the first `count` lines off `text`, re-normalize the rest, and return it with the consumed line count.
+Slice the first `count` lines off `text`, normalize the rest, and return it with the consumed line count.
 
 This is the one shared hand-off step of the `models/md` engine
 (feat-253): every site that cuts off the part of a text it has already
@@ -74,20 +96,30 @@ handled and passes the rest on (the scalar-field and list-item loops of
 `MarkdownParagraph`, and `MarkdownListItem`) calls it and advances its
 0-based line offset by the returned count.
 
-The rest is re-normalized with `format_text`, because a raw substring of
-an `mdformat`-compliant text is not itself guaranteed to be compliant
-(e.g. it can start with the blank line that separated it from the
-consumed block, which `mdformat` strips). The consumed count is
-therefore measured as the before/after line-count delta
-(`len(text.splitlines()) - len(rest.splitlines())`), not taken as
-`count`: it is `count` plus every separator line the re-normalization
-removed. For an empty rest it is the line count of the whole `text`.
+A raw substring of an `mdformat`-compliant text is not itself
+compliant: it can start with the blank line that separated it from the
+consumed block, and the continuation of a list item is indented. Every
+caller cuts `text` at a block boundary, though, and for such a cut the
+`format_text` render of the rest changes exactly two things: it removes
+the common indentation (a list item's continuation) and the leading
+blank lines, and it ends the text with one newline. The rest is
+therefore normalized by exactly those line operations, without a render
+(feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7): re-rendering the
+whole rest at every hand-off made a parse O(nodes x length), about 30%
+of all renders. Over the frozen parse-performance corpus every one of
+the 19,998 hand-offs equals the render it replaces; the rest is then
+recorded as normalized (see `format_text`), so the next precondition
+check on it is a lookup. A top-level rest is never indented
+(`mdformat` fences code blocks), so the dedent only ever applies to a
+list item's continuation.
 
-The delta is exact only under one assumption: `format_text` of the
-sliced-off rest strips its leading blank lines but keeps the line count
-of its content (it never adds, joins, or splits a content line). The
-before/after delta of the list branch of `MarkdownStr.from_text`
-relied on the same assumption before this helper existed.
+The consumed count is measured as the before/after line-count delta
+(`len(text.splitlines()) - len(rest.splitlines())`), not taken as
+`count`: it is `count` plus every separator line the normalization
+removed. For an empty rest it is the line count of the whole `text`.
+The delta is exact because the normalization never adds, joins, or
+splits a content line. The before/after delta of the list branch of
+`MarkdownStr.from_text` relies on the same property.
 
 Args:
     text: `mdformat`-normalized markdown text.
@@ -97,13 +129,13 @@ Args:
         negative.
 
 Returns:
-    A `(rest, consumed)` pair: `rest` is the re-normalized remainder of
+    A `(rest, consumed)` pair: `rest` is the normalized remainder of
     `text` after its first `count` lines (`""` if nothing remains, also
     when `count` is at or past the end of `text`), and `consumed` is
     the number of lines of `text` that precede the first line of `rest`
     (the line count of the whole `text` for an empty `rest`). Under the
-    assumption above, `consumed` is `count` plus the blank separator
-    lines the re-normalization removed.
+    property above, `consumed` is `count` plus the blank separator
+    lines the normalization removed.
 
 
 ### `format_markdown_document(text: str) -> tuple[bool, str]`
@@ -140,6 +172,12 @@ Every module under `models/md/` must call this instead of calling
 consistently -- `get_extent`/`from_text`'s `text == format_text(text)`
 precondition would otherwise fail as soon as two call sites disagreed on
 options.
+
+Results are cached (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7):
+a text seen before -- in particular any text this function returned
+before, which is recorded as normalized -- is answered from the bounded
+normalization cache without rendering it again. The result is identical
+to an uncached render.
 
 Args:
     text: Markdown source to normalize.

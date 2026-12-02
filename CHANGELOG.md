@@ -158,6 +158,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Parsing a document of any type is now about 5.7 times faster, with
+  byte-identical results (GitHub issue #286, feat-286-md-parse-perf, DEC
+  3c744957-494c-4afe-8490-f28c867357d7). This affects every tool that
+  reads a whole document: `get_<d>`, `list_<d>`, `validate`, `update`,
+  `edit`, `create_<d>` and `specmgr lint`. The shared `models/md` engine
+  rendered the whole remaining text with `mdformat` again for every model
+  node, so parse time grew with nodes × document length. Now
+  `format_text` answers repeated texts from a bounded normalization cache,
+  and `consume_leading_lines` hands the rest on by line operations instead
+  of a render. Frozen benchmark corpus (50 documents, all 14 types, CPU
+  time): 79.8 s → about 14 s in total; the largest feature README
+  (279 KB) 20.5 s → 3.4 s. The test suite runs about 6 times faster.
 - **BREAKING**: the thirteen UUID whole-body domains (`req`, `uc`, `tsk`,
   `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`)
   now store every document in a uniform sharded layout for every

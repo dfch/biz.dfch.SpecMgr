@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T16:04:30.000+01:00'
+updated: '2026-12-02T16:25:55.000+01:00'
 version: 1.0.0
 ---
 
@@ -33,7 +33,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - [ ] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
 - [ ] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
 - [ ] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
-- [ ] ACC-006: The post-fix benchmark meets the target speedup recorded in Phase 110, and the full quality gate is green.
+- [ ] ACC-006: The post-fix benchmark meets the target recorded in Phase 110: total of CPU medians ≤ 16 s and `feat-l-1` ≤ 4 s (baseline 79.8 s and 20.5 s), and the full quality gate is green.
 
 ### Scope
 
@@ -220,6 +220,23 @@ The one root render per parse, which normalizes the user's input, is not counted
 3. **Proposed target for ACC-006:** total of CPU medians ≤ 16 s (at least 5 times faster than the 79.8 s baseline), and `feat-l-1` ≤ 4 s, measured with the same benchmark on a quiet machine.
 4. A DEC is needed if the precondition checks change meaning, for example by checking only at the root. B as measured keeps them.
 
+#### Decision and implementation (Tasks 110.110, 120.100)
+
+**Decision (2026-12-02, dfch):** option B now, option C to be decided later (Phase 125); target corpus ≤ 16 s and `feat-l-1` ≤ 4 s; recorded in DEC 3c744957-494c-4afe-8490-f28c867357d7.
+
+**Implementation** (only `src/biz/dfch/specmgr/models/md/_markdown.py`):
+
+- **Cache.** `format_text` answers from a process-wide normalization cache, bounded by total characters (`_NORMALIZATION_CACHE_MAX_CHARS` = 32 million, least recently used evicted, lock-guarded). Every normalized output is also stored as its own normalization.
+- **Why no per-parse scope.** The experiment's design point was a per-parse registry. It was replaced because there are about 13 `from_text`/`get_extent` entry points, so opening a scope in each would be fragile. "String s is normalized" is a fact about the string alone, so a cache of it can never go stale. A size bound gives the same benefit for every entry path, with bounded memory.
+- **Hand-off.** `consume_leading_lines` normalizes the rest by dedent, removing leading blank lines and adding one final newline, with no render. It records that rest as normalized.
+
+**Verification:**
+
+- `tests/models/md/test_normalization_fast_path.py` covers the cache (bound, eviction, a non-normalized text still fails the precondition), the hand-off (dedent, no render, rest recorded), and, for the 48 corpus fixtures up to 60,000 bytes, every hand-off equal to an uncached render and every render idempotent.
+- All 50 model goldens and 8 error goldens are byte-identical.
+- The full suite passes: 6,369 passed, 18 skipped, in 97 s. It took about 10 minutes before the fix.
+- `AGENTS.md` has a feat-286 paragraph after the feat-253 one.
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -241,7 +258,7 @@ The one root render per parse, which normalizes the user's input, is not counted
 
 ### Related Decisions
 
-- None yet. A DEC is expected in Phase 110 if the fix changes the `models/md` engine contract (for example, normalizing once at the top level and passing offsets down instead of re-normalizing at every level).
+- DEC 3c744957-494c-4afe-8490-f28c867357d7: Skip redundant mdformat renders in the models/md parser: cache normalizations, hand on rests without re-rendering (accepted 2026-12-02; option B, option C deferred).
 
 ### Task List
 
@@ -256,13 +273,17 @@ The one root render per parse, which normalizes the user's input, is not counted
 #### Phase 110: Analysis
 
 - [x] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
-- [ ] Task 110.110: (Options measured 2026-12-02; **decision pending**, see Design Notes "Fix options".) Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
+- [x] Task 110.110: (Decided 2026-12-02: option B now, option C later; target corpus ≤ 16 s and `feat-l-1` ≤ 4 s; recorded in DEC 3c744957.) Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
 - [x] Task 110.120: Record the correctness goldens for every fixture, plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006). `model_dump_json()` alone is not enough: it leaves out the private attributes `_value`, `_path` and `_line`, and `_line` and `_path` are exactly the feat-253 line references a fix could break. The golden therefore walks the model tree and records each `models/md` node's class, `_path`, `_line` and `_value` next to the public `model_dump`.
 
 #### Phase 120: Fix
 
-- [ ] Task 120.100: Implement the chosen fix in `models/md` (and in any affected domain parser), keeping the goldens byte-identical (ACC-005).
+- [x] Task 120.100: Implement the chosen fix in `models/md` (and in any affected domain parser), keeping the goldens byte-identical (ACC-005).
 - [ ] Task 120.110: Rerun the benchmark on the frozen corpus, record before and after in Design Notes, and check the target speedup (ACC-006).
+
+#### Phase 125: Option C Decision (optional)
+
+- [ ] Task 125.100: Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
 
 #### Phase 130: Verify and Close
 
@@ -273,7 +294,7 @@ The one root render per parse, which normalizes the user's input, is not counted
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is measured but **waiting for a decision**: option A (memo) 2.0×, option B (memo plus cheap hand-off) 5.7× with every golden unchanged, option C (tokenize once) linear but a rewrite of the engine core. The recommendation is B now, with C optional later (Design Notes "Fix options").
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 (post-fix benchmark) is next.
 
 ### Blockers
 
@@ -282,6 +303,16 @@ The one root render per parse, which normalizes the user's input, is not counted
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 16:25:55.000+01:00 - Decision taken; Task 120.100 done: option B implemented
+
+dfch decided: option B now, option C to be decided later (new Phase 125); target corpus ≤ 16 s and `feat-l-1` ≤ 4 s; a DEC. DEC 3c744957-494c-4afe-8490-f28c867357d7 is written and accepted.
+
+Option B is implemented in `models/md/_markdown.py`:
+- a process-wide normalization cache bounded by total characters, chosen instead of a per-parse scope (Design Notes "Decision and implementation")
+- a render-free `consume_leading_lines`
+
+All 50 model goldens and 8 error goldens are byte-identical. The new `tests/models/md/test_normalization_fast_path.py` checks the fast path's two `mdformat` properties on 48 corpus fixtures. The full suite passes in 97 s instead of about 10 minutes. `AGENTS.md` has a feat-286 paragraph.
 
 #### 2026-12-02 16:04:30.000+01:00 - Task 110.110: fix options measured; decision pending
 

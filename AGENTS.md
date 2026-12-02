@@ -1359,6 +1359,38 @@ already measures the text before and after the hand-off (the list branch of
 line-count delta -- never by its own `count`/`get_extent`, or every later
 line reference and child `_line` is off by one per hand-off.
 
+`feat-286-md-parse-perf` (GitHub issue #286, DEC
+3c744957-494c-4afe-8490-f28c867357d7) removed the engine's redundant
+`mdformat` renders, all in `models/md/_markdown.py`. That made every parse
+about 5.7 times faster on the frozen corpus (largest feature README 20.5 s →
+3.4 s) with byte-identical results. Two mechanisms do it:
+
+- `format_text` answers from a process-wide normalization cache, bounded by
+  total characters (`_NORMALIZATION_CACHE_MAX_CHARS`, least recently used
+  evicted). A normalized output is stored as its own normalization, so the
+  `text == format_text(text)` precondition on engine-produced text is a
+  lookup.
+- `consume_leading_lines` normalizes the rest it hands on by line operations
+  (dedent, leading blank lines removed, one final newline) instead of a
+  render, and records that rest as normalized.
+
+Keep every `mdformat` call behind `format_text`, never call `mdformat.text`
+directly in `models/md/`, and keep hand-offs at block boundaries. The fast
+path relies on two `mdformat` output properties: output is idempotent, and a
+block-boundary suffix is normalized after dedent and strip.
+
+Three guards protect it:
+
+- `tests/models/md/test_normalization_fast_path.py` checks both properties
+  on every hand-off and render of the frozen corpus up to 60,000 bytes.
+- `tests/test_parse_perf_golden.py` pins the parse results of all 50
+  `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,
+  plus 8 error messages. Its goldens are re-recorded only by a recorded
+  decision.
+- `tests/test_parse_perf_corpus.py` pins the corpus bytes.
+
+Run these tests after any `mdformat` upgrade.
+
 `feat-107-doc-cache` (GitHub issue #107) added a process-local,
 per-domain, content-hash-validated in-memory read cache
 (`general/tools/_doc_cache.py`'s `DocCache` class, one module-level
