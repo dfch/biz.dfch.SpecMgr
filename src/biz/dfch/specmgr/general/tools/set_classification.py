@@ -21,7 +21,7 @@
 
 The generic, cross-domain classification-change tool for the
 whole-body document types
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``).
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``).
 
 It dispatches on the explicit ``type`` parameter to a private per-domain
 adapter (``_set_classification_<d>``), each shaped exactly like
@@ -43,6 +43,17 @@ other whole-body domain's identical shape in the same way
 file-per-document directory scan (see ``.specmgr/feat/feat-31-feature/README.md``
 Design Notes). It bumps ``updated`` to the same shared date+time timestamp
 (via ``general.tools._timestamps.now_timestamp()``) as every other domain.
+
+The ``svg`` adapter (``_set_classification_svg``, feat-275-svg Task 140.110)
+rewrites the specmgr ``metadata`` block of the SVG file only, exactly like
+``set_status``'s ``_set_status_svg``, so the body stays byte-identical; a
+``classification`` that cannot be written into an SVG file as XML (the CDATA
+end marker ``]]>``, or a character XML 1.0 does not allow) is a caller-usage
+``ValueError`` raised by :func:`set_classification` before any file access
+(feat-275 REQ-015, ACC-011), as is one that would make the specmgr block larger
+than its limit of 64 KiB (feat-275 Task 250.110: measured with a provisional
+frontmatter before any file access, and again with the exact new frontmatter
+before the stored file is read for the rewrite).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -182,6 +193,13 @@ from ...set.tools._io import read_set
 from ...set.tools._lock import set_lock, set_lock_key
 from ...set.tools._paths import SetNotFoundError, set_base_dir
 from ...set.tools._write import write_set_file
+from ...svg.models.v1 import SvgFrontmatter
+from ...svg.tools._content import check_block_size, check_xml_writable, provisional_frontmatter
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._io import read_svg
+from ...svg.tools._lock import svg_lock, svg_lock_key
+from ...svg.tools._paths import SVG_SUFFIX, SVG_TYPE_NAME, SvgNotFoundError, svg_base_dir
+from ...svg.tools._write import recompose_stored, write_svg_file
 from ...uc.models.v2 import UcFrontmatter
 from ...uc.tools._io import load_by_id as load_uc_by_id
 from ...uc.tools._io import read_uc
@@ -203,6 +221,9 @@ from ._timestamps import now_timestamp
 
 __all__ = ["set_classification"]
 
+#: The fix an ``svg`` block-size rejection names (feat-275-svg Task 250.110).
+_SVG_BLOCK_SIZE_FIX = "shorten the classification (the specmgr block holds the frontmatter only)"
+
 #: The generic tool's return union -- annotation-only (see module docstring).
 _SetClassificationFrontmatter = (
     ReqFrontmatter
@@ -219,6 +240,7 @@ _SetClassificationFrontmatter = (
     | SysrsFrontmatter
     | TxtFrontmatter
     | SetFrontmatter
+    | SvgFrontmatter
     | ParseFailureResult
 )
 
@@ -801,6 +823,57 @@ def _set_classification_set(
     return new_frontmatter
 
 
+def _set_classification_svg(
+    id_: str, classification: str, language: str = DEFAULT_LANGUAGE
+) -> SvgFrontmatter | ParseFailureResult:
+    """Replace the classification of the ``svg`` document identified by ``id_`` (feat-275-svg Task 140.110).
+
+    The shape of :func:`_set_classification_set` (same lock, ``load_by_id``,
+    ``ParseFailureResult`` channel and cache warming; see :func:`_set_classification_req` for the
+    full semantics), with the block-only rewrite of :func:`~.set_status._set_status_svg`: the
+    stored file is split into its block and its body, the unchanged body is composed with the new
+    frontmatter in the canonical block, the complete text is validated in full
+    (``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
+    atomically. The body stays byte-identical (ACC-011). The public :func:`set_classification`
+    has already rejected a value that cannot be written as XML (``]]>``, or a character XML 1.0
+    does not allow) or that makes the block too large before any file access (REQ-015); the
+    block size of the exact new frontmatter is checked again before the rewrite (Task 250.110,
+    a ``ValueError``). A blank value clears the field, as for every domain.
+
+    **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+    value; default ``"en"``) selects the variant file: the id is scanned for in
+    ``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+    """
+    base_dir = svg_base_dir(language)
+    with svg_lock(svg_lock_key(id_, language)):
+        try:
+            path, existing = load_svg_by_id(base_dir, id_)
+        except SvgNotFoundError:
+            parse_failure = find_parse_failure(base_dir, id_, read_svg, suffix=SVG_SUFFIX)
+            if parse_failure is None:
+                raise
+            failure_path, failure_error = parse_failure
+            assert_within(base_dir, failure_path)
+            return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
+        assert_within(base_dir, path)
+
+        now = now_timestamp()
+        fm_data = existing.frontmatter.model_dump()
+        fm_data["classification"] = classification
+        fm_data["updated"] = now
+        with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):
+            new_frontmatter = SvgFrontmatter(**fm_data)
+        # the exact block, before the stored file is read for the rewrite (Task 250.110)
+        check_block_size(new_frontmatter, _SVG_BLOCK_SIZE_FIX)
+        with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):
+            text = recompose_stored(path, new_frontmatter, id_)
+        if isinstance(text, ParseFailureResult):
+            return text
+        write_svg_file(path, text)
+        read_svg(path)  # warm the cache with this write's own validated content
+    return new_frontmatter
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, str], _SetClassificationFrontmatter]] = {
     "req": _set_classification_req,
@@ -817,6 +890,7 @@ _ADAPTERS: dict[str, Callable[[str, str], _SetClassificationFrontmatter]] = {
     "sysrs": _set_classification_sysrs,
     "txt": _set_classification_txt,
     "set": _set_classification_set,
+    "svg": _set_classification_svg,
 }
 
 assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
@@ -842,6 +916,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str], _SetClassificationFrontm
     "sysrs": _set_classification_sysrs,
     "txt": _set_classification_txt,
     "set": _set_classification_set,
+    "svg": _set_classification_svg,
 }
 
 assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
@@ -856,7 +931,9 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     description=(
         "Replace the free-text `classification` frontmatter field of an existing document across "
         f"the whole-body domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}), "
-        "also bumping `updated` and leaving the body and every other frontmatter field untouched. "
+        "also bumping `updated` and leaving the body and every other frontmatter field untouched (for `svg` "
+        "only the specmgr metadata block is rewritten, in its canonical form, and the SVG body stays "
+        "byte-identical). "
         "`classification` is fully free-text -- no closed "
         "vocabulary; a blank or whitespace-only value clears it back to `None`/absent. No `create_*` "
         "tool accepts a `classification` argument at all -- this is the sole classification-change "
@@ -868,7 +945,10 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
         "b8c9bfea-6dcf-4158-bfc5-4e17abb842f, GitHub issue #170 -- case 4 of the DEC 519d1206 "
         "non-raising-structured-result workaround chain). An invalid `id` "
         "(path-injection attempt or wrong format for `type`) or an unknown `type` is a `ValueError` "
-        "raised before any file access. Returns the updated frontmatter only (no body) on success; use the "
+        "raised before any file access, as is, for `svg`, a `classification` that cannot be written "
+        "into an SVG file as XML (it contains `]]>` or a character XML 1.0 does not allow) or that would make "
+        "the specmgr block larger than 64 KiB. Returns the "
+        "updated frontmatter only (no body) on success; use the "
         "corresponding `get_<d>` tool to fetch the full document afterward. "
         "The optional `language` parameter (default 'en', feat-197-i18n) selects the language variant to "
         "act on: omitted/'en' = the default-language document in the `en/` sharded directory, exactly "
@@ -890,7 +970,7 @@ def set_classification(
     """Replace the ``classification`` frontmatter field of an existing document.
 
     Cross-domain generic for the whole-body document types
-    (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``);
+    (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``);
     dispatches on ``type`` to the domain's own adapter (same lock, same id
     resolution, same body handling, same domain not-found error).
 
@@ -926,10 +1006,13 @@ def set_classification(
     type:
         The document type / domain: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     classification:
         The new classification value. Fully free-text; a blank or
         whitespace-only value clears the field back to ``None``/absent.
+        For ``svg`` it must be writable as XML: no ``]]>`` and no character
+        XML 1.0 does not allow; and the specmgr block it makes must not
+        exceed 64 KiB.
     language:
         The language variant to act on (feat-197-i18n Phase 120, DEC
         38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -948,7 +1031,8 @@ def set_classification(
     -------
     ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
     GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-    VcrFrontmatter | SysrsFrontmatter | ParseFailureResult
+    VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+    ParseFailureResult
         On success, the updated document's frontmatter only (no body) of the
         dispatched domain type; use the corresponding ``get_<d>`` tool to
         fetch the full document afterward. On a target ``id`` whose only
@@ -972,10 +1056,16 @@ def set_classification(
         raised, before any filesystem access, for a malformed ``language``
         (not an ISO 639-1-shaped lowercase two-letter code), a non-default
         ``language`` with ``type`` ``feat`` (always English), or a non-default
-        ``language`` without a packaged heading-mapping table.
+        ``language`` without a packaged heading-mapping table, and for
+        ``type`` ``svg`` a ``classification`` containing ``]]>`` or a
+        character XML 1.0 does not allow, or one that makes the specmgr
+        block exceed 64 KiB (also checked with the exact new frontmatter
+        after the lookup, before the file is read for the rewrite; nothing
+        is written).
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
     PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+    TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         The target id is truly absent (no file on disk matches it at all) --
         the domain's own not-found error, unchanged from the sibling generic
         tools. An existing-but-broken document returns the non-raising
@@ -987,6 +1077,12 @@ def set_classification(
     validate_id(type, id)
     # feat-197-i18n Phase 120: shape + support + table guard, still before any filesystem access.
     guard_language(type, language)
+    # feat-275-svg Task 140.110 (REQ-015, ACC-011): an svg classification that cannot be written as
+    # XML (`]]>`, or a character XML 1.0 does not allow) is a caller-usage error, before any file access;
+    # so is one that makes the specmgr block exceed its size limit (Task 250.110).
+    if type == SVG_TYPE_NAME:
+        check_xml_writable("classification", classification)
+        check_block_size(provisional_frontmatter(id, None, classification), _SVG_BLOCK_SIZE_FIX)
 
     if language == DEFAULT_LANGUAGE:
         result = _ADAPTERS[type](id, classification)

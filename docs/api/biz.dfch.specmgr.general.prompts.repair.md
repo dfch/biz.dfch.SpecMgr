@@ -77,7 +77,7 @@ Parameters
 type:
     The document domain to repair: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set`` (matched case-insensitively);
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg`` (matched case-insensitively);
     any other value is rejected with an actionable error.
 id:
     The failing document's id, when known. When absent, the returned

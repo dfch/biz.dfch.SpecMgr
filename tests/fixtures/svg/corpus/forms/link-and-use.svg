@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <title>Links</title>
+  <defs><symbol id="s"><rect x="1" y="1" width="8" height="8" fill="#4477aa"/></symbol></defs>
+  <a href="https://example.org/spec"><use href="#s"/></a>
+</svg>

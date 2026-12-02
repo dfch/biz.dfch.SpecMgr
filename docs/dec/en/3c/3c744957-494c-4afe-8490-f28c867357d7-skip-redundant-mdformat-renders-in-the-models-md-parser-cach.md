@@ -11,13 +11,13 @@ version: 1.0.0
 
 ## Context and Problem Statement
 
-Every whole-body document type is parsed by the shared `models/md` engine, and every tool that reads a whole document runs that parse: `get_<d>`, a cold `list_<d>`, `validate`, `update`/`edit`, `create_<d>` and `specmgr lint`. Parse time grew faster than document size. On a quiet machine the largest feature README (279 KB) took 20.5 s CPU, and the frozen benchmark corpus of feat-286 (50 documents, all 14 types) took 79.8 s.
+Every markdown whole-body document type (all except `svg`, which feat-275 reads as XML) is parsed by the shared `models/md` engine, and every tool that reads a whole document runs that parse: `get_<d>`, a cold `list_<d>`, `validate`, `update`/`edit`, `create_<d>` and `specmgr lint`. Parse time grew faster than document size. On a quiet machine the largest feature README (279 KB) took 20.5 s CPU, and the frozen benchmark corpus of feat-286 (50 documents, all 14 types) took 79.8 s.
 
 The cause was measured (feat-286, Task 110.100). The engine keeps every text it works on in `mdformat`-normalized form and re-renders the whole not-yet-consumed rest of a text with `mdformat` at every step. There are about 4.5 `mdformat` renders per model node, each receiving the whole remainder, so the characters rendered per parse were 6 to 213 times the document size. Those characters explain 96% of the variance of the parse time (R² 0.962). `mdformat` accounted for 77–91% of every parse. The engine depends on that normalization: every `get_extent`/`from_text` asserts `text == format_text(text)`, and the feat-253 line references are derived from line counts of normalized text.
 
 ## Decision Drivers
 
-Parse results must stay byte-identical: the parsed model, every node's private `_path`/`_line`/`_value`, the rendered body, and every error message with its line references (feat-253). The fix must apply to every document type at once, because the cost is in the shared engine. Memory must stay bounded in a long-running MCP server. The change should be small, local and reviewable. It must reach the accepted target: total of CPU medians over the frozen corpus ≤ 16 s, and the largest feature README ≤ 4 s.
+Parse results must stay byte-identical: the parsed model, every node's private `_path`/`_line`/`_value`, the rendered body, and every error message with its line references (feat-253). The fix must apply to every markdown document type at once, because the cost is in the shared engine. Memory must stay bounded in a long-running MCP server. The change should be small, local and reviewable. It must reach the accepted target: total of CPU medians over the frozen corpus ≤ 16 s, and the largest feature README ≤ 4 s.
 
 ## Considered Options
 

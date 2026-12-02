@@ -347,7 +347,7 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 #### 2026-12-02 17:06:48.000+01:00 - Task 125.100 decided; status → review; PR
 
-dfch decided to leave option C: it is not pursued and no follow-up issue is opened. The status moved from `progress` to `review`. The branch is merged with the latest `dev`, pushed, and opened as a PR against `dev`. Moving to `done` follows the merge, per SOP 1e6d965c.
+dfch decided to leave option C: it is not pursued and no follow-up issue is opened. The status moved from `progress` to `review`. The branch is merged with the latest `dev`, pushed, and opened as a PR against `dev`. The merge brought in feat-275's `svg` type as the 15th whole-body domain. `svg` is read as XML, not by the `models/md` engine, so it is outside this feature's scope: `tests/test_parse_perf_corpus.py` now requires every whole-body type except `svg`, and the DEC and CHANGELOG say "every markdown type". The only merge conflict was the generated `docs/GENERATED.md`, which was regenerated. Moving to `done` follows the merge, per SOP 1e6d965c.
 
 #### 2026-12-02 16:47:21.000+01:00 - Task 130.100 done: quality gate green; ACC-001 to ACC-006 met
 

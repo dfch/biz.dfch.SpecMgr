@@ -1,5 +1,5 @@
 ---
-description: Repair a specmgr document that fails to parse -- $1 is the domain (req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set), optional $2 is the document id.
+description: Repair a specmgr document that fails to parse -- $1 is the domain (req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg), optional $2 is the document id.
 agent: doc-repairer
 ---
 
@@ -7,7 +7,7 @@ Repair a failing specmgr document. My input:
 
 - `$1` (required): the document's domain -- one of the whole-body domains
   `req`/`uc`/`tsk`/`qa`/`prb`/`gol`/`rsk`/`dec`/`sop`/`feat`/`vcr`/`sysrs`/
-  `txt`/`set`.
+  `txt`/`set`/`svg`.
 - `$2` (optional): the failing document's id (a lowercase-hex uuid, or a
   `feat-NNN-slug` for `feat`). When absent, discover the failing document
   via `list_<type>()`'s `<failed to parse>` row instead.
@@ -18,7 +18,11 @@ Repair a failing specmgr document. My input:
    guessing.
 2. Apply your own workflow (discover, raw read, fix only what the error
    addresses, loop `validate` with `full=True`, raw write-back, post-write
-   confirmation) to this `<type> [id]` pair.
+   confirmation) to this `<type> [id]` pair. For `svg`, a missing or
+   invalid specmgr block is repaired with `adopt_svg(path, id=...)` on the
+   stored file, never by writing a block by hand; a defect in the body, more
+   than one block and `id="specmgr"` on another element (which `adopt_svg`
+   rejects) go through the raw-file loop.
 3. Report the document's `path`, the original error, the fix you applied,
    and the post-write confirmation outcome -- the repair counts as done
    only once `get_<type>(id)` (or `list_<type>()` again) parses the file

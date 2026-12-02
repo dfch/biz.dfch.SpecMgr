@@ -56,6 +56,11 @@ _FIXTURE_SUFFIX = ".mdtxt"
 #: Sentinel id shapes: a fake UUID (``...-8286-`` for the issue number) or a ``feat-0-perf-`` id.
 _SENTINEL_PATTERN = re.compile(r"^(00000000-0000-4000-8286-[0-9a-f]{12}|feat-0-perf-[a-z0-9]+-\d+)$")
 
+#: Whole-body domains whose body is not parsed by the ``models/md`` engine, so the parse-performance
+#: corpus does not measure them: ``svg`` (feat-275) reads its documents with a stdlib XML reader and
+#: only shares the frontmatter helpers.
+_NOT_MARKDOWN_PARSED = frozenset({"svg"})
+
 #: Every manifest entry must carry these keys.
 _REQUIRED_KEYS = {
     "name",
@@ -127,10 +132,11 @@ class TestParsePerfCorpusManifest(unittest.TestCase):
         in_manifest = {entry["file"] for entry in _manifest()}
         self.assertEqual(in_manifest, on_disk)
 
-    def test_every_whole_body_type_is_covered(self) -> None:
-        """The corpus measures every whole-body domain (ACC-001)."""
+    def test_every_markdown_whole_body_type_is_covered(self) -> None:
+        """The corpus measures every whole-body domain the ``models/md`` engine parses (ACC-001)."""
+        self.assertLessEqual(_NOT_MARKDOWN_PARSED, set(WHOLE_BODY_DOMAINS), "stale exclusion")
         covered = {entry["type"] for entry in _manifest()}
-        self.assertEqual(set(WHOLE_BODY_DOMAINS), covered)
+        self.assertEqual(set(WHOLE_BODY_DOMAINS) - _NOT_MARKDOWN_PARSED, covered)
 
     def test_file_name_follows_the_naming_rule(self) -> None:
         """``<type>-<size-class>-<n>.mdtxt``, with the entry's own type and size class."""

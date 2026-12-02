@@ -4,7 +4,7 @@
 
 The generic, cross-domain whole-body *and* line-range replace tool for the
 whole-body document types (``req``/``uc``/``tsk``/``qa``/``prb``/
-``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the
+``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the
 explicit ``type`` parameter to a private per-domain adapter (``_update_<d>``),
 each a **verbatim port** of
 the corresponding per-domain ``update_<d>`` tool's function body (same
@@ -19,6 +19,16 @@ persisted verbatim instead of the raw fragment. ``sop`` is the first domain
 built dispatch-only from day one (DEC 36905d5b): its ``_update_sop`` adapter was
 written directly in this shape rather than ported from a retired
 per-domain tool.
+
+The ``svg`` adapter (``_update_svg``, feat-275-svg Task 150.100) has the shape
+of every UUID domain's adapter, but its body is the SVG file without the
+specmgr ``metadata`` block (the text ``get_svg(raw=True)`` returns), so the
+coordinates never address the block: one block inside the submitted content
+(or the spliced result) is removed unread, the new body is composed with the
+carried-over frontmatter in the canonical block, the complete text is
+validated in full and only then is the file replaced atomically; a line-range
+splice keeps every line outside the range and the body's final line break (or
+its absence) unchanged (feat-275 REQ-005, REQ-012, REQ-015, ACC-010).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects to
@@ -42,7 +52,7 @@ computed once in the shared public dispatcher via
 omitted ``limit``). The adapters themselves return an internal
 :class:`_UpdateOutcome` (the new frontmatter plus, in range mode, the
 pre-splice body, the post-splice body, and the ``offset``/``limit``
-coordinates they used) so the dispatcher -- not any of the 13 adapters --
+coordinates they used) so the dispatcher -- not any of the per-domain adapters --
 assembles the ``UpdateResult``.
 
 ``feat`` is the one domain whose adapter (``_update_feat``) diverges from
@@ -358,6 +368,36 @@ target that one file's own path -- the EN document (bytes, ``updated``, cache en
 touched by a non-default ``language`` call.
 
 
+### `_update_svg(id_: 'str', content: 'str', offset: 'int | None', limit: 'int | None', language: 'str' = 'en') -> '_UpdateOutcome | ParseFailureResult | ValidateResult'`
+
+Replace the body of the ``svg`` document identified by ``id_`` (whole-body or line-range mode).
+
+The shape of :func:`_update_set` (same lock, ``load_by_id``, ``ParseFailureResult`` channel,
+frontmatter carry-over with only ``updated`` bumped, ``ValidateResult`` channel, cache
+warming; see :func:`_update_req` for the full semantics), with the differences the ``svg``
+format forces (feat-275-svg Task 150.100, REQ-003, REQ-005, REQ-012, REQ-015):
+
+- The body is the stored file without its specmgr block (``svg.tools._write.stored_body``, the
+  text ``get_svg(raw=True)`` returns), so the coordinates never address the block.
+- Whole-body mode validates ``content`` before the lock with exactly the
+  ``validate(type="svg", full=False)`` check (``svg.tools._content.validate_body``: one block
+  in ``content`` removed unread, two blocks or ``id="specmgr"`` on another element a content
+  failure, the input form, the security profile and a non-empty root ``title``), so ``update``
+  accepts exactly what ``validate(full=False)`` accepts (ACC-012).
+- Range mode splices with ``svg.tools._splice.splice_svg_body`` (the shared coordinates and
+  messages, but every line outside the range keeps its terminator and the body keeps its final
+  line break or its absence, ACC-010); one block in the spliced result is removed unread
+  (REQ-012), and the snippet then describes the range that actually changed.
+- The new body is composed with the new frontmatter in the canonical block and the complete
+  text validated in full (``svg.tools._write.compose_body``, REQ-005 P1) before the file is
+  replaced atomically (``write_svg_file``); on any failure nothing is written.
+
+**Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+value; default ``"en"``) selects the variant file: the id is scanned for in
+``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+``svg`` applies no heading mapping.
+
+
 ### `_update_sysrs(id_: 'str', content: 'str', offset: 'int | None', limit: 'int | None', language: 'str' = 'en') -> '_UpdateOutcome | ParseFailureResult | ValidateResult'`
 
 Replace the body of the System Requirements Specification identified by ``id_`` (whole-body or line-range mode).
@@ -462,7 +502,8 @@ touched by a non-default ``language`` call.
 Replace the body of an existing document, in whole-body or line-range mode.
 
 Cross-domain generic for the whole-body document types
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``);
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/
+``svg``; for ``svg`` the body is the file without its specmgr block, see the module docstring);
 dispatches on ``type`` to the domain's own ported adapter (same lock,
 same id resolution, same frontmatter carry-over, same verbatim
 persistence, same domain not-found error).
@@ -522,7 +563,7 @@ id:
 type:
     The document type / domain: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 content:
     Whole-body mode: the replacement body markdown, with no
     frontmatter block. Range mode: the replacement fragment for the
@@ -615,7 +656,8 @@ ValueError
      Nothing is written in any of these cases.
 ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
 PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+TxtNotFoundError / SetNotFoundError / SvgNotFoundError
     The target id is truly absent (no file on disk matches it at all)
     -- the domain's own not-found error, unchanged from the per-domain
     tools. An existing-but-broken document returns the non-raising

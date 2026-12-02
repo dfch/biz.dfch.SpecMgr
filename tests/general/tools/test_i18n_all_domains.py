@@ -67,8 +67,8 @@ from unittest import mock
 
 from biz.dfch.specmgr.general.models import ParseFailureResult, ValidateResult
 from biz.dfch.specmgr.general.models.heading_table import load_heading_table
-from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
-from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._doc_paths import DEFAULT_DOC_SUFFIX, DOCS_DIR_ENV_VAR
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS, whole_body_domain
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
@@ -177,7 +177,17 @@ class DomainSpec:
         return translate_to_de(self.en_body())
 
 
-SPECS = tuple(DomainSpec(d, _CREATE_STATUS[d]) for d in LANGUAGE_AWARE_DOMAINS)
+#: The markdown language-aware domains: every language-aware domain whose documents are ``.md``
+#: files. This module is markdown-specific by construction (packaged ``.md`` templates and examples,
+#: the ``de.json`` heading translation, the frontmatter-block body split, the markdown
+#: ``create_<d>(content, language=..., id=...)`` signature), so ``svg`` (feat-275-svg, ``.svg`` files,
+#: no heading mapping) is excluded here explicitly; its language-variant behavior (ACC-015) is
+#: tested in ``tests/svg/`` and, for the generic tools, by the phases that add its adapters.
+MARKDOWN_LANGUAGE_AWARE_DOMAINS = tuple(
+    d for d in LANGUAGE_AWARE_DOMAINS if whole_body_domain(d).suffix == DEFAULT_DOC_SUFFIX
+)
+
+SPECS = tuple(DomainSpec(d, _CREATE_STATUS[d]) for d in MARKDOWN_LANGUAGE_AWARE_DOMAINS)
 
 
 class _TempDocsMixin(unittest.TestCase):
@@ -211,12 +221,14 @@ class _TempDocsMixin(unittest.TestCase):
 
 
 class TestEveryAwareDomainIsCovered(unittest.TestCase):
-    """The parametrization table is exactly the thirteen language-aware domains."""
+    """The parametrization table is exactly the thirteen markdown language-aware domains."""
 
     def test_specs_cover_exactly_the_language_aware_domains(self):
-        self.assertEqual(tuple(s.d for s in SPECS), LANGUAGE_AWARE_DOMAINS)
+        self.assertEqual(tuple(s.d for s in SPECS), MARKDOWN_LANGUAGE_AWARE_DOMAINS)
         self.assertEqual(len(SPECS), 13)
         self.assertEqual(set(LANGUAGE_AWARE_DOMAINS), set(WHOLE_BODY_DOMAINS) - {"feat"})
+        # feat-275-svg: ``svg`` is language-aware (REQ-019) and the one non-markdown domain.
+        self.assertEqual(set(LANGUAGE_AWARE_DOMAINS) - set(MARKDOWN_LANGUAGE_AWARE_DOMAINS), {"svg"})
 
 
 class TestAcc001PathResolutionAllDomains(_TempDocsMixin):

@@ -35,7 +35,8 @@ from biz.dfch.specmgr.general.tools._domains import (
 class TestWholeBodyDomainsTuple(unittest.TestCase):
     """ACC-013: the registry tuple is exactly the 14 whole-body domains."""
 
-    def test_equals_the_14_domain_tuple(self) -> None:
+    def test_equals_the_15_domain_tuple(self) -> None:
+        # feat-275-svg Task 130.100: ``svg`` registered directly after ``set`` (REQ-001, ACC-018).
         expected = (
             "req",
             "uc",
@@ -51,6 +52,7 @@ class TestWholeBodyDomainsTuple(unittest.TestCase):
             "sysrs",
             "txt",
             "set",
+            "svg",
         )
 
         self.assertEqual(WHOLE_BODY_DOMAINS, expected)

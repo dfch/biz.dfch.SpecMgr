@@ -33,7 +33,8 @@ re-emission by ``tests/test_schema_metadata_content.py``); this test is the
 14-domain pin that the fix actually holds on the wire.
 
 For every whole-body domain (req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/
-sysrs/txt/set, the shared ``WHOLE_BODY_DOMAINS`` source):
+sysrs/txt/set/svg, the shared ``WHOLE_BODY_DOMAINS`` source; the packaged example of
+``svg`` is its ``.svg`` file, read by the registry's ``suffix``):
 
 1. parse the domain's packaged example through its own models-level
    ``parse_<d>(text)`` (the same parser every ``parse_<d>``/``get_<d>``
@@ -82,6 +83,7 @@ from biz.dfch.specmgr.req.tools.get_req import get_req
 from biz.dfch.specmgr.rsk.tools.get_rsk import get_rsk
 from biz.dfch.specmgr.set.tools.get_set import get_set
 from biz.dfch.specmgr.sop.tools.get_sop import get_sop
+from biz.dfch.specmgr.svg.tools.get_svg import get_svg
 from biz.dfch.specmgr.sysrs.tools.get_sysrs import get_sysrs
 from biz.dfch.specmgr.tsk.tools.get_tsk import get_tsk
 from biz.dfch.specmgr.txt.tools.get_txt import get_txt
@@ -107,6 +109,7 @@ _GET_TOOLS: dict[str, Callable[..., Any]] = {
     "sysrs": get_sysrs,
     "txt": get_txt,
     "set": get_set,
+    "svg": get_svg,
 }
 
 assert set(_GET_TOOLS) == set(WHOLE_BODY_DOMAINS), (
@@ -133,7 +136,9 @@ class TestMcpOutputSchemaSatisfiability(unittest.TestCase):
                     f"get_{domain}'s SDK output wrapping changed -- the structuredContent shape this "
                     "test builds ({'result': doc}) would no longer mirror the wire"
                 )
-                doc = whole_body_domain(domain).parse_text(read_packaged_text(domain, "example"))
+                registered = whole_body_domain(domain)
+                example = read_packaged_text(domain, "example", registered.suffix.removeprefix("."))
+                doc = registered.parse_text(example)
                 assert isinstance(doc, BaseModel)
                 # Mirror FuncMetadata.convert_result for the wrapped return:
                 # {"result": <return value>} -> output_model.model_validate ->

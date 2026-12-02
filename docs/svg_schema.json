@@ -1,0 +1,117 @@
+{
+  "$comment": "v1",
+  "$defs": {
+    "SvgFrontmatter": {
+      "description": "SVG (``svg``) frontmatter: ``MarkdownFrontmatter`` narrowed for the ``svg`` document type.\n\nParameters\n----------\nid:\n    The document id: mandatory, a canonical lowercase UUID (8-4-4-4-12). No parser, lookup\n    or lint check compares it with the file name.\ntype:\n    Fixed discriminator, always ``\"svg\"``.\nstatus:\n    One of ``\"draft\"``, ``\"review\"``, ``\"final\"``. Blank or absent defaults to ``\"draft\"``\n    (the base's ``_default_blank_status_to_draft`` validator runs first).\nversion:\n    The ``models.md`` schema major.minor.patch version this frontmatter was written with.\n    DO NOT CHANGE!\n\nThe fields ``created``, ``updated`` and ``classification`` are inherited unchanged from\n:class:`MarkdownFrontmatter`.",
+      "properties": {
+        "classification": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Classification"
+        },
+        "created": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}\\.\\d{3}(?:Z|[+-]\\d{2}:\\d{2})$",
+          "title": "Created"
+        },
+        "id": {
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "final",
+            "review"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "type": {
+          "const": "svg",
+          "default": "svg",
+          "title": "Type",
+          "type": "string"
+        },
+        "updated": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}\\.\\d{3}(?:Z|[+-]\\d{2}:\\d{2})$",
+          "title": "Updated"
+        },
+        "version": {
+          "default": "1.0.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SvgFrontmatter",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A parsed ``svg`` document: the frontmatter and the text parts of the body.\n\nAttributes\n----------\nfrontmatter:\n    The frontmatter held in the specmgr block. See :class:`SvgFrontmatter`.\ntitle:\n    The artifact title: the whitespace-normalized text of the root ``title`` element.\n    Mandatory and not empty.\ndesc:\n    The whitespace-normalized text of the root ``desc`` element, or ``None`` when the image\n    has none or it is empty.\ntext_set:\n    The text the similarity search embeds and the reference scan reads: the title and,\n    on a second line, the ``desc``.",
+  "properties": {
+    "desc": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The whitespace-normalized text of the root `desc` element.",
+      "title": "Desc"
+    },
+    "frontmatter": {
+      "$ref": "#/$defs/SvgFrontmatter"
+    },
+    "text_set": {
+      "description": "The root `title` text and the root `desc` text; nothing else is searched.",
+      "title": "Text Set",
+      "type": "string"
+    },
+    "title": {
+      "description": "The whitespace-normalized text of the root `title` element.",
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "frontmatter",
+    "title",
+    "text_set"
+  ],
+  "title": "SvgDocument",
+  "type": "object"
+}

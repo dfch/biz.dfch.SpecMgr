@@ -41,9 +41,10 @@ Rollout complete (REQ-003/ACC-007): every whole-body domain's own ``_STATUS_TRAN
 has landed (next to the domain's own ``_ALLOWED_STATUSES`` in its ``models/<v>/frontmatter.py``)
 and is enforced -- ``req`` as the Phase 110 pilot, the remaining whole-body domains as of Phase
 120. The import-time drift assert below is the full-coverage form: keys equal the shared
-``general.tools._domains`` registry (the 14 whole-body domains), and no entry is ``None``. The
-pure core :func:`decide_transition` still treats a ``None`` table as a passthrough (the
-total-decision seam, exercised by tests with temporary tables and by unregistered types).
+``general.tools._domains`` registry (every whole-body domain, ``svg`` since feat-275 Task
+130.100), and no entry is ``None``. The pure core :func:`decide_transition` still treats a
+``None`` table as a passthrough (the total-decision seam, exercised by tests with temporary
+tables and by unregistered types).
 
 **No ``mcp`` dependency here**, like every other private ``general/tools/`` support module: this
 module is plain data plus pure functions (it imports the per-domain closed vocabularies and the
@@ -72,6 +73,8 @@ from ...set.models.v1.frontmatter import _ALLOWED_STATUSES as _SET_ALLOWED_STATU
 from ...set.models.v1.frontmatter import _STATUS_TRANSITIONS as _SET_STATUS_TRANSITIONS
 from ...sop.models.v1.frontmatter import _ALLOWED_STATUSES as _SOP_ALLOWED_STATUSES
 from ...sop.models.v1.frontmatter import _STATUS_TRANSITIONS as _SOP_STATUS_TRANSITIONS
+from ...svg.models.v1.frontmatter import _ALLOWED_STATUSES as _SVG_ALLOWED_STATUSES
+from ...svg.models.v1.frontmatter import _STATUS_TRANSITIONS as _SVG_STATUS_TRANSITIONS
 from ...sysrs.models.v1.frontmatter import _ALLOWED_STATUSES as _SYSRS_ALLOWED_STATUSES
 from ...sysrs.models.v1.frontmatter import _STATUS_TRANSITIONS as _SYSRS_STATUS_TRANSITIONS
 from ...tsk.models.v1.frontmatter import _ALLOWED_STATUSES as _TSK_ALLOWED_STATUSES
@@ -105,6 +108,7 @@ _STATUS_VOCABULARIES_BY_TYPE: dict[str, frozenset[str]] = {
     "sysrs": _SYSRS_ALLOWED_STATUSES,
     "txt": _TXT_ALLOWED_STATUSES,
     "set": _SET_ALLOWED_STATUSES,
+    "svg": _SVG_ALLOWED_STATUSES,
 }
 
 assert set(_STATUS_VOCABULARIES_BY_TYPE) == set(WHOLE_BODY_DOMAINS), (
@@ -134,11 +138,12 @@ _STATUS_TRANSITIONS_BY_TYPE: dict[str, dict[str, frozenset[str]]] = {
     "sysrs": _SYSRS_STATUS_TRANSITIONS,
     "txt": _TXT_STATUS_TRANSITIONS,
     "set": _SET_STATUS_TRANSITIONS,
+    "svg": _SVG_STATUS_TRANSITIONS,
 }
 
 # Program invariants (import-time), the full-coverage form of REQ-003/ACC-007's drift assert
 # (Phase 120, Task 120.120 -- the phased rollout is finished): the aggregation is keyed to the
-# shared domain registry (keys equal the 14 whole-body domains), every entry is the domain's
+# shared domain registry (keys equal the whole-body domains), every entry is the domain's
 # own landed table (no ``None`` passthrough remains), and every table names only statuses from
 # its domain's own closed vocabulary.
 assert set(_STATUS_TRANSITIONS_BY_TYPE) == set(WHOLE_BODY_DOMAINS), (
