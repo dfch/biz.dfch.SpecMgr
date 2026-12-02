@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T15:07:07.000+01:00'
+updated: '2026-12-02T15:16:01.000+01:00'
 version: 1.0.0
 ---
 
@@ -23,7 +23,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - REQ-003: A benchmark script in this feature's `bin/` folder measures every fixture through the generic `validate(type, content, full=True)` tool (disk-free and id-free, input is text). It runs N times per fixture and reports median and minimum wall time, time per node, and the total. It writes a JSON result and a Markdown table that record the commit, Python version and CPU, and it can print a cProfile summary for selected fixtures.
 - REQ-004: The baseline result (JSON + table) for the frozen corpus is recorded in this plan before any parser code changes.
 - REQ-005: The root cause is documented with evidence (call counts, the complexity curve of time against nodes), and the fix options are compared against the feat-253 line-offset invariants (`consume_leading_lines`, correct error line numbers and child `_line` values). An architecture-level choice is recorded as a DEC.
-- REQ-006: Before the fix, a correctness golden is recorded for every fixture: the `model_dump_json()` of the parsed model, plus the enriched error messages for a set of deliberately broken variants. After the fix, all of them are byte-identical.
+- REQ-006: Before the fix, a correctness golden is recorded for every fixture: the public `model_dump` of the parsed model plus every node's private `_path`/`_line`/`_value`, plus the enriched error messages for a set of deliberately broken variants. After the fix, all of them are byte-identical.
 - REQ-007: After the fix, the benchmark over the same frozen corpus shows the target speedup (set in Phase 110 from the measured data), and the full quality gate passes (`ruff format --check`, `ruff check`, `vulture`, the full `pytest` suite, the docs drift checks).
 
 ### Acceptance Criteria
@@ -144,9 +144,27 @@ Scripts in this feature's `bin/` folder are named `PPP-TT-NN-slug.ext`: `PPP` is
 - Each result records the commit, whether `src/` was dirty, the Python version, platform, CPU model and count, and the 1-minute load average at start and end. It is written as `results/<label>.json` plus `results/<label>.md`, and an existing label is never overwritten.
 - `--only` selects fixtures by name pattern. `--profile` prints a cProfile summary of the named fixtures after the timed runs; profiled runs are never part of the timings.
 
-#### Baseline
+#### Baseline (Task 100.140, 2026-12-02, commit 88e338c5)
 
-To be recorded by Task 100.140.
+There were two full runs, `results/baseline-1.{json,md}` and `results/baseline-2.{json,md}`: 50 fixtures, 3 repeats each, none capped. The machine was quiet (1-minute load 3.0 → 1.6, CPU time equal to wall time) on an Intel Core Ultra 9 285HX with 24 logical CPUs, Python 3.13.13. The sum of the CPU medians is **79.81 s and 79.90 s**.
+
+**Noise band: ±2%.** Per-fixture CPU medians differ between the two runs by 0.4% at the median and 1.7% at most. Within one run, a single repeat can be off by up to 51%, which is why comparisons use the median.
+
+Synthetic series, CPU median in seconds (mean of the two runs):
+
+| Added units | `uc` | `prb` (free-text field) | `rsk` | `vcr` (sections) | `set` |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (example) | 0.46 | 0.10 | 0.06 | 0.13 | 0.03 |
+| 25 | 0.62 | 0.15 | 0.20 | 0.40 | 0.29 |
+| 50 | 0.92 | 0.21 | 0.44 | 0.86 | 0.75 |
+| 100 | 2.08 | 0.34 | 1.20 | 2.47 | 2.41 |
+| 200 | 6.85 | 0.74 | 4.15 | 8.25 | 8.59 |
+
+Each doubling of the modelled items multiplies the time by more and more: `rsk` by 2.2, then 2.7, then 3.5; `set` by 2.6, 3.2, 3.6. The growth is heading towards quadratic. `prb`, whose bullets are one free-text field, grows by only about 1.4 to 2.2 times per doubling.
+
+Largest repository document per type: `feat-l-1` 279 KB / 249 nodes **20.46 s**; `feat-p90-1` 107 KB / 103 nodes 4.32 s; `qa-l-1` 54 KB / 225 nodes 3.32 s; `sop-l-1` 41 KB / 53 nodes 2.41 s; `feat-m-1` 38 KB / 115 nodes 1.69 s; `sysrs-l-1` 21 KB / 81 nodes 0.87 s; `dec-l-1` 34 KB / 31 nodes 0.63 s; `tsk-l-1` 13 KB / 36 nodes 0.35 s; `txt-l-1` 13 KB / 8 nodes 0.09 s.
+
+**Correction to the earlier numbers.** The initial probe (126 s for the 279 KB README) and the corpus-build timings (152.9 s for the same document, 82.5 s for `vcr-n0200-1`) were measured as wall time on a heavily loaded machine. Other sessions pushed the load average to 13 to 25 on 24 CPUs. Those numbers are 5 to 10 times too high in absolute terms. On a quiet machine the same parses take 20.5 s and 8.3 s. Only their ratios (the growth shape) still hold, and every later comparison uses this baseline.
 
 ### Related Decisions
 
@@ -160,13 +178,13 @@ To be recorded by Task 100.140.
 - [x] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
 - [x] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
 - [x] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
-- [ ] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
+- [x] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
 
 #### Phase 110: Analysis
 
 - [ ] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
 - [ ] Task 110.110: Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
-- [ ] Task 110.120: Record the correctness goldens for every fixture (`model_dump_json()`), plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006).
+- [ ] Task 110.120: Record the correctness goldens for every fixture, plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006). `model_dump_json()` alone is not enough: it leaves out the private attributes `_value`, `_path` and `_line`, and `_line` and `_path` are exactly the feat-253 line references a fix could break. The golden therefore walks the model tree and records each `models/md` node's class, `_path`, `_line` and `_value` next to the public `model_dump`.
 
 #### Phase 120: Fix
 
@@ -182,7 +200,7 @@ To be recorded by Task 100.140.
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) is done. Task 100.140 (two baseline runs) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110 (analysis) is in progress.
 
 ### Blockers
 
@@ -191,6 +209,10 @@ To be recorded by Task 100.140.
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 15:16:01.000+01:00 - Task 100.140 done: baseline recorded; Phase 100 complete
+
+Two full benchmark runs at 88e338c5 on a quiet machine: sums of CPU medians 79.81 s and 79.90 s, noise band ±2%. The largest feature README takes 20.5 s and the 200-unit synthetic documents 4 to 9 s. Per doubling of modelled items, time grows by 2.2 to 3.6 times, heading towards quadratic. The earlier probe and build timings were measured under load from other sessions and are 5 to 10 times too high in absolute terms. Design Notes "Baseline" corrects them, and only their growth shape stands. While reading the hot path for Phase 110, it turned out that `model_dump_json()` leaves out the private `_line`/`_path`/`_value` attributes, so Task 110.120's golden walks the model tree instead (REQ-006 updated).
 
 #### 2026-12-02 15:07:07.000+01:00 - Task 100.130 done: benchmark script
 
