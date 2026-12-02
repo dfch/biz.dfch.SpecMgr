@@ -339,6 +339,17 @@ class TestPlaceholders(_PlansCase):
 
         self.assertEqual(result.expect[1].value, "^/a\\.md$")
 
+    def test_the_shard_placeholder_is_known_and_gives_the_first_two_characters_of_the_id(self) -> None:
+        variant = "{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-"
+        sut = self._load(self._dec('{ regex = "not a canonical" }', f"{{ contains = '{variant}' }}"))
+        step = next(step for step in sut.plan("dec").steps if step.id == "dec.get-invalid")
+
+        result = plans.resolve_step(step, plans.call_values("specmgr", SEED_VALUES))
+
+        self.assertIn("seed.dec_main.shard", plans.seed_placeholder_names(sut.seed.documents))
+        self.assertEqual(SEED_VALUES["seed.dec_main.shard"], SEED_ID[: plans.SEED_SHARD_DIGITS])
+        self.assertEqual(result.expect[1].value, f"/run-dir/data/docs/dec/de/{SEED_ID[:2]}/{SEED_ID}-")
+
 
 class TestOwnership(_PlansCase):
     def test_a_fully_owned_surface_has_no_problem(self) -> None:

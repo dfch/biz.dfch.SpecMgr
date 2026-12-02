@@ -647,6 +647,6 @@ The owner chose the short name `agent-test`; the issue number 277 is the `NNN` i
 
 ### More Information
 
-Interview: `docs/qa/qa-aed61f42-d131-4188-ac58-66de3cfcf9b8-pre-release-agent-acceptance-test-of-specmgr-in-a-container.md`.
+Interview: `docs/qa/en/ae/aed61f42-d131-4188-ac58-66de3cfcf9b8-pre-release-agent-acceptance-test-of-specmgr-in-a-container.md`.
 
 Release SOP: `docs/sop/sop-98537416-0e6e-4a02-925f-974a17bfa10a-perform-a-release-of-biz-dfch-specmgr.md`.

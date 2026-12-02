@@ -30,7 +30,7 @@ from agent_test import mcpclient, seeds, surface
 from agent_test.host import CommandResult
 from agent_test.plans import SeedDocument
 
-from .conftest import HARNESS_ROOT, SEED_ID, SEED_PATH, SEED_TITLE, FakeHost, default_cli_help
+from .conftest import HARNESS_ROOT, SEED_ID, SEED_PATH, SEED_SHARD, SEED_TITLE, FakeHost, default_cli_help
 
 _CONTAINER = "specmgr-agent-test-x-claude"
 
@@ -321,12 +321,22 @@ class TestSeedIds(unittest.TestCase):
                 "seed.dec_main.id": SEED_ID,
                 "seed.dec_main.path": SEED_PATH,
                 "seed.dec_main.title": SEED_TITLE,
+                "seed.dec_main.shard": SEED_SHARD,
             },
         )
         self.assertEqual(
             host.client_requests,
             [[{"op": "call_tool", "name": "list_dec", "arguments": {"max_results": 100, "offset": 0}}]],
         )
+
+    def test_the_shard_comes_from_the_id_never_from_the_row(self) -> None:
+        host = FakeHost()
+        row = {"id": "ab12cd34-0000-4000-8000-000000000001", "title": SEED_TITLE, "path": "/p", "shard": "zz"}
+        host.tool_answers["list_dec"] = _listing([row])
+
+        result = seeds.resolve_seed_values(self._client(host), (self._DOCUMENT,))
+
+        self.assertEqual(result["seed.dec_main.shard"], "ab")
 
     def test_no_documents_means_no_client_run(self) -> None:
         host = FakeHost()

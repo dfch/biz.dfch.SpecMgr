@@ -15,11 +15,13 @@ The files are test data. Do not correct them.
 ## The parse-failure fixtures
 
 Each file has valid frontmatter with a fixed id, and a body that has only the title and
-one paragraph, so the document exists but does not parse. The file name follows the
-naming convention of the domain, so `get_<d>(id)` finds the file and returns a
-`ParseFailureResult`. A domain plan copies its file into the base directory of the domain
-with `cp`, calls the tools, and removes exactly that file with `rm`. The leftover check
-looks for these ids.
+one paragraph, so the document exists but does not parse. The file name is the name
+`create_<d>` writes (`<id>-<slug>.md`, the sharded layout of feat-245), so `get_<d>(id)`
+finds the file and returns a `ParseFailureResult`. A domain plan creates the English shard
+directory of the fixture (`docs/<d>/en/ba/`: every fixed id starts with `baddc0de`), copies
+its file there with `cp`, calls the tools, and removes exactly that file with `rm`. The
+`feat` fixture is a feature folder (`feat-0-agent-test-broken/README.md`), copied into the
+feature base directory. The leftover check looks for these ids.
 
 | Domain | Fixed id |
 | --- | --- |

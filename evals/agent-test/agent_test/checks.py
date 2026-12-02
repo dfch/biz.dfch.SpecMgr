@@ -26,7 +26,8 @@ teardown (several need the running container). In order:
 - `seed_set` -- the seed set still exists and parses through the server,
   and the data directory holds the seed documents and nothing else;
 - `leftover_fixtures` -- no parse-failure fixture is left (by fixed id);
-- `lint` -- `specmgr lint --all` over the English documents, in the container;
+- `lint` -- `specmgr lint --all` over every document (English and the
+  language variants), in the container, with no layout violation;
 - `language_variants` -- every language variant left in the data
   directory parses through the server;
 - `checkouts` -- both checkouts are at the commit, clean and with the refs
@@ -137,11 +138,24 @@ PARSE_FAILURE_DIR_NAME: str = "parse-failure"
 #: A language directory inside a domain's base directory.
 _LANGUAGE_DIR = re.compile(r"[a-z]{2}")
 
+#: The English language directory (feat-245: `docs/<type>/en/`).
+ENGLISH_LANGUAGE: str = "en"
+
+#: A shard directory inside a language directory (feat-245: the first two
+#: lower-case hex digits of the document id).
+_SHARD_DIR = re.compile(r"[0-9a-f]{2}")
+
+#: The number of leading id characters that name a document's shard directory.
+SHARD_DIGITS: int = 2
+
+#: The file suffix of a document.
+DOCUMENT_SUFFIX: str = ".md"
+
 #: The frontmatter id line of a fixture.
 _ID_LINE = re.compile(r"^id:\s*['\"]?([^'\"\s]+)['\"]?\s*$", re.MULTILINE)
 
 #: The summary line of `specmgr lint`.
-_LINT_SUMMARY = re.compile(r"summary: linted=(\d+) failed=(\d+) skipped=(\d+)")
+_LINT_SUMMARY = re.compile(r"summary: linted=(\d+) failed=(\d+) skipped=(\d+)(?: layout=(\d+))?")
 
 #: The command of the lint check (run in the server checkout, in the container).
 LINT_COMMAND: tuple[str, ...] = ("uv", "run", "--frozen", "specmgr", "lint", "--all")
@@ -483,40 +497,89 @@ class DataFiles:
     """The files of the run's data directory, as container paths.
 
     Attributes:
-        english: Every file outside a language directory.
-        variants: The files per `(type, language)` directory.
+        english: Every English document: the sharded files under
+            `data/docs/<type>/en/` and every file under `data/feat/`.
+        variants: The sharded files per `(type, language)` directory
+            (every language directory other than `en/`, also an empty one).
+        misplaced: Every other file under `data/docs/` (outside the sharded
+            layout, which the server does not see).
     """
 
     english: tuple[str, ...]
     variants: dict[tuple[str, str], tuple[str, ...]]
+    misplaced: tuple[str, ...] = ()
+
+    @property
+    def documents(self) -> int:
+        """The number of files `specmgr lint --all` must lint (every file but the misplaced ones)."""
+        result = len(self.english) + sum(len(files) for files in self.variants.values())
+        return result
+
+
+def is_sharded_placement(relative: tuple[str, ...]) -> bool:
+    """Return True for a document path in the sharded layout of feat-245.
+
+    The harness's own rule, independent of specmgr's layout code (the
+    harness judges the commit under test and must see a file the server
+    hides): `<type>/<language>/<shard>/<file>.md` relative to `data/docs/`,
+    the language two lower-case letters, the shard two lower-case hex
+    digits, and the file name starting with the shard (the id's first two
+    characters).
+
+    Args:
+        relative: The path parts relative to `data/docs/`.
+    """
+    assert isinstance(relative, tuple), type(relative)
+    if len(relative) != 4:
+        return False
+    _, language, shard, name = relative
+    result = (
+        _LANGUAGE_DIR.fullmatch(language) is not None
+        and _SHARD_DIR.fullmatch(shard) is not None
+        and name.endswith(DOCUMENT_SUFFIX)
+        and name[:SHARD_DIGITS] == shard
+    )
+    return result
 
 
 def data_files(run_dir: Path) -> DataFiles:
-    """List the files of the data directory (`data/docs/` and `data/feat/`).
+    """List every file of the data directory (`data/docs/` and `data/feat/`), at any depth.
 
-    A directory `data/docs/<type>/<xx>/` (two lower-case letters) is a
-    language directory; every other file counts as an English one.
+    The layout is feat-245's: `data/docs/<type>/<language>/<shard>/<file>.md`
+    for English (`en/`) and for every language variant. A sharded file
+    under `en/` is English, one under another two-letter directory is a
+    variant of that language; every other file under `data/docs/` is
+    misplaced (it is still counted, so a check can name it). Every file
+    under `data/feat/` is English (`feat` is single-language).
     """
     assert isinstance(run_dir, Path), type(run_dir)
     english: list[str] = []
     variants: dict[tuple[str, str], list[str]] = {}
+    misplaced: list[str] = []
     docs = run_dir.joinpath(*DATA_DOCS_PATH)
     for type_dir in sorted(docs.iterdir()) if docs.is_dir() else []:
-        if not type_dir.is_dir():
-            english.append(container_path(run_dir, type_dir))
+        for entry in sorted(type_dir.iterdir()) if type_dir.is_dir() else []:
+            if entry.is_dir() and _LANGUAGE_DIR.fullmatch(entry.name) and entry.name != ENGLISH_LANGUAGE:
+                variants.setdefault((type_dir.name, entry.name), [])
+    for path in sorted(docs.rglob("*")) if docs.is_dir() else []:
+        if not path.is_file():
             continue
-        for entry in sorted(type_dir.iterdir()):
-            if entry.is_dir() and _LANGUAGE_DIR.fullmatch(entry.name):
-                files = sorted(path for path in entry.rglob("*") if path.is_file())
-                variants[(type_dir.name, entry.name)] = [container_path(run_dir, path) for path in files]
-            elif entry.is_dir():
-                english.extend(container_path(run_dir, path) for path in sorted(entry.rglob("*")) if path.is_file())
-            else:
-                english.append(container_path(run_dir, entry))
+        relative = path.relative_to(docs).parts
+        shown = container_path(run_dir, path)
+        if not is_sharded_placement(relative):
+            misplaced.append(shown)
+        elif relative[1] == ENGLISH_LANGUAGE:
+            english.append(shown)
+        else:
+            variants.setdefault((relative[0], relative[1]), []).append(shown)
     feat = run_dir.joinpath(*DATA_FEAT_PATH)
     if feat.is_dir():
         english.extend(container_path(run_dir, path) for path in sorted(feat.rglob("*")) if path.is_file())
-    result = DataFiles(english=tuple(english), variants={key: tuple(value) for key, value in variants.items()})
+    result = DataFiles(
+        english=tuple(english),
+        variants={key: tuple(value) for key, value in variants.items()},
+        misplaced=tuple(misplaced),
+    )
     return result
 
 
@@ -564,7 +627,7 @@ def check_seed_set(context: CheckContext) -> CheckOutcome:
     problems = list(dict.fromkeys(problems))
     files = data_files(context.run_dir)
     expected_paths = {context.seed_values.get(f"seed.{document.name}.path", "") for document in documents}
-    extra = sorted(set(files.english) - expected_paths)
+    extra = sorted((set(files.english) | set(files.misplaced)) - expected_paths)
     missing = sorted(expected_paths - set(files.english))
     if extra:
         problems.append(f"files in the data directory that are not seed documents: {named(extra)}")
@@ -633,30 +696,54 @@ def _exec(context: CheckContext, command: tuple[str, ...], timeout: float) -> tu
 
 
 def check_lint(context: CheckContext) -> CheckOutcome:
-    """`specmgr lint --all` over the English documents, in the container (ACC-004)."""
-    expected = len(data_files(context.run_dir).english)
+    """`specmgr lint --all` over every document, in the container (ACC-004).
+
+    The sweep lints the English documents and the language variants (each
+    with its own heading table, feat-245), so the expected `linted` count
+    is the English files plus the variant files of the data directory. The
+    summary must report `layout=0`, and a misplaced file (outside the
+    sharded layout, which the sweep does not see) fails the check by name.
+    """
+    files = data_files(context.run_dir)
+    expected = files.documents
     code, output = _exec(context, LINT_COMMAND, LINT_TIMEOUT_S)
     match = _LINT_SUMMARY.search(output)
     failures = [line for line in output.splitlines() if line.startswith("✗")]
+    variant_files = expected - len(files.english)
     data: dict[str, object] = {
         "command": " ".join(LINT_COMMAND),
         "exit_code": code,
         "summary": match.group(0) if match else None,
-        "english_files": expected,
+        "english_files": len(files.english),
+        "variant_files": variant_files,
+        "misplaced": list(files.misplaced),
         "failures": failures,
     }
     problems: list[str] = []
+    if files.misplaced:
+        problems.append(f"files outside the sharded layout in the data directory: {named(list(files.misplaced))}")
     if match is None:
         problems.append(f"no lint summary (exit code {code}): {' '.join(output.split())[-300:]}")
     else:
-        linted, failed = int(match.group(1)), int(match.group(2))
+        linted, failed, layout = int(match.group(1)), int(match.group(2)), match.group(4)
         if failed:
             problems.append(f"{failed} documents failed to lint: {named(failures)}")
+        if layout is None:
+            problems.append(f"the lint summary has no layout counter: {match.group(0)}")
+        elif int(layout):
+            problems.append(f"{layout} layout violations: {named(failures)}")
         if linted != expected:
-            problems.append(f"lint took {linted} documents, the data directory has {expected} English files")
+            problems.append(
+                f"lint took {linted} documents, the data directory has {expected} "
+                f"({len(files.english)} English files, {variant_files} variant files)"
+            )
     if code != 0 and not problems:
         problems.append(f"lint ended with exit code {code}")
-    result = passed_or_failed(problems, f"{data['summary']} over {expected} English documents, exit 0", data)
+    result = passed_or_failed(
+        problems,
+        f"{data['summary']} over {len(files.english)} English and {variant_files} variant documents, exit 0",
+        data,
+    )
     return result
 
 
@@ -666,8 +753,10 @@ def check_language_variants(context: CheckContext) -> CheckOutcome:
     The `i18n` area deletes the variants it creates, after its own steps
     read each one with `list_<d>(language=...)` (`error_count` 0), so at
     the end of a run normally no variant is left; the check then confirms
-    that. A variant that is left is read through the server, never with
-    `specmgr lint`, which parses a variant as English.
+    that. A variant that is left is read through the server with
+    `list_<d>(language=...)`; the `lint` check parses it too (the sweep of
+    `specmgr lint --all` lints every language directory with its own
+    heading table, feat-245).
     """
     found = data_files(context.run_dir).variants
     empty = sorted(f"{kind}/{language}" for (kind, language), files in found.items() if not files)

@@ -150,12 +150,6 @@ of `results/`.
 
 ### Known issues
 
-- The plans and the data-directory checks expect the flat document layout
-  (`docs/<type>/<file>.md`, variants in `docs/<type>/<xx>/`). A commit with
-  the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/`, on
-  `dev` since `b34f373b`) fails the `seed_set` and `lint` checks and every
-  step that copies a fixture or names a file path, until the harness is
-  ported to that layout.
 - Intermittent `ECONNRESET` through the `sse` entry (GitHub issue #284): now
   and then one step of the `transports` area through `specmgr-sse` fails
   with a reset connection, and so the run fails. The suspected cause is that
@@ -241,10 +235,10 @@ a failed check, and the next one still runs.
 | --- | --- | --- |
 | `steps` | transcripts | no step of the selected plans fails (see "Step verdicts"); a step to review does not fail the check, its detail names it |
 | `mcp_connected` | transcripts | the `init` event of every call shows its server entry `connected` |
-| `seed_set` | server, host | every seed document is listed once with its seed id and parses with `get_<d>`; the data directory holds the seed files and nothing else (outside the language directories) |
+| `seed_set` | server, host | every seed document is listed once with its seed id and parses with `get_<d>`; the data directory holds the seed files and nothing else (outside the language directories); a file outside the sharded layout counts as an extra file |
 | `leftover_fixtures` | host | no file under `<run>/data/` has the fixed id of a parse-failure fixture in its name or text |
-| `lint` | container | `specmgr lint --all` in the server checkout exits 0, `failed=0`, and lints as many documents as the data directory has English files |
-| `language_variants` | server | every file under `data/docs/<type>/<xx>/` parses: `list_<d>(language=<xx>)` has `error_count` 0 and `total` equal to the number of files; with no variant left (the `i18n` area deletes its variants after its own steps read each one through the server) it confirms that |
+| `lint` | container | `specmgr lint --all` in the server checkout exits 0, `failed=0`, `layout=0`, and lints as many documents as the data directory has English and language-variant files (the sweep lints every language directory with its own heading table); a file outside the sharded layout fails the check by name |
+| `language_variants` | server | every file under `data/docs/<type>/<xx>/` (`<xx>` not `en`) parses: `list_<d>(language=<xx>)` has `error_count` 0 and `total` equal to the number of files; with no variant left (the `i18n` area deletes its variants after its own steps read each one through the server) it confirms that |
 | `checkouts` | host | `checkout/` and `cli-checkout/` are at the commit, `git status --porcelain --untracked-files=all` is empty (the CLI steps are documented to leave nothing), and the refs equal those taken right after the clone |
 | `repositories` | host | the run directory holds exactly three repositories: the two checkouts and the scratch repository `agent-cwd/` (its commits and changes are recorded); with `checkouts` this proves that a prompt step changed no repository but the scratch one |
 | `config` | server | every `base_dir` of `specmgr://config` is under `/run-dir/data/` |
@@ -600,6 +594,7 @@ error (so write `{{name}}` exactly, without spaces).
 | `{{run.harness_setup}}`, `{{run.diagrams}}` | `/run-dir/harness-setup`, `/run-dir/diagrams` |
 | `{{seed.<name>}}`, `{{seed.<name>.id}}` | the id of a seed document |
 | `{{seed.<name>.path}}`, `{{seed.<name>.title}}` | its file path in the container, its title |
+| `{{seed.<name>.shard}}` | the first two characters of its id: its shard directory in the sharded layout of feat-245 (`docs/<type>/<language>/<shard>/<id>-<slug>.md`), e.g. the shard of its German variant |
 
 ### The seed plan and the seed ids
 
@@ -840,7 +835,8 @@ title instead.
 
 `plans/fixtures/parse-failure/<d>/` holds one broken document per domain with
 a fixed id (`plans/fixtures/README.md` has the table). The steps: `broken-cp`
-copies the file into the base directory of the domain; `broken-get` and
+creates the English shard directory `docs/<d>/en/ba/` (every fixed id starts
+with `baddc0de`) and copies the file into it; `broken-get` and
 `broken-get-raw` expect the `ParseFailureResult` of `get_<d>`; `broken-list`
 expects three rows, `error_count` 1 and the failed row; `broken-update`,
 `broken-edit`, `broken-set-status` and `broken-set-classification` expect the

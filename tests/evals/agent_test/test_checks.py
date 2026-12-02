@@ -327,8 +327,49 @@ class TestMcpConnected(_ContextCase):
         self.assertIn("transports.specmgr-sse: specmgr-sse was failed", result.detail)
 
 
+#: A seed document in the sharded layout of feat-245 (`docs/<type>/<language>/<id[:2]>/<id>-<slug>.md`).
+_DEC_ID = "a1b2c3d4-0000-4000-8000-000000000001"
+_DEC_FILE = f"data/docs/dec/en/a1/{_DEC_ID}-a.md"
+_DEC_VARIANT = f"data/docs/dec/de/a1/{_DEC_ID}-a.md"
+
+
+class TestDataFiles(_ContextCase):
+    def test_en_is_english_another_language_is_a_variant_and_feat_is_english(self) -> None:
+        self._write(_DEC_FILE)
+        self._write(_DEC_VARIANT)
+        self._write("data/feat/feat-0-a/README.md")
+        (self.run_dir / "data/docs/req/fr").mkdir(parents=True)
+
+        result = checks.data_files(self.run_dir)
+
+        self.assertEqual(result.english, (f"/run-dir/{_DEC_FILE}", "/run-dir/data/feat/feat-0-a/README.md"))
+        self.assertEqual(result.variants, {("dec", "de"): (f"/run-dir/{_DEC_VARIANT}",), ("req", "fr"): ()})
+        self.assertEqual(result.misplaced, ())
+        self.assertEqual(result.documents, 3)
+
+    def test_every_file_outside_the_sharded_layout_is_counted_as_misplaced(self) -> None:
+        cases = (
+            "data/docs/dec/dec-flat.md",  # the flat layout before feat-245
+            f"data/docs/dec/en/{_DEC_ID}-a.md",  # no shard directory
+            f"data/docs/dec/en/ff/{_DEC_ID}-a.md",  # a shard that is not the id's
+            f"data/docs/dec/en/a1/x/{_DEC_ID}-a.md",  # deeper than one shard level
+            "data/docs/dec/en/a1/a1-notes.txt",  # not a document
+            "data/docs/dec/eng/a1/a1-x.md",  # not a language directory
+            "data/docs/stray.md",  # outside every type directory
+        )
+        for relative in cases:
+            with self.subTest(relative):
+                self._write(relative)
+
+                result = checks.data_files(self.run_dir)
+
+                self.assertEqual(result.misplaced, (f"/run-dir/{relative}",))
+                self.assertEqual(result.english, ())
+                (self.run_dir / relative).unlink()
+
+
 class TestSeedSet(_ContextCase):
-    _PATH = "/run-dir/data/docs/dec/dec-x.md"
+    _PATH = f"/run-dir/{_DEC_FILE}"
 
     def setUp(self) -> None:
         super().setUp()
@@ -336,7 +377,7 @@ class TestSeedSet(_ContextCase):
         self.host.tool_answers["list_dec"] = {"is_error": False, "text": json.dumps(listing)}
         self.host.tool_answers["get_dec"] = {"is_error": False, "text": json.dumps({"frontmatter": {"id": "id-1"}})}
         self.values = {"seed.dec_main": "id-1", "seed.dec_main.path": self._PATH}
-        self._write("data/docs/dec/dec-x.md")
+        self._write(_DEC_FILE)
 
     def test_the_seed_set_exists_parses_and_is_alone(self) -> None:
         result = checks.check_seed_set(self._context(seed_values=self.values))
@@ -344,6 +385,14 @@ class TestSeedSet(_ContextCase):
         self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
 
     def test_a_document_left_behind_fails_and_is_named(self) -> None:
+        self._write("data/docs/req/en/b2/b2000000-0000-4000-8000-000000000001-left.md")
+
+        result = checks.check_seed_set(self._context(seed_values=self.values))
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertIn("/run-dir/data/docs/req/en/b2/b2000000-0000-4000-8000-000000000001-left.md", result.detail)
+
+    def test_a_misplaced_file_the_server_does_not_see_fails_and_is_named(self) -> None:
         self._write("data/docs/req/req-left.md")
 
         result = checks.check_seed_set(self._context(seed_values=self.values))
@@ -362,7 +411,7 @@ class TestSeedSet(_ContextCase):
 
     def test_a_seed_document_that_is_gone_fails(self) -> None:
         self.host.tool_answers["list_dec"] = {"is_error": False, "text": json.dumps({"total": 0, "results": []})}
-        (self.run_dir / "data/docs/dec/dec-x.md").unlink()
+        (self.run_dir / _DEC_FILE).unlink()
 
         result = checks.check_seed_set(self._context(seed_values=self.values))
 
@@ -379,26 +428,34 @@ class TestLeftoverFixtures(_ContextCase):
 
     def setUp(self) -> None:
         super().setUp()
-        fixture = self.tmp / "fixtures" / "parse-failure" / "req" / f"req-{self._ID}-broken.md"
+        fixture = self.tmp / "fixtures" / "parse-failure" / "req" / f"{self._ID}-broken.md"
         fixture.parent.mkdir(parents=True)
         fixture.write_text(f"---\nid: {self._ID}\ntype: req\n---\n\n# Broken\n", encoding="utf-8")
 
     def test_no_fixture_left_passes(self) -> None:
+        self._write(_DEC_FILE)
+
         result = checks.check_leftover_fixtures(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_OK)
         self.assertEqual(result.data["fixture_ids"], [self._ID])
 
-    def test_a_fixture_left_by_name_or_by_id_fails_and_is_named(self) -> None:
+    def test_a_fixture_left_by_name_or_by_id_fails_and_is_named_in_any_layout(self) -> None:
+        # The check reads the whole data directory, so it does not depend on the layout (Phase 270).
+        self._write(f"data/docs/req/en/ba/{self._ID}-broken.md")
+        self._write("data/docs/req/en/ab/renamed.md", f"---\nid: {self._ID}\n---\n")
         self._write(f"data/docs/req/req-{self._ID}-broken.md")
-        self._write("data/docs/req/renamed.md", f"---\nid: {self._ID}\n---\n")
 
         result = checks.check_leftover_fixtures(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_FAILED)
         self.assertEqual(
             result.data["left"],
-            ["/run-dir/data/docs/req/renamed.md", f"/run-dir/data/docs/req/req-{self._ID}-broken.md"],
+            [
+                "/run-dir/data/docs/req/en/ab/renamed.md",
+                f"/run-dir/data/docs/req/en/ba/{self._ID}-broken.md",
+                f"/run-dir/data/docs/req/req-{self._ID}-broken.md",
+            ],
         )
 
     def test_no_fixture_with_a_fixed_id_fails(self) -> None:
@@ -419,18 +476,31 @@ class TestLint(_ContextCase):
         self.host.override = override
 
     def test_a_clean_lint_over_every_english_document_passes(self) -> None:
-        self._write("data/docs/dec/dec-a.md")
+        self._write(_DEC_FILE)
         self._write("data/feat/feat-0-a/README.md")
-        self._answer("summary: linted=2 failed=0 skipped=0\n")
+        self._answer("summary: linted=2 failed=0 skipped=0 layout=0\n")
 
         result = checks.check_lint(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
+        self.assertEqual((result.data["english_files"], result.data["variant_files"]), (2, 0))
+
+    def test_a_variant_counts_in_the_linted_total(self) -> None:
+        self._write(_DEC_FILE)
+        self._write(_DEC_VARIANT)
+        self._answer("summary: linted=2 failed=0 skipped=0 layout=0\n")
+
+        result = checks.check_lint(self._context())
+
+        self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
+        self.assertEqual((result.data["english_files"], result.data["variant_files"]), (1, 1))
+        self.assertIn("over 1 English and 1 variant documents", result.detail)
 
     def test_a_failed_document_fails_and_is_named(self) -> None:
-        self._write("data/docs/dec/dec-a.md")
+        self._write(_DEC_FILE)
         self._answer(
-            "✗ /run-dir/data/docs/dec/dec-a.md (dec): bad\nrepair via: /repair dec\nsummary: linted=1 failed=1 skipped=0\n",
+            f"✗ /run-dir/{_DEC_FILE} (dec): bad\nrepair via: /repair dec {_DEC_ID}\n"
+            "summary: linted=1 failed=1 skipped=0 layout=0\n",
             1,
         )
 
@@ -439,26 +509,64 @@ class TestLint(_ContextCase):
         self.assertEqual(result.status, checkbase.CHECK_FAILED)
         self.assertIn("1 documents failed to lint", result.detail)
 
-    def test_a_count_that_differs_from_the_data_directory_fails(self) -> None:
-        self._write("data/docs/dec/dec-a.md")
-        self._answer("summary: linted=0 failed=0 skipped=0\n")
+    def test_a_layout_violation_fails(self) -> None:
+        self._write(_DEC_FILE)
+        self._answer(
+            f"✗ /run-dir/data/docs/dec/en/{_DEC_ID}-a.md (dec): layout violation: missing shard dir\n"
+            "summary: linted=1 failed=0 skipped=0 layout=1\n",
+            2,
+        )
 
         result = checks.check_lint(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_FAILED)
-        self.assertIn("lint took 0 documents, the data directory has 1 English files", result.detail)
+        self.assertIn("1 layout violations", result.detail)
+
+    def test_a_summary_without_the_layout_counter_fails(self) -> None:
+        self._write(_DEC_FILE)
+        self._answer("summary: linted=1 failed=0 skipped=0\n")
+
+        result = checks.check_lint(self._context())
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertIn("the lint summary has no layout counter", result.detail)
+
+    def test_a_misplaced_file_is_counted_and_fails_by_name(self) -> None:
+        self._write(_DEC_FILE)
+        self._write("data/docs/dec/dec-flat.md")
+        self._answer("summary: linted=1 failed=0 skipped=0 layout=0\n")
+
+        result = checks.check_lint(self._context())
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertIn(
+            "files outside the sharded layout in the data directory: /run-dir/data/docs/dec/dec-flat.md", result.detail
+        )
+        self.assertEqual(result.data["misplaced"], ["/run-dir/data/docs/dec/dec-flat.md"])
+
+    def test_a_count_that_differs_from_the_data_directory_fails(self) -> None:
+        self._write(_DEC_FILE)
+        self._answer("summary: linted=0 failed=0 skipped=0 layout=0\n")
+
+        result = checks.check_lint(self._context())
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertIn(
+            "lint took 0 documents, the data directory has 1 (1 English files, 0 variant files)", result.detail
+        )
 
 
 class TestLanguageVariants(_ContextCase):
-    def test_no_variant_left_passes(self) -> None:
-        self._write("data/docs/dec/dec-a.md")
+    def test_no_variant_left_passes_and_en_is_no_variant(self) -> None:
+        self._write(_DEC_FILE)
 
         result = checks.check_language_variants(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_OK)
+        self.assertEqual(result.data, {"variants": {}, "empty_language_dirs": []})
 
     def test_empty_language_directories_are_no_variants(self) -> None:
-        (self.run_dir / "data/docs/dec/de").mkdir(parents=True)
+        (self.run_dir / "data/docs/dec/de/a1").mkdir(parents=True)
 
         result = checks.check_language_variants(self._context(environment_ready=False))
 
@@ -468,16 +576,17 @@ class TestLanguageVariants(_ContextCase):
         self.assertEqual(self.host.client_requests, [])
 
     def test_a_variant_left_is_read_through_the_server(self) -> None:
-        self._write("data/docs/dec/de/dec-a.md")
+        self._write(_DEC_FILE)
+        self._write(_DEC_VARIANT)
         self.host.tool_answers["list_dec"] = {"is_error": False, "text": json.dumps({"total": 1, "error_count": 0})}
 
         result = checks.check_language_variants(self._context())
 
         self.assertEqual(result.status, checkbase.CHECK_OK, result.detail)
-        self.assertEqual(self.host.client_requests[-1][0]["arguments"]["language"], "de")
+        self.assertEqual([request["arguments"]["language"] for request in self.host.client_requests[-1]], ["de"])
 
     def test_a_broken_variant_fails(self) -> None:
-        self._write("data/docs/dec/de/dec-a.md")
+        self._write(_DEC_VARIANT)
         self.host.tool_answers["list_dec"] = {"is_error": False, "text": json.dumps({"total": 1, "error_count": 1})}
 
         result = checks.check_language_variants(self._context())
@@ -527,7 +636,7 @@ class TestCheckoutsAndRepositories(_ContextCase):
         self.assertIn("an unexpected repository: harness-setup", result.detail)
 
 
-def _config_document(base: str = "/run-dir/data/docs/dec", selected: str = "url") -> str:
+def _config_document(base: str = "/run-dir/data/docs/dec/en", selected: str = "url") -> str:
     return json.dumps({"domains": {"dec": {"base_dir": base}}, "plantuml": {"selected": selected}})
 
 
@@ -560,10 +669,10 @@ class TestServerView(_ContextCase):
         self.host.resource_answers["specmgr://config"] = _config_document()
         self.host.tool_answers["list_dec"] = {
             "is_error": False,
-            "text": json.dumps({"total": 1, "results": [{"path": "/run-dir/data/docs/dec/dec-a.md"}]}),
+            "text": json.dumps({"total": 1, "results": [{"path": f"/run-dir/{_DEC_FILE}"}]}),
         }
         spec = self._spec("dec", "dec", ())
-        inside = _mcp(0, "get_dec", json.dumps({"error": "x", "path": "/run-dir/data/docs/dec/dec-a.md"}))
+        inside = _mcp(0, "get_dec", json.dumps({"error": "x", "path": f"/run-dir/{_DEC_FILE}"}))
         outside = _mcp(1, "find_related", json.dumps({"result": [{"path": "/root/docs/dec/dec-b.md"}]}))
 
         good = checks.check_data_location(self._context(evidence=[self._evidence(spec, [], [inside])]))

@@ -444,7 +444,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted file of the decision.'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/dec/dec-[0-9a-f-]{36}-agent-test-lifecycle-decision\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/dec/en/([0-9a-f]{2})/\1[0-9a-f-]{34}-agent-test-lifecycle-decision\.md$' },
 ]
 
 [[step]]
@@ -509,8 +509,8 @@ expect = [
 [[step]]
 id = 'dec.broken-cp'
 kind = 'shell'
-instruction = 'Copy the broken decision fixture into the base directory of the domain. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000008, but its body does not parse.'
-command = 'cp {{run.fixtures}}/parse-failure/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/'
+instruction = 'Create the English shard directory ba of the domain (the first two characters of the fixture id) and copy the broken decision fixture into it. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000008, but its body does not parse.'
+command = 'mkdir -p {{run.docs_dir}}/dec/en/ba && cp {{run.fixtures}}/parse-failure/dec/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/en/ba/'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },
@@ -529,7 +529,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -547,7 +547,7 @@ expected = 'the same parse-failure result as in step dec.broken-get, not the bod
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -564,8 +564,8 @@ expect = [
   { path = 'results', length = 3 },
   { path = 'error_count', equals = 1 },
   { contains = '"title":"<failed to parse>"' },
-  { contains = '"path":"{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md"' },
-  { contains = '"id":null,"title":"<failed to parse>","status":"<failed to parse>","ref":"dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test"' },
+  { contains = '"path":"{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md"' },
+  { contains = '"id":null,"title":"<failed to parse>","status":"<failed to parse>","ref":"baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test"' },
   { any_of = [{ path = 'results.0.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }, { path = 'results.1.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }, { path = 'results.2.error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." }] },
 ]
 
@@ -585,7 +585,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -605,7 +605,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -624,7 +624,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -643,7 +643,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000008' },
-  { path = 'path', equals = '{{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Decision > Context: expected Context (heading 'Context and Problem Statement'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a dec document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -652,7 +652,7 @@ expect = [
 id = 'dec.broken-unchanged'
 kind = 'shell'
 instruction = 'Compare the copied file with the fixture.'
-command = 'cmp {{run.fixtures}}/parse-failure/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
+command = 'cmp {{run.fixtures}}/parse-failure/dec/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md {{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
 expected = 'the exit code 0 and no output: the four refused changes wrote nothing.'
 expect = [
   { exit_code = 0 },
@@ -663,7 +663,7 @@ expect = [
 id = 'dec.broken-rm'
 kind = 'shell'
 instruction = 'Remove exactly the copied file (the delete tool cannot remove a document that does not parse).'
-command = 'rm {{run.docs_dir}}/dec/dec-baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
+command = 'rm {{run.docs_dir}}/dec/en/ba/baddc0de-0277-4000-8000-000000000008-broken-dec-fixture-of-the-agent-test.md'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },

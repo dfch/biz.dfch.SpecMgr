@@ -433,8 +433,8 @@ expect = [
 [[step]]
 id = 'references-diagrams.broken-cp'
 kind = 'shell'
-instruction = 'Copy the broken use case fixture into the base directory of the domain. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000002, but its body does not parse.'
-command = 'cp {{run.fixtures}}/parse-failure/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md {{run.docs_dir}}/uc/'
+instruction = 'Create the English shard directory ba of the domain (the first two characters of the fixture id) and copy the broken use case fixture into it. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000002, but its body does not parse.'
+command = 'mkdir -p {{run.docs_dir}}/uc/en/ba && cp {{run.fixtures}}/parse-failure/uc/baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md {{run.docs_dir}}/uc/en/ba/'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },
@@ -453,7 +453,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
-  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/en/ba/baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
 ]
 
@@ -469,7 +469,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
-  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/en/ba/baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
 ]
 
@@ -486,7 +486,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000002' },
-  { path = 'path', equals = '{{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/uc/en/ba/baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "UseCase > CharacteristicInformation: expected CharacteristicInformation (heading 'Characteristic Information'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a uc document must have." },
 ]
 
@@ -524,7 +524,7 @@ expect = [
 id = 'references-diagrams.broken-rm'
 kind = 'shell'
 instruction = 'Remove exactly the copied file (the delete tool cannot remove a document that does not parse).'
-command = 'rm {{run.docs_dir}}/uc/uc-baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md'
+command = 'rm {{run.docs_dir}}/uc/en/ba/baddc0de-0277-4000-8000-000000000002-broken-uc-fixture-of-the-agent-test.md'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },

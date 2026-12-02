@@ -296,20 +296,20 @@ command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint --all 2
 expected = 'the exit code 0: all 28 seed documents parse.'
 expect = [
   { exit_code = 0 },
-  { contains = 'summary: linted=28 failed=0 skipped=0' },
+  { contains = 'summary: linted=28 failed=0 skipped=0 layout=0' },
 ]
 
 [[step]]
 id = 'cli.lint-path-broken'
 kind = 'cli'
 item = 'lint'
-command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/parse-failure/tsk/tsk-baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md 2>&1'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/parse-failure/tsk/baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md 2>&1'
 expected = 'the exit code 1, the parse error of the broken task list, the repair pointer with its id, and the summary.'
 expect = [
   { exit_code = 1 },
-  { contains = '{{run.fixtures}}/parse-failure/tsk/tsk-baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md (tsk): Task > TaskItem: expected list[TaskItem], found no match' },
+  { contains = '{{run.fixtures}}/parse-failure/tsk/baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md (tsk): Task > TaskItem: expected list[TaskItem], found no match' },
   { contains = 'repair via: /repair tsk baddc0de-0277-4000-8000-000000000003' },
-  { contains = 'summary: linted=1 failed=1 skipped=0' },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
 ]
 
 [[step]]
@@ -322,7 +322,7 @@ expect = [
   { exit_code = 1 },
   { contains = "{{run.fixtures}}/req-broken.md (req): Requirement > Level: expected Level (heading 'Level'), found no match" },
   { contains = "repair via: /repair req\n" },
-  { contains = 'summary: linted=1 failed=1 skipped=0' },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
 ]
 
 [[step]]

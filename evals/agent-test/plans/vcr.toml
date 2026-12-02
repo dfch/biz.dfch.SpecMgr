@@ -427,7 +427,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted file of the verification case record.'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/vcr/vcr-[0-9a-f-]{36}-agent-test-lifecycle-verification\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/vcr/en/([0-9a-f]{2})/\1[0-9a-f-]{34}-agent-test-lifecycle-verification\.md$' },
 ]
 
 [[step]]
@@ -492,8 +492,8 @@ expect = [
 [[step]]
 id = 'vcr.broken-cp'
 kind = 'shell'
-instruction = 'Copy the broken verification case record fixture into the base directory of the domain. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000011, but its body does not parse.'
-command = 'cp {{run.fixtures}}/parse-failure/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md {{run.docs_dir}}/vcr/'
+instruction = 'Create the English shard directory ba of the domain (the first two characters of the fixture id) and copy the broken verification case record fixture into it. The file has valid frontmatter with the id baddc0de-0277-4000-8000-000000000011, but its body does not parse.'
+command = 'mkdir -p {{run.docs_dir}}/vcr/en/ba && cp {{run.fixtures}}/parse-failure/vcr/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md {{run.docs_dir}}/vcr/en/ba/'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },
@@ -512,7 +512,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -530,7 +530,7 @@ expected = 'the same parse-failure result as in step vcr.broken-get, not the bod
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -547,8 +547,8 @@ expect = [
   { path = 'results', length = 3 },
   { path = 'error_count', equals = 1 },
   { contains = '"title":"<failed to parse>"' },
-  { contains = '"path":"{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md"' },
-  { contains = '"id":null,"title":"<failed to parse>","status":"<failed to parse>","ref":"vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test"' },
+  { contains = '"path":"{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md"' },
+  { contains = '"id":null,"title":"<failed to parse>","status":"<failed to parse>","ref":"baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test"' },
   { any_of = [{ path = 'results.0.error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." }, { path = 'results.1.error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." }, { path = 'results.2.error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." }] },
 ]
 
@@ -568,7 +568,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -588,7 +588,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -607,7 +607,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -626,7 +626,7 @@ expected = 'the non-raising parse-failure result with the fields error, path and
 expect = [
   { is_error = false },
   { path = 'id', equals = 'baddc0de-0277-4000-8000-000000000011' },
-  { path = 'path', equals = '{{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
+  { path = 'path', equals = '{{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md' },
   { path = 'error', equals = "Vcr > Verifies: expected Verifies (heading 'Verifies'), found no match; remaining text starts at line 3 of the normalized body (1 line(s)) and begins with:\nThis document is broken on purpose. Its frontmatter is valid, but its body has none of the sections that a vcr document must have." },
   { path = 'frontmatter', exists = false },
 ]
@@ -635,7 +635,7 @@ expect = [
 id = 'vcr.broken-unchanged'
 kind = 'shell'
 instruction = 'Compare the copied file with the fixture.'
-command = 'cmp {{run.fixtures}}/parse-failure/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md {{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md'
+command = 'cmp {{run.fixtures}}/parse-failure/vcr/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md {{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md'
 expected = 'the exit code 0 and no output: the four refused changes wrote nothing.'
 expect = [
   { exit_code = 0 },
@@ -646,7 +646,7 @@ expect = [
 id = 'vcr.broken-rm'
 kind = 'shell'
 instruction = 'Remove exactly the copied file (the delete tool cannot remove a document that does not parse).'
-command = 'rm {{run.docs_dir}}/vcr/vcr-baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md'
+command = 'rm {{run.docs_dir}}/vcr/en/ba/baddc0de-0277-4000-8000-000000000011-broken-vcr-fixture-of-the-agent-test.md'
 expected = 'the exit code 0 and no output.'
 expect = [
   { exit_code = 0 },

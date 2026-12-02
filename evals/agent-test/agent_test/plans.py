@@ -134,8 +134,18 @@ PLACEHOLDER_SERVER: str = "server"
 PLACEHOLDER_SEED_PREFIX: str = "seed."
 
 #: The attributes of a seed document a placeholder can name
-#: (`{{seed.<name>}}` is the id).
-SEED_ATTRIBUTES: tuple[str, ...] = ("id", "path", "title")
+#: (`{{seed.<name>}}` is the id). `id`, `path` and `title` are the values of
+#: the document's listing row; `shard` is derived from the id (Phase 270).
+SEED_ATTRIBUTES: tuple[str, ...] = ("id", "path", "title", "shard")
+
+#: The derived seed attribute `{{seed.<name>.shard}}`: the first
+#: `SEED_SHARD_DIGITS` characters of the id, the name of the document's
+#: shard directory in the sharded layout of feat-245
+#: (`docs/<type>/<language>/<shard>/<id>-<slug>.md`). A placeholder cannot
+#: slice an id, so a path check of a seed document's variant names its
+#: shard through this attribute and keeps an exact `contains` check.
+SEED_SHARD_ATTRIBUTE: str = "shard"
+SEED_SHARD_DIGITS: int = 2
 
 #: The `{{run.<name>}}` values: fixed paths inside the container.
 RUN_VALUES: dict[str, str] = {

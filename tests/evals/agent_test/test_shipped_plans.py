@@ -401,6 +401,50 @@ class TestDomainPlans(_PlansCase):
                 self.assertIn(_fixture_path(domain).name, steps["broken-cp"].command + "/README.md")
                 self.assertTrue(steps["broken-rm"].command.startswith("rm {{run."))
 
+    def test_every_fixture_path_is_in_the_english_shard_of_its_fixed_id(self) -> None:
+        for domain in DOMAINS:
+            if domain == "feat":
+                continue
+            with self.subTest(domain):
+                steps = self.steps(domain)
+                shard = BROKEN_IDS[domain][:2]
+                target = f"{{{{run.docs_dir}}}}/{domain}/en/{shard}/{_fixture_path(domain).name}"
+                texts = [
+                    step.command or ""
+                    for step in self.plan_set.plan(domain).steps
+                    if step.id.split(".", 1)[1].startswith("broken-")
+                ]
+                texts.extend(
+                    str(item.value)
+                    for step in self.plan_set.plan(domain).steps
+                    for item in step.expect
+                    if item.path == "path" and BROKEN_IDS[domain] in str(item.value)
+                )
+
+                self.assertTrue(
+                    steps["broken-cp"].command.startswith(f"mkdir -p {{{{run.docs_dir}}}}/{domain}/en/{shard} && cp "),
+                    steps["broken-cp"].command,
+                )
+                self.assertTrue(steps["broken-cp"].command.endswith(f" {{{{run.docs_dir}}}}/{domain}/en/{shard}/"))
+                self.assertEqual(steps["broken-rm"].command, f"rm {target}")
+                self.assertIn(target, steps["broken-unchanged"].command)
+                for text in texts:
+                    for found in re.findall(r"\{\{run\.docs_dir\}\}/\S*?\.md", text):
+                        self.assertEqual(found, target)
+
+    def test_the_created_document_path_is_checked_in_the_shard_of_its_id(self) -> None:
+        for domain in DOMAINS:
+            if domain == "feat":
+                continue
+            with self.subTest(domain):
+                operand = next(
+                    item.value for item in self.steps(domain)["delete"].expect if item.operator == expressions.OP_REGEX
+                )
+
+                self.assertTrue(
+                    str(operand).startswith(f"^{{{{run.docs_dir}}}}/{domain}/en/([0-9a-f]{{2}})/\\1"), operand
+                )
+
     def test_the_feat_plan_has_its_own_steps(self) -> None:
         steps = self.steps("feat")
 
@@ -423,7 +467,8 @@ class TestFixtures(unittest.TestCase):
                 if domain == "feat":
                     self.assertEqual(path.parent.name, BROKEN_IDS[domain])
                 else:
-                    self.assertTrue(path.name.startswith(f"{domain}-{BROKEN_IDS[domain]}-"))
+                    # the name `create_<d>` writes in the sharded layout of feat-245 (no type prefix)
+                    self.assertTrue(path.name.startswith(f"{BROKEN_IDS[domain]}-"), path.name)
 
     def test_each_broken_document_fails_in_the_body_not_in_the_frontmatter(self) -> None:
         for domain in DOMAINS:

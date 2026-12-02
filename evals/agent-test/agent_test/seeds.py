@@ -23,7 +23,9 @@ call, the runner reads `list_<type>` for every declared type through its
 own MCP client and finds each document by its title: exactly one row of
 the listing must have that title. The row gives the values of the
 placeholders `{{seed.<name>}}` (the id), `{{seed.<name>.id}}`,
-`{{seed.<name>.path}}` and `{{seed.<name>.title}}` of the later plans.
+`{{seed.<name>.path}}` and `{{seed.<name>.title}}` of the later plans;
+`{{seed.<name>.shard}}` is derived from the id (its first two characters,
+the shard directory of the sharded layout of feat-245).
 
 The ids come from the server, never from the agent's report.
 """
@@ -32,7 +34,7 @@ from __future__ import annotations
 
 from . import expressions
 from .mcpclient import ContainerClient, ToolAnswer
-from .plans import PLACEHOLDER_SEED_PREFIX, SEED_ATTRIBUTES, SeedDocument
+from .plans import PLACEHOLDER_SEED_PREFIX, SEED_ATTRIBUTES, SEED_SHARD_ATTRIBUTE, SEED_SHARD_DIGITS, SeedDocument
 
 #: The page size of the listing calls (the cap of every `list_<d>` tool).
 LIST_PAGE_SIZE: int = 100
@@ -96,7 +98,7 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
 
     Returns:
         The value per placeholder name (`seed.<name>`, `seed.<name>.id`,
-        `seed.<name>.path`, `seed.<name>.title`).
+        `seed.<name>.path`, `seed.<name>.title`, `seed.<name>.shard`).
 
     Raises:
         RuntimeError: A listing failed, or a document's title is in no
@@ -120,7 +122,7 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
         base = f"{PLACEHOLDER_SEED_PREFIX}{document.name}"
         result[base] = str(row["id"])
         for attribute in SEED_ATTRIBUTES:
-            value = row.get(attribute)
+            value = row["id"][:SEED_SHARD_DIGITS] if attribute == SEED_SHARD_ATTRIBUTE else row.get(attribute)
             result[f"{base}.{attribute}"] = value if isinstance(value, str) else ""
     if problems:
         raise RuntimeError("the seed documents could not be resolved: " + "; ".join(problems))

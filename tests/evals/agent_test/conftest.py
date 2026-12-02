@@ -94,7 +94,8 @@ _ROOTFUL_OPTIONS = ["name=apparmor", "name=seccomp,profile=builtin", "name=cgrou
 #: The id and the title of the seed document the fake server lists.
 SEED_ID = "74a05e4c-9248-4d51-a372-61da92a22657"
 SEED_TITLE = "Use PostgreSQL as the agent-test database"
-SEED_PATH = f"/run-dir/data/docs/dec/dec-{SEED_ID}-use-postgresql-as-the-agent-test-database.md"
+SEED_SHARD = SEED_ID[:2]
+SEED_PATH = f"/run-dir/data/docs/dec/en/{SEED_SHARD}/{SEED_ID}-use-postgresql-as-the-agent-test-database.md"
 
 #: The help texts of the fake CLI (the rich format of the real one).
 _HELP_TOP = """
@@ -280,6 +281,7 @@ SEED_VALUES: dict[str, str] = {
     "seed.dec_main.id": SEED_ID,
     "seed.dec_main.path": SEED_PATH,
     "seed.dec_main.title": SEED_TITLE,
+    "seed.dec_main.shard": SEED_SHARD,
 }
 
 

@@ -563,7 +563,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted file.'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/txt/txt-[0-9a-f-]{36}-agent-test-general-notes\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/txt/en/([0-9a-f]{2})/\1[0-9a-f-]{34}-agent-test-general-notes\.md$' },
 ]
 
 [[step]]

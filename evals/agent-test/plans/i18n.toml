@@ -905,7 +905,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.req_main}}' },
   { path = 'results.0.title', equals = 'Latenz der Ausgabe von API-Schlüsseln' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/req/de/req-{{seed.req_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/req/de/{{seed.req_main.shard}}/{{seed.req_main}}-' },
 ]
 
 [[step]]
@@ -955,7 +955,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.uc_main}}' },
   { path = 'results.0.title', equals = 'Partner registriert einen API-Schlüssel' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/uc/de/uc-{{seed.uc_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/uc/de/{{seed.uc_main.shard}}/{{seed.uc_main}}-' },
 ]
 
 [[step]]
@@ -1005,7 +1005,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.tsk_main}}' },
   { path = 'results.0.title', equals = 'Das Release des Partnerportals vorbereiten' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/tsk/de/tsk-{{seed.tsk_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/tsk/de/{{seed.tsk_main.shard}}/{{seed.tsk_main}}-' },
 ]
 
 [[step]]
@@ -1055,7 +1055,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.qa_main}}' },
   { path = 'results.0.title', equals = 'Interview zur Einarbeitung der Partner' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/qa/de/qa-{{seed.qa_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/qa/de/{{seed.qa_main.shard}}/{{seed.qa_main}}-' },
 ]
 
 [[step]]
@@ -1105,7 +1105,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.prb_main}}' },
   { path = 'results.0.title', equals = 'Die Einarbeitung der Partner dauert zu lange' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/prb/de/prb-{{seed.prb_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/prb/de/{{seed.prb_main.shard}}/{{seed.prb_main}}-' },
 ]
 
 [[step]]
@@ -1155,7 +1155,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.gol_main}}' },
   { path = 'results.0.title', equals = 'Die Einarbeitungszeit der Partner verkürzen' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/gol/de/gol-{{seed.gol_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/gol/de/{{seed.gol_main.shard}}/{{seed.gol_main}}-' },
 ]
 
 [[step]]
@@ -1205,7 +1205,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.rsk_main}}' },
   { path = 'results.0.title', equals = 'Leck eines API-Schlüssels eines Partners' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/rsk/de/rsk-{{seed.rsk_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/rsk/de/{{seed.rsk_main.shard}}/{{seed.rsk_main}}-' },
 ]
 
 [[step]]
@@ -1255,7 +1255,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.dec_main}}' },
   { path = 'results.0.title', equals = 'Ein API-Gateway für die Schlüsselausgabe verwenden' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-' },
 ]
 
 [[step]]
@@ -1305,7 +1305,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.sop_main}}' },
   { path = 'results.0.title', equals = 'Einen geleakten API-Schlüssel eines Partners rotieren' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/sop/de/sop-{{seed.sop_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/sop/de/{{seed.sop_main.shard}}/{{seed.sop_main}}-' },
 ]
 
 [[step]]
@@ -1355,7 +1355,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.vcr_main}}' },
   { path = 'results.0.title', equals = 'Verifizierung der Latenz der Ausgabe von API-Schlüsseln' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/vcr/de/vcr-{{seed.vcr_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/vcr/de/{{seed.vcr_main.shard}}/{{seed.vcr_main}}-' },
 ]
 
 [[step]]
@@ -1405,7 +1405,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.sysrs_main}}' },
   { path = 'results.0.title', equals = 'System Requirements Specification: Partnerportal' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/sysrs/de/sysrs-{{seed.sysrs_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/sysrs/de/{{seed.sysrs_main.shard}}/{{seed.sysrs_main}}-' },
 ]
 
 [[step]]
@@ -1455,7 +1455,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.txt_main}}' },
   { path = 'results.0.title', equals = 'Notizen zum Kickoff-Meeting des Partnerportals' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/txt/de/txt-{{seed.txt_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/txt/de/{{seed.txt_main.shard}}/{{seed.txt_main}}-' },
 ]
 
 [[step]]
@@ -1505,7 +1505,7 @@ expect = [
   { path = 'error_count', equals = 0 },
   { path = 'results.0.id', equals = '{{seed.set_main}}' },
   { path = 'results.0.title', equals = 'Basislinie des Partnerportals' },
-  { path = 'results.0.path', contains = '{{run.docs_dir}}/set/de/set-{{seed.set_main}}-' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/set/de/{{seed.set_main.shard}}/{{seed.set_main}}-' },
 ]
 
 [[step]]
@@ -1539,7 +1539,7 @@ expect = [
   { path = 'entries', length = 2 },
   { path = 'entries.0.path', equals = '{{seed.dec_main.path}}' },
   { path = 'entries.1.language', equals = 'de' },
-  { path = 'entries.1.path', contains = '{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-' },
+  { path = 'entries.1.path', contains = '{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-' },
   { path = 'entries.1.parseable', equals = true },
   { path = 'entries.1.error', is_null = true },
 ]
@@ -1812,7 +1812,7 @@ END CONTENT>>>
 expected = 'an error whose text says that the German variant already exists; nothing is changed.'
 expect = [
   { is_error = true },
-  { contains = "the 'de' variant of decision '{{seed.dec_main}}' already exists at {{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-" },
+  { contains = "the 'de' variant of decision '{{seed.dec_main}}' already exists at {{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-" },
   { contains = "use the generic `update`/`edit` tools with language='de' to change it" },
 ]
 
@@ -2150,7 +2150,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/req/de/req-{{seed.req_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/req/de/{{seed.req_main.shard}}/{{seed.req_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2166,7 +2166,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/uc/de/uc-{{seed.uc_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/uc/de/{{seed.uc_main.shard}}/{{seed.uc_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2182,7 +2182,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/tsk/de/tsk-{{seed.tsk_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/tsk/de/{{seed.tsk_main.shard}}/{{seed.tsk_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2198,7 +2198,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/qa/de/qa-{{seed.qa_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/qa/de/{{seed.qa_main.shard}}/{{seed.qa_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2214,7 +2214,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/prb/de/prb-{{seed.prb_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/prb/de/{{seed.prb_main.shard}}/{{seed.prb_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2230,7 +2230,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/gol/de/gol-{{seed.gol_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/gol/de/{{seed.gol_main.shard}}/{{seed.gol_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2246,7 +2246,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/rsk/de/rsk-{{seed.rsk_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/rsk/de/{{seed.rsk_main.shard}}/{{seed.rsk_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2262,7 +2262,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/dec/de/dec-{{seed.dec_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2278,7 +2278,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/sop/de/sop-{{seed.sop_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/sop/de/{{seed.sop_main.shard}}/{{seed.sop_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2294,7 +2294,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/vcr/de/vcr-{{seed.vcr_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/vcr/de/{{seed.vcr_main.shard}}/{{seed.vcr_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2310,7 +2310,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/sysrs/de/sysrs-{{seed.sysrs_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/sysrs/de/{{seed.sysrs_main.shard}}/{{seed.sysrs_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2326,7 +2326,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/txt/de/txt-{{seed.txt_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/txt/de/{{seed.txt_main.shard}}/{{seed.txt_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2342,7 +2342,7 @@ Call the tool delete with exactly these arguments and no other argument:
 expected = 'the path of the deleted German variant (the English seed document stays).'
 expect = [
   { is_error = false },
-  { path = '', regex = '^{{run.docs_dir}}/set/de/set-{{seed.set_main}}-[a-z0-9-]+\.md$' },
+  { path = '', regex = '^{{run.docs_dir}}/set/de/{{seed.set_main.shard}}/{{seed.set_main}}-[a-z0-9-]+\.md$' },
 ]
 
 [[step]]
@@ -2379,7 +2379,7 @@ expect = [
 [[step]]
 id = 'i18n.no-variant-left'
 kind = 'shell'
-command = "find {{run.docs_dir}} -path '*/de/*' -name '*.md'"
+command = "find {{run.docs_dir}} -regex '{{run.docs_dir}}/[^/]*/de/.*' -name '*.md'"
 expected = 'the exit code 0 and no output: no variant file is left.'
 expect = [
   { exit_code = 0 },
