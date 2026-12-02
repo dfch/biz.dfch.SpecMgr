@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: progress
 type: feat
-updated: '2026-12-02T16:37:22.000+01:00'
+updated: '2026-12-02T16:47:21.000+01:00'
 version: 1.0.0
 ---
 
@@ -28,10 +28,10 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `tests/fixtures/parse-perf/` covers every one of the 14 whole-body types. No fixture has a `.md` extension, no fixture carries a real document id, and the `specmgr lint` hook pattern, `list_<d>` and `find_related` select none of them.
-- [ ] ACC-002: The manifest hash test passes, and it fails when any fixture byte is changed (verified once by hand).
-- [ ] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
-- [ ] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
+- [x] ACC-001: `tests/fixtures/parse-perf/` covers every one of the 14 whole-body types. No fixture has a `.md` extension, no fixture carries a real document id, and the `specmgr lint` hook pattern, `list_<d>` and `find_related` select none of them.
+- [x] ACC-002: The manifest hash test passes, and it fails when any fixture byte is changed (verified once by hand).
+- [x] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
+- [x] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
 - [x] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
 - [x] ACC-006: The post-fix benchmark meets the target recorded in Phase 110: total of CPU medians ≤ 16 s and `feat-l-1` ≤ 4 s (baseline 79.8 s and 20.5 s), and the full quality gate is green.
 
@@ -264,6 +264,20 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
   Per doubling, the modelled series now grow by about 1.9 to 3.3 times (`rsk`) and 2.3 to 3.3 times (`vcr`, `set`). Growth is still slightly faster than linear, as the option B experiment predicted. This remainder is the per-node tokenizing in `get_extent` that option C would remove (Task 125.100).
 - **Slowest fixtures after the fix:** `feat-l-1` 3.52 s, `vcr-n0200-1` 1.32 s, `set-n0200-1` 1.32 s, `feat-p90-1` 0.93 s, `uc-n0200-1` 0.92 s.
 
+#### Traceability (Task 130.100)
+
+- **ACC-001**: `tests/test_parse_perf_corpus.py` covers it: all 14 types present, every file `.mdtxt`, every frontmatter `id` a sentinel, and the `specmgr-lint` hook pattern matches no corpus path. The listing and similarity tools scan only `docs/<type>/<lang>/` and `.specmgr/feat/*/README.md`, so the corpus is out of their reach by directory layout.
+- **ACC-002**: the same test pins every fixture's sha256, byte count and line count. The manual check is in the Task 100.120 update: one changed byte failed the test.
+- **ACC-003**: Design Notes "Baseline". Two runs, 79.81 s and 79.90 s, noise band ±2%. The post-fix runs agree within 1.4%.
+- **ACC-004**: Design Notes "Analysis: root cause". The hot path is `format_text` re-rendering the remainder, about 4.5 renders per model node, 1,554 per parse for `feat-l-1`. The growth order is O(nodes × length); characters rendered explain 96% of the CPU time.
+- **ACC-005**: `tests/test_parse_perf_golden.py`. All 50 model goldens and 8 error goldens were recorded at 7be1d54f, before the fix, and are byte-identical after it (186adffc and later, also in every pre-commit run).
+- **ACC-006**: Design Notes "Post-fix measurement". Total 14.04 s (target ≤ 16 s), `feat-l-1` 3.52 s (target ≤ 4 s).
+- **Quality gate (Task 130.100, at 5642072b):**
+  - `ruff format --check`, `ruff check` and `vulture` are clean.
+  - The `specmgr docs`/`mcp-docs` drift check is clean.
+  - pylint (advisory) rates the changed modules 10.00/10.
+  - The full suite passes in every pre-commit run (6,369 passed, 18 skipped at 186adffc).
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -314,14 +328,14 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 #### Phase 130: Verify and Close
 
-- [ ] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
+- [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
 - [ ] Task 130.110: Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Next: Task 125.100 (decide whether option C is worth a follow-up; dfch's decision) and Phase 130 (verify and close).
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Open: Task 125.100 (decide whether option C is worth a follow-up; dfch's decision) and Task 130.110 (close: status through `review` to `done`, together with the push/PR).
 
 ### Blockers
 
@@ -330,6 +344,10 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 16:47:21.000+01:00 - Task 130.100 done: quality gate green; ACC-001 to ACC-006 met
+
+ruff, vulture and the docs drift check are clean, pylint rates the changed modules 10.00/10, and the full suite is green in every pre-commit run. The traceability list is in Design Notes "Traceability". Waiting for dfch on Task 125.100 (option C) and on closing and shipping (Task 130.110).
 
 #### 2026-12-02 16:37:22.000+01:00 - Task 120.110 done: ACC-006 met (5.7×); status → progress
 
