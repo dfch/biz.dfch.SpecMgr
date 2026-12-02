@@ -1,0 +1,147 @@
+---
+classification: null
+created: '2026-12-02T11:35:57.000+01:00'
+id: feat-286-md-parse-perf
+status: planning
+type: feat
+updated: '2026-12-02T11:35:57.000+01:00'
+version: 1.0.0
+---
+
+# Feature: Markdown Parser Performance — Measure, Analyze, Fix
+
+## Plan
+
+### Overview
+
+The generic `models/md` parser behind every whole-body specmgr document type (GitHub issue #286) is slow, and parse time grows faster than document size. On `dev` @ 29f731a7, `validate(type="feat", content=..., full=True)` takes 0.7 s for a 2.9 KB / 82-line feature README, 10 s for 38 KB / 303 lines, 27 s for 107 KB / 521 lines, and 126 s for the 279 KB / 837-line `feat-245-shard-docs` README. Every tool that runs a full parse is affected: `get_<d>`, cold `list_<d>`, `validate`, `update`/`edit`, `create_<d>`, and `specmgr lint`. This feature first builds a frozen, reproducible benchmark corpus and baseline (Exploration). It then finds the root cause and compares fix options (Analysis), and finally applies a fix that leaves parse results byte-identical (Fix).
+
+### Requirements
+
+- REQ-001: A frozen benchmark corpus exists under `tests/fixtures/parse-perf/`. It contains real documents from this repository for every whole-body type that has documents (smallest, median, p90 and largest per type, as far as the type has that many), plus the packaged examples for types without repository documents (`uc`, `prb`, `rsk`, `vcr`, `set`) and a synthetic large variant of each. The rules in Design Notes "Corpus rules" apply, so the fixtures never collide with real documents.
+- REQ-002: A `MANIFEST.json` next to the fixtures records, per fixture: `type`, source path, source commit, `sha256`, bytes, lines, and both node counts (Design Notes "Node counts"). A pytest checks that every fixture still matches its recorded `sha256`, so the baseline cannot change silently.
+- REQ-003: A benchmark script in this feature's `bin/` folder measures every fixture through the generic `validate(type, content, full=True)` tool (disk-free and id-free, input is text). It runs N times per fixture and reports median and minimum wall time, time per node, and the total. It writes a JSON result and a Markdown table that record the commit, Python version and CPU, and it can print a cProfile summary for selected fixtures.
+- REQ-004: The baseline result (JSON + table) for the frozen corpus is recorded in this plan before any parser code changes.
+- REQ-005: The root cause is documented with evidence (call counts, the complexity curve of time against nodes), and the fix options are compared against the feat-253 line-offset invariants (`consume_leading_lines`, correct error line numbers and child `_line` values). An architecture-level choice is recorded as a DEC.
+- REQ-006: Before the fix, a correctness golden is recorded for every fixture: the `model_dump_json()` of the parsed model, plus the enriched error messages for a set of deliberately broken variants. After the fix, all of them are byte-identical.
+- REQ-007: After the fix, the benchmark over the same frozen corpus shows the target speedup (set in Phase 110 from the measured data), and the full quality gate passes (`ruff format --check`, `ruff check`, `vulture`, the full `pytest` suite, the docs drift checks).
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `tests/fixtures/parse-perf/` covers every one of the 14 whole-body types. No fixture has a `.md` extension, no fixture carries a real document id, and the `specmgr lint` hook pattern, `list_<d>` and `find_related` select none of them.
+- [ ] ACC-002: The manifest hash test passes, and it fails when any fixture byte is changed (verified once by hand).
+- [ ] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
+- [ ] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
+- [ ] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
+- [ ] ACC-006: The post-fix benchmark meets the target speedup recorded in Phase 110, and the full quality gate is green.
+
+### Scope
+
+#### Included
+
+- The frozen corpus, its manifest, and the hash-guard test.
+- The benchmark and probe scripts in `bin/`.
+- The baseline, the root-cause analysis, the fix-option comparison (and a DEC if needed).
+- The parser fix in `src/biz/dfch/specmgr/models/md/` (and any domain parser it touches), the correctness goldens, and the post-fix measurement.
+
+#### Explicitly Out Of Scope
+
+- Caching changes (`DocCache`, feat-107/feat-187): they hide parse cost and do not remove it. This feature makes a single parse fast.
+- Startup warmup orchestration (issue #284).
+- Running the benchmark in the pre-commit hook or the default CI test run: it is too slow and too noisy. Only the hash-guard and golden tests run there.
+
+### Dependencies
+
+#### Depends On
+
+- GitHub issue #286 (this feature's issue).
+- feat-253-md-line-offset: the line-offset invariants that any fix must keep.
+
+#### Blocks
+
+- None. Expected beneficiaries: `list_feat` cold scans (feat-187), `specmgr lint` sweeps, and the planned nightly full-corpus lint.
+
+### Design Notes
+
+#### Initial Probe (2026-12-02, dev @ 29f731a7, live documents — not the baseline)
+
+Script: `bin/100-10-01-probe-parse-time.py`. Timings of `validate(type="feat", full=True)`:
+
+| Bytes | Lines | Time |
+| ---: | ---: | ---: |
+| 2,965 | 82 | 0.7 s |
+| 38,124 | 303 | 10.0 s |
+| 106,797 | 521 | 27.3 s |
+| 279,061 | 837 | 125.8 s |
+
+A cProfile of the 279 KB document (205 s under the profiler) shows `models/md/_markdown.py::format_text`, which is a full mdformat parse plus render, called 1,554 times in one parse. That accounts for about 178 s, or 87%. The hot callers are `MarkdownStr.process_field`/`process_list_field` (via `MarkdownSection3WithComment.from_text`) and `MarkdownSection.get_extent`. `format_text`'s docstring names a `text == format_text(text)` precondition in `get_extent`/`from_text`. The working hypothesis: every nested `from_text`/`get_extent` call re-normalizes (or re-checks) the remaining text, so the total work is about O(blocks × text length), which is quadratic.
+
+#### Corpus rules
+
+- Fixtures live in `tests/fixtures/parse-perf/` and are named `<type>-<size-class>-<n>.mdtxt` (size class `s`/`m`/`p90`/`l`/`synthetic`). The `.mdtxt` extension keeps them out of every `*.md` glob, the lint hook pattern, and the document scans.
+- The frontmatter `id` is replaced with a sentinel. Whole-body types get a fixed fake UUID of the form `00000000-0000-4000-8286-<12-hex counter>`. Feature fixtures get `feat-0-perf-<size-class>-<n>`. Searching for a real id therefore never finds a fixture. The rest of the content stays verbatim so the parsing cost stays realistic. Cross-references in the body stay unchanged; they are text to the parser.
+- Fixtures are immutable once recorded. A new measurement point is a new fixture with a new manifest entry, never an edit to an existing one. The manifest's `source path` + `source commit` give provenance.
+- The fixtures are referenced only from `tests/` and from this feature's `bin/` scripts. No file under `src/`, `tests/` or `AGENTS.md` cites anything in this feature folder.
+
+#### Node counts
+
+Two counts per fixture, because cost could follow either one:
+
+- `md_tokens`: the number of markdown-it block tokens in the frontmatter-stripped body (`MarkdownIt().parse(body)`, using the same options as `format_text`).
+- `model_nodes`: the number of `models/md` instances in the parsed model tree (sections, list items, paragraphs, code blocks, comments, block quotes), counted by walking the pydantic model.
+
+#### Script naming (`bin/`)
+
+Scripts in this feature's `bin/` folder are named `PPP-TT-NN-slug.ext`: `PPP` is the phase number, `TT` is the task's `MMM` divided by 10 (Task 100.100 → `10`, Task 100.110 → `11`), and `NN` is a two-digit sequence within that task. Example: `100-10-01-probe-parse-time.py` belongs to Task 100.100. Scripts run from the repository root with `uv run --frozen python .specmgr/feat/feat-286-md-parse-perf/bin/<script>`.
+
+#### Baseline
+
+To be recorded by Task 100.140.
+
+### Related Decisions
+
+- None yet. A DEC is expected in Phase 110 if the fix changes the `models/md` engine contract (for example, normalizing once at the top level and passing offsets down instead of re-normalizing at every level).
+
+### Task List
+
+#### Phase 100: Exploration — Frozen Corpus and Baseline
+
+- [x] Task 100.100: Run the initial probe (`bin/100-10-01-probe-parse-time.py`) on live feature READMEs of four sizes, plus a cProfile of the largest, and record the result in Design Notes "Initial Probe".
+- [ ] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
+- [ ] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
+- [ ] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
+- [ ] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
+
+#### Phase 110: Analysis
+
+- [ ] Task 110.100: Confirm or reject the working hypothesis: count `format_text` and `get_extent` calls per parse for every fixture, plot time against `md_tokens`/`model_nodes`, and record the growth order and the hot path (ACC-004).
+- [ ] Task 110.110: Compare fix options (for example: normalize once and pass line offsets down; make the precondition checks cheap or debug-only; memoize `format_text` by content; tokenize once and slice the token stream) against the feat-253 invariants, and set the target speedup. Record the choice in Decisions Made, or in a DEC if it changes the engine contract (REQ-005).
+- [ ] Task 110.120: Record the correctness goldens for every fixture (`model_dump_json()`), plus the error messages for a set of broken variants, as a test under `tests/` (REQ-006).
+
+#### Phase 120: Fix
+
+- [ ] Task 120.100: Implement the chosen fix in `models/md` (and in any affected domain parser), keeping the goldens byte-identical (ACC-005).
+- [ ] Task 120.110: Rerun the benchmark on the frozen corpus, record before and after in Design Notes, and check the target speedup (ACC-006).
+
+#### Phase 130: Verify and Close
+
+- [ ] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
+- [ ] Task 130.110: Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. The initial probe (Task 100.100) is done; Phase 100's frozen corpus (Task 100.110) is next.
+
+### Blockers
+
+- None.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 11:35:57.000+01:00 - Created
+
+Feature folder created for GitHub issue #286. The initial probe shows super-linear parse time (0.7 s at 2.9 KB, 126 s at 279 KB for `feat` READMEs). In a profile of the largest document, `format_text` is called 1,554 times in one parse and accounts for about 87% of the runtime. The plan runs Exploration (frozen, renamed corpus with sentinel ids, a hash-guarded manifest, node counts, a baseline through `validate`), then Analysis, then a fix that leaves parse results byte-identical.
