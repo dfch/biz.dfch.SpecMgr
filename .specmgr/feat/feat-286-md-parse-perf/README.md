@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T12:02:00.000+01:00'
+updated: '2026-12-02T14:25:21.000+01:00'
 version: 1.0.0
 ---
 
@@ -149,7 +149,7 @@ To be recorded by Task 100.140.
 
 - [x] Task 100.100: Run the initial probe (`bin/100-10-01-probe-parse-time.py`) on live feature READMEs of four sizes, plus a cProfile of the largest, and record the result in Design Notes "Initial Probe".
 - [x] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
-- [ ] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
+- [x] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
 - [ ] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
 - [ ] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
 
@@ -173,7 +173,7 @@ To be recorded by Task 100.140.
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe) and 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) are done. Task 100.120 (the manifest hash-guard test) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (the benchmark script) is next.
 
 ### Blockers
 
@@ -182,6 +182,22 @@ To be recorded by Task 100.140.
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 14:25:21.000+01:00 - Task 100.120 done: corpus hash guard
+
+`tests/test_parse_perf_corpus.py` checks the manifest against the fixtures and never parses one, so it takes about 1.5 s:
+- every entry has all keys, and names, files, counters and sentinels are unique
+- every fixture's sha256, byte count and line count match the manifest
+- the directory holds exactly the manifest's files
+- all 14 types are covered
+- every file follows the naming rule
+- every frontmatter `id` equals its recorded sentinel
+- no corpus file has a `.md` extension
+- the `specmgr-lint` hook's `files:` pattern, read from `.pre-commit-config.yaml`, matches no corpus path
+
+ACC-002 manual check: one changed byte in `req-s-1.mdtxt` made the hash subtest fail. The file was restored with `git checkout`.
+
+The first commit attempt failed one existing test, `tests/commands/test_lint.py::TestLintNoSweepOnCommitPath::test_no_sweep_invocation_in_hook_ci_or_tests`. That test scans every file under `tests/` for a lint-sweep command line. `feat-l-1.mdtxt` is a verbatim copy of the feat-245 README, which quotes such commands in prose. The test now excludes `tests/fixtures/parse-perf/`, with a comment explaining why: the corpus is never-executed document data and is immutable by design. Editing the fixture instead would break the corpus rules.
 
 #### 2026-12-02 12:02:00.000+01:00 - Task 100.110 done: frozen corpus built
 
