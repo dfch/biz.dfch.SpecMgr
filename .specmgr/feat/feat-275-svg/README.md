@@ -1,9 +1,9 @@
 ---
 created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
-status: review
+status: progress
 type: feat
-updated: '2026-12-01T15:24:41.244+01:00'
+updated: '2026-12-02T11:08:24.804+01:00'
 version: 1.0.0
 ---
 
@@ -60,7 +60,7 @@ A new whole-body document type `svg`: an SVG image that carries the regular spec
 - [x] ACC-016: `specmgr lint` passes a valid sharded `svg`, fails one with an invalid block with `/repair svg <id>`, and reports `docs/svg/x.svg`, `docs/svg/de/x.svg`, `docs/svg/en/zz/x.svg` and `docs/svg/en/ab/cd/x.svg` as layout violations with exit 2 without parsing them; a staged `.svg` file outside `docs/svg/` is not selected; the three drift-pinned copies of the artifact pattern agree; `--type svg` and `--all` enumerate the sharded `.svg` files; the markdown domains' lint behavior is unchanged (REQ-002, REQ-020).
 - [x] ACC-017: For a healthy and for a block-less `svg` file, a call of each REQ-011 read surface leaves every file under the docs directory byte-unchanged and in place (REQ-011).
 - [x] ACC-018: `svg` is in `WHOLE_BODY_DOMAINS` directly after `set`, the `SVG` tag resolves to the `svg` domain, and the server registers exactly the tools, resources and prompts of REQ-014. `delete(type="svg", id)` removes the EN file and returns its path, and with `language="de"` removes only the variant. A document in a wrong shard is listed and found by id, as feat-245 defines for every domain (REQ-001, REQ-014, REQ-015).
-- [x] ACC-019: Every phase's final commit has a green full local gate, recorded in Progress with the commit and the per-Python-version results; the pull request opened after Phase 180 has green CI checks (REQ-021).
+- [ ] ACC-019: Every phase's final commit has a green full local gate, recorded in Progress with the commit and the per-Python-version results; the pull request opened after Phase 180 has green CI checks (REQ-021).
 - [x] ACC-020: The pinning tests confirm that the `specmgr-svg` skill holds the adopt flow (new file, import again for an `id`, the title question, the `ValidateResult` relay) and that the `/svg-adopt` command references the skill without restating the flow; both are in the harness bundle (REQ-022).
 
 ### Scope
@@ -350,6 +350,15 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 - [x] Task 240.110: The `_security.py` docstring, `svg_rules.md` section 4, REQ-010 and the Design Notes name namespace declarations in rules (b) and (d); state that a fragment-only URL in an image or font context makes the browser request the document's own URL (or the host page's `<base>`), with no external URL the SVG author controls (review 6 D1); and complete the list of reading differences: namespace declarations, content before and after the root, duplicate and case-varied attribute names, NEL/LS and XML 1.1 (review 6 I1).
 - [x] Task 240.120: Full local gate green, the result recorded in Progress; regenerate the docs; Current Status and the stale Phase 230 "staged, not committed" wording corrected (review 6 D2). No further review pass (the stop rule held at pass 6). Done: gate green (Updates 2026-12-01 15:24:41); the plan is back in `review`.
 
+#### Phase 250: Full-review closing items (full feat-reviewer pass on PR #276, 2026-12-02)
+
+- [ ] Task 250.100: `specmgr lint` reports a file at a registered domain's docs-anchored shard position whose suffix is not that domain's `WholeBodyDomain.suffix` as a layout violation (exit 2, never parsed, a "wrong suffix" message naming the domain's suffix), for example `docs/svg/en/ab/<uuid>-x.md` and `docs/req/en/ab/<uuid>-x.svg` (full review E1: such an `.md` file was parsed as `svg`, failed and got a `/repair svg <id>` pointer to a document no `svg` tool lists). This reverses the 2026-11-27 decision "Ninth refinement points settled" (G4) for the suffix only (owner decision 2026-12-02, option A); the markdown domains' behaviour changes only for a file with a foreign suffix at a shard position, and every other markdown lint behaviour is unchanged. Tests for both directions, for a hook-selected `.md` under `docs/svg/`, and pins that a `.md` file at a markdown shard position and a `.svg` file at an `svg` shard position are still parsed (REQ-002, REQ-020, ACC-016).
+- [ ] Task 250.110: For `svg`, a `classification` (and any frontmatter change of `set_status`/`set_classification`) whose specmgr block would exceed 64 KiB is a caller-usage `ValueError` before any file access, like the `]]>` check (full review G1: a 70 000-character classification raised `SvgBlockError` from inside the write); tests for `set_classification` and `set_status`; the `MAX_MESSAGE_CHARS` rationale in `_errors.py` names the longest label on a capped path (D7) (REQ-005, REQ-015).
+- [ ] Task 250.120: Documentation alignment (full review D2-D6, D8-D10, S4, I2, I3): the `repair` prompt description (then `docs/MCP.md`) routes more than one block and a foreign `id="specmgr"` to the raw-file repair; `svg_update_instructions.md` routes an invalid block, not only a missing one, to `adopt_svg`/the repair route; the `specmgr-svg` skill, AGENTS.md, `svg_rules.md` §7 and the repair instructions state that any stored-file parse failure makes import-again write a fresh block, with a warning to note `status` and `classification` first; the CHANGELOG and the reference-graph rulebook give `SVG` its correct palette position (15th, before `UNRESOLVED`); REQ-009 and the Design Notes name the atomic temporary-file-and-replace write; REQ-002 and `svg_rules.md` §6 say "a non-shard position"; the create instructions name the processing-instruction `>` rule; the skill's error list adds `SvgNotFoundError` and `create_svg`'s `FileExistsError`; the oversized-block message is sorted unambiguously in the repair instructions; REQ-010 points to rules (e) to (g); REQ-013 and the skill state that a new variant created by `adopt_svg` does not carry the EN title over; regenerate the harness bundle.
+- [ ] Task 250.130: Tests (full review G2-G7): `adopt_svg` over the remaining ACC-001 cases and an XML-illegal character inside the file; a tool-level second-write no-op for an escaped, a moved and a pretty-printed block; a block truly written as escaped text (YAML holding `&lt;`/`&amp;`) healthy on `list_svg`, `get_svg` and lint with the same document; a direct assertion that a broken candidate's embedding text equals the failed-to-parse marker; the lint drift-pin guards in `tests/commands/test_lint.py` fail instead of returning when the hook id or CI step is missing; `adopt_svg`'s `_readable_title` treats an undecodable stored file like any other unreadable one (no title carried over, so the `title` parameter is needed), with a test.
+- [ ] Task 250.140: Housekeeping (full review S1-S3): the double blank lines in `set_status.py`, `set_classification.py` and `delete.py`; the redundant condition in `update.py`; the test-only `_block` wrappers `discard_block`, `compose` and `insert_title` removed, their tests moved to the `*_edit` variants.
+- [ ] Task 250.150: Plan bookkeeping and the gate (full review D1): Current Status, the Phase 240 Updates entry and Related PRs / Commits record 8fdab835, the `dev` merge 63dec21d and Phases 200 to 250; ACC-019 is unticked until CI is green on the final head, which the orchestrator records; full local gate green, the result recorded in Progress; regenerate the docs. No further review pass.
+
 ## Progress
 
 ### Current Status
@@ -363,6 +372,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 11:08:24.804+01:00 - Phase 250 added after the full feat-reviewer pass
+
+Phase 240 is committed as 8fdab835 and the current `dev` was merged in as 63dec21d (docs only, no conflict). A full-scope `feat-reviewer` pass, excluding the security profile, found no correctness bug in the late write paths, the line mapping or the generic-tool adapters. It found one lint error (a file with a foreign suffix at a shard position is parsed as the domain's type and gets a `/repair` pointer to a document no tool lists), one undocumented raising path (`set_classification` with a classification that makes the block exceed 64 KiB), documentation that no longer matches the code, shallow tests for parts of ACC-002, ACC-007, ACC-009, ACC-013 and ACC-016, small code smells and stale bookkeeping. ACC-019 is unticked until CI is green on the final head. Phase 250 closes the items without a further review pass.
 
 #### 2026-12-01T15:24:41.244+01:00 - Phase 240 implemented, full local gate green
 
@@ -499,6 +512,10 @@ Asked why `svg` needed the path, the D1 exception, the `svg`-own reader and the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 11:08:24.804+01:00 - A foreign suffix at a shard position is a layout violation
+
+Settled with the owner (option A of the full review): `specmgr lint` reports a file at a docs-anchored shard position whose suffix is not the domain's registered suffix as a layout violation instead of parsing it, because no tool of that domain ever lists such a file and the `/repair` pointer led nowhere. This reverses the suffix part of the 2026-11-27 decision "Ninth refinement points settled" (G4); the markdown domains' behaviour changes only for such a foreign-suffix file.
 
 #### 2026-12-01T15:24:41.244+01:00 - Implementation choices of Phase 240
 
