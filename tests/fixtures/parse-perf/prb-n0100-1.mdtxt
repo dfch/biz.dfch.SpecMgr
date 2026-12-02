@@ -1,0 +1,204 @@
+---
+created: '2025-08-04T11:23:56.407Z'
+id: 00000000-0000-4000-8286-000000000013
+status: active
+type: prb
+updated: '2025-08-17T08:14:39.052Z'
+version: 1.0.0
+---
+
+# Widget Registry Migration Rollback Failures
+
+<!-- Captured during the platform team's weekly incident review. The lead sentence follows the fixed template `[Current state] is causing [specific issue], for [stakeholder] because [underlying cause].` -- only the four bracketed blanks are filled in, the surrounding wording and punctuation stay verbatim. -->
+
+The migration tool's lack of a rollback step is causing widgets to become
+half-migrated, for the on-call platform engineer because the
+WidgetRegistryV1 de-registration call sometimes fails after the
+WidgetRegistryV2 write succeeds.
+
+## Current State
+
+### Summary
+
+Widget migrations from WidgetRegistryV1 to WidgetRegistryV2 occasionally
+leave a widget in a half-migrated state when the migration tool fails
+partway through, because the tool has no rollback step. This has happened
+three times in the last two weeks, each time requiring a platform engineer
+to manually restore the widget's registration by hand from a backup.
+
+### What Is the Problem?
+
+The migration tool does not roll back a widget's registration if any step
+of the migration to WidgetRegistryV2 fails, leaving the widget registered
+in neither registry cleanly.
+
+### Why Is It a Problem?
+
+A half-migrated widget is invisible to both registries' health checks,
+which silently drops traffic for that widget until an engineer notices and
+intervenes manually.
+
+### Where Is the Problem Observed?
+
+In the `widget-migrate` CLI tool's `migrate_one_widget` step, specifically
+when the WidgetRegistryV2 write succeeds but the subsequent
+WidgetRegistryV1 de-registration call fails.
+
+### Who Is Impacted?
+
+The on-call platform engineer (who has to perform the manual restore), and
+any consumer service that depends on the affected widget's registration
+during the outage window.
+
+### When Was the Problem First Observed?
+
+First observed on 2026-08-11, during the initial production rollout of the
+migration tool.
+
+### How Is the Problem Observed?
+
+Via a PagerDuty alert firing on the "widget registration missing" health
+check, followed by a platform engineer confirming the widget is absent from
+both WidgetRegistryV1 and WidgetRegistryV2 simultaneously.
+
+### How Often Is the Problem Observed?
+
+Three times in the two weeks since rollout, roughly once every four to five
+migration batches.
+
+## Gap
+
+The migration tool currently completes a partial migration with no
+rollback step in 100% of cases where the de-registration call fails
+(3 of roughly 60 widgets migrated so far); the expected behavior is zero
+widgets left in a half-migrated state, regardless of where a migration
+step fails.
+
+## Impact
+
+Each incident costs the on-call engineer 30-45 minutes of manual recovery
+time and causes a brief registration outage for the affected widget,
+visible to at least one downstream consumer service in every occurrence so
+far.
+
+## Future State
+
+The migration tool automatically rolls back a widget to its original
+WidgetRegistryV1 registration if any step of its migration to
+WidgetRegistryV2 fails, so no widget is ever left in an inconsistent,
+half-migrated state, and no manual recovery is required.
+
+## References
+
+- `synthetic_reference_0000.md`: synthetic reference document 0000.
+- `synthetic_reference_0001.md`: synthetic reference document 0001.
+- `synthetic_reference_0002.md`: synthetic reference document 0002.
+- `synthetic_reference_0003.md`: synthetic reference document 0003.
+- `synthetic_reference_0004.md`: synthetic reference document 0004.
+- `synthetic_reference_0005.md`: synthetic reference document 0005.
+- `synthetic_reference_0006.md`: synthetic reference document 0006.
+- `synthetic_reference_0007.md`: synthetic reference document 0007.
+- `synthetic_reference_0008.md`: synthetic reference document 0008.
+- `synthetic_reference_0009.md`: synthetic reference document 0009.
+- `synthetic_reference_0010.md`: synthetic reference document 0010.
+- `synthetic_reference_0011.md`: synthetic reference document 0011.
+- `synthetic_reference_0012.md`: synthetic reference document 0012.
+- `synthetic_reference_0013.md`: synthetic reference document 0013.
+- `synthetic_reference_0014.md`: synthetic reference document 0014.
+- `synthetic_reference_0015.md`: synthetic reference document 0015.
+- `synthetic_reference_0016.md`: synthetic reference document 0016.
+- `synthetic_reference_0017.md`: synthetic reference document 0017.
+- `synthetic_reference_0018.md`: synthetic reference document 0018.
+- `synthetic_reference_0019.md`: synthetic reference document 0019.
+- `synthetic_reference_0020.md`: synthetic reference document 0020.
+- `synthetic_reference_0021.md`: synthetic reference document 0021.
+- `synthetic_reference_0022.md`: synthetic reference document 0022.
+- `synthetic_reference_0023.md`: synthetic reference document 0023.
+- `synthetic_reference_0024.md`: synthetic reference document 0024.
+- `synthetic_reference_0025.md`: synthetic reference document 0025.
+- `synthetic_reference_0026.md`: synthetic reference document 0026.
+- `synthetic_reference_0027.md`: synthetic reference document 0027.
+- `synthetic_reference_0028.md`: synthetic reference document 0028.
+- `synthetic_reference_0029.md`: synthetic reference document 0029.
+- `synthetic_reference_0030.md`: synthetic reference document 0030.
+- `synthetic_reference_0031.md`: synthetic reference document 0031.
+- `synthetic_reference_0032.md`: synthetic reference document 0032.
+- `synthetic_reference_0033.md`: synthetic reference document 0033.
+- `synthetic_reference_0034.md`: synthetic reference document 0034.
+- `synthetic_reference_0035.md`: synthetic reference document 0035.
+- `synthetic_reference_0036.md`: synthetic reference document 0036.
+- `synthetic_reference_0037.md`: synthetic reference document 0037.
+- `synthetic_reference_0038.md`: synthetic reference document 0038.
+- `synthetic_reference_0039.md`: synthetic reference document 0039.
+- `synthetic_reference_0040.md`: synthetic reference document 0040.
+- `synthetic_reference_0041.md`: synthetic reference document 0041.
+- `synthetic_reference_0042.md`: synthetic reference document 0042.
+- `synthetic_reference_0043.md`: synthetic reference document 0043.
+- `synthetic_reference_0044.md`: synthetic reference document 0044.
+- `synthetic_reference_0045.md`: synthetic reference document 0045.
+- `synthetic_reference_0046.md`: synthetic reference document 0046.
+- `synthetic_reference_0047.md`: synthetic reference document 0047.
+- `synthetic_reference_0048.md`: synthetic reference document 0048.
+- `synthetic_reference_0049.md`: synthetic reference document 0049.
+- `synthetic_reference_0050.md`: synthetic reference document 0050.
+- `synthetic_reference_0051.md`: synthetic reference document 0051.
+- `synthetic_reference_0052.md`: synthetic reference document 0052.
+- `synthetic_reference_0053.md`: synthetic reference document 0053.
+- `synthetic_reference_0054.md`: synthetic reference document 0054.
+- `synthetic_reference_0055.md`: synthetic reference document 0055.
+- `synthetic_reference_0056.md`: synthetic reference document 0056.
+- `synthetic_reference_0057.md`: synthetic reference document 0057.
+- `synthetic_reference_0058.md`: synthetic reference document 0058.
+- `synthetic_reference_0059.md`: synthetic reference document 0059.
+- `synthetic_reference_0060.md`: synthetic reference document 0060.
+- `synthetic_reference_0061.md`: synthetic reference document 0061.
+- `synthetic_reference_0062.md`: synthetic reference document 0062.
+- `synthetic_reference_0063.md`: synthetic reference document 0063.
+- `synthetic_reference_0064.md`: synthetic reference document 0064.
+- `synthetic_reference_0065.md`: synthetic reference document 0065.
+- `synthetic_reference_0066.md`: synthetic reference document 0066.
+- `synthetic_reference_0067.md`: synthetic reference document 0067.
+- `synthetic_reference_0068.md`: synthetic reference document 0068.
+- `synthetic_reference_0069.md`: synthetic reference document 0069.
+- `synthetic_reference_0070.md`: synthetic reference document 0070.
+- `synthetic_reference_0071.md`: synthetic reference document 0071.
+- `synthetic_reference_0072.md`: synthetic reference document 0072.
+- `synthetic_reference_0073.md`: synthetic reference document 0073.
+- `synthetic_reference_0074.md`: synthetic reference document 0074.
+- `synthetic_reference_0075.md`: synthetic reference document 0075.
+- `synthetic_reference_0076.md`: synthetic reference document 0076.
+- `synthetic_reference_0077.md`: synthetic reference document 0077.
+- `synthetic_reference_0078.md`: synthetic reference document 0078.
+- `synthetic_reference_0079.md`: synthetic reference document 0079.
+- `synthetic_reference_0080.md`: synthetic reference document 0080.
+- `synthetic_reference_0081.md`: synthetic reference document 0081.
+- `synthetic_reference_0082.md`: synthetic reference document 0082.
+- `synthetic_reference_0083.md`: synthetic reference document 0083.
+- `synthetic_reference_0084.md`: synthetic reference document 0084.
+- `synthetic_reference_0085.md`: synthetic reference document 0085.
+- `synthetic_reference_0086.md`: synthetic reference document 0086.
+- `synthetic_reference_0087.md`: synthetic reference document 0087.
+- `synthetic_reference_0088.md`: synthetic reference document 0088.
+- `synthetic_reference_0089.md`: synthetic reference document 0089.
+- `synthetic_reference_0090.md`: synthetic reference document 0090.
+- `synthetic_reference_0091.md`: synthetic reference document 0091.
+- `synthetic_reference_0092.md`: synthetic reference document 0092.
+- `synthetic_reference_0093.md`: synthetic reference document 0093.
+- `synthetic_reference_0094.md`: synthetic reference document 0094.
+- `synthetic_reference_0095.md`: synthetic reference document 0095.
+- `synthetic_reference_0096.md`: synthetic reference document 0096.
+- `synthetic_reference_0097.md`: synthetic reference document 0097.
+- `synthetic_reference_0098.md`: synthetic reference document 0098.
+- `synthetic_reference_0099.md`: synthetic reference document 0099.
+- `tsk_reference.md`: "Migrate Widgets to the New Registry" task list.
+- `qa_reference.md`: the original requirements-elicitation interview,
+  which already anticipated this failure mode in its "Functional
+  Suitability" section.
+
+## More Information
+
+This problem statement was drafted after the third rollback incident, once
+a clear pattern across all three occurrences had emerged. No `## Root Cause`
+section exists; the lead sentence above carries the best-known cause by
+design. Formal root-cause analysis remains a separate, later activity,
+tracked internally and will be linked from `References` once complete.

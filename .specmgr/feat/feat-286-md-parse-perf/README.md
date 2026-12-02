@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T11:35:57.000+01:00'
+updated: '2026-12-02T12:02:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -18,7 +18,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 
 ### Requirements
 
-- REQ-001: A frozen benchmark corpus exists under `tests/fixtures/parse-perf/`. It contains real documents from this repository for every whole-body type that has documents (smallest, median, p90 and largest per type, as far as the type has that many), plus the packaged examples for types without repository documents (`uc`, `prb`, `rsk`, `vcr`, `set`) and a synthetic large variant of each. The rules in Design Notes "Corpus rules" apply, so the fixtures never collide with real documents.
+- REQ-001: A frozen benchmark corpus exists under `tests/fixtures/parse-perf/`. It contains real documents from this repository for every whole-body type that has documents (smallest, median, p90 and largest per type, as far as the type has that many), plus, for types without repository documents (`uc`, `prb`, `rsk`, `vcr`, `set`), the packaged example and a synthetic series grown from it by 25, 50, 100 and 200 units (sized by unit count, not bytes; see Design Notes "Synthetic series"). The rules in Design Notes "Corpus rules" apply, so the fixtures never collide with real documents.
 - REQ-002: A `MANIFEST.json` next to the fixtures records, per fixture: `type`, source path, source commit, `sha256`, bytes, lines, and both node counts (Design Notes "Node counts"). A pytest checks that every fixture still matches its recorded `sha256`, so the baseline cannot change silently.
 - REQ-003: A benchmark script in this feature's `bin/` folder measures every fixture through the generic `validate(type, content, full=True)` tool (disk-free and id-free, input is text). It runs N times per fixture and reports median and minimum wall time, time per node, and the total. It writes a JSON result and a Markdown table that record the commit, Python version and CPU, and it can print a cProfile summary for selected fixtures.
 - REQ-004: The baseline result (JSON + table) for the frozen corpus is recorded in this plan before any parser code changes.
@@ -76,9 +76,50 @@ Script: `bin/100-10-01-probe-parse-time.py`. Timings of `validate(type="feat", f
 
 A cProfile of the 279 KB document (205 s under the profiler) shows `models/md/_markdown.py::format_text`, which is a full mdformat parse plus render, called 1,554 times in one parse. That accounts for about 178 s, or 87%. The hot callers are `MarkdownStr.process_field`/`process_list_field` (via `MarkdownSection3WithComment.from_text`) and `MarkdownSection.get_extent`. `format_text`'s docstring names a `text == format_text(text)` precondition in `get_extent`/`from_text`. The working hypothesis: every nested `from_text`/`get_extent` call re-normalizes (or re-checks) the remaining text, so the total work is about O(blocks × text length), which is quadratic.
 
+#### Synthetic series (2026-12-02)
+
+The first plan sized the synthetic variants to about 40 KB. A scaling check showed that this is not practical. Adding N bullets to a list section of the packaged example gives these parse times:
+
+| Added list items | `rsk` `## Tags` | `uc` `## Open Issues` |
+| ---: | ---: | ---: |
+| 25 | 0.9 s | 1.9 s |
+| 50 | 2.0 s | 3.0 s |
+| 100 | 7.4 s | 10.4 s |
+
+Each doubling of the item count multiplies the time by about 2 to 4, which is roughly quadratic. At that rate a 40 KB list (about 1,400 items) would take around half an hour per parse. The synthetic variants are therefore a series of unit counts (25/50/100/200). The series also gives Phase 110 its growth curve directly. The generators (one per type, deterministic, and the results always parse) are:
+
+- `uc`: tight bullets in `## Open Issues`
+- `prb`: tight bullets in `## References`
+- `rsk`: loose bullets in `## Tags`
+- `vcr`: older `### <timestamp> - ...` entries at the end of `## Updates`, which tests sections instead of list items
+- `set`: loose `REQ` items with a notes paragraph in `## Items`, using unique fake UUIDs
+
+#### Corpus build observations (2026-12-02, single run at build time — not the baseline)
+
+`bin/100-11-01-build-corpus.py` wrote 50 fixtures for all 14 types: 25 repository documents, 5 packaged examples and 20 synthetic variants. The times below come from the builder's one `parse_<d>` call per fixture. The first call (`req-s-1`, 4.7 s) also pays for the imports.
+
+Synthetic series, parse time in seconds:
+
+| Added units | `uc` (bullets) | `prb` (bullets in a free-text field) | `rsk` (loose bullets) | `vcr` (`###` sections) | `set` (bullets + notes) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (example) | 1.6 | 0.2 | 0.1 | 1.5 | 0.8 |
+| 25 | 2.2 | 0.4 | 0.3 | 2.3 | 3.6 |
+| 50 | 2.6 | 0.3 | 0.7 | 9.6 | 4.5 |
+| 100 | 4.7 | 0.6 | 2.1 | 19.0 | 23.8 |
+| 200 | 15.5 | 1.3 | 7.0 | 82.5 | 71.7 |
+
+Largest repository document per type, for comparison: `feat-l-1` 279 KB / 249 nodes 152.9 s, `feat-p90-1` 107 KB / 103 nodes 32.8 s, `feat-m-1` 38 KB / 115 nodes 9.5 s, `sysrs-l-1` 21 KB / 81 nodes 7.1 s, `qa-l-1` 54 KB / 225 nodes 5.6 s, `sop-l-1` 41 KB / 53 nodes 4.1 s, `dec-l-1` 34 KB / 31 nodes 1.0 s.
+
+What this suggests (Phase 110 has to confirm it):
+
+- Cost follows the number of **modelled** items, not the number of markdown blocks. `prb`'s `## References` is one free-text field: its `model_nodes` stays at 19 while 200 bullets are added, and its time grows about linearly (0.3 → 1.3 s). The `rsk`, `vcr` and `set` series add one model node per unit and grow by about 3 to 4 times per doubling, which is roughly quadratic.
+- Text length also counts. `feat-p90-1` and `feat-m-1` have about the same number of blocks and nodes (411/103 vs. 419/115), but the first is 2.8 times larger and took 3.4 times as long. Cost therefore looks like modelled items × length of the remaining text. That fits the `format_text` re-normalization of the remaining text on every hand-off, seen in the initial probe.
+- Bytes alone do not predict cost. `dec-l-1` (34 KB, 31 nodes) parses in 1.0 s, `vcr-n0200-1` (31 KB, 430 nodes) in 82.5 s.
+- Single runs are noisy. `uc-n0100` took 10.4 s during the earlier scaling check, which ran in parallel with another parse process, and 4.7 s here. The baseline (Task 100.140) needs repeated runs on an otherwise idle machine.
+
 #### Corpus rules
 
-- Fixtures live in `tests/fixtures/parse-perf/` and are named `<type>-<size-class>-<n>.mdtxt` (size class `s`/`m`/`p90`/`l`/`synthetic`). The `.mdtxt` extension keeps them out of every `*.md` glob, the lint hook pattern, and the document scans.
+- Fixtures live in `tests/fixtures/parse-perf/` and are named `<type>-<size-class>-<n>.mdtxt`. The size class is `s`/`m`/`p90`/`l` for repository documents (a document picked twice keeps the larger label), `example` for a packaged example, and `nNNNN` for a synthetic variant with NNNN added units. The `.mdtxt` extension keeps them out of every `*.md` glob, the lint hook pattern, and the document scans.
 - The frontmatter `id` is replaced with a sentinel. Whole-body types get a fixed fake UUID of the form `00000000-0000-4000-8286-<12-hex counter>`. Feature fixtures get `feat-0-perf-<size-class>-<n>`. Searching for a real id therefore never finds a fixture. The rest of the content stays verbatim so the parsing cost stays realistic. Cross-references in the body stay unchanged; they are text to the parser.
 - Fixtures are immutable once recorded. A new measurement point is a new fixture with a new manifest entry, never an edit to an existing one. The manifest's `source path` + `source commit` give provenance.
 - The fixtures are referenced only from `tests/` and from this feature's `bin/` scripts. No file under `src/`, `tests/` or `AGENTS.md` cites anything in this feature folder.
@@ -107,7 +148,7 @@ To be recorded by Task 100.140.
 #### Phase 100: Exploration — Frozen Corpus and Baseline
 
 - [x] Task 100.100: Run the initial probe (`bin/100-10-01-probe-parse-time.py`) on live feature READMEs of four sizes, plus a cProfile of the largest, and record the result in Design Notes "Initial Probe".
-- [ ] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
+- [x] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
 - [ ] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
 - [ ] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
 - [ ] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
@@ -132,7 +173,7 @@ To be recorded by Task 100.140.
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. The initial probe (Task 100.100) is done; Phase 100's frozen corpus (Task 100.110) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe) and 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) are done. Task 100.120 (the manifest hash-guard test) is next.
 
 ### Blockers
 
@@ -141,6 +182,10 @@ To be recorded by Task 100.140.
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 12:02:00.000+01:00 - Task 100.110 done: frozen corpus built
+
+`bin/100-11-01-build-corpus.py` wrote 50 fixtures to `tests/fixtures/parse-perf/` (`<type>-<size-class>-1.mdtxt`, about 1.1 MB) and `MANIFEST.json` (source path and commit, sentinel id, sha256, bytes, lines, `md_block_tokens`, `model_nodes`). All 14 types are covered. Every fixture parses, every frontmatter id is a sentinel, and every hash matches. The synthetic variants changed from one byte-sized variant (about 40 KB) to a series of unit counts (25/50/100/200), because a 40 KB list would take tens of minutes to parse (Design Notes "Synthetic series"). First observations are in Design Notes "Corpus build observations": cost follows modelled items × remaining text length, roughly quadratic.
 
 #### 2026-12-02 11:35:57.000+01:00 - Created
 
