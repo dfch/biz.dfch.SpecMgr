@@ -3,7 +3,7 @@ created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
 status: review
 type: feat
-updated: '2026-12-02T12:18:31.577+01:00'
+updated: '2026-12-02T14:33:03.696+01:00'
 version: 1.0.0
 ---
 
@@ -60,7 +60,7 @@ A new whole-body document type `svg`: an SVG image that carries the regular spec
 - [x] ACC-016: `specmgr lint` passes a valid sharded `svg`, fails one with an invalid block with `/repair svg <id>`, and reports `docs/svg/x.svg`, `docs/svg/de/x.svg`, `docs/svg/en/zz/x.svg` and `docs/svg/en/ab/cd/x.svg` as layout violations with exit 2 without parsing them; a staged `.svg` file outside `docs/svg/` is not selected; the three drift-pinned copies of the artifact pattern agree; `--type svg` and `--all` enumerate the sharded `.svg` files; a foreign-suffix file at a shard position (`docs/svg/en/ab/<uuid>-x.md`, `docs/req/en/ab/<uuid>-x.svg`) is a `wrong suffix` layout violation with exit 2 without being parsed (Task 250.100); the markdown domains' lint behavior is otherwise unchanged (REQ-002, REQ-020).
 - [x] ACC-017: For a healthy and for a block-less `svg` file, a call of each REQ-011 read surface leaves every file under the docs directory byte-unchanged and in place (REQ-011).
 - [x] ACC-018: `svg` is in `WHOLE_BODY_DOMAINS` directly after `set`, the `SVG` tag resolves to the `svg` domain, and the server registers exactly the tools, resources and prompts of REQ-014. `delete(type="svg", id)` removes the EN file and returns its path, and with `language="de"` removes only the variant. A document in a wrong shard is listed and found by id, as feat-245 defines for every domain (REQ-001, REQ-014, REQ-015).
-- [ ] ACC-019: Every phase's final commit has a green full local gate, recorded in Progress with the commit and the per-Python-version results; the pull request opened after Phase 180 has green CI checks (REQ-021).
+- [x] ACC-019: Every phase's final commit has a green full local gate, recorded in Progress with the commit and the per-Python-version results; the pull request opened after Phase 180 has green CI checks (REQ-021). Done: GitHub CI on PR #276 is green on 00a44245 (build 3.11/3.12/3.13, plantuml-parser, CodeQL).
 - [x] ACC-020: The pinning tests confirm that the `specmgr-svg` skill holds the adopt flow (new file, import again for an `id`, the title question, the `ValidateResult` relay) and that the `/svg-adopt` command references the skill without restating the flow; both are in the harness bundle (REQ-022).
 
 ### Scope
@@ -363,7 +363,7 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 ### Current Status
 
-**As of 2026-12-02**: Phases 100 to 240 are committed and pushed (PR #276 against `dev`; Phase 240 is 8fdab835, the current `dev` merged in as 63dec21d, the Phase 250 plan b0e66615). A full-scope `feat-reviewer` pass (excluding the security profile) found the items Phase 250 closes; Phase 250, the last phase, is implemented with a green full local gate and staged, not committed: `specmgr lint` reports a foreign suffix at a shard position as a `wrong suffix` layout violation (owner decision, option A), an oversized `svg` block on `set_status`/`set_classification` is a caller-usage `ValueError`, the documentation matches the code again, the shallow tests are deepened, and the test-only `_block` wrappers are gone. Every task is ticked except ACC-019, which the orchestrator ticks once CI is green on the final head; the plan is in `review`. Deferred from the first review: I2 (keep a readable block's frontmatter on import-again) and I3 (accept the `UTF8` alias). Next: the orchestrator commits and pushes Phase 250; CI on PR #276. No further review pass.
+**As of 2026-12-02**: every phase (100 to 250) is done, committed and pushed, and every task and acceptance criterion is ticked. PR #276 against `dev` has green CI on 00a44245 (build 3.11/3.12/3.13, plantuml-parser, CodeQL) and is mergeable. Phase 250 is 3c4062e9; 00a44245 pins the clock in two block-size guard tests, which failed in CI because `now_timestamp()` renders `Z` under UTC. Six `feat-reviewer` passes on the security profile and two full-scope passes ran; the last of each found no bypass and no correctness bug. Follow-ups: #279 (uniform invalid-UTF-8 handling) and #280 (cold `list_svg`). Next: the owner's review and merge.
 
 ### Blockers
 
@@ -372,6 +372,10 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 14:33:03.696+01:00 - CI green on the final head, ACC-019 ticked
+
+Phase 250 (3c4062e9) failed two tests in CI: `TestBlockSizeGuard` computed the exact 64 KiB limit from the fixture's `+01:00` timestamps, but a write stamps `updated` with `now_timestamp()`, which renders `Z` under UTC, so the written block was five bytes shorter in CI and never overflowed. The code was correct; 00a44245 pins the clock in that test class, and the tests pass under local time, UTC and America/New_York (the previous version fails under `TZ=UTC` exactly as CI did). GitHub CI on PR #276 is green on 00a44245 (build 3.11, 3.12 and 3.13, plantuml-parser, CodeQL) and the pull request is mergeable, so ACC-019 is ticked.
 
 #### 2026-12-02T12:18:31.577+01:00 - Phase 250 implemented, full local gate green
 
