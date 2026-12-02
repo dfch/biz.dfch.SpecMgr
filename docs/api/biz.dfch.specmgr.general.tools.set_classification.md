@@ -33,7 +33,10 @@ rewrites the specmgr ``metadata`` block of the SVG file only, exactly like
 ``classification`` that cannot be written into an SVG file as XML (the CDATA
 end marker ``]]>``, or a character XML 1.0 does not allow) is a caller-usage
 ``ValueError`` raised by :func:`set_classification` before any file access
-(feat-275 REQ-015, ACC-011).
+(feat-275 REQ-015, ACC-011), as is one that would make the specmgr block larger
+than its limit of 64 KiB (feat-275 Task 250.110: measured with a provisional
+frontmatter before any file access, and again with the exact new frontmatter
+before the stored file is read for the rewrite).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -253,8 +256,9 @@ frontmatter in the canonical block, the complete text is validated in full
 (``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
 atomically. The body stays byte-identical (ACC-011). The public :func:`set_classification`
 has already rejected a value that cannot be written as XML (``]]>``, or a character XML 1.0
-does not allow) before any file access (REQ-015); a blank value clears the field, as for
-every domain.
+does not allow) or that makes the block too large before any file access (REQ-015); the
+block size of the exact new frontmatter is checked again before the rewrite (Task 250.110,
+a ``ValueError``). A blank value clears the field, as for every domain.
 
 **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
 value; default ``"en"``) selects the variant file: the id is scanned for in
@@ -389,7 +393,8 @@ classification:
     The new classification value. Fully free-text; a blank or
     whitespace-only value clears the field back to ``None``/absent.
     For ``svg`` it must be writable as XML: no ``]]>`` and no character
-    XML 1.0 does not allow.
+    XML 1.0 does not allow; and the specmgr block it makes must not
+    exceed 64 KiB.
 language:
     The language variant to act on (feat-197-i18n Phase 120, DEC
     38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -435,7 +440,10 @@ ValueError
     ``language`` with ``type`` ``feat`` (always English), or a non-default
     ``language`` without a packaged heading-mapping table, and for
     ``type`` ``svg`` a ``classification`` containing ``]]>`` or a
-    character XML 1.0 does not allow.
+    character XML 1.0 does not allow, or one that makes the specmgr
+    block exceed 64 KiB (also checked with the exact new frontmatter
+    after the lookup, before the file is read for the rewrite; nothing
+    is written).
 ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
 PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
 FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /

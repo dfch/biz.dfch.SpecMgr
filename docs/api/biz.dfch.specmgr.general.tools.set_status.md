@@ -33,7 +33,11 @@ shape of every UUID domain's adapter, but its frontmatter is the specmgr
 block only (the stored file split into block and body, the unchanged body
 composed with the new frontmatter in the canonical block, the complete text
 validated in full, then the file replaced atomically), so the body stays
-byte-identical (feat-275 REQ-005, REQ-015, ACC-011).
+byte-identical (feat-275 REQ-005, REQ-015, ACC-011). A new frontmatter whose
+specmgr block would exceed its 64 KiB limit is a caller-usage ``ValueError``
+(feat-275 Task 250.110, the guard of ``set_classification``: checked with a
+provisional frontmatter before any file access, and with the exact new
+frontmatter before the stored file is read for the rewrite; nothing written).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -538,7 +542,9 @@ InvalidStatusResult | ParseFailureResult | InvalidStatusTransitionResult
             malformed ``language`` (not an ISO 639-1-shaped lowercase two-letter
             code), a non-default ``language`` with ``type`` ``feat`` (always
             English), or a non-default ``language`` without a packaged
-            heading-mapping table.
+            heading-mapping table. For ``type`` ``svg``, also raised when the
+            new frontmatter would make the specmgr block exceed 64 KiB
+            (after the lookup, before the rewrite; nothing is written).
         pydantic.ValidationError
             Does **not** raise for an out-of-vocabulary ``status`` -- that
             one case is pre-checked before dispatch (see Returns above) and

@@ -24,9 +24,12 @@ shape (``_sharded_shape``, and through it ``_infer_type``), the ``--type``/
 probe and its messages). No domain with a non-markdown suffix is registered
 in Phase 110, so these tests add a test-local ``tst`` domain with the
 ``.svg`` suffix to a copy of the registry-backed bundle (``dataclasses.
-replace``) and patch it in. The docs-anchored placement validator stays
-suffix-independent (plan Decisions Made "Ninth refinement points settled",
-G4). The markdown domains' behavior is pinned unchanged, messages included.
+replace``) and patch it in. A misplaced docs-anchored file is a placement
+layout violation whatever its suffix; a file at a valid shard position whose
+suffix is not its domain's is a ``wrong suffix`` layout violation (Task
+250.100, reversing the suffix part of the plan's "Ninth refinement points
+settled", G4). The markdown domains' behavior is pinned unchanged otherwise,
+messages included.
 """
 
 from __future__ import annotations
@@ -261,9 +264,9 @@ class TestDirSweepSuffix(_Base):
 
 
 class TestPathModeSuffix(_Base):
-    """Path mode: a root-name-independent ``.svg`` shard file is linted; the docs-anchored placement validator
-    is suffix-independent (G4: a misplaced file is a layout violation, a file at a shard position is parsed,
-    whatever its suffix)."""
+    """Path mode: a root-name-independent ``.svg`` shard file is linted; a misplaced docs-anchored file is a
+    layout violation whatever its suffix, and a file at a shard position with a foreign suffix is a ``wrong
+    suffix`` layout violation (Task 250.100)."""
 
     def _invoke(self, *paths: Path) -> Result:
         self.enterContext(contextlib.chdir(self.tmp))
@@ -291,13 +294,17 @@ class TestPathModeSuffix(_Base):
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("summary: linted=1 failed=0 skipped=0 layout=0", result.stdout)
 
-    def test_a_docs_anchored_file_at_a_shard_position_is_parsed_whatever_its_suffix(self):
+    def test_a_docs_anchored_file_at_a_shard_position_with_a_foreign_suffix_is_a_layout_violation(self):
+        # Task 250.100 reverses G4's "parsed whatever its suffix": the file is never parsed (no failure, no
+        # /repair pointer), it is a wrong-suffix layout violation.
         path = self._write(f"docs/tst/en/de/{_ID}-x.md", _BROKEN)
 
         result = self._invoke(path)
 
-        self.assertEqual(result.exit_code, 1, result.output)
-        self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn("summary: linted=0 failed=0 skipped=0 layout=1", result.stdout)
+        self.assertIn("layout violation: wrong suffix .md; tst documents end in .svg", result.stdout)
+        self.assertNotIn("/repair", result.stdout)
 
     def test_misplaced_docs_anchored_files_are_layout_violations_whatever_their_suffix(self):
         for rel in (

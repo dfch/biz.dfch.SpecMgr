@@ -16,8 +16,8 @@ resource). Decide from the `error` of step 1 which part is broken:
 - **A missing or invalid block** -- the `error` says the file has no
   specmgr block, or names the specmgr block, its frontmatter or a
   frontmatter field (a block that holds a child element, a comment or a
-  processing instruction, a block without a `---` delimited YAML
-  frontmatter, a YAML error, or a wrong
+  processing instruction, a block larger than its 64 KiB limit, a block
+  without a `---` delimited YAML frontmatter, a YAML error, or a wrong
   `type`/`id`/`version`/`status`/`created`/`updated` value):
   NEVER write or edit the block by hand. Import the stored file again with
   the `adopt_svg` tool instead:
@@ -26,10 +26,13 @@ resource). Decide from the `error` of step 1 which part is broken:
   directory other than `en` (the id is the same for every language). The
   id is the given id, or, without one, the UUID at the start of the file
   name (`<uuid>-<slug>.svg`). The call keeps the document's id, path and
-  file name and the root `title`, and leaves the body unchanged. When the
-  stored block could not be read, it writes a fresh block (status `draft`,
-  version `1.0.0`, new `created`/`updated`, no `classification`): tell the
-  user which values the broken block held, and, when they want them back,
+  file name and the root `title`, and leaves the body unchanged. Because
+  the stored file does not parse (whatever the defect), it always writes a
+  fresh block (status `draft`, version `1.0.0`, new `created`/`updated`, no
+  `classification`): BEFORE the call, note the `status` and the
+  `classification` the broken block still shows in the raw file (read it
+  with the host's file-read tool), tell the user which values will be
+  reset, and, when they want them back,
   restore the status with `set_status` and the classification with
   `set_classification` (both with `type="svg"`). The `svg` status machine
   has no `draft -> final`: to restore `final`, call `set_status` twice,
@@ -39,7 +42,8 @@ resource). Decide from the `error` of step 1 which part is broken:
   title with the `question` tool and call `adopt_svg` again with it.
   Then skip steps 2 to 5 and go to step 6.
 - **A defect in the body** -- every other `error` (a DOCTYPE or entity
-  declaration, a size limit, a non-UTF-8 encoding declaration, XML that is
+  declaration, the body size limit of 4 MiB or the raw-text limit of both
+  limits together, a non-UTF-8 encoding declaration, XML that is
   not well-formed, the root element, the security allowlist, a missing or
   empty root `title`): continue with steps 2 to 6. In step 3 change only the
   body: leave the specmgr block byte-for-byte as it is (it carries the

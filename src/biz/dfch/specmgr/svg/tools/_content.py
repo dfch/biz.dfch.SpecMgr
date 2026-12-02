@@ -22,7 +22,10 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Caller usage**, before any file access, raised as ``ValueError``: the shape of ``id`` and
   ``language`` and the feat-197 rule for them (:func:`check_id_and_language`), and a ``title``
   parameter that cannot be written as XML (:func:`check_title_argument`: the CDATA end marker
-  ``]]>``, a character XML 1.0 does not allow, or a blank value). Since ``svg`` is in the domain
+  ``]]>``, a character XML 1.0 does not allow, or a blank value). The generic
+  ``set_status``/``set_classification`` tools use :func:`check_xml_writable` and
+  :func:`check_block_size` (a frontmatter whose specmgr block would exceed
+  ``MAX_BLOCK_BYTES``, feat-275 Task 250.110) on the same channel. Since ``svg`` is in the domain
   registry (feat-275 Task 130.125) the registry-aware checks of every other domain are used:
   ``validate_id("svg", ...)`` for the id and ``guard_language("svg", ...)`` for the language
   (REQ-019: a language is valid for ``svg`` exactly when a packaged heading table exists,
@@ -50,21 +53,24 @@ from ...general.tools._path_safety import DEFAULT_LANGUAGE, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...models.md import CURRENT_SCHEMA_VERSION
 from ..models.v1 import SvgFrontmatter, SvgTitleError
-from ..models.v1._block import insert_title_edit, locate
+from ..models.v1._block import insert_title_edit, locate, render_block
 from ..models.v1._errors import describe, reported_lines
 from ..models.v1._lines import LineMap
+from ..models.v1._precheck import ENCODING, MAX_BLOCK_BYTES
 from ..models.v1._text import normalize_text
-from ..models.v1.frontmatter import CDATA_END
+from ..models.v1.frontmatter import _ALLOWED_STATUSES, CDATA_END
 from ._paths import SVG_TYPE_NAME
-from ._write import compose_document, submitted_body
+from ._write import compose_document, frontmatter_text, submitted_body
 
 __all__ = [
+    "check_block_size",
     "check_id",
     "check_id_and_language",
     "check_language",
     "check_title_argument",
     "check_xml_writable",
     "prepare_body",
+    "provisional_frontmatter",
     "validate_body",
 ]
 
@@ -101,6 +107,80 @@ def check_xml_writable(name: str, value: str) -> None:
         raise ValueError(
             f"{name} {value!r} contains the character U+{ord(match.group()):04X}, which XML 1.0 does not allow, so it "
             f"cannot be written into an svg file; remove that character from the {name}"
+        )
+
+
+def provisional_frontmatter(id_: str, status: str | None, classification: str | None) -> SvgFrontmatter:
+    """Return the frontmatter a write would carry, built before any file access (feat-275 Task 250.110).
+
+    The caller's values, every field that is read from the stored file only at its written length:
+    ``created`` and ``updated`` the current timestamp, ``version`` the current schema version, and,
+    when ``status`` is ``None``, the longest status of the closed vocabulary. Used only to measure
+    the specmgr block (:func:`check_block_size`); never written.
+
+    Parameters
+    ----------
+    id_:
+        The document id (already checked by ``validate_id``).
+    status:
+        The new status, or ``None`` when the status is the stored one.
+    classification:
+        The new classification, or ``None`` when the classification is the stored one or none.
+
+    Returns
+    -------
+    SvgFrontmatter
+        The provisional frontmatter.
+    """
+    assert isinstance(id_, str), type(id_)
+    assert status is None or isinstance(status, str), type(status)
+    assert classification is None or isinstance(classification, str), type(classification)
+
+    if status is None:
+        status = sorted(_ALLOWED_STATUSES, key=lambda value: (-len(value), value))[0]
+    now = now_timestamp()
+    result = SvgFrontmatter(
+        id=id_.lower(),
+        status=status,
+        classification=classification,
+        created=now,
+        updated=now,
+        version=CURRENT_SCHEMA_VERSION,
+    )
+    return result
+
+
+def check_block_size(frontmatter_: SvgFrontmatter, fix: str) -> None:
+    """Raise ``ValueError`` when the specmgr block of ``frontmatter_`` would exceed ``MAX_BLOCK_BYTES``.
+
+    feat-275-svg Task 250.110 (full review G1): the size is the one ``_block.single_block`` measures
+    for the canonical block, the block in its written form (``_block.render_block`` over
+    :func:`~._write.frontmatter_text`) plus the one line break that precedes it, in UTF-8 bytes. The
+    generic ``set_status``/``set_classification`` tools call it before any file access with a
+    provisional frontmatter (the caller's values, every other field at its written length) and
+    again with the exact new frontmatter before the file is read for the rewrite, so an oversized
+    block is a caller-usage error and never an ``SvgBlockError`` raised from inside the write.
+
+    Parameters
+    ----------
+    frontmatter_:
+        The frontmatter to measure (its values already writable as XML, :func:`check_xml_writable`).
+    fix:
+        The fix the message names.
+
+    Raises
+    ------
+    ValueError
+        The block would be larger than ``MAX_BLOCK_BYTES``.
+    """
+    assert isinstance(frontmatter_, SvgFrontmatter), type(frontmatter_)
+    assert isinstance(fix, str) and fix.strip(), fix
+
+    size = len(("\n" + render_block(frontmatter_text(frontmatter_))).encode(ENCODING))
+    if size > MAX_BLOCK_BYTES:
+        raise ValueError(
+            f"the frontmatter makes the specmgr block {size} bytes, more than the limit of {MAX_BLOCK_BYTES} bytes, "
+            f"so it cannot be written into an svg file; {fix}"
         )
 
 

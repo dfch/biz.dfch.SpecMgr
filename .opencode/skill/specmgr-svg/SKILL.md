@@ -65,11 +65,13 @@ Use it for every SVG file the user points at.
 
    The document keeps its id, its path and its file name. When the stored
    document still parses, its frontmatter is kept and only `updated` is
-   bumped. When the stored file does not parse (its block is missing or
-   unreadable), a fresh block is written with the same id: this resets
-   `status` to `draft`, `version` to `1.0.0`, `created` and `updated` to
-   now, and drops the `classification` -- tell the user plainly which
-   values were lost, and restore the status with `set_status` and the
+   bumped. When the stored file does not parse -- for ANY reason, a
+   missing or unreadable block or a defect in the body alike -- a fresh
+   block is written with the same id: this resets `status` to `draft`,
+   `version` to `1.0.0`, `created` and `updated` to now, and drops the
+   `classification`. Before the call, note the `status` and the
+   `classification` the stored block still shows in the raw file; tell the
+   user plainly which values are reset, and restore the status with `set_status` and the
    classification with `set_classification` (both `type="svg"`) when they
    want them back (there is no `draft -> final`: restore `final` in two
    steps, `review` first, then `final`). When the new file has no root `title` and you pass no
@@ -78,7 +80,10 @@ Use it for every SVG file the user points at.
    ask the user with the `question` tool and call again with it.
 4. **A language variant** (a translated image): pass `language` (for
    example `"de"`) and `id=<the EN source's id>`; the variant is created
-   when it does not exist and imported again when it does.
+   when it does not exist and imported again when it does. A NEW variant
+   does not carry the EN title over: when the translated file has no root
+   `title`, pass the translated `title` (ask the user with the `question`
+   tool when you do not know it).
 5. **Report**: the returned `AdoptSvgResult` (the frontmatter and the
    absolute path of the stored document), and tell the user that the
    source file was left in place, unchanged -- `adopt_svg` copies, it never
@@ -86,9 +91,12 @@ Use it for every SVG file the user points at.
    document itself).
 
 A `ValueError` (a path without `.svg`, a malformed id or language, a
-`title` that cannot be written as XML) or a `FileNotFoundError` is raised
-before anything is written: report it and ask the user for a corrected
-input.
+`title` that cannot be written as XML), a `FileNotFoundError`, an
+`SvgNotFoundError` (an `id` that names no document; for a variant, an EN
+source that does not exist) or, from `create_svg`, a `FileExistsError` (the
+variant exists already: use `adopt_svg` with the id to import it again) is
+raised before anything is written: report it and ask the user for a
+corrected input.
 
 ## Other `svg` tasks
 

@@ -18,9 +18,11 @@
 """Tests for the specmgr block and the body of ``svg`` (REQ-003 to REQ-005, REQ-008, REQ-009; ACC-002, ACC-003).
 
 The corpus tests run over every file of ``tests/fixtures/svg/corpus/`` and check the two
-properties of a write: P1 (``split(compose(body, frontmatter)) == (frontmatter, body)``) and P2
-(a write changes no character of the body, also compared as canonical XML). A "write" here is
-``split`` followed by ``compose``, which is what every specmgr write does to a stored file.
+properties of a write: P1 (``split(compose_edit(body, frontmatter)[0]) == (frontmatter, body)``) and
+P2 (a write changes no character of the body, also compared as canonical XML). A "write" here is
+``split`` followed by ``compose_edit``, which is what every specmgr write does to a stored file
+(the text-only wrappers ``compose``/``insert_title``/``discard_block`` were removed in Task 250.140;
+their tests run on the ``*_edit`` variants).
 """
 
 from __future__ import annotations
@@ -31,8 +33,8 @@ from xml.etree import ElementTree
 
 from biz.dfch.specmgr.svg.models.v1._block import (
     NOT_ADOPTED_MESSAGE,
-    compose,
-    insert_title,
+    compose_edit,
+    insert_title_edit,
     locate,
     render_block,
     split,
@@ -63,7 +65,7 @@ _CANONICAL = "\n" + _BLOCK
 def _write(text: str) -> str:
     """Do what a specmgr write does to a stored file: remove the block, insert the canonical one."""
     frontmatter, body = split(text)
-    result = compose(body, frontmatter)
+    result = compose_edit(body, frontmatter)[0]
     return result
 
 
@@ -127,7 +129,7 @@ class TestCorpusRoundTrip(unittest.TestCase):
             with self.subTest(file=path.name):
                 body = read_fixture(path)
 
-                written = compose(body, SAMPLE_FRONTMATTER)
+                written = compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
                 self.assertEqual(split(written), (SAMPLE_FRONTMATTER, body))
 
@@ -137,7 +139,7 @@ class TestCorpusRoundTrip(unittest.TestCase):
                 body = read_fixture(path)
                 root_start_tag_end = locate(body).root_start_tag_end
 
-                written = compose(body, SAMPLE_FRONTMATTER).encode("utf-8")
+                written = compose_edit(body, SAMPLE_FRONTMATTER)[0].encode("utf-8")
 
                 expected = body.encode("utf-8")
                 self.assertEqual(written[:root_start_tag_end], expected[:root_start_tag_end])
@@ -150,7 +152,7 @@ class TestCorpusRoundTrip(unittest.TestCase):
         for path in corpus_files():
             with self.subTest(file=path.name):
                 body = read_fixture(path)
-                written = compose(body, SAMPLE_FRONTMATTER)
+                written = compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
                 rewritten = _write(written)
 
@@ -163,16 +165,16 @@ class TestCorpusRoundTrip(unittest.TestCase):
         for path in corpus_files():
             with self.subTest(file=path.name):
                 body = read_fixture(path)
-                written = compose(body, SAMPLE_FRONTMATTER)
+                written = compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
-                rewritten = compose(split(written)[1], other)
+                rewritten = compose_edit(split(written)[1], other)[0]
 
                 self.assertEqual(split(rewritten), (other, body))
 
     def test_one_write_normalizes_a_rewritten_block_and_a_second_write_changes_nothing(self) -> None:
         for path in corpus_files():
             body = read_fixture(path)
-            written = compose(body, SAMPLE_FRONTMATTER)
+            written = compose_edit(body, SAMPLE_FRONTMATTER)[0]
             for name, rewrite in _REWRITERS.items():
                 with self.subTest(file=path.name, rewriter=name):
                     variant = rewrite(written)
@@ -184,7 +186,7 @@ class TestCorpusRoundTrip(unittest.TestCase):
                     second = _write(first)
 
                     # The block is in the canonical form at the canonical place.
-                    self.assertEqual(first, compose(variant_body, SAMPLE_FRONTMATTER))
+                    self.assertEqual(first, compose_edit(variant_body, SAMPLE_FRONTMATTER)[0])
                     at = locate(first).root_start_tag_end
                     self.assertTrue(first.encode("utf-8")[at:].startswith(_CANONICAL.encode("utf-8")))
                     self.assertEqual(first.count('id="specmgr"'), 1)
@@ -196,14 +198,14 @@ class TestCorpusRoundTrip(unittest.TestCase):
     def test_an_escaped_or_moved_block_leaves_the_original_body(self) -> None:
         for path in corpus_files():
             body = read_fixture(path)
-            written = compose(body, SAMPLE_FRONTMATTER)
+            written = compose_edit(body, SAMPLE_FRONTMATTER)[0]
             for name in ("escaped", "moved"):
                 with self.subTest(file=path.name, rewriter=name):
                     self.assertEqual(_write(_REWRITERS[name](written)), written)
 
     def test_a_pretty_printed_block_leaves_a_body_that_differs_in_whitespace_only(self) -> None:
         body = read_fixture(CORPUS / "forms" / "plain.svg")
-        variant = _as_pretty_printed(compose(body, SAMPLE_FRONTMATTER))
+        variant = _as_pretty_printed(compose_edit(body, SAMPLE_FRONTMATTER)[0])
 
         variant_body = split(variant)[1]
 
@@ -441,13 +443,13 @@ class TestSplit(unittest.TestCase):
 
 
 class TestCompose(unittest.TestCase):
-    """Tests for ``compose`` and ``render_block``."""
+    """Tests for ``compose_edit`` and ``render_block``."""
 
     def test_the_canonical_block_form(self) -> None:
         self.assertEqual(_BLOCK, f'<metadata id="specmgr"><![CDATA[\n{SAMPLE_FRONTMATTER}\n]]></metadata>')
 
     def test_the_block_goes_directly_after_the_root_start_tag(self) -> None:
-        result = compose(PLAIN_BODY, SAMPLE_FRONTMATTER)
+        result = compose_edit(PLAIN_BODY, SAMPLE_FRONTMATTER)[0]
 
         self.assertEqual(result, PLAIN_BODY.replace(SVG_OPEN, SVG_OPEN + _CANONICAL, 1))
 
@@ -456,23 +458,26 @@ class TestCompose(unittest.TestCase):
             with self.subTest(file=name):
                 body = read_fixture(CORPUS / "forms" / name)
 
-                result = compose(body, SAMPLE_FRONTMATTER)
+                result = compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
                 self.assertEqual(result.startswith("﻿"), body.startswith("﻿"))
                 self.assertEqual(result.count("\r\n"), body.count("\r\n"))
                 self.assertEqual(split(result)[1], body)
 
     def test_a_body_that_carries_the_id_is_rejected(self) -> None:
-        for body in (compose(PLAIN_BODY, SAMPLE_FRONTMATTER), PLAIN_BODY.replace("<rect", '<rect id="specmgr"')):
+        for body in (
+            compose_edit(PLAIN_BODY, SAMPLE_FRONTMATTER)[0],
+            PLAIN_BODY.replace("<rect", '<rect id="specmgr"'),
+        ):
             with self.subTest(body=body):
                 with self.assertRaises(SvgBlockError) as ctx:
-                    compose(body, SAMPLE_FRONTMATTER)
+                    compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
                 self.assertIn('the body already carries an element with id="specmgr"', str(ctx.exception))
 
     def test_a_frontmatter_with_the_cdata_end_marker_is_rejected(self) -> None:
         with self.assertRaises(SvgBlockError) as ctx:
-            compose(PLAIN_BODY, SAMPLE_FRONTMATTER.replace("null", "a]]>b"))
+            compose_edit(PLAIN_BODY, SAMPLE_FRONTMATTER.replace("null", "a]]>b"))[0]
 
         self.assertIn("CDATA end marker `]]>`", str(ctx.exception))
 
@@ -480,20 +485,20 @@ class TestCompose(unittest.TestCase):
         for frontmatter in ("", "  ", SAMPLE_FRONTMATTER + "\n", "\n" + SAMPLE_FRONTMATTER):
             with self.subTest(frontmatter=frontmatter):
                 with self.assertRaises(SvgBlockError):
-                    compose(PLAIN_BODY, frontmatter)
+                    compose_edit(PLAIN_BODY, frontmatter)[0]
 
     def test_a_body_in_a_rejected_form_is_rejected(self) -> None:
         with self.assertRaises(SvgRootError):
-            compose('<svg xmlns="http://www.w3.org/2000/svg"/>', SAMPLE_FRONTMATTER)
+            compose_edit('<svg xmlns="http://www.w3.org/2000/svg"/>', SAMPLE_FRONTMATTER)[0]
 
 
 class TestInsertTitle(unittest.TestCase):
-    """Tests for ``insert_title``."""
+    """Tests for ``insert_title_edit``."""
 
     def test_the_title_is_inserted_escaped_as_the_first_child_of_the_root(self) -> None:
         body = read_fixture(CORPUS / "forms" / "plain-no-title.svg")
 
-        result = insert_title(body, "Orders & <returns> ]]> done")
+        result = insert_title_edit(body, "Orders & <returns> ]]> done")[0]
 
         self.assertEqual(
             result,
@@ -502,9 +507,9 @@ class TestInsertTitle(unittest.TestCase):
         self.assertEqual(locate(result).title_text, "Orders & <returns> ]]> done")
 
     def test_with_the_block_composed_in_the_stored_order_is_block_then_title(self) -> None:
-        body = insert_title(read_fixture(CORPUS / "forms" / "plain-no-title.svg"), "Orders")
+        body = insert_title_edit(read_fixture(CORPUS / "forms" / "plain-no-title.svg"), "Orders")[0]
 
-        result = compose(body, SAMPLE_FRONTMATTER)
+        result = compose_edit(body, SAMPLE_FRONTMATTER)[0]
 
         self.assertIn(f"{SVG_OPEN}{_CANONICAL}\n<title>Orders</title>", result)
 
@@ -514,27 +519,27 @@ class TestInsertTitle(unittest.TestCase):
             if locate(body).title is not None:
                 continue
             with self.subTest(file=path.name):
-                result = insert_title(body, "Inserted")
+                result = insert_title_edit(body, "Inserted")[0]
 
                 self.assertEqual(locate(result).title_text, "Inserted")
                 self.assertEqual(len(result), len(body) + len("\n<title>Inserted</title>"))
 
     def test_a_body_with_a_root_title_is_rejected_with_the_fix(self) -> None:
         with self.assertRaises(SvgTitleError) as ctx:
-            insert_title(PLAIN_BODY, "Another")
+            insert_title_edit(PLAIN_BODY, "Another")[0]
 
         self.assertIn("already has a root `title` element", str(ctx.exception))
         self.assertIn("fix: leave the title out", str(ctx.exception))
 
     def test_a_body_with_an_empty_root_title_is_rejected(self) -> None:
         with self.assertRaises(SvgTitleError):
-            insert_title(f"{SVG_OPEN}<title/></svg>", "Another")
+            insert_title_edit(f"{SVG_OPEN}<title/></svg>", "Another")[0]
 
     def test_an_empty_title_is_rejected(self) -> None:
         for title in ("", "  \n"):
             with self.subTest(title=title):
                 with self.assertRaises(SvgTitleError):
-                    insert_title(f"{SVG_OPEN}<rect/></svg>", title)
+                    insert_title_edit(f"{SVG_OPEN}<rect/></svg>", title)[0]
 
 
 if __name__ == "__main__":

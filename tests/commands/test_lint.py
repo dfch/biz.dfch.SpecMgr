@@ -1132,19 +1132,21 @@ class TestLintHookPattern(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(re.fullmatch(_HOOK_FILE_PATTERN, path), path)
 
-    def test_hook_files_pattern_is_the_canonical_one_when_present(self):
+    def test_hook_files_pattern_is_the_canonical_one(self):
         text = (_REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
-        if "id: specmgr-lint" not in text:
-            return  # the hook lands in Phase 120; until then there is nothing to compare
+        # feat-275-svg Task 250.130 (G6): the hook exists since feat-218 Phase 120, so a missing hook is a
+        # failure, never a silent pass of the pin.
+        self.assertIn("id: specmgr-lint", text, "the specmgr-lint pre-commit hook is missing")
 
         pattern = _hook_files_pattern(text)
         self.assertIsNotNone(pattern, "the specmgr-lint hook is present but carries no files: pattern")
         self.assertEqual(pattern, _HOOK_FILE_PATTERN)
 
-    def test_ci_step_uses_the_identical_pattern_when_present(self):
+    def test_ci_step_uses_the_identical_pattern(self):
         text = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        if _LINT_CMD not in text:
-            return  # the CI step lands in Phase 130; until then there is nothing to compare
+        # feat-275-svg Task 250.130 (G6): the CI step exists since feat-218 Phase 130, so a missing step is a
+        # failure, never a silent pass of the pin.
+        self.assertIn(_LINT_CMD, text, "the specmgr lint CI step is missing")
 
         self.assertIn(_HOOK_FILE_PATTERN, text)
 

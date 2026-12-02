@@ -280,8 +280,19 @@ class TestEveryMessageKeepsItsFix(TempDocsTestCase):
                 self.assertEqual(findings[0].line, 1 + len(_FAR))
 
     def test_every_message_fits_the_longest_tool_label(self) -> None:
-        label = "svg set_classification (frontmatter): "
-        self.assertLessEqual(MAX_MESSAGE_CHARS + len(label), _MAX_VALIDATE_ERROR_CHARS)
+        # Task 250.110 (D7): the labels on the paths that cap a ValidateResult message; the longest is
+        # create_svg's. set_status/set_classification raise and are not capped.
+        for label in (
+            "svg create_svg (body): ",
+            "svg adopt_svg (body): ",
+            "svg validate (body): ",
+            "svg validate: ",
+            "svg update (body): ",
+            "svg edit (body): ",
+            "svg parse_svg: ",
+        ):
+            with self.subTest(label=label):
+                self.assertLessEqual(MAX_MESSAGE_CHARS + len(label), _MAX_VALIDATE_ERROR_CHARS)
 
     def test_the_other_rejections_that_hold_a_name_or_a_value(self) -> None:
         cases = {

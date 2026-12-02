@@ -50,7 +50,11 @@ shape of every UUID domain's adapter, but its frontmatter is the specmgr
 block only (the stored file split into block and body, the unchanged body
 composed with the new frontmatter in the canonical block, the complete text
 validated in full, then the file replaced atomically), so the body stays
-byte-identical (feat-275 REQ-005, REQ-015, ACC-011).
+byte-identical (feat-275 REQ-005, REQ-015, ACC-011). A new frontmatter whose
+specmgr block would exceed its 64 KiB limit is a caller-usage ``ValueError``
+(feat-275 Task 250.110, the guard of ``set_classification``: checked with a
+provisional frontmatter before any file access, and with the exact new
+frontmatter before the stored file is read for the rewrite; nothing written).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -155,7 +159,6 @@ lock.
 
 from __future__ import annotations
 
-
 from collections.abc import Callable
 
 import frontmatter
@@ -253,6 +256,8 @@ from ...svg.tools._io import load_by_id as load_svg_by_id
 from ...svg.tools._io import read_svg
 from ...svg.tools._lock import svg_lock, svg_lock_key
 from ...svg.tools._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
+from ...svg.tools._content import check_block_size, provisional_frontmatter
+from ...svg.tools._paths import SVG_TYPE_NAME
 from ...svg.tools._write import recompose_stored, write_svg_file
 from ...uc.models.v2 import UcFrontmatter
 from ...uc.models.v2.frontmatter import _ALLOWED_STATUSES as _UC_ALLOWED_STATUSES
@@ -277,6 +282,11 @@ from ._timestamps import now_timestamp
 
 __all__ = ["set_status"]
 
+#: The fix an ``svg`` block-size rejection names (feat-275-svg Task 250.110).
+_SVG_BLOCK_SIZE_FIX = (
+    "shorten the classification with set_classification first (the specmgr block holds the frontmatter only)"
+)
+
 #: The generic tool's return union -- annotation-only (see module docstring).
 _SetStatusFrontmatter = (
     ReqFrontmatter
@@ -297,7 +307,6 @@ _SetStatusFrontmatter = (
     | ParseFailureResult
     | InvalidStatusTransitionResult
 )
-
 
 #: Each whole-body domain's own closed status vocabulary, keyed by ``type``
 #: (DEC b399f1ce-ed42-4929-b01c-7a57d18e8014). Reuses each domain's existing
@@ -1082,6 +1091,9 @@ def _set_status_svg(
         fm_data["updated"] = now
         with wrap_tool_errors(domain="svg", tool="set_status", channel=FRONTMATTER_CHANNEL):
             new_frontmatter = SvgFrontmatter(**fm_data)
+        # the exact block, before the stored file is read for the rewrite (Task 250.110)
+        check_block_size(new_frontmatter, _SVG_BLOCK_SIZE_FIX)
+        with wrap_tool_errors(domain="svg", tool="set_status", channel=FRONTMATTER_CHANNEL):
             text = recompose_stored(path, new_frontmatter, id_)
         if isinstance(text, ParseFailureResult):
             return text
@@ -1317,7 +1329,9 @@ def set_status(
                 malformed ``language`` (not an ISO 639-1-shaped lowercase two-letter
                 code), a non-default ``language`` with ``type`` ``feat`` (always
                 English), or a non-default ``language`` without a packaged
-                heading-mapping table.
+                heading-mapping table. For ``type`` ``svg``, also raised when the
+                new frontmatter would make the specmgr block exceed 64 KiB
+                (after the lookup, before the rewrite; nothing is written).
             pydantic.ValidationError
                 Does **not** raise for an out-of-vocabulary ``status`` -- that
                 one case is pre-checked before dispatch (see Returns above) and
@@ -1350,6 +1364,11 @@ def set_status(
     invalid_status_result = _check_status_allowed(type, status)
     if invalid_status_result is not None:
         return invalid_status_result
+
+    # feat-275-svg Task 250.110: the svg block-size guard of set_classification, before any file
+    # access (the stored classification is unknown here; the adapter checks the exact block again).
+    if type == SVG_TYPE_NAME:
+        check_block_size(provisional_frontmatter(id, status, None), _SVG_BLOCK_SIZE_FIX)
 
     if language == DEFAULT_LANGUAGE:
         result = _ADAPTERS[type](id, status)

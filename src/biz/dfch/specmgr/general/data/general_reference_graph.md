@@ -216,9 +216,10 @@ feat-173 Phase 180 — §2.1/§2.7), the 13 UUID domains become 14 (§2.3), the
 15 (§3.2/§3.3), and the 15-entry palette references become 16 (§1/§4.3).
 
 **§2.5 amended 2026-11-30 (feat-275-svg Phase 170, REQ-018):** the palette
-gains a 16th entry — `SVG` coloured `Plum`, inserted after `SET`, before
-`UNRESOLVED` (15 entries become 16; the 2026-11-05 removal of the retired
-artifact type had brought the block back to 15) — the colour of the new
+gains one entry — `SVG` coloured `Plum`, the 15th, inserted after `SET`,
+before `UNRESOLVED`, which becomes the 16th (15 entries become 16; the
+2026-11-05 removal of the retired artifact type had brought the block back
+to 15) — the colour of the new
 `svg` image domain's nodes (feat-275-svg, GitHub issue #275). The colour was
 verified 2026-11-30 by rendering the frozen palette probe (the renderer's own
 output for one `SVG` node and one `SYSRS` control node in their domain

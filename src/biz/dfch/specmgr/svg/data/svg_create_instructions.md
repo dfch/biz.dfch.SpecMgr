@@ -40,7 +40,8 @@ Read the `specmgr://svg/rules` resource for the full rules. In short:
   function such as `var()` inside a CSS `url()` or `image-set()`, no element
   inside a `style` element (a style sheet is text only), and no
   processing instruction such as `<?xml-stylesheet ...?>` (the PlantUML
-  `<?plantuml ...?>` instructions are accepted). The profile also holds
+  `<?plantuml ...?>` instructions are accepted, but none may hold a `>`:
+  an HTML parser ends the instruction there). The profile also holds
   when the image is inlined into an HTML page: editor data of another
   namespace needs a prefix (`inkscape:`), a comment must not start with
   `>`, a `title` or `desc` holds text only (no element such as `tspan`, no

@@ -913,7 +913,10 @@ type or cross-cutting:
   for a file, the source file never changed or moved; with an existing
   `id` it imports the file again — a regenerated image or a stored file
   whose block another tool removed — keeping id/path/file name, a fresh
-  block when the stored one cannot be read; returns `AdoptSvgResult`),
+  block (status `draft`, no `classification`) whenever the stored file does
+  not parse, whatever the defect, so note its `status`/`classification`
+  first; a new language variant does not carry the EN title over; returns
+  `AdoptSvgResult`),
   `parse_svg`, `list_svg`, `get_svg` (`raw=True` returns the body, with
   `offset`/`limit`/`numbered`), and `get_svg_example`/`get_svg_template`/
   `get_svg_schema`; 3 resources (`specmgr://svg/example`,
@@ -930,7 +933,9 @@ type or cross-cutting:
   shape `ValueError`); `set_status`/`set_classification` rewrite the block
   only (`svg/tools/_write.recompose_stored`), the body stays
   byte-identical, a `classification` with `]]>` or a character XML 1.0
-  does not allow is a `ValueError` before any file access;
+  does not allow, or one that makes the specmgr block exceed 64 KiB, is a
+  `ValueError` before any file access (the exact block is checked again
+  before the rewrite, for `set_status` too — feat-275 Task 250.110);
   `update`/`edit` address the body only (the text `get_svg(raw=True)`
   returns; a block inside the submitted content removed unread; a
   line-range splice `svg/tools/_splice.splice_svg_body` keeps every line
@@ -1905,7 +1910,16 @@ extras onto every consumer of the base library.
   path shell-quoted, instead of a `/repair` pointer;
   both readings are named when a single directory is both a language code
   and the file's own uuid prefix, e.g. `docs/req/de/deadbeef-...-x.md`;
-  the file is never parsed), plus one
+  the file is never parsed), plus — for a file at a valid shard position
+  (docs-anchored, or the root-name-independent sharded shape without
+  `--type`) whose suffix is not its domain's registered suffix, e.g.
+  `docs/svg/en/ab/<uuid>-x.md` or `docs/req/en/ab/<uuid>-x.svg` — a
+  blocking `wrong suffix` layout violation (exit 2, `layout violation:
+  wrong suffix <found>; <type> documents end in <suffix>`, then `fix it:
+  git mv <path> <path with the domain's suffix> if the file belongs to
+  <type>, or move it to the directory of its own type`; never parsed, no
+  `/repair` pointer — feat-275-svg Task 250.100, since no tool of the
+  domain lists such a file), plus one
   summary (`linted`/`failed`/`skipped`/`layout`). `svg` (feat-275-svg) is
   linted like every other UUID domain with its registered suffix `.svg` in
   place of `.md` (the full `parse_svg` through the registry's `parse_text`,
@@ -1999,7 +2013,8 @@ extras onto every consumer of the base library.
   that holds `.md` files but no document in the sharded layout or documents
   in both readings) or a docs-domain file violating the sharded layout (missing
   language dir, missing shard dir, non-hex shard, deeper than one shard
-  level — reported as a layout violation naming the correct path). Accepted
+  level — reported as a layout violation naming the correct path; a foreign
+  suffix at a shard position — the `wrong suffix` layout violation). Accepted
   limitation: because the gate is change-scoped, a schema or parser change
   can break untouched documents without failing any gate — the full sweep
   (manual, or the follow-up nightly workflow whose issue owns the

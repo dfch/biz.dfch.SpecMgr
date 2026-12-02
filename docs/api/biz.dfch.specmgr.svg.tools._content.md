@@ -7,7 +7,10 @@ Two kinds of checks, on two channels (REQ-012, REQ-015, ACC-011):
 - **Caller usage**, before any file access, raised as ``ValueError``: the shape of ``id`` and
   ``language`` and the feat-197 rule for them (:func:`check_id_and_language`), and a ``title``
   parameter that cannot be written as XML (:func:`check_title_argument`: the CDATA end marker
-  ``]]>``, a character XML 1.0 does not allow, or a blank value). Since ``svg`` is in the domain
+  ``]]>``, a character XML 1.0 does not allow, or a blank value). The generic
+  ``set_status``/``set_classification`` tools use :func:`check_xml_writable` and
+  :func:`check_block_size` (a frontmatter whose specmgr block would exceed
+  ``MAX_BLOCK_BYTES``, feat-275 Task 250.110) on the same channel. Since ``svg`` is in the domain
   registry (feat-275 Task 130.125) the registry-aware checks of every other domain are used:
   ``validate_id("svg", ...)`` for the id and ``guard_language("svg", ...)`` for the language
   (REQ-019: a language is valid for ``svg`` exactly when a packaged heading table exists,
@@ -27,6 +30,31 @@ module-level import here would be an import cycle whenever the registry is impor
 reason ``_path_safety`` defers its own registry import).
 
 ## Functions
+
+### `check_block_size(frontmatter_: 'SvgFrontmatter', fix: 'str') -> 'None'`
+
+Raise ``ValueError`` when the specmgr block of ``frontmatter_`` would exceed ``MAX_BLOCK_BYTES``.
+
+feat-275-svg Task 250.110 (full review G1): the size is the one ``_block.single_block`` measures
+for the canonical block, the block in its written form (``_block.render_block`` over
+:func:`~._write.frontmatter_text`) plus the one line break that precedes it, in UTF-8 bytes. The
+generic ``set_status``/``set_classification`` tools call it before any file access with a
+provisional frontmatter (the caller's values, every other field at its written length) and
+again with the exact new frontmatter before the file is read for the rewrite, so an oversized
+block is a caller-usage error and never an ``SvgBlockError`` raised from inside the write.
+
+Parameters
+----------
+frontmatter_:
+    The frontmatter to measure (its values already writable as XML, :func:`check_xml_writable`).
+fix:
+    The fix the message names.
+
+Raises
+------
+ValueError
+    The block would be larger than ``MAX_BLOCK_BYTES``.
+
 
 ### `check_id(id_: 'str') -> 'None'`
 
@@ -148,6 +176,30 @@ Raises
 SvgParseError
     A content failure (see above, and the input-form checks of the pre-check and the root);
     its line is a line of ``content``.
+
+
+### `provisional_frontmatter(id_: 'str', status: 'str | None', classification: 'str | None') -> 'SvgFrontmatter'`
+
+Return the frontmatter a write would carry, built before any file access (feat-275 Task 250.110).
+
+The caller's values, every field that is read from the stored file only at its written length:
+``created`` and ``updated`` the current timestamp, ``version`` the current schema version, and,
+when ``status`` is ``None``, the longest status of the closed vocabulary. Used only to measure
+the specmgr block (:func:`check_block_size`); never written.
+
+Parameters
+----------
+id_:
+    The document id (already checked by ``validate_id``).
+status:
+    The new status, or ``None`` when the status is the stored one.
+classification:
+    The new classification, or ``None`` when the classification is the stored one or none.
+
+Returns
+-------
+SvgFrontmatter
+    The provisional frontmatter.
 
 
 ### `validate_body(content: 'str') -> 'None'`

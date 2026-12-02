@@ -297,11 +297,15 @@ def _readable_title(path: Path) -> str | None:
     """Return the root ``title`` text a stored file that does not parse still gives, or ``None``.
 
     The file gives a title when it is well-formed far enough to locate its root ``title``
-    element and that element is not empty (REQ-013).
+    element and that element is not empty (REQ-013). A file that is not valid UTF-8 gives no
+    title, like any other unreadable one, so the ``title`` parameter is needed (feat-275-svg Task
+    250.130, full review G7). The lookup before this call already raises the shared
+    ``UnicodeDecodeError`` for a stored file that is not UTF-8 (the markdown domains' read path,
+    issue #279), so this case is reached when the file is replaced between the two reads.
     """
     try:
         title = locate(path.read_text(encoding="utf-8")).title_text
-    except SvgParseError:
+    except (SvgParseError, UnicodeDecodeError):
         result_none = None
         return result_none
     result = title or None

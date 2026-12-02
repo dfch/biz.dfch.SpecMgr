@@ -39,7 +39,7 @@ from biz.dfch.specmgr.general.tools.edit import edit
 from biz.dfch.specmgr.general.tools.update import update
 from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter, parse_svg
-from biz.dfch.specmgr.svg.models.v1._block import compose, discard_block
+from biz.dfch.specmgr.svg.models.v1._block import compose_edit, discard_block_edit
 from biz.dfch.specmgr.svg.tools._paths import SvgNotFoundError
 from biz.dfch.specmgr.svg.tools._splice import changed_range, splice_svg_body
 from biz.dfch.specmgr.svg.tools._write import frontmatter_text as serialize_frontmatter
@@ -107,7 +107,7 @@ class _SvgBodyTestCase(TempDocsTestCase):
         """The stored file is exactly ``body`` with the canonical block of ``frontmatter_`` (REQ-005 P1, P2)."""
         text = self.text(path)
         self.assertEqual(split(text)[1], body)
-        self.assertEqual(text, compose(body, serialize_frontmatter(frontmatter_)))
+        self.assertEqual(text, compose_edit(body, serialize_frontmatter(frontmatter_))[0])
         self.assertEqual(parse_svg(text).frontmatter, frontmatter_)
 
     def assert_carried_over(self, before: str, frontmatter_: SvgFrontmatter) -> None:
@@ -156,7 +156,7 @@ class TestUpdateWholeBody(_SvgBodyTestCase):
                 assert isinstance(result, UpdateResult)
                 assert isinstance(result.frontmatter, SvgFrontmatter)
                 self.assertEqual(result.frontmatter.id, SAMPLE_ID)
-                self.assert_stored(discard_block(content), result.frontmatter)
+                self.assert_stored(discard_block_edit(content)[0], result.frontmatter)
 
     def test_a_content_failure_returns_validate_result_and_writes_nothing(self) -> None:
         cases = {
@@ -253,7 +253,7 @@ class TestUpdateLineRange(_SvgBodyTestCase):
         self.assertTrue(files)
         for source in files:
             with self.subTest(file=source.name):
-                self.store(with_title(discard_block(read_fixture(source))))
+                self.store(with_title(discard_block_edit(read_fixture(source))[0]))
                 body = get_svg(SAMPLE_ID, raw=True)
                 assert isinstance(body, str)
                 lines = body.splitlines()

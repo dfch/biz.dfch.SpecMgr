@@ -32,6 +32,7 @@ from biz.dfch.specmgr.svg.tools.create_svg import create_svg
 from biz.dfch.specmgr.svg.tools.get_svg import get_svg
 from biz.dfch.specmgr.svg.tools.list_svg import list_svg
 
+from ..models.v1._fixtures import SAMPLE_ID
 from ._helpers import CORPUS, NO_TITLE_BODY, PLAIN_BODY, SVG_OPEN, TempDocsTestCase, document, read_fixture, split
 
 #: The module, not the function the package re-exports under the same name.
@@ -101,6 +102,60 @@ class TestAdoptSvgNew(TempDocsTestCase):
 
         self.assertIsInstance(result, ValidateResult)
         self.assertFalse(self.docs_root.joinpath("svg").exists())
+
+
+class TestAdoptSvgAcc001Cases(TempDocsTestCase):
+    """Task 250.130 (G2): the ACC-001 cases ``create_svg`` is pinned on, through ``adopt_svg`` (ACC-007)."""
+
+    def test_the_stored_file_has_the_canonical_block_first_and_the_body_unchanged(self) -> None:
+        result = adopt_svg(str(self.source_file(PLAIN_BODY)))
+
+        assert isinstance(result, AdoptSvgResult)
+        text = Path(result.path).read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(f'{SVG_OPEN}\n<metadata id="specmgr"><![CDATA[\n---\n'), text[:200])
+        self.assertEqual(split(text)[1], PLAIN_BODY)
+        self.assertEqual(result.frontmatter.version, "1.0.0")
+        self.assertIsNone(result.frontmatter.classification)
+
+    def test_a_block_in_the_file_is_discarded_and_gets_a_fresh_block_and_a_new_id(self) -> None:
+        stale = document(PLAIN_BODY).replace(SAMPLE_ID, _OTHER_ID)
+        invalid_yaml = PLAIN_BODY.replace(
+            "<title>", '<metadata id="specmgr"><![CDATA[not: [valid yaml]]></metadata>\n  <title>', 1
+        )
+        for name, text in (("another document's block", stale), ("invalid yaml", invalid_yaml)):
+            with self.subTest(case=name):
+                source = self.source_file(text, name="with-block.svg")
+
+                result = adopt_svg(str(source))
+
+                self.assertIsInstance(result, AdoptSvgResult, result)
+                assert isinstance(result, AdoptSvgResult)
+                self.assertNotEqual(result.frontmatter.id, _OTHER_ID)
+                self.assertNotEqual(result.frontmatter.id, SAMPLE_ID)
+                self.assertEqual(result.frontmatter.status, "draft")
+                self.assertEqual(get_svg(result.frontmatter.id).frontmatter, result.frontmatter)
+                # the source keeps its old block: adopt_svg copies, it never changes the file it reads
+                self.assertEqual(source.read_text(encoding="utf-8"), text)
+
+    def test_content_failures_write_nothing(self) -> None:
+        cases = (
+            ("g with the id", PLAIN_BODY.replace("<rect", '<g id="specmgr"/>\n  <rect', 1), None, 'id="specmgr"'),
+            ("empty root title", PLAIN_BODY.replace("<title>Order flow</title>", "<title>  </title>"), None, "empty"),
+            # an XML-illegal character (U+0001) inside the file: not well-formed XML 1.0
+            ("xml-illegal character", PLAIN_BODY.replace("Order flow", "Order\x01flow"), None, "line 2"),
+        )
+        for name, text, title, needle in cases:
+            with self.subTest(case=name):
+                source = self.source_file(text, name="case.svg")
+
+                outcome = adopt_svg(str(source), title=title)
+
+                self.assertIsInstance(outcome, ValidateResult)
+                assert isinstance(outcome, ValidateResult)
+                self.assertFalse(outcome.valid)
+                self.assertIn(needle, outcome.errors[0].message)
+                self.assertFalse(self.docs_root.joinpath("svg").exists())
+                self.assertEqual(source.read_text(encoding="utf-8"), text)
 
 
 class TestAdoptSvgCallerUsage(TempDocsTestCase):
@@ -252,6 +307,40 @@ class TestAdoptSvgAgain(TempDocsTestCase):
     def test_de_without_an_en_source_is_not_found(self) -> None:
         with self.assertRaises(SvgNotFoundError):
             adopt_svg(str(self.source_file(PLAIN_BODY)), id=_OTHER_ID, language="de")
+
+    def test_an_undecodable_stored_file_gives_no_title(self) -> None:
+        # Task 250.130 (G7): a stored file that is not valid UTF-8 is unreadable like any other one; no title
+        # is carried over (the decode error used to escape from _readable_title).
+        created = self.create()
+        [stored] = self.stored_files()
+        readable = stored.read_bytes()
+        stored.write_bytes(readable.replace(b"Order flow", b"Order \xff flow", 1))
+
+        self.assertIsNone(adopt_svg_module._readable_title(stored))  # pylint: disable=protected-access
+
+        stored.write_bytes(readable)
+        self.assertEqual(adopt_svg_module._readable_title(stored), "Order flow")  # pylint: disable=protected-access
+        self.assertEqual(get_svg(created.id).title, "Order flow")
+
+    def test_a_stored_file_replaced_by_an_undecodable_one_after_the_lookup_needs_the_title(self) -> None:
+        # The lookup reports the stored file as broken (no block); the file is then replaced by one that is
+        # not UTF-8 before its title is read: the call needs the title parameter instead of raising.
+        created = self.create()
+        [stored] = self.stored_files()
+        block_less = split(stored.read_text(encoding="utf-8"))[1]
+        stored.write_text(block_less, encoding="utf-8")
+        real_readable_title = adopt_svg_module._readable_title  # pylint: disable=protected-access
+
+        def _replace_then_read(path: Path) -> str | None:
+            path.write_bytes(block_less.encode("utf-8").replace(b"Order flow", b"Order \xff flow", 1))
+            return real_readable_title(path)
+
+        with mock.patch.object(adopt_svg_module, "_readable_title", _replace_then_read):
+            result = adopt_svg(str(self.source_file(NO_TITLE_BODY)), id=created.id)
+
+        self.assertIsInstance(result, ValidateResult)
+        assert isinstance(result, ValidateResult)
+        self.assertIn("`title` parameter", result.errors[0].message)
 
     def test_a_new_variant_without_a_title_is_a_content_failure(self) -> None:
         created = self.create()

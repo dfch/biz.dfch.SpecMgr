@@ -350,6 +350,32 @@ class TestLintGivesTheSameErrorAsListAndGet(_LintSvgBase):
 
         self.assertEqual(result.exit_code, 0, result.output)
 
+    def test_a_block_truly_written_as_escaped_text_is_healthy_on_all_three_surfaces(self) -> None:
+        # Task 250.130 (G4, ACC-009): the YAML holds `<` and `&`, so the escaped block holds `&lt;` and
+        # `&amp;`; list_svg, get_svg and lint read the same healthy document with the decoded value.
+        value = "a < b & c"
+        canonical = document(PLAIN_BODY, frontmatter_text(classification=f"'{value}'"))
+        start = canonical.index("<![CDATA[")
+        end = canonical.index("]]>") + len("]]>")
+        cdata = canonical[start + len("<![CDATA[") : end - len("]]>")]
+        escaped_text = cdata.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        self.assertIn("&lt;", escaped_text)
+        self.assertIn("&amp;", escaped_text)
+        path = self.place(canonical[:start] + escaped_text + canonical[end:], _ID, slug="order-flow")
+
+        row = list_svg().results[0]
+        result = get_svg(_ID)
+        linted = self.invoke(self.relative(path))
+
+        self.assertIsNone(row.error)
+        self.assertEqual(row.id, _ID)
+        self.assertNotIsInstance(result, ParseFailureResult)
+        self.assertEqual(result.frontmatter.id, _ID)
+        self.assertEqual(result.frontmatter.classification, value)
+        self.assertEqual(row.title, result.title)
+        self.assertEqual(linted.exit_code, 0, linted.output)
+        self.assertIn("summary: linted=1 failed=0 skipped=0 layout=0", linted.output)
+
     def test_invalid_utf8_is_reported_like_a_markdown_document(self) -> None:
         svg_path = self.place("", _ID)
         svg_path.write_bytes(b"\xff\xfe<svg/>")

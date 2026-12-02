@@ -13,10 +13,19 @@ never write the specmgr block yourself.
 Call `get_svg(id)` to load the document's frontmatter, title and `desc`.
 Never assume prior state -- the on-disk file is always the source of truth
 and may have been changed by another tool since you last saw it. If it
-returns a `ParseFailureResult`, the stored file fails to parse: when its
-`error` says the file has no specmgr block (another tool removed it), the
-recovery is `adopt_svg(<the result's path>, id=$id)` on the stored file
-itself; relay any other error verbatim and ask the user how to proceed.
+returns a `ParseFailureResult`, the stored file fails to parse. When its
+`error` says the file has no specmgr block (another tool removed it), or
+names the specmgr block, its frontmatter or a frontmatter field (an invalid
+block), the recovery is `adopt_svg(<the result's path>, id=$id)` on the
+stored file itself. Because the stored file does not parse, that call
+writes a fresh block (status `draft`, version `1.0.0`, new
+`created`/`updated`, no `classification`): before it, note the `status` and
+the `classification` the broken block still shows in the raw file and tell
+the user; restore them afterwards with `set_status` and
+`set_classification` if the user wants them back. For any other `error`
+(more than one block, `id="specmgr"` on another element, a defect in the
+body) follow the `repair` prompt's raw-file route (`adopt_svg` rejects the
+first two); relay the error verbatim and ask the user how to proceed.
 
 ## 2. If no change was specified
 

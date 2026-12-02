@@ -63,7 +63,11 @@ Return the non-raising content-failure result for ``error``.
 Return the root ``title`` text a stored file that does not parse still gives, or ``None``.
 
 The file gives a title when it is well-formed far enough to locate its root ``title``
-element and that element is not empty (REQ-013).
+element and that element is not empty (REQ-013). A file that is not valid UTF-8 gives no
+title, like any other unreadable one, so the ``title`` parameter is needed (feat-275-svg Task
+250.130, full review G7). The lookup before this call already raises the shared
+``UnicodeDecodeError`` for a stored file that is not UTF-8 (the markdown domains' read path,
+issue #279), so this case is reached when the file is replaced between the two reads.
 
 
 ### `_stored_state(base_dir: 'Path', id_: 'str', is_variant: 'bool') -> 'tuple[Path | None, SvgFrontmatter, str | None]'`

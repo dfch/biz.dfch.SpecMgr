@@ -428,9 +428,11 @@ coloured `Plum`.
 
 Documents live in the uniform sharded per-language layout:
 `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`, `en` included. There is
-no other location and no drop zone: a `.svg` file elsewhere under
+no other location and no drop zone: a file at a non-shard position under
 `docs/svg/` is not listed, not found by id, and a layout violation for
-`specmgr lint`. Every language variant has the same `id` and the same file
+`specmgr lint`; so is a file at a shard position whose name does not end
+in `.svg` (a `wrong suffix` layout violation, never parsed), and a `.svg`
+file at a shard position of a markdown domain. Every language variant has the same `id` and the same file
 name as the EN source; its root `title` and `desc` are translated. A
 language is valid for `svg` exactly when it is valid for the markdown
 documents, although `svg` applies no heading mapping. `list_languages`
@@ -456,11 +458,13 @@ to keep the document's `id`, with the `id` from its file name
 (`<uuid>-<slug>.svg`). The same holds for a block that is invalid (a block
 that holds anything but the frontmatter, a frontmatter that does not
 validate): never write or edit the block by hand; `adopt_svg` with the `id`
-writes a fresh block when the stored one cannot be read (status `draft`,
-version `1.0.0`; restore the status and the classification with
-`set_status` and `set_classification` afterwards -- the state machine has
-no `draft -> final`, so `final` is restored in two steps, `draft -> review`
-and then `review -> final`). Two cases are not imported again, because
+writes a fresh block whenever the stored file does not parse, whatever the
+defect, a body defect included (status `draft`, version `1.0.0`, new
+`created`/`updated`, no `classification`). Note the `status` and the
+`classification` the stored block still shows before the call, and restore
+them with `set_status` and `set_classification` afterwards -- the state
+machine has no `draft -> final`, so `final` is restored in two steps,
+`draft -> review` and then `review -> final`. Two cases are not imported again, because
 `adopt_svg` rejects them like `create_svg`: a file with more than one block,
 and a file in which another element carries `id="specmgr"`. Repair them in
 the raw file -- remove the extra block (keep the one that holds this

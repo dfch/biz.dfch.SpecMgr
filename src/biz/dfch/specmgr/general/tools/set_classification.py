@@ -50,7 +50,10 @@ rewrites the specmgr ``metadata`` block of the SVG file only, exactly like
 ``classification`` that cannot be written into an SVG file as XML (the CDATA
 end marker ``]]>``, or a character XML 1.0 does not allow) is a caller-usage
 ``ValueError`` raised by :func:`set_classification` before any file access
-(feat-275 REQ-015, ACC-011).
+(feat-275 REQ-015, ACC-011), as is one that would make the specmgr block larger
+than its limit of 64 KiB (feat-275 Task 250.110: measured with a provisional
+frontmatter before any file access, and again with the exact new frontmatter
+before the stored file is read for the rewrite).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -111,7 +114,6 @@ enriched (field path + line reference + fix hint) shape.
 """
 
 from __future__ import annotations
-
 
 from collections.abc import Callable
 
@@ -192,7 +194,7 @@ from ...set.tools._lock import set_lock, set_lock_key
 from ...set.tools._paths import SetNotFoundError, set_base_dir
 from ...set.tools._write import write_set_file
 from ...svg.models.v1 import SvgFrontmatter
-from ...svg.tools._content import check_xml_writable
+from ...svg.tools._content import check_block_size, check_xml_writable, provisional_frontmatter
 from ...svg.tools._io import load_by_id as load_svg_by_id
 from ...svg.tools._io import read_svg
 from ...svg.tools._lock import svg_lock, svg_lock_key
@@ -218,6 +220,9 @@ from ._path_safety import DEFAULT_LANGUAGE, assert_within, validate_id
 from ._timestamps import now_timestamp
 
 __all__ = ["set_classification"]
+
+#: The fix an ``svg`` block-size rejection names (feat-275-svg Task 250.110).
+_SVG_BLOCK_SIZE_FIX = "shorten the classification (the specmgr block holds the frontmatter only)"
 
 #: The generic tool's return union -- annotation-only (see module docstring).
 _SetClassificationFrontmatter = (
@@ -831,8 +836,9 @@ def _set_classification_svg(
     (``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
     atomically. The body stays byte-identical (ACC-011). The public :func:`set_classification`
     has already rejected a value that cannot be written as XML (``]]>``, or a character XML 1.0
-    does not allow) before any file access (REQ-015); a blank value clears the field, as for
-    every domain.
+    does not allow) or that makes the block too large before any file access (REQ-015); the
+    block size of the exact new frontmatter is checked again before the rewrite (Task 250.110,
+    a ``ValueError``). A blank value clears the field, as for every domain.
 
     **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
     value; default ``"en"``) selects the variant file: the id is scanned for in
@@ -857,6 +863,9 @@ def _set_classification_svg(
         fm_data["updated"] = now
         with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):
             new_frontmatter = SvgFrontmatter(**fm_data)
+        # the exact block, before the stored file is read for the rewrite (Task 250.110)
+        check_block_size(new_frontmatter, _SVG_BLOCK_SIZE_FIX)
+        with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):
             text = recompose_stored(path, new_frontmatter, id_)
         if isinstance(text, ParseFailureResult):
             return text
@@ -937,7 +946,8 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
         "non-raising-structured-result workaround chain). An invalid `id` "
         "(path-injection attempt or wrong format for `type`) or an unknown `type` is a `ValueError` "
         "raised before any file access, as is, for `svg`, a `classification` that cannot be written "
-        "into an SVG file as XML (it contains `]]>` or a character XML 1.0 does not allow). Returns the "
+        "into an SVG file as XML (it contains `]]>` or a character XML 1.0 does not allow) or that would make "
+        "the specmgr block larger than 64 KiB. Returns the "
         "updated frontmatter only (no body) on success; use the "
         "corresponding `get_<d>` tool to fetch the full document afterward. "
         "The optional `language` parameter (default 'en', feat-197-i18n) selects the language variant to "
@@ -1001,7 +1011,8 @@ def set_classification(
         The new classification value. Fully free-text; a blank or
         whitespace-only value clears the field back to ``None``/absent.
         For ``svg`` it must be writable as XML: no ``]]>`` and no character
-        XML 1.0 does not allow.
+        XML 1.0 does not allow; and the specmgr block it makes must not
+        exceed 64 KiB.
     language:
         The language variant to act on (feat-197-i18n Phase 120, DEC
         38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -1047,7 +1058,10 @@ def set_classification(
         ``language`` with ``type`` ``feat`` (always English), or a non-default
         ``language`` without a packaged heading-mapping table, and for
         ``type`` ``svg`` a ``classification`` containing ``]]>`` or a
-        character XML 1.0 does not allow.
+        character XML 1.0 does not allow, or one that makes the specmgr
+        block exceed 64 KiB (also checked with the exact new frontmatter
+        after the lookup, before the file is read for the rewrite; nothing
+        is written).
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
     PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
     FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
@@ -1064,9 +1078,11 @@ def set_classification(
     # feat-197-i18n Phase 120: shape + support + table guard, still before any filesystem access.
     guard_language(type, language)
     # feat-275-svg Task 140.110 (REQ-015, ACC-011): an svg classification that cannot be written as
-    # XML (`]]>`, or a character XML 1.0 does not allow) is a caller-usage error, before any file access.
+    # XML (`]]>`, or a character XML 1.0 does not allow) is a caller-usage error, before any file access;
+    # so is one that makes the specmgr block exceed its size limit (Task 250.110).
     if type == SVG_TYPE_NAME:
         check_xml_writable("classification", classification)
+        check_block_size(provisional_frontmatter(id, None, classification), _SVG_BLOCK_SIZE_FIX)
 
     if language == DEFAULT_LANGUAGE:
         result = _ADAPTERS[type](id, classification)

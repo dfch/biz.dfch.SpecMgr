@@ -76,7 +76,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `suffix`). `validate` (`full=False` a body, one block in it removed
     unread; `full=True` a stored file, a missing block `valid=False`
     pointing at `adopt_svg`), `set_status`/`set_classification` (the block
-    only, the body byte-identical), `update`/`edit` (the body only, never
+    only, the body byte-identical; a frontmatter whose block would exceed
+    64 KiB is a `ValueError`, nothing written), `update`/`edit` (the body only, never
     the block; a line-range replace keeps every other line and the final
     line break), `delete`, `list_languages` and `check_translation_drift`
     (staleness and `unparseable` only, no heading findings) accept
@@ -86,9 +87,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `set` items accept `SVG`), `find_related`/`find_similar_text` embed the
     root `title`, the non-bookkeeping frontmatter and the root `desc`, and
     the reference-graph tools and `specmgr diagram refs` draw `SVG` in
-    `Plum` (the palette's 16th entry). `specmgr lint` lints
-    `docs/svg/<lang>/<2-hex>/<file>.svg` with the full parse (other
-    positions are layout violations), `specmgr://config` lists the base
+    `Plum` (the palette's 15th entry, before `UNRESOLVED`, the 16th).
+    `specmgr lint` lints `docs/svg/<lang>/<2-hex>/<file>.svg` with the full
+    parse (other positions are layout violations; a file at a shard
+    position whose suffix is not its domain's, such as
+    `docs/svg/en/ab/<uuid>-x.md` or `docs/req/en/ab/<uuid>-x.svg`, is a
+    `wrong suffix` layout violation, never parsed), `specmgr://config` lists the base
     directory, and the `repair` and `translate_artifact` prompts accept
     `svg` (a missing or unreadable block is imported again with
     `adopt_svg`; more than one block, `id="specmgr"` on another element and

@@ -1496,8 +1496,9 @@ def _update_svg(
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         write_svg_file(path, text)
         read_svg(path)  # warm the cache with this write's own validated content
-    if pre is None or offset is None:
+    if pre is None:
         return _UpdateOutcome(frontmatter=new_frontmatter)
+    assert offset is not None  # pre is set in range mode only
     if body != submitted and not (offset == _WHOLE_BODY_OFFSET and limit is None):
         # A block in the fragment was removed after the splice: describe the range that changed.
         offset, limit = changed_range(pre, body)

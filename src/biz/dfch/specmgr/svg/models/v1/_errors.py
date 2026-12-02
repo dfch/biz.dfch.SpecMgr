@@ -69,9 +69,13 @@ __all__ = [
 #: The first file line; line references are 1-based.
 _FIRST_LINE = 1
 
-#: The longest message :func:`describe` builds. The generic ``validate`` tool and every write tool
-#: cap a ``ValidateResult`` message at 300 characters, and the longest tool label they put in front
-#: (``"svg set_classification (frontmatter): "``) has 38, so 260 keep every message whole.
+#: The longest message :func:`describe` builds. The generic ``validate`` tool and every tool that
+#: returns a ``ValidateResult`` cap its message at 300 characters. The longest tool label on such a
+#: capped path is ``"svg create_svg (body): "`` (23 characters; ``"svg adopt_svg (body): "`` 22,
+#: ``"svg validate (body): "`` 21, ``"svg update (body): "`` 19,
+#: ``"svg edit (body): "`` 17), so 260 keep every message whole with room to spare.
+#: ``set_status``/``set_classification`` (label ``"svg set_classification (frontmatter): "``, 38)
+#: raise and are not capped (feat-275-svg Task 250.110, full review D7).
 MAX_MESSAGE_CHARS = 260
 
 _PREFIX = "svg: "

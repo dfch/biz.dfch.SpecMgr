@@ -129,8 +129,9 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "repair against the file as it now exists on disk with one more real get_<d>(id)/list_<d>() "
         "call (success: the parsed document, not an error-carrying result). Degrades to diagnose-only "
         "on a host without file read/write tools. For svg, a missing or invalid specmgr block is "
-        "repaired with adopt_svg(path, id=...) on the stored file, never by writing a block by hand; only a "
-        "defect in the body goes through the host-native raw-file repair with the "
+        "repaired with adopt_svg(path, id=...) on the stored file, never by writing a block by hand; more "
+        'than one block, id="specmgr" on another element (both rejected by adopt_svg) and a defect in the '
+        "body go through the host-native raw-file repair with the "
         'validate(type="svg", full=True) loop.'
     ),
 )

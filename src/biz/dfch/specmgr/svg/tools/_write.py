@@ -26,7 +26,7 @@ that does them, for ``create_svg``, ``adopt_svg`` and the generic tools' ``svg``
    (``python-frontmatter``'s YAML handler over ``model_dump()``, ``set.tools._write``), so the
    YAML in the specmgr block is the same text a markdown document carries.
 2. :func:`compose_document` puts the block, in its one canonical form, into the body
-   (``_block.compose``: the first child of the root, preceded by one line break) and validates
+   (``_block.compose_edit``: the first child of the root, preceded by one line break) and validates
    the complete new text in full with ``parse_svg`` (REQ-009, REQ-010). A failure raises in the
    shared channels (``SvgParseError``, ``pydantic.ValidationError``, ``yaml.YAMLError``) and
    nothing is written.
@@ -126,7 +126,7 @@ def submitted_body(content: str) -> tuple[str, LineMap]:
     Raises
     ------
     SvgParseError
-        As ``_block.discard_block`` (its lines are lines of ``content``).
+        As ``_block.discard_block_edit`` (its lines are lines of ``content``).
     """
     assert isinstance(content, str), type(content)
 

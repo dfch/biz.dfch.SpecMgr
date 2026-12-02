@@ -28,12 +28,13 @@ This module finds the two parts and puts them together again:
   and ``desc`` elements. No hand-written XML scanner is used: expat reports the byte index of
   every start and end tag (``CurrentByteIndex``) on the UTF-8 encoding of the text.
 - :func:`split` returns the frontmatter text and the body of a file with one block.
-- :func:`compose` inserts the block, in its one canonical form, into a body.
-- :func:`insert_title` inserts a root ``title`` element into a body that has none.
+- :func:`compose_edit` inserts the block, in its one canonical form, into a body.
+- :func:`insert_title_edit` inserts a root ``title`` element into a body that has none.
+- :func:`discard_block_edit` removes one block from submitted content, unread.
 
-:func:`discard_block_edit`, :func:`insert_title_edit` and :func:`compose_edit` return the same
-texts together with the :class:`~._lines.LineEdit` of the change, so a tool that checks the
-composed text can report the lines of the text its caller submitted (feat-275-svg Task 190.130).
+Each returns the new text together with the :class:`~._lines.LineEdit` of the change, so a tool
+that checks the composed text can report the lines of the text its caller submitted (feat-275-svg
+Task 190.130; the text-only wrappers were removed in Task 250.140).
 
 The block is read by its XML meaning: a CDATA section and the equivalent escaped character data
 give the same frontmatter text, and the block may be at any position. It is written in one form
@@ -42,8 +43,8 @@ at one place: ``<metadata id="specmgr"><![CDATA[`` + line break + the YAML + lin
 :func:`split` removes the block and, when the block is in exactly that place, the line break
 before it. That pairing gives the two properties of every write:
 
-- P1: ``split(compose(body, frontmatter)) == (frontmatter, body)``.
-- P2: a write (``split``, then ``compose``) changes no character of the body.
+- P1: ``split(compose_edit(body, frontmatter)[0]) == (frontmatter, body)``.
+- P2: a write (``split``, then ``compose_edit``) changes no character of the body.
 
 Two facts about expat's byte indices are used. It reports an end tag at its ``</``, but an
 empty-element tag at the byte after the tag, so an element's end is taken from its own start
@@ -78,11 +79,8 @@ __all__ = [
     "NOT_ADOPTED_MESSAGE",
     "SVG_NAMESPACE",
     "Located",
-    "compose",
     "compose_edit",
-    "discard_block",
     "discard_block_edit",
-    "insert_title",
     "insert_title_edit",
     "locate",
     "render_block",
@@ -470,10 +468,10 @@ def _reject_several_blocks(blocks: tuple[_Element, ...]) -> None:
         raise SvgBlockError(describe(cause, fix, line=reported.line, index=reported.start))
 
 
-def discard_block(text: str) -> str:
-    """Return the body of submitted content: ``text`` with its one specmgr block removed unread (REQ-012).
+def discard_block_edit(text: str) -> tuple[str, LineEdit | None]:
+    """Return the body of submitted content, its one specmgr block removed unread, and the edit (REQ-012).
 
-    Wherever a body is submitted (``create_svg``, ``adopt_svg``, and later ``update`` and
+    Wherever a body is submitted (``create_svg``, ``adopt_svg``, ``update`` and
     ``validate(full=False)``), one block inside it is removed without looking at what it holds:
     invalid YAML, a child element, a comment and another document's ``id`` are all discarded
     with it. A text without a block is returned unchanged. The same line break rule as
@@ -487,8 +485,9 @@ def discard_block(text: str) -> str:
 
     Returns
     -------
-    str
-        The body: ``text`` without its block.
+    tuple[str, LineEdit | None]
+        The body (``text`` without its block) and the :class:`~._lines.LineEdit` of the removal
+        (``None`` without a block).
 
     Raises
     ------
@@ -500,30 +499,6 @@ def discard_block(text: str) -> str:
         element carries ``id="specmgr"`` (REQ-004).
     SvgPrecheckError
         The body without the block is larger than the body limit.
-    """
-    assert isinstance(text, str), type(text)
-
-    result, _edit = discard_block_edit(text)
-    return result
-
-
-def discard_block_edit(text: str) -> tuple[str, LineEdit | None]:
-    """Return :func:`discard_block`'s body and the edit that removed the block (``None`` without one).
-
-    Parameters
-    ----------
-    text:
-        The submitted content.
-
-    Returns
-    -------
-    tuple[str, LineEdit | None]
-        The body and the :class:`~._lines.LineEdit` of the removal.
-
-    Raises
-    ------
-    SvgParseError
-        As :func:`discard_block`.
     """
     assert isinstance(text, str), type(text)
 
@@ -670,8 +645,8 @@ def render_block(frontmatter_text: str) -> str:
     return result
 
 
-def compose(body: str, frontmatter_text: str) -> str:
-    """Insert the canonical specmgr block into a body (REQ-005).
+def compose_edit(body: str, frontmatter_text: str) -> tuple[str, LineEdit]:
+    """Insert the canonical specmgr block into a body (REQ-005); return the file text and the edit.
 
     The block becomes the first child of the root element: it is inserted directly after the
     root start tag, preceded by one line break. No character of ``body`` is changed.
@@ -685,42 +660,15 @@ def compose(body: str, frontmatter_text: str) -> str:
 
     Returns
     -------
-    str
-        The complete file text. The caller validates it in full (``parse_svg``) before it
-        replaces a file.
+    tuple[str, LineEdit]
+        The complete file text and the :class:`~._lines.LineEdit` of the insertion. The caller
+        validates the text in full (``parse_svg``) before it replaces a file.
 
     Raises
     ------
     SvgParseError
         The body is not in the accepted input form or already carries an element with
         ``id="specmgr"``, or the frontmatter text cannot be written.
-    """
-    assert isinstance(body, str), type(body)
-    assert isinstance(frontmatter_text, str), type(frontmatter_text)
-
-    result, _edit = compose_edit(body, frontmatter_text)
-    return result
-
-
-def compose_edit(body: str, frontmatter_text: str) -> tuple[str, LineEdit]:
-    """Return :func:`compose`'s file text and the edit that inserted the block.
-
-    Parameters
-    ----------
-    body:
-        The text of an ``svg`` file without a specmgr block.
-    frontmatter_text:
-        The ``---`` delimited YAML frontmatter, without whitespace around it.
-
-    Returns
-    -------
-    tuple[str, LineEdit]
-        The complete file text and the :class:`~._lines.LineEdit` of the insertion.
-
-    Raises
-    ------
-    SvgParseError
-        As :func:`compose`.
     """
     assert isinstance(body, str), type(body)
     assert isinstance(frontmatter_text, str), type(frontmatter_text)
@@ -737,7 +685,7 @@ def compose_edit(body: str, frontmatter_text: str) -> tuple[str, LineEdit]:
     return result
 
 
-def insert_title(body: str, title: str) -> str:
+def insert_title_edit(body: str, title: str) -> tuple[str, LineEdit]:
     """Insert a root ``title`` element, as the first child of the root, into a body that has none (REQ-008).
 
     Parameters
@@ -749,9 +697,9 @@ def insert_title(body: str, title: str) -> str:
 
     Returns
     -------
-    str
-        The body with ``<title>...</title>`` inserted directly after the root start tag,
-        preceded by one line break.
+    tuple[str, LineEdit]
+        The body with ``<title>...</title>`` inserted directly after the root start tag, preceded
+        by one line break, and the :class:`~._lines.LineEdit` of the insertion.
 
     Raises
     ------
@@ -759,33 +707,6 @@ def insert_title(body: str, title: str) -> str:
         The body is not in the accepted input form.
     SvgTitleError
         The body already has a root ``title``, or ``title`` is empty.
-    """
-    assert isinstance(body, str), type(body)
-    assert isinstance(title, str), type(title)
-
-    result, _edit = insert_title_edit(body, title)
-    return result
-
-
-def insert_title_edit(body: str, title: str) -> tuple[str, LineEdit]:
-    """Return :func:`insert_title`'s body and the edit that inserted the ``title`` element.
-
-    Parameters
-    ----------
-    body:
-        The text of an ``svg`` file whose root has no ``title`` child element.
-    title:
-        The title text; it is XML-escaped.
-
-    Returns
-    -------
-    tuple[str, LineEdit]
-        The body with the root ``title`` and the :class:`~._lines.LineEdit` of the insertion.
-
-    Raises
-    ------
-    SvgParseError
-        As :func:`insert_title`.
     """
     assert isinstance(body, str), type(body)
     assert isinstance(title, str), type(title)

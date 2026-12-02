@@ -235,6 +235,32 @@ class TestSvgSimilaritySearch(_SvgCorpusTestCase):
         svg_inputs = [text for text in fake.embed_inputs if "gamma" not in text or text == FAILED_TO_PARSE_MARKER]
         self.assertIn(FAILED_TO_PARSE_MARKER, svg_inputs)
         self.assertFalse(any("<svg" in text for text in fake.embed_inputs))
+        # Task 250.130 (G5): the direct assertion, per broken file -- the embedding text the cache stored
+        # for it is exactly the marker (never its raw text, which holds "gamma")
+        from biz.dfch.specmgr.general.tools._embedding_cache import _cache as embedding_cache
+
+        entry = embedding_cache._entries.get((_SVG, truncated.resolve()))  # pylint: disable=protected-access
+        self.assertIsNotNone(entry)
+        assert entry is not None
+        self.assertEqual(entry[2].embedding_text, FAILED_TO_PARSE_MARKER)
+        self.assertIsNone(entry[2].id_)
+        # the invalid-UTF-8 file is not cached (it has no text): every embedded document input is the req
+        # document's own text or the marker -- no input carries either broken file's raw text
+        req_text = candidate_similarity_text("req", self.path_for_id("req", req.id).read_text(encoding="utf-8"))
+        self.assertEqual(set(fake.embed_inputs), {req_text.embedding_text, FAILED_TO_PARSE_MARKER})
+
+    def test_a_broken_candidate_s_embedding_text_is_the_marker(self) -> None:
+        # Task 250.130 (G5): the per-candidate entry point, directly
+        valid = document(_body("Order flow", "gamma"))
+        for name, text in (("truncated", valid[:-40] + " gamma gamma"), ("block-less", _body("Order flow", "gamma"))):
+            with self.subTest(case=name):
+                result = candidate_similarity_text(_SVG, text)
+
+                self.assertEqual(result.embedding_text, FAILED_TO_PARSE_MARKER)
+                self.assertEqual(result.title, FAILED_TO_PARSE_MARKER)
+                self.assertEqual(result.status, FAILED_TO_PARSE_MARKER)
+                self.assertIsNone(result.id_)
+        self.assertNotEqual(candidate_similarity_text(_SVG, valid).embedding_text, FAILED_TO_PARSE_MARKER)
 
     def test_the_warmup_does_not_raise_with_broken_svg_files(self) -> None:
         from biz.dfch.specmgr.general.tools._embedding_cache import _cache as embedding_cache

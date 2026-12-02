@@ -21,8 +21,8 @@ The modules, in the order a parse runs through them:
 
 - ``_errors``: the ``SvgParseError(AssertionError)`` hierarchy every failure is raised as.
 - ``_precheck``: the raw-text pre-check that runs before any XML parsing.
-- ``_block``: the specmgr block and the body (``locate``, ``split``, ``compose``,
-  ``insert_title``), located by byte span with ``xml.parsers.expat``.
+- ``_block``: the specmgr block and the body (``locate``, ``split``, ``compose_edit``,
+  ``insert_title_edit``, ``discard_block_edit``), located by byte span with ``xml.parsers.expat``.
 - ``_security``: the closed security allowlist (``svg/data/svg_allowlist.json``).
 - ``_text``: the text set used by the similarity search and the reference scan.
 - ``frontmatter``: ``SvgFrontmatter`` and the status state machine.

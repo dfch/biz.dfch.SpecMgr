@@ -23,11 +23,15 @@ the block different after both tools; a ``classification`` with ``]]>`` or U+000
 before any file access, for EN and for a variant), plus the REQ-005 write properties (a non-canonical
 block becomes canonical, a second write changes nothing but the timestamp), the result channels
 (``InvalidStatusResult``, ``InvalidStatusTransitionResult``, ``ParseFailureResult``, not-found) and the
-feat-197 language rules (REQ-019).
+feat-197 language rules (REQ-019). Task 250.110 (full review G1): a frontmatter whose specmgr block would
+exceed ``MAX_BLOCK_BYTES`` is a caller-usage ``ValueError`` (before any file access for an oversized
+``classification``; with the exact new frontmatter before the rewrite for ``set_status``), never an
+``SvgBlockError`` from inside the write.
 """
 
 from __future__ import annotations
 
+import importlib
 import os
 import re
 from pathlib import Path
@@ -42,8 +46,10 @@ from biz.dfch.specmgr.general.models import (
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools.set_classification import set_classification
 from biz.dfch.specmgr.general.tools.set_status import set_status
+from biz.dfch.specmgr.general.tools.update import update
 from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter, parse_svg
-from biz.dfch.specmgr.svg.models.v1._block import compose, render_block
+from biz.dfch.specmgr.svg.models.v1._block import compose_edit, render_block
+from biz.dfch.specmgr.svg.models.v1._precheck import MAX_BLOCK_BYTES
 from biz.dfch.specmgr.svg.tools._paths import SvgNotFoundError
 from biz.dfch.specmgr.svg.tools._write import frontmatter_text as serialize_frontmatter
 from biz.dfch.specmgr.svg.tools.create_svg import create_svg
@@ -52,6 +58,10 @@ from biz.dfch.specmgr.svg.tools.list_svg import list_svg
 
 from ..models.v1._fixtures import SAMPLE_FRONTMATTER, SAMPLE_ID
 from ._helpers import CORPUS, PLAIN_BODY, SVG_OPEN, TempDocsTestCase, document, read_fixture, snapshot, split
+
+#: The modules, not the functions the package re-exports under the same names.
+set_classification_module = importlib.import_module("biz.dfch.specmgr.general.tools.set_classification")
+update_module = importlib.import_module("biz.dfch.specmgr.general.tools.update")
 
 _SVG = "svg"
 
@@ -82,6 +92,39 @@ def _moved_block_file(frontmatter_text: str) -> str:
     return result
 
 
+def _as_escaped_text(written: str) -> str:
+    """Rewrite the canonical block as escaped character data (what `xmllint --nocdata` does)."""
+    block = render_block(SAMPLE_FRONTMATTER)
+    assert block in written
+    result = written.replace(
+        block, f'<metadata id="specmgr">{escape(chr(10) + SAMPLE_FRONTMATTER + chr(10))}</metadata>'
+    )
+    return result
+
+
+def _as_moved(written: str) -> str:
+    """Move the canonical block to the end of the root element."""
+    block = render_block(SAMPLE_FRONTMATTER)
+    assert "\n" + block in written
+    without = written.replace("\n" + block, "", 1)
+    at = without.rindex("</svg>")
+    result = without[:at] + block + without[at:]
+    return result
+
+
+def _as_pretty_printed(written: str) -> str:
+    """Indent the block and put line breaks around its CDATA section (what a formatter does)."""
+    block = render_block(SAMPLE_FRONTMATTER)
+    pretty = f'\n  <metadata id="specmgr">\n    <![CDATA[\n{SAMPLE_FRONTMATTER}\n]]>\n  </metadata>\n'
+    assert "\n" + block in written
+    result = written.replace("\n" + block, pretty, 1)
+    return result
+
+
+#: The three ways another tool rewrites a block (escaped text, another position, pretty-printed; ACC-002).
+_REWRITERS = {"escaped": _as_escaped_text, "moved": _as_moved, "pretty-printed": _as_pretty_printed}
+
+
 class _SvgWriteTestCase(TempDocsTestCase):
     """A stored EN document with :data:`SAMPLE_ID` and the helpers the tests share."""
 
@@ -98,7 +141,7 @@ class _SvgWriteTestCase(TempDocsTestCase):
         """``text`` is ``body`` with the canonical block of ``frontmatter_`` (REQ-005 P1 and P2)."""
         self.assertEqual(split(text)[1], body)
         self.assertEqual(parse_svg(text).frontmatter, frontmatter_)
-        self.assertEqual(text, compose(body, serialize_frontmatter(frontmatter_)))
+        self.assertEqual(text, compose_edit(body, serialize_frontmatter(frontmatter_))[0])
         self.assertIn(f">\n{render_block(serialize_frontmatter(frontmatter_))}", text)
 
 
@@ -249,6 +292,94 @@ class TestSetClassificationSvg(_SvgWriteTestCase):
             set_classification(id=_MISSING_ID, type="txt", classification="secret ]]> payload\x01")
 
 
+def _block_size(frontmatter_: SvgFrontmatter) -> int:
+    """The size ``_block.single_block`` measures for the canonical block of ``frontmatter_`` (UTF-8 bytes)."""
+    result = len(("\n" + render_block(serialize_frontmatter(frontmatter_))).encode("utf-8"))
+    return result
+
+
+class TestBlockSizeGuard(_SvgWriteTestCase):
+    """Task 250.110 (G1): an oversized specmgr block is a ``ValueError`` naming the limit and the fix."""
+
+    def _frontmatter_at_the_limit(self) -> SvgFrontmatter:
+        """The stored frontmatter (status ``draft``) with a classification that fills the block exactly."""
+        stored = parse_svg(self.text()).frontmatter
+        base = stored.model_copy(update={"classification": "x"})
+        length = 1 + MAX_BLOCK_BYTES - _block_size(base)
+        result = stored.model_copy(update={"classification": "x" * length})
+        self.assertEqual(_block_size(result), MAX_BLOCK_BYTES)
+        return result
+
+    def test_an_oversized_classification_is_a_value_error_before_any_file_access(self) -> None:
+        for language in ("en", "de"):
+            with self.subTest(language=language):
+                missing_root = self.parent / "never-created"
+                env = mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: str(missing_root)})
+                with env, self.assertRaises(ValueError) as ctx:
+                    set_classification(id=SAMPLE_ID, type=_SVG, classification="x" * 70_000, language=language)
+
+                message = str(ctx.exception)
+                self.assertNotIsInstance(ctx.exception, AssertionError)
+                self.assertIn(f"more than the limit of {MAX_BLOCK_BYTES} bytes", message)
+                self.assertIn("shorten the classification", message)
+                # the message does not echo the 70 000-character value
+                self.assertLess(len(message), 400)
+                self.assertFalse(missing_root.exists())
+
+    def test_an_oversized_classification_leaves_every_file_unchanged(self) -> None:
+        before = snapshot(self.docs_root)
+        for id_ in (SAMPLE_ID, _MISSING_ID):
+            with self.subTest(id=id_):
+                # a missing id proves the guard runs before the lookup: not SvgNotFoundError
+                with self.assertRaises(ValueError):
+                    set_classification(id=id_, type=_SVG, classification="x" * 70_000)
+        self.assertEqual(snapshot(self.docs_root), before)
+
+    def test_a_classification_that_fits_is_written(self) -> None:
+        value = "x" * 60_000
+
+        result = set_classification(id=SAMPLE_ID, type=_SVG, classification=value)
+
+        self.assertIsInstance(result, SvgFrontmatter)
+        self.assertEqual(get_svg(SAMPLE_ID).frontmatter.classification, value)
+
+    def test_set_status_that_grows_a_full_block_is_a_value_error_and_writes_nothing(self) -> None:
+        # The stored block holds exactly MAX_BLOCK_BYTES with status `draft`; `review` adds one byte. The
+        # stored classification is unknown before the lookup, so the adapter's exact check catches it.
+        full = self._frontmatter_at_the_limit()
+        self.path.write_text(compose_edit(PLAIN_BODY, serialize_frontmatter(full))[0], encoding="utf-8")
+        self.assertEqual(get_svg(SAMPLE_ID).frontmatter.classification, full.classification)
+        before = snapshot(self.docs_root)
+
+        with self.assertRaises(ValueError) as ctx:
+            set_status(id=SAMPLE_ID, type=_SVG, status="review")
+
+        self.assertNotIsInstance(ctx.exception, AssertionError)
+        self.assertIn(
+            f"{MAX_BLOCK_BYTES + 1} bytes, more than the limit of {MAX_BLOCK_BYTES} bytes", str(ctx.exception)
+        )
+        self.assertIn("set_classification", str(ctx.exception))
+        self.assertEqual(snapshot(self.docs_root), before)
+
+    def test_set_classification_that_overflows_the_exact_block_is_a_value_error(self) -> None:
+        # The provisional check uses the longest status; a classification of the exact limit length plus
+        # one byte is rejected whatever path reports it, and nothing is written.
+        full = self._frontmatter_at_the_limit()
+        before = snapshot(self.docs_root)
+        assert full.classification is not None
+
+        with self.assertRaises(ValueError) as ctx:
+            set_classification(id=SAMPLE_ID, type=_SVG, classification=full.classification + "x")
+
+        self.assertIn(f"more than the limit of {MAX_BLOCK_BYTES} bytes", str(ctx.exception))
+        self.assertEqual(snapshot(self.docs_root), before)
+
+    def test_the_guard_applies_to_svg_only(self) -> None:
+        # A markdown domain keeps its contract: the value reaches the lookup (not found here).
+        with self.assertRaises(LookupError):
+            set_classification(id=_MISSING_ID, type="txt", classification="x" * 70_000)
+
+
 class TestBlockOnlyWrites(_SvgWriteTestCase):
     """REQ-005: a non-canonical block becomes canonical on the next write; the body never changes."""
 
@@ -266,6 +397,42 @@ class TestBlockOnlyWrites(_SvgWriteTestCase):
                 assert isinstance(result, SvgFrontmatter)
                 self.assert_canonical_with_body(self.text(), body, result)
                 self.assertNotIn("&#", self.text())
+
+    def test_after_one_tool_write_a_second_write_changes_nothing(self) -> None:
+        # Task 250.130 (G3, ACC-002 at tool level): an escaped, a moved and a pretty-printed block each
+        # become canonical on the first write of each block- or body-writing tool; a second write of the
+        # same values (the timestamp held fixed) leaves the file byte-identical.
+        body = PLAIN_BODY
+        canonical = document(body)
+        stamp = "2026-12-02T12:00:00.000+01:00"
+        writes = {
+            "set_classification": (
+                set_classification_module,
+                lambda: set_classification(id=SAMPLE_ID, type=_SVG, classification="internal"),
+            ),
+            "update": (update_module, lambda: update(id=SAMPLE_ID, type=_SVG, content=body)),
+        }
+        for rewriter_name, rewrite in _REWRITERS.items():
+            for tool_name, (module, write) in writes.items():
+                with self.subTest(rewriter=rewriter_name, tool=tool_name):
+                    variant = rewrite(canonical)
+                    self.assertNotEqual(variant, canonical)
+                    self.path.write_text(variant, encoding="utf-8")
+                    with mock.patch.object(module, "now_timestamp", return_value=stamp):
+                        write()
+                        first = self.path.read_bytes()
+                        write()
+                        second = self.path.read_bytes()
+
+                    text = first.decode("utf-8")
+                    self.assertNotEqual(text, variant)
+                    frontmatter_ = parse_svg(text).frontmatter
+                    self.assertEqual(frontmatter_.updated, stamp)
+                    # set_classification keeps the stored body (the variant's, whitespace included);
+                    # update replaces it with the submitted one
+                    expected_body = split(variant)[1] if tool_name == "set_classification" else body
+                    self.assertEqual(text, compose_edit(expected_body, serialize_frontmatter(frontmatter_))[0])
+                    self.assertEqual(second, first)
 
     def test_a_second_write_changes_only_the_block(self) -> None:
         set_status(id=SAMPLE_ID, type=_SVG, status="review")

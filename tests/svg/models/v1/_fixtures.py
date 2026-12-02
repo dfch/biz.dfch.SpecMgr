@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from biz.dfch.specmgr.svg.models.v1._block import compose, insert_title, locate
+from biz.dfch.specmgr.svg.models.v1._block import compose_edit, insert_title_edit, locate
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "svg"
 CORPUS = FIXTURES / "corpus"
@@ -89,13 +89,13 @@ def frontmatter_text(**changes: str | None) -> str:
 
 def with_title(body: str) -> str:
     """Return ``body`` with a root title, inserting one when the body has none."""
-    result = body if locate(body).title is not None else insert_title(body, "Inserted title")
+    result = body if locate(body).title is not None else insert_title_edit(body, "Inserted title")[0]
     return result
 
 
 def document(body: str = PLAIN_BODY, frontmatter: str = SAMPLE_FRONTMATTER) -> str:
     """Return the text of a complete ``svg`` file: ``body`` with the canonical block composed in."""
-    result = compose(body, frontmatter)
+    result = compose_edit(body, frontmatter)[0]
     return result
 
 
