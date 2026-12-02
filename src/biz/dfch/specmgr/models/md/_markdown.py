@@ -86,7 +86,7 @@ _NORMALIZATION_CACHE_MAX_CHARS = 32_000_000
 #: alone, so it can never become stale; the cache is process-wide and
 #: guarded by `_normalization_cache_lock` (tool calls run in worker threads).
 _normalization_cache: OrderedDict[str, str] = OrderedDict()
-_normalization_cache_chars = 0
+_normalization_cache_chars = 0  # pylint: disable=invalid-name  # mutable module state, not a constant
 _normalization_cache_lock = threading.Lock()
 
 

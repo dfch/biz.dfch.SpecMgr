@@ -15,6 +15,8 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+# pylint: disable=protected-access  # these tests inspect the private normalization cache on purpose
+
 """Tests for the normalization fast path of `models/md/_markdown.py` (feat-286, DEC 3c744957).
 
 Two mechanisms make a parse cheap without changing its result:

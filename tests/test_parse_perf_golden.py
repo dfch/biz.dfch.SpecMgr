@@ -50,7 +50,21 @@ from pathlib import Path
 import pydantic
 from pydantic import BaseModel
 
+from biz.dfch.specmgr.dec.models.v1 import parse_dec
+from biz.dfch.specmgr.feat.models.v1 import parse_feat
+from biz.dfch.specmgr.gol.models.v1 import parse_gol
 from biz.dfch.specmgr.models.md.markdown_str import MarkdownStr
+from biz.dfch.specmgr.prb.models.v1 import parse_prb
+from biz.dfch.specmgr.qa.models.v2 import parse_qa
+from biz.dfch.specmgr.req.models.v1 import parse_req
+from biz.dfch.specmgr.rsk.models.v1 import parse_rsk
+from biz.dfch.specmgr.set.models.v1 import parse_set
+from biz.dfch.specmgr.sop.models.v1 import parse_sop
+from biz.dfch.specmgr.sysrs.models.v1 import parse_sysrs
+from biz.dfch.specmgr.tsk.models.v1 import parse_tsk
+from biz.dfch.specmgr.txt.models.v1 import parse_txt
+from biz.dfch.specmgr.uc.models.v2 import parse_uc
+from biz.dfch.specmgr.vcr.models.v1 import parse_vcr
 
 #: The repository root (this file lives at ``tests/test_parse_perf_golden.py``).
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -63,21 +77,6 @@ _ERRORS_FILE = _GOLDEN_DIR / "errors.json"
 
 def _parse_fn(doc_type: str) -> Callable[[str], BaseModel]:
     """Return the model-level full-document parse function of a whole-body domain."""
-    from biz.dfch.specmgr.dec.models.v1 import parse_dec
-    from biz.dfch.specmgr.feat.models.v1 import parse_feat
-    from biz.dfch.specmgr.gol.models.v1 import parse_gol
-    from biz.dfch.specmgr.prb.models.v1 import parse_prb
-    from biz.dfch.specmgr.qa.models.v2 import parse_qa
-    from biz.dfch.specmgr.req.models.v1 import parse_req
-    from biz.dfch.specmgr.rsk.models.v1 import parse_rsk
-    from biz.dfch.specmgr.set.models.v1 import parse_set
-    from biz.dfch.specmgr.sop.models.v1 import parse_sop
-    from biz.dfch.specmgr.sysrs.models.v1 import parse_sysrs
-    from biz.dfch.specmgr.tsk.models.v1 import parse_tsk
-    from biz.dfch.specmgr.txt.models.v1 import parse_txt
-    from biz.dfch.specmgr.uc.models.v2 import parse_uc
-    from biz.dfch.specmgr.vcr.models.v1 import parse_vcr
-
     table = {
         "req": parse_req,
         "uc": parse_uc,
@@ -129,7 +128,8 @@ def _walk(value: object, records: list[list]) -> None:
     if isinstance(value, BaseModel):
         record: list = [f"{type(value).__module__}.{type(value).__qualname__}", None, None, None, None]
         if isinstance(value, MarkdownStr):
-            record[1:] = [value._path, value._line, len(value._value), _sha256(value._value)]
+            # The golden exists to pin these private attributes (feat-253 line references).
+            record[1:] = [value._path, value._line, len(value._value), _sha256(value._value)]  # pylint: disable=protected-access
         records.append(record)
         for name in type(value).model_fields:
             _walk(getattr(value, name), records)
@@ -283,7 +283,7 @@ def _make_model_test(name: str) -> Callable[[TestParsePerfModelGolden], None]:
     """Build the test method of one fixture."""
 
     def test(self: TestParsePerfModelGolden) -> None:
-        self._check(name)
+        self._check(name)  # pylint: disable=protected-access  # generated method of the same class
 
     test.__doc__ = f"Fixture {name} parses to its recorded model golden."
     return test
