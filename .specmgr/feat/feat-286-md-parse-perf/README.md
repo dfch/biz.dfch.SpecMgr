@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: planning
 type: feat
-updated: '2026-12-02T14:25:21.000+01:00'
+updated: '2026-12-02T15:07:07.000+01:00'
 version: 1.0.0
 ---
 
@@ -135,6 +135,15 @@ Two counts per fixture, because cost could follow either one:
 
 Scripts in this feature's `bin/` folder are named `PPP-TT-NN-slug.ext`: `PPP` is the phase number, `TT` is the task's `MMM` divided by 10 (Task 100.100 → `10`, Task 100.110 → `11`), and `NN` is a two-digit sequence within that task. Example: `100-10-01-probe-parse-time.py` belongs to Task 100.100. Scripts run from the repository root with `uv run --frozen python .specmgr/feat/feat-286-md-parse-perf/bin/<script>`.
 
+#### Measurement method (`bin/100-13-01-bench-parse.py`)
+
+- Every selected fixture is validated with `validate(type, content, full=True)`, smallest first. The corpus is checked against the manifest's sha256 values first, and the script refuses to run on a changed corpus.
+- One warm-up call (imports, lazy tables) runs before any timed call.
+- Each fixture runs `--repeats` times (default 3). If its first run takes longer than `--repeat-cap` seconds (default 30), it is not repeated, so one run over the whole corpus stays at roughly 15 to 20 minutes.
+- **Primary metric: process CPU time** (`time.process_time`), median and minimum per fixture. Wall time (`time.perf_counter`) is recorded too. Reason: single wall-time runs varied by a factor of two under CPU contention (Design Notes "Corpus build observations"), and the development machine is often shared, with load averages of 13 to 25 on 24 logical CPUs during this phase. CPU time hardly depends on other processes competing for cores. It still depends on CPU frequency and cache effects, which the two baseline runs measure as the noise band.
+- Each result records the commit, whether `src/` was dirty, the Python version, platform, CPU model and count, and the 1-minute load average at start and end. It is written as `results/<label>.json` plus `results/<label>.md`, and an existing label is never overwritten.
+- `--only` selects fixtures by name pattern. `--profile` prints a cProfile summary of the named fixtures after the timed runs; profiled runs are never part of the timings.
+
 #### Baseline
 
 To be recorded by Task 100.140.
@@ -150,7 +159,7 @@ To be recorded by Task 100.140.
 - [x] Task 100.100: Run the initial probe (`bin/100-10-01-probe-parse-time.py`) on live feature READMEs of four sizes, plus a cProfile of the largest, and record the result in Design Notes "Initial Probe".
 - [x] Task 100.110: Write the corpus builder (`bin/100-11-01-build-corpus.py`). It selects fixtures per the corpus rules (REQ-001), rewrites ids to sentinels, writes the `.mdtxt` files, computes both node counts, and writes `MANIFEST.json` (REQ-002). Build the corpus once and commit it.
 - [x] Task 100.120: Add the manifest hash-guard test under `tests/` (REQ-002, ACC-002), and confirm that no lint, list or similarity scan selects a fixture (ACC-001).
-- [ ] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
+- [x] Task 100.130: Write the benchmark script (`bin/100-13-01-bench-parse.py`) per REQ-003: repeats, median and minimum, time per node, JSON + Markdown output, environment metadata, optional cProfile.
 - [ ] Task 100.140: Run the benchmark twice on the frozen corpus, record the baseline and the noise band in Design Notes "Baseline" (REQ-004, ACC-003), and keep the JSON in this feature folder.
 
 #### Phase 110: Analysis
@@ -173,7 +182,7 @@ To be recorded by Task 100.140.
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (the benchmark script) is next.
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) is done. Task 100.140 (two baseline runs) is next.
 
 ### Blockers
 
@@ -182,6 +191,10 @@ To be recorded by Task 100.140.
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-02 15:07:07.000+01:00 - Task 100.130 done: benchmark script
+
+The benchmark script `bin/100-13-01-bench-parse.py` is in place; Design Notes "Measurement method" describes it. Its primary metric is process CPU time rather than wall time, because the machine is shared (load average 13 to 25 on 24 logical CPUs while this phase was worked on). A smoke run on the `req` fixtures already showed the difference: `req-m-1` took 0.175 s CPU against 0.315 s wall.
 
 #### 2026-12-02 14:25:21.000+01:00 - Task 100.120 done: corpus hash guard
 
