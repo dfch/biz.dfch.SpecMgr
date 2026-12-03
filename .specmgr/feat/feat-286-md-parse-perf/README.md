@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: progress
 type: feat
-updated: '2026-12-03T08:20:00.000+01:00'
+updated: '2026-12-03T08:40:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -262,6 +262,7 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 | 200 | 6.85 → 0.917 | 0.74 → 0.132 | 4.15 → 0.574 | 8.25 → 1.323 | 8.59 → 1.322 |
 
   Per doubling, the modelled series now grow by about 1.9 to 3.3 times (`rsk`) and 2.3 to 3.3 times (`vcr`, `set`). Growth is still slightly faster than linear, as the option B experiment predicted. This remainder is the per-node tokenizing in `get_extent` that option C would remove (Task 125.100).
+- **After the review corrections (Task 127.170, commit 94d5f137, src as of 862b4cca):** two runs, `results/fix-b2-1.{json,md}` and `results/fix-b2-2.{json,md}`, 50 fixtures, 3 repeats, quiet machine (load 2.6 → 2.5). **ACC-006 still met:** total of CPU medians **14.20 s and 14.21 s** (fix-b: 14.04/14.03 s, +1.2%), `feat-l-1` **3.75 s and 3.74 s** (fix-b: 3.52/3.51 s, +6.5%). The two runs agree within 2.0% (median 0.3%). Per fixture against fix-b: median ratio 1.00, range 0.90 to 1.09. The `feat-l-1` increase comes from G2, not from the 1 M bound (the bound study found every bound equally fast): `format_text` no longer answers a call on an earlier render's output from an asserted idempotence entry, so the 54 such calls of one `feat-l-1` parse (50 of them from `__str__` via computed fields such as `text`) are rendered again: 301 instead of 247 renders, 1.53 M instead of 1.35 M characters, about +0.15 s. That is the price of `format_text` returning computed renders only.
 - **Slowest fixtures after the fix:** `feat-l-1` 3.52 s, `vcr-n0200-1` 1.32 s, `set-n0200-1` 1.32 s, `feat-p90-1` 0.93 s, `uc-n0200-1` 0.92 s.
 
 #### Review corrections (Tasks 127.100 to 127.130, 127.150; commits 2c3df8c8, 018e2d29)
@@ -297,7 +298,7 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 - **ACC-003**: Design Notes "Baseline". Two runs, CPU totals 79.75 s and 79.62 s, noise band ±2%. The post-fix runs agree within 1.4%.
 - **ACC-004**: Design Notes "Analysis: root cause". The hot path is `format_text` re-rendering the remainder, about 4.5 renders per model node, 1,554 per parse for `feat-l-1`. The growth order is O(nodes × length); characters rendered explain 96% of the CPU time.
 - **ACC-005**: `tests/test_parse_perf_golden.py`. All 50 model goldens and 8 error goldens were recorded at 7be1d54f, before the fix, and are byte-identical after it (186adffc and later, also in every pre-commit run).
-- **ACC-006**: Design Notes "Post-fix measurement". Total 14.04 s (target ≤ 16 s), `feat-l-1` 3.52 s (target ≤ 4 s).
+- **ACC-006**: Design Notes "Post-fix measurement". Total 14.04 s (target ≤ 16 s), `feat-l-1` 3.52 s (target ≤ 4 s); after the review corrections 14.20 s and 3.75 s.
 - **Quality gate (Task 130.100, at 5642072b):**
   - `ruff format --check`, `ruff check` and `vulture` are clean.
   - The `specmgr docs`/`mcp-docs` drift check is clean.
@@ -386,7 +387,7 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 - [x] Task 127.140: I1, measured rather than assumed. Benchmark the corpus (benchmark script, two runs each, CPU time, quiet machine) and measure memory (retained cache characters and bytes, peak and retained `tracemalloc`, process RSS after a full-corpus parse) for cache bounds of 1, 2, 4, 8, 16 and 32 million characters and for clearing at the end of every root `from_text` call; every variant must keep all goldens byte-identical; choose the smallest memory footprint whose speed is within the ±2% noise band of the best variant; record the table and the choice.
 - [x] Task 127.150: I2. Add an opt-in verify mode (a module-level switch, no environment variable): when it is on, every render-free rest is also rendered and must equal it, else an `AssertionError`; the tests switch it on, and Phase 128 uses it.
 - [x] Task 127.160: D1, D2, D4, D5, D6. Correct the numbers and wording in the plan, the DEC, AGENTS.md, CHANGELOG.md and the docstrings: `feat-l-1` 3.5 s; the baseline CPU totals 79.75 s and 79.62 s; the real memory figures (2 bytes per character for non-ASCII text, the per-parse fill after the fix); the sibling docstrings that still describe a re-render; Current Status, the ACC-001 type wording ("every markdown whole-body type", no cardinal count), the golden test's runtime, and the number of error messages with line numbers.
-- [ ] Task 127.170: Phase-end gate. All model and error goldens byte-identical, except the one deliberately added error entry; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed modules; `specmgr docs` drift clean; two benchmark runs at the final commit, recorded as `results/fix-b2-*`, still meeting ACC-006; the plan updated.
+- [x] Task 127.170: Phase-end gate. All model and error goldens byte-identical, except the one deliberately added error entry; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed modules; `specmgr docs` drift clean; two benchmark runs at the final commit, recorded as `results/fix-b2-*`, still meeting ACC-006; the plan updated.
 
 #### Phase 128: Full-Repository Verification
 
@@ -402,7 +403,7 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 
 ### Current Status
 
-**As of 2026-12-03**: In progress (Phase 127). Phases 100 to 125 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), **ACC-006 met** (total 79.7 s → 14.0 s, `feat-l-1` 20.5 s → 3.5 s), and option C left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 sent the status back to `progress`. Phase 127 corrects every finding: Tasks 127.100 to 127.160 are done. The hand-off now matches the pre-fix render also for whitespace-only lines in fences and comments, and renders the two indented rests that line operations cannot reproduce. `format_text` returns computed renders only, and the precondition checks use `is_normalized`. An opt-in verify mode exists, and a ninth error golden is recorded. Both cache bounds are 1 million characters, chosen by measurement (Design Notes "Cache bound study"). Next: the Task 127.170 phase-end gate with the `fix-b2` benchmark runs, then Phase 128 (every repository document, old engine against new engine).
+**As of 2026-12-03**: In progress; **Phase 127 is complete**. Phases 100 to 125 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), **ACC-006 met** (total 79.7 s → 14.0 s, `feat-l-1` 20.5 s → 3.5 s), and option C left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 sent the status back to `progress`. Phase 127 corrected every finding (Tasks 127.100 to 127.170). The hand-off now matches the pre-fix render also for whitespace-only lines in fences and comments, and renders the two indented rests that line operations cannot reproduce. `format_text` returns computed renders only, and the precondition checks use `is_normalized`. An opt-in verify mode exists, and a ninth error golden is recorded. Both cache bounds are 1 million characters, chosen by measurement (Design Notes "Cache bound study"). The phase-end gate is green (full suite 7,023 passed, 18 skipped), and the `fix-b2` runs still meet ACC-006: total 14.20 s, `feat-l-1` 3.75 s. Next: Phase 128 (every repository document, old engine against new engine).
 
 ### Blockers
 
@@ -411,6 +412,13 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 08:40:00.000+01:00 - Task 127.170 done: phase-end gate green; Phase 127 complete
+
+- ruff format and check, vulture, and the `specmgr docs`/`mcp-docs` drift check are clean. pylint rates `_markdown.py` and the changed tests 10.00/10. The sibling `models/md` modules whose docstrings or precondition lines changed keep their earlier, unrelated pylint messages.
+- The full suite passes: 7,023 passed, 18 skipped, in 74 s.
+- All 50 model goldens and the 8 original error goldens are byte-identical, and the ninth (Task 127.110) is the only addition.
+- Benchmark `fix-b2-1`/`fix-b2-2` at 94d5f137: total 14.20/14.21 s, `feat-l-1` 3.75/3.74 s, so ACC-006 is still met. `feat-l-1` is 6.5% slower than fix-b because of G2 (Design Notes "Post-fix measurement").
 
 #### 2026-12-03 08:20:00.000+01:00 - Tasks 127.100 to 127.160 done: review corrections
 
