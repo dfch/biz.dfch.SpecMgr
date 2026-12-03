@@ -22,7 +22,7 @@ from __future__ import annotations
 from pydantic import computed_field
 
 from .markdown_str import MarkdownStr
-from ._markdown import format_text, not_in_mdformat_message, parse
+from ._markdown import is_normalized, not_in_mdformat_message, parse
 from .markdown import markdown
 
 
@@ -43,7 +43,7 @@ class MarkdownCodeBlock(MarkdownStr):
     matches `get_extent`/`from_text` here. `~~~`-fenced blocks are not
     special-cased either: `mdformat.text()` already normalizes `~~~` to
     `` ``` `` before this class ever sees the text (both `get_extent` and
-    `from_text` assert `text == format_text(text)`), so by the time either
+    `from_text` assert `is_normalized(text)`), so by the time either
     method runs, only `` ``` `` fences remain. The language/info string after
     the opening fence (e.g. ` ```python `) is not validated or restricted in
     any way -- any info string, or none at all, matches.
@@ -81,7 +81,7 @@ class MarkdownCodeBlock(MarkdownStr):
                 content.
         """
         assert isinstance(text, str), type(text)
-        assert text == format_text(text), not_in_mdformat_message(text)
+        assert is_normalized(text), not_in_mdformat_message(text)
         assert not cls._get_field_names(), f"{cls.__name__}: leaf-only, must not declare any nested fields"
 
         own_type = cls._metadata.get("type")
@@ -128,7 +128,7 @@ class MarkdownCodeBlock(MarkdownStr):
             A new instance with `_value` set to `text` verbatim.
         """
         assert isinstance(text, str), f"text: '{type(text)}' != 'str'."
-        assert text == format_text(text), not_in_mdformat_message(text)
+        assert is_normalized(text), not_in_mdformat_message(text)
         assert not cls._get_field_names(), f"{cls.__name__}: leaf-only, must not declare any nested fields"
 
         tokens = parse(text)

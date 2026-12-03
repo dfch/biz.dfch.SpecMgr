@@ -124,19 +124,19 @@ def _load_corpus(only: list[str]) -> list[tuple[dict, str]]:
 
 
 def _clear_normalization_cache() -> None:
-    """Empty the ``models/md`` normalization cache (feat-286 Phase 120), if this parser has one.
+    """Empty the ``models/md`` normalization caches (feat-286), if this parser has them.
 
     Every timed run measures a cold parse: without this, runs 2..n of a fixture would be
-    answered from what run 1 cached, which is not comparable with the pre-cache baseline. A
-    parser without the cache (the baseline commits) is left untouched.
+    answered from what run 1 cached, which is not comparable with the pre-cache baseline. Uses
+    the parser's own ``clear_normalization_cache()`` (feat-286 Task 127.130); a parser without
+    it (the baseline commits, which have no cache) is left untouched. Commit 186adffc had the
+    cache but not the helper: re-measuring it needs this script from that commit.
     """
     from biz.dfch.specmgr.models.md import _markdown
 
-    cache = getattr(_markdown, "_normalization_cache", None)
-    if cache is not None:
-        with _markdown._normalization_cache_lock:
-            cache.clear()
-            _markdown._normalization_cache_chars = 0
+    clear = getattr(_markdown, "clear_normalization_cache", None)
+    if clear is not None:
+        clear()
 
 
 def _validate_once(validate, entry: dict, text: str) -> tuple[float, float]:

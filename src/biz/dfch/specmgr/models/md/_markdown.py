@@ -17,7 +17,6 @@
 
 """Markdown shared instance."""
 
-import textwrap
 import threading
 from collections import OrderedDict
 from itertools import zip_longest
@@ -71,60 +70,130 @@ _MDFORMAT_EXTENSIONS = {"simple_breaks"}
 #: Upper bound, in characters, of the text held by the normalization cache
 #: (see `format_text`): keys plus values, a value that is its own key counted
 #: once. When an insert pushes the total past it, the least recently used
-#: entries are evicted. Sized for the largest documents of this repository
-#: (feat-286: a 279 KB feature README hands about 17 million characters
-#: through `format_text` in one uncached parse); the cache only ever holds
-#: text, never parsed objects.
+#: entries are evicted. The cache only ever holds text, never parsed objects.
 _NORMALIZATION_CACHE_MAX_CHARS = 32_000_000
 
-#: `input -> format_text(input)`, least recently used first (feat-286, DEC
-#: 3c744957-494c-4afe-8490-f28c867357d7). Every normalized output is also
-#: stored as its own key (`output -> output`: `mdformat` output is idempotent),
-#: so the `text == format_text(text)` precondition of every `get_extent`/
-#: `from_text` call on a text this engine produced is a dictionary lookup
-#: instead of a full render. An entry states a fact about its key string
-#: alone, so it can never become stale; the cache is process-wide and
-#: guarded by `_normalization_cache_lock` (tool calls run in worker threads).
-_normalization_cache: OrderedDict[str, str] = OrderedDict()
-_normalization_cache_chars = 0  # pylint: disable=invalid-name  # mutable module state, not a constant
-_normalization_cache_lock = threading.Lock()
+#: Upper bound, in characters, of the text held by the known-normalized set
+#: (see `is_normalized`), evicted the same way.
+_KNOWN_NORMALIZED_MAX_CHARS = 32_000_000
+
+#: Opt-in verify mode of the render-free hand-off (feat-286): when `True`,
+#: `consume_leading_lines` also renders every rest it normalized by line
+#: operations with an uncached `mdformat` call and raises `AssertionError`
+#: if the two differ. Off by default (it costs the renders the hand-off
+#: saves); tests and the feature's verification scripts switch it on.
+VERIFY_HAND_OFFS: bool = False
 
 
-def _cached_normalization(text: str) -> str | None:
-    """Return the cached normalization of `text`, or `None` when `text` is not cached.
+class _TextLru:
+    """A least-recently-used map of text to text, bounded by the total number of characters it holds.
 
-    Args:
-        text: Markdown source.
+    Not thread-safe on its own: every access goes through `_normalization_lock`.
 
-    Returns:
-        The cached `format_text(text)`, marked as most recently used; `None`
-        on a miss.
+    Attributes:
+        max_chars: the bound; an insert that pushes `chars` past it evicts
+            the least recently used entries until `chars` is within it again,
+            except that the newest entry is always kept, even when it alone
+            exceeds the bound.
+        entries: the entries, least recently used first.
+        chars: the number of characters held: every key plus every value,
+            a value that is its own key (the same object) counted once.
     """
-    with _normalization_cache_lock:
-        result = _normalization_cache.get(text)
+
+    def __init__(self, max_chars: int) -> None:
+        """Create an empty map.
+
+        Args:
+            max_chars: the bound, in characters; must be positive.
+        """
+        assert isinstance(max_chars, int), type(max_chars)
+        assert max_chars > 0, max_chars
+        self.max_chars: int = max_chars
+        self.entries: OrderedDict[str, str] = OrderedDict()
+        self.chars: int = 0
+
+    @staticmethod
+    def size(key: str, value: str) -> int:
+        """Return the number of characters one entry holds.
+
+        Args:
+            key: the entry's key.
+            value: the entry's value.
+
+        Returns:
+            `len(key) + len(value)`, or `len(key)` when `value` is `key` itself.
+        """
+        result = len(key) + (0 if value is key else len(value))
+        return result
+
+    def get(self, key: str) -> str | None:
+        """Return the value of `key`, marked as most recently used, or `None` when `key` is absent.
+
+        Args:
+            key: the key to look up.
+
+        Returns:
+            The value, or `None`.
+        """
+        result = self.entries.get(key)
         if result is not None:
-            _normalization_cache.move_to_end(text)
-    return result
+            self.entries.move_to_end(key)
+        return result
 
+    def put(self, key: str, value: str) -> None:
+        """Store `key -> value` as most recently used, then evict past the bound.
 
-def _remember_normalization(text: str, normalized: str) -> None:
-    """Record `format_text(text) == normalized`, evicting least recently used entries past the bound.
+        An existing entry is only marked as most recently used: an entry
+        states a fact about its key, so it never changes.
 
-    Args:
-        text: Markdown source.
-        normalized: Its `mdformat`-normalized form (`text` itself when `text`
-            is already normalized).
-    """
-    global _normalization_cache_chars  # pylint: disable=global-statement  # module-level bounded cache
-    with _normalization_cache_lock:
-        if text in _normalization_cache:
-            _normalization_cache.move_to_end(text)
+        Args:
+            key: the key.
+            value: its value (`key` itself to store a set member).
+        """
+        if key in self.entries:
+            self.entries.move_to_end(key)
             return
-        _normalization_cache[text] = normalized
-        _normalization_cache_chars += len(text) + (0 if normalized is text else len(normalized))
-        while _normalization_cache_chars > _NORMALIZATION_CACHE_MAX_CHARS and len(_normalization_cache) > 1:
-            key, value = _normalization_cache.popitem(last=False)
-            _normalization_cache_chars -= len(key) + (0 if value is key else len(value))
+        self.entries[key] = value
+        self.chars += self.size(key, value)
+        while self.chars > self.max_chars and len(self.entries) > 1:
+            evicted_key, evicted_value = self.entries.popitem(last=False)
+            self.chars -= self.size(evicted_key, evicted_value)
+
+    def clear(self) -> None:
+        """Remove every entry."""
+        self.entries.clear()
+        self.chars = 0
+
+
+#: `input -> format_text(input)`, computed renders only (feat-286, DEC
+#: 3c744957-494c-4afe-8490-f28c867357d7). An input that is already normalized
+#: is stored as its own value (the same object, counted once). An entry
+#: states a fact about its key string alone, so it can never become stale.
+_normalization_cache = _TextLru(_NORMALIZATION_CACHE_MAX_CHARS)
+
+#: Texts the engine knows to be normalized without having rendered them
+#: (feat-286): the output of every render (`mdformat` output is idempotent)
+#: and every rest `consume_leading_lines` normalized by line operations.
+#: Consulted only by `is_normalized`, the precondition check of the engine,
+#: never by `format_text`, so no caller of `format_text` ever gets an
+#: unrendered text back.
+_known_normalized = _TextLru(_KNOWN_NORMALIZED_MAX_CHARS)
+
+#: Guards `_normalization_cache` and `_known_normalized`: both are
+#: process-wide, and tool calls run in worker threads.
+_normalization_lock = threading.Lock()
+
+
+def clear_normalization_cache() -> None:
+    """Empty the normalization cache and the known-normalized set.
+
+    Results never depend on the caches (see `format_text`), only the cost of
+    the next parse does: benchmarks and tests call this to start from a cold
+    state.
+    """
+    with _normalization_lock:
+        _normalization_cache.clear()
+        _known_normalized.clear()
 
 
 def format_text(text: str) -> str:
@@ -132,30 +201,109 @@ def format_text(text: str) -> str:
 
     Every module under `models/md/` must call this instead of calling
     `mdformat.text(text)` directly, so the whole engine normalizes
-    consistently -- `get_extent`/`from_text`'s `text == format_text(text)`
-    precondition would otherwise fail as soon as two call sites disagreed on
-    options.
+    consistently -- the `is_normalized(text)` precondition of
+    `get_extent`/`from_text` would otherwise fail as soon as two call sites
+    disagreed on options.
 
     Results are cached (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7):
-    a text seen before -- in particular any text this function returned
-    before, which is recorded as normalized -- is answered from the bounded
-    normalization cache without rendering it again. The result is identical
-    to an uncached render.
+    a text rendered before is answered from the bounded normalization cache
+    without rendering it again. The cache holds computed renders only, so
+    the result is always identical to an uncached render.
 
     Args:
         text: Markdown source to normalize.
 
     Returns:
-        The `mdformat`-normalized text.
+        The `mdformat`-normalized text (`text` itself when it is already
+        normalized).
     """
     assert isinstance(text, str), type(text)
-    cached = _cached_normalization(text)
+    with _normalization_lock:
+        cached = _normalization_cache.get(text)
     if cached is not None:
         return cached
-    result = mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
-    _remember_normalization(text, result)
-    _remember_normalization(result, result)
+    rendered = mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
+    result = text if rendered == text else rendered
+    with _normalization_lock:
+        _normalization_cache.put(text, result)
+        if result is not text:
+            _known_normalized.put(result, result)
     return result
+
+
+def is_normalized(text: str) -> bool:
+    """Return whether `text` is `mdformat`-normalized, i.e. `text == format_text(text)`.
+
+    This is the precondition every `get_extent`/`from_text` implementation
+    across `models/md/` asserts against its own `text` argument (with
+    `not_in_mdformat_message` as the message). A text the engine knows to be
+    normalized -- the output of an earlier render, or a rest handed on by
+    `consume_leading_lines` -- is answered by a lookup; any other text is
+    rendered (and cached) by `format_text`.
+
+    Args:
+        text: Markdown source.
+
+    Returns:
+        `True` iff `text` is normalized.
+    """
+    assert isinstance(text, str), type(text)
+    with _normalization_lock:
+        known = _known_normalized.get(text) is not None
+    if known:
+        return True
+    result = text == format_text(text)
+    return result
+
+
+#: The widest common indentation of a handed-on rest that `consume_leading_lines` removes by
+#: line operations. CommonMark lets most blocks start with up to three spaces of indentation and
+#: strips them, so an `mdformat` render of such a rest removes them too; a rest indented by four
+#: spaces or more starts with an indented code block, which `mdformat` renders as a fenced one
+#: (e.g. the notes of an ordered list item numbered `10.` or `01.`, whose content is indented by
+#: four). Such a rest is rendered instead.
+_MAX_LINE_OPERATION_MARGIN = 3
+
+#: A handed-on rest with a margin that holds a line starting with this character (after its
+#: indentation) is rendered instead of dedented: it may hold an HTML block (e.g. a multi-line
+#: `<!-- ... -->` comment), whose inner lines an `mdformat` render keeps verbatim, with their
+#: indentation, while a dedent would remove it.
+_HTML_BLOCK_START = "<"
+
+
+def _leading_spaces(line: str) -> int:
+    """Return the number of leading space characters of `line`.
+
+    Args:
+        line: one line of text.
+
+    Returns:
+        The length of the run of `" "` characters `line` starts with.
+    """
+    result = len(line) - len(line.lstrip(" "))
+    return result
+
+
+def _verify_hand_off(rest_lines: list[str], rest: str) -> None:
+    """Check a render-free rest against an uncached `mdformat` render of the same lines (`VERIFY_HAND_OFFS`).
+
+    Args:
+        rest_lines: the raw lines of the rest, as cut off the handed-on text.
+        rest: the rest `consume_leading_lines` normalized by line operations.
+
+    Raises:
+        AssertionError: the render differs from `rest`; the message shows both.
+    """
+    rendered = (
+        mdformat.text("\n".join(rest_lines), options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
+        if rest_lines
+        else ""
+    )
+    assert rendered == rest, (
+        "render-free hand-off differs from an mdformat render (VERIFY_HAND_OFFS): "
+        f"got {snippet(rest)!r}, mdformat produces {snippet(rendered)!r}; "
+        f"first difference at line {_first_differing_line(rest, rendered)[0]} of the rest"
+    )
 
 
 def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
@@ -172,18 +320,40 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
     compliant: it can start with the blank line that separated it from the
     consumed block, and the continuation of a list item is indented. Every
     caller cuts `text` at a block boundary, though, and for such a cut the
-    `format_text` render of the rest changes exactly two things: it removes
-    the common indentation (a list item's continuation) and the leading
-    blank lines, and it ends the text with one newline. The rest is
+    `format_text` render of the rest changes only these things: it removes
+    the leading blank lines, removes the common indentation of a list
+    item's continuation, and ends the text with one newline. The rest is
     therefore normalized by exactly those line operations, without a render
     (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7): re-rendering the
     whole rest at every hand-off made a parse O(nodes x length), about 30%
-    of all renders. Over the frozen parse-performance corpus every one of
-    the 19,998 hand-offs equals the render it replaces; the rest is then
-    recorded as normalized (see `format_text`), so the next precondition
-    check on it is a lookup. A top-level rest is never indented
-    (`mdformat` fences code blocks), so the dedent only ever applies to a
-    list item's continuation.
+    of all renders.
+
+    The line operations reproduce the render exactly:
+
+    - A rest with no common indentation (every top-level rest: `mdformat`
+      fences code blocks, so its output never starts an unindented block
+      with indentation) is not dedented at all, so whitespace-only lines
+      inside a fenced code block or a multi-line HTML comment stay as the
+      render keeps them.
+    - A rest indented by a common margin of one to
+      `_MAX_LINE_OPERATION_MARGIN` spaces (counted over its non-blank
+      lines; a list item's continuation) loses at most that many leading
+      spaces on every line. A whitespace-only line inside a fenced code
+      block keeps whatever is left of it, as in the render.
+
+    Two kinds of indented rest cannot be reproduced by line operations, and
+    are rendered with `format_text` instead (which is what the hand-off did
+    before feat-286): a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the
+    rest is an indented code block to `mdformat`), and a margin with a line
+    starting with `_HTML_BLOCK_START` (a possible HTML block, whose inner
+    lines a render keeps verbatim). Both are rare and small: a list item's
+    continuation only.
+
+    A render-free rest is recorded as known to be normalized (see
+    `is_normalized`), so the next precondition check on it is a lookup; it
+    is never handed out by `format_text`, which returns computed renders
+    only. `VERIFY_HAND_OFFS` checks every render-free rest against an
+    uncached render.
 
     The consumed count is measured as the before/after line-count delta
     (`len(text.splitlines()) - len(rest.splitlines())`), not taken as
@@ -214,14 +384,25 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
     assert count >= 0, f"count: '{count}' must not be negative (it is a number of already-consumed lines)."
 
     lines = text.splitlines()
-    rest_lines = textwrap.dedent("\n".join(lines[count:])).split("\n") if lines[count:] else []
-    first = 0
-    while first < len(rest_lines) and not rest_lines[first].strip():
-        first += 1
-    body = "\n".join(rest_lines[first:]).rstrip("\n")
-    rest = f"{body}\n" if body else ""
-    if rest:
-        _remember_normalization(rest, rest)
+    rest_lines = lines[count:]
+    margin = min((_leading_spaces(line) for line in rest_lines if line.strip()), default=0)
+    if margin > _MAX_LINE_OPERATION_MARGIN or (
+        margin > 0 and any(line.lstrip().startswith(_HTML_BLOCK_START) for line in rest_lines)
+    ):
+        rest = format_text("\n".join(rest_lines))
+    else:
+        if margin > 0:
+            rest_lines = [line[min(margin, _leading_spaces(line)) :] for line in rest_lines]
+        first = 0
+        while first < len(rest_lines) and not rest_lines[first].strip():
+            first += 1
+        body = "\n".join(rest_lines[first:]).rstrip("\n")
+        rest = f"{body}\n" if body else ""
+        if VERIFY_HAND_OFFS:
+            _verify_hand_off(lines[count:], rest)
+        if rest:
+            with _normalization_lock:
+                _known_normalized.put(rest, rest)
     consumed = len(lines) - len(rest.splitlines())
 
     result = (rest, consumed)

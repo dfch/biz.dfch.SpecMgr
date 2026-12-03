@@ -15,39 +15,48 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# pylint: disable=protected-access  # these tests inspect the private normalization cache on purpose
+# pylint: disable=protected-access  # these tests inspect the private normalization caches on purpose
 
 """Tests for the normalization fast path of `models/md/_markdown.py` (feat-286, DEC 3c744957).
 
-Two mechanisms make a parse cheap without changing its result:
+Three mechanisms make a parse cheap without changing its result:
 
-- `format_text` answers from a bounded, process-wide normalization cache; every normalized output
-  is recorded as its own normalization (``mdformat`` output is idempotent);
-- `consume_leading_lines` normalizes the rest of a text it hands on by line operations (dedent,
-  leading blank lines removed, one final newline) instead of an ``mdformat`` render.
+- `format_text` answers from a bounded, process-wide cache of computed renders;
+- `is_normalized`, the precondition check of the engine, also answers from a bounded set of texts
+  the engine knows to be normalized without a render (every render's output, since ``mdformat``
+  output is idempotent, and every rest handed on by `consume_leading_lines`);
+- `consume_leading_lines` normalizes the rest of a text it hands on by line operations (leading
+  blank lines removed, a list item continuation's margin removed, one final newline) instead of an
+  ``mdformat`` render, except for the indented rests that line operations cannot reproduce.
 
-Both rely on properties of ``mdformat`` output. The corpus tests below check those properties on
-every hand-off and every render of the frozen parse-performance corpus (all fixtures up to
-60,000 bytes; the two largest feature READMEs are covered by the parse-result goldens of
-``tests/test_parse_perf_golden.py``): each render-free rest must equal an uncached render of the
-same lines, and each render's output must render to itself.
+The hand-off relies on properties of ``mdformat`` output. The table-driven tests compare it with an
+uncached render for every edge case at a block-boundary cut, as the engine's callers make them, and
+the corpus tests check every hand-off and every render of the frozen parse-performance corpus (all
+fixtures up to 60,000 bytes, parsed by the model-level ``parse_<d>`` with `VERIFY_HAND_OFFS` on; the
+two largest feature READMEs are covered by the parse-result goldens of
+``tests/test_parse_perf_golden.py``).
 """
 
 from __future__ import annotations
 
 import importlib
 import json
+import threading
 import unittest
-from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
 import mdformat
 
-from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.models.md import _markdown
-from biz.dfch.specmgr.models.md._markdown import consume_leading_lines, format_text
+from biz.dfch.specmgr.models.md._markdown import (
+    clear_normalization_cache,
+    consume_leading_lines,
+    format_text,
+    is_normalized,
+)
+from tests.test_parse_perf_golden import _parse_fn
 
 #: The repository root (this file lives at ``tests/models/md/``).
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -56,9 +65,8 @@ _CORPUS_DIR = _REPO_ROOT / "tests" / "fixtures" / "parse-perf"
 #: Corpus fixtures up to this size are checked hand-off by hand-off (the check renders every rest).
 _MAX_CHECKED_BYTES = 60_000
 
-#: The `models/md` modules that import `consume_leading_lines` by name.
+#: The `models/md` modules that import `consume_leading_lines` by name and call it.
 _HAND_OFF_MODULES = (
-    "_markdown",
     "markdown_str",
     "markdown_section",
     "markdown_paragraph",
@@ -72,18 +80,23 @@ def _render(text: str) -> str:
     return result
 
 
-class TestNormalizationCache(unittest.TestCase):
-    """`format_text` answers repeated texts from a bounded cache with unchanged results."""
+def _held_chars(lru: _markdown._TextLru) -> int:
+    """The characters an LRU holds, recomputed from its entries."""
+    result = sum(_markdown._TextLru.size(key, value) for key, value in lru.entries.items())
+    return result
+
+
+class _ColdCacheTestCase(unittest.TestCase):
+    """Runs every test against empty caches, and leaves them empty."""
 
     def setUp(self) -> None:
-        """Run every test against a fresh, empty cache."""
-        patchers = [
-            mock.patch.object(_markdown, "_normalization_cache", OrderedDict()),
-            mock.patch.object(_markdown, "_normalization_cache_chars", 0),
-        ]
-        for patcher in patchers:
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        """Empty both caches before and after the test."""
+        clear_normalization_cache()
+        self.addCleanup(clear_normalization_cache)
+
+
+class TestNormalizationCache(_ColdCacheTestCase):
+    """`format_text` answers repeated texts from a bounded cache of computed renders."""
 
     def test_result_equals_an_uncached_render(self) -> None:
         """A first and a repeated call both return the render."""
@@ -91,38 +104,219 @@ class TestNormalizationCache(unittest.TestCase):
         self.assertEqual(_render(text), format_text(text))
         self.assertEqual(_render(text), format_text(text))
 
-    def test_output_is_recorded_as_its_own_normalization(self) -> None:
-        """After one render, the normalized output is answered from the cache without rendering."""
-        normalized = format_text("# Title\n\n\n* a\n")
-        with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
-            self.assertEqual(normalized, format_text(normalized))
-
-    def test_a_non_normalized_text_never_passes_the_precondition(self) -> None:
-        """A cached non-normalized input maps to its normalized form, so `text == format_text(text)` stays false."""
+    def test_repeated_input_is_not_rendered_again(self) -> None:
+        """The second call for the same input is a cache hit."""
         text = "# Title\n\n\n* a\n"
-        format_text(text)
-        self.assertNotEqual(text, format_text(text))
+        expected = format_text(text)
+        with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
+            self.assertEqual(expected, format_text(text))
+
+    def test_normalized_input_is_stored_once(self) -> None:
+        """S1: an input that renders to itself is its own cached value -- one object, counted once."""
+        text = "# Title\n\nParagraph.\n"
+        result = format_text(text)
+        self.assertIs(text, result)
+        self.assertIs(text, _markdown._normalization_cache.entries[text])
+        self.assertEqual(len(text), _markdown._normalization_cache.chars)
+        self.assertNotIn(text, _markdown._known_normalized.entries)
+
+    def test_clear_empties_both_structures(self) -> None:
+        """S2: `clear_normalization_cache` empties the cache and the known-normalized set, counters included."""
+        format_text("# Title\n\n\n* a\n")
+        consume_leading_lines("# Title\n\nParagraph.\n", 1)
+        self.assertGreater(_markdown._normalization_cache.chars, 0)
+        self.assertGreater(_markdown._known_normalized.chars, 0)
+        clear_normalization_cache()
+        for lru in (_markdown._normalization_cache, _markdown._known_normalized):
+            self.assertEqual({}, dict(lru.entries))
+            self.assertEqual(0, lru.chars)
 
     def test_cache_is_bounded_and_evicts_least_recently_used(self) -> None:
         """Past the character bound the oldest entries go; the total stays within the bound."""
-        with mock.patch.object(_markdown, "_NORMALIZATION_CACHE_MAX_CHARS", 100):
+        with mock.patch.object(_markdown._normalization_cache, "max_chars", 100):
             texts = [f"paragraph number {index:03d}\n" for index in range(20)]
             for text in texts:
                 format_text(text)
-            self.assertLessEqual(_markdown._normalization_cache_chars, 100)
-            self.assertNotIn(texts[0], _markdown._normalization_cache)
-            self.assertIn(texts[-1], _markdown._normalization_cache)
-            self.assertEqual(
-                _markdown._normalization_cache_chars,
-                sum(
-                    len(key) + (0 if value is key else len(value))
-                    for key, value in _markdown._normalization_cache.items()
-                ),
-            )
+            cache = _markdown._normalization_cache
+            self.assertLessEqual(cache.chars, 100)
+            self.assertNotIn(texts[0], cache.entries)
+            self.assertIn(texts[-1], cache.entries)
+            self.assertEqual(_held_chars(cache), cache.chars)
+
+    def test_known_set_is_bounded_and_evicts_least_recently_used(self) -> None:
+        """The known-normalized set is bounded by characters the same way."""
+        with mock.patch.object(_markdown._known_normalized, "max_chars", 100):
+            rests = [consume_leading_lines(f"# T\n\nparagraph number {index:03d}\n", 1)[0] for index in range(20)]
+            known = _markdown._known_normalized
+            self.assertLessEqual(known.chars, 100)
+            self.assertNotIn(rests[0], known.entries)
+            self.assertIn(rests[-1], known.entries)
+            self.assertEqual(_held_chars(known), known.chars)
+
+    def test_single_entry_over_the_bound_is_kept(self) -> None:
+        """G3: the newest entry is kept even when it alone exceeds the bound; everything older goes."""
+        for label, lru in (("cache", _markdown._normalization_cache), ("known", _markdown._known_normalized)):
+            with self.subTest(lru=label):
+                with mock.patch.object(lru, "max_chars", 50):
+                    lru.put("small\n", "small\n")
+                    big = "x" * 200 + "\n"
+                    lru.put(big, big)
+                    self.assertEqual([big], list(lru.entries))
+                    self.assertEqual(len(big), lru.chars)
+                    lru.put("small again\n", "small again\n")
+                    self.assertEqual(["small again\n"], list(lru.entries))
+                    self.assertEqual(len("small again\n"), lru.chars)
+
+    def test_concurrent_format_and_evict_keep_the_accounting_exact(self) -> None:
+        """G3: many threads rendering, handing off and evicting leave both counters equal to the held text."""
+        errors: list[BaseException] = []
+
+        def work(seed: int) -> None:
+            try:
+                for index in range(150):
+                    number = (seed * 7 + index) % 40
+                    text = f"# Title {number}\n\n\n* item {number}\n* other {index % 5}\n"
+                    normalized = format_text(text)
+                    self.assertTrue(is_normalized(normalized))
+                    rest, _ = consume_leading_lines(normalized, 1)
+                    self.assertTrue(is_normalized(rest))
+            except BaseException as error:  # pylint: disable=broad-exception-caught  # re-raised below
+                errors.append(error)
+
+        with (
+            mock.patch.object(_markdown._normalization_cache, "max_chars", 600),
+            mock.patch.object(_markdown._known_normalized, "max_chars", 400),
+        ):
+            threads = [threading.Thread(target=work, args=(seed,)) for seed in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            self.assertEqual([], errors)
+            for lru in (_markdown._normalization_cache, _markdown._known_normalized):
+                self.assertEqual(_held_chars(lru), lru.chars)
+                self.assertLessEqual(lru.chars, lru.max_chars)
 
 
-class TestRenderFreeHandOff(unittest.TestCase):
-    """`consume_leading_lines` returns what a render of the rest would return, without rendering."""
+class TestKnownNormalized(_ColdCacheTestCase):
+    """G2: engine-asserted facts answer the precondition check only, never `format_text`."""
+
+    def test_a_non_normalized_text_never_passes_the_precondition(self) -> None:
+        """A non-normalized input stays non-normalized, cached or not."""
+        text = "# Title\n\n\n* a\n"
+        self.assertFalse(is_normalized(text))
+        self.assertFalse(is_normalized(text))
+
+    def test_render_output_passes_the_precondition_without_a_render(self) -> None:
+        """The output of a render is known to be normalized (idempotence)."""
+        normalized = format_text("# Title\n\n\n* a\n")
+        with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
+            self.assertTrue(is_normalized(normalized))
+
+    def test_hand_off_rest_passes_the_precondition_without_a_render(self) -> None:
+        """A handed-on rest is known to be normalized."""
+        rest, _ = consume_leading_lines("# Title\n\nParagraph one.\n\nParagraph two.\n", 1)
+        with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
+            self.assertTrue(is_normalized(rest))
+
+    def test_format_text_never_returns_an_unrendered_rest(self) -> None:
+        """`format_text` renders a handed-on rest instead of answering from the known set."""
+        rest, _ = consume_leading_lines("# Title\n\nParagraph one.\n\nParagraph two.\n", 1)
+        expected = _render(rest)
+        with mock.patch.object(mdformat, "text", wraps=mdformat.text) as render:
+            self.assertEqual(expected, format_text(rest))
+        self.assertEqual(1, render.call_count)
+
+    def test_format_text_never_returns_an_unrendered_output(self) -> None:
+        """`format_text` of an earlier output is rendered too: only renders of the very input are cached."""
+        normalized = format_text("# Title\n\n\n* a\n")
+        with mock.patch.object(mdformat, "text", wraps=mdformat.text) as render:
+            self.assertEqual(normalized, format_text(normalized))
+        self.assertEqual(1, render.call_count)
+
+
+#: A loose ordered list of more than nine items as ``mdformat`` renders it: zero-padded markers,
+#: so the content of every item is indented by four (the notes of item 01).
+_PADDED_LOOSE_LIST = (
+    "01. item 1\n\n    notes of item 1\n\n" + "".join(f"{i:02d}. item {i}\n\n" for i in range(2, 12))[:-1]
+)
+
+#: G1 -- ``(name, text, count)``: a normalized text and a block-boundary cut of it, as the engine's
+#: callers make them (after a heading, a paragraph, a list item's own paragraph, or a whole block).
+_BLOCK_BOUNDARY_CUTS: tuple[tuple[str, str, int], ...] = (
+    ("whitespace-only line in a fence, top level", "# T\n\n```\na\n   \nb\n```\n", 1),
+    ("whitespace-only line in an HTML comment, top level", "# T\n\n<!--\nx\n   \ny\n-->\n", 1),
+    ("whitespace-only line in a fence, list continuation", "- a\n\n  ```\n  x\n     \n  y\n  ```\n", 1),
+    ("whitespace-only line in an HTML comment, list continuation", "- a\n\n  <!--\n  x\n     \n  y\n  -->\n", 1),
+    ("one-line HTML comment in a list continuation", "- a\n\n  <!-- note -->\n\n  notes\n", 1),
+    ("fenced code in a list continuation", "- a\n\n  ```python\n  x = 1\n\n  y\n  ```\n", 1),
+    ("fenced code after notes in a list continuation", "- a\n\n  notes\n\n  ```\n  code\n  ```\n", 1),
+    ("nested list in a list continuation", "- a\n\n  notes\n\n  - b\n  - c\n", 1),
+    ("nested list with its own notes", "- a\n\n  - b\n\n    nested notes\n\n  - c\n", 1),
+    ("block quote in a list continuation", "- a\n\n  > q\n  > r\n", 1),
+    ("ordered list cut mid-list", "1. a\n2. b\n3. c\n", 1),
+    ("zero-padded ordered list cut before item 02", "".join(f"{i:02d}. item\n" for i in range(1, 12)), 1),
+    ("zero-padded ordered list cut before item 10", "".join(f"{i:02d}. item\n" for i in range(1, 12)), 9),
+    ("marker width 2, notes indented by 3", "1. a\n\n   notes\n", 1),
+    ("marker width 3, notes indented by 4", "10. a\n\n    notes\n", 1),
+    ("zero-padded loose list cut after item 01 and its notes", _PADDED_LOOSE_LIST, 4),
+    (
+        "zero-padded loose list cut before item 10",
+        _PADDED_LOOSE_LIST,
+        _PADDED_LOOSE_LIST.splitlines().index("10. item 10"),
+    ),
+    ("item 01 of a zero-padded list, as its caller renders it alone", "1. item 1\n\n   notes of item 1\n", 1),
+    ("marker width 4, notes indented by 5", "100. a\n\n     notes\n", 1),
+    ("loose bullet list cut after the first item", "- a\n\n- b\n\n- c\n", 1),
+    ("block quote, top level", "# T\n\n> quote\n> more\n", 1),
+    ("section body with a sub-section", "## A\n\ntext\n\n### B\n\nmore\n", 1),
+    ("empty rest: count at the end", "# T\n\nParagraph.\n", 3),
+    ("empty rest: count past the end", "# T\n\nParagraph.\n", 7),
+    ("empty text", "", 0),
+)
+
+#: ``(name, text, count)``: cuts that are not block boundaries. No caller makes them, and a
+#: render-free rest cannot match a render there: a render re-reads the cut-open block (e.g. the
+#: lines after a cut inside a fence are a paragraph plus a new, empty fence to ``mdformat``).
+_NON_BOUNDARY_CUTS: tuple[tuple[str, str, int], ...] = (
+    ("inside a fenced code block, top level", "# T\n\n```\na\n   \nb\n```\n", 3),
+    ("inside a fenced code block, list continuation", "- a\n\n  ```\n  x\n  y\n  ```\n", 3),
+    ("inside a multi-line HTML comment", "# T\n\n<!--\nx\n   \ny\n-->\n", 3),
+)
+
+
+class TestHandOffMatchesRenders(_ColdCacheTestCase):
+    """G1: the render-free hand-off equals an uncached render at every block-boundary cut."""
+
+    def test_block_boundary_cuts(self) -> None:
+        """Each case's rest equals the render of the same lines, and `consumed` is the line-count delta."""
+        for name, text, count in _BLOCK_BOUNDARY_CUTS:
+            with self.subTest(case=name):
+                self.assertEqual(text, _render(text), "the test text itself must be normalized")
+                lines = text.splitlines()[count:]
+                expected = _render("\n".join(lines)) if lines else ""
+                with mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True):
+                    rest, consumed = consume_leading_lines(text, count)
+                self.assertEqual(expected, rest)
+                self.assertEqual(len(text.splitlines()) - len(rest.splitlines()), consumed)
+
+    def test_whitespace_only_rest(self) -> None:
+        """A rest of whitespace-only lines is empty, as its render (no normalized text ends this way)."""
+        text = "Paragraph.\n\n   \n  \n"
+        self.assertEqual(("", 4), consume_leading_lines(text, 1))
+        self.assertEqual("", _render("\n".join(text.splitlines()[1:])))
+
+    def test_whitespace_only_lines_are_kept(self) -> None:
+        """E1: a whitespace-only line inside a fence or a comment is not emptied."""
+        self.assertEqual("```\na\n   \nb\n```\n", consume_leading_lines("# T\n\n```\na\n   \nb\n```\n", 1)[0])
+        self.assertEqual("```\nx\n   \ny\n```\n", consume_leading_lines("- a\n\n  ```\n  x\n     \n  y\n  ```\n", 1)[0])
+
+    def test_non_boundary_cuts_do_not_match(self) -> None:
+        """Documents the limit of the line operations: a cut inside a block differs from a render."""
+        for name, text, count in _NON_BOUNDARY_CUTS:
+            with self.subTest(case=name):
+                lines = text.splitlines()[count:]
+                self.assertNotEqual(_render("\n".join(lines)), consume_leading_lines(text, count)[0])
 
     def test_list_item_continuation_is_dedented(self) -> None:
         """A list item's indented notes paragraph is handed on dedented, like a render does."""
@@ -132,24 +326,46 @@ class TestRenderFreeHandOff(unittest.TestCase):
         self.assertEqual("Notes paragraph,\nsecond line.\n", rest)
         self.assertEqual(2, consumed)
 
-    def test_rest_is_recorded_as_normalized(self) -> None:
-        """The handed-on rest passes the next precondition check without a render."""
-        rest, _ = consume_leading_lines("# Title\n\nParagraph one.\n\nParagraph two.\n", 1)
-        with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
-            self.assertEqual(rest, format_text(rest))
-
     def test_hand_off_does_not_render(self) -> None:
-        """No `mdformat` render happens inside the hand-off itself."""
+        """No `mdformat` render happens inside a line-operation hand-off."""
         with mock.patch.object(mdformat, "text", side_effect=AssertionError("rendered")):
-            rest, consumed = consume_leading_lines("# Title\n\nParagraph.\n", 1)
-        self.assertEqual(("Paragraph.\n", 2), (rest, consumed))
+            self.assertEqual(("Paragraph.\n", 2), consume_leading_lines("# Title\n\nParagraph.\n", 1))
+            self.assertEqual(("notes\n", 2), consume_leading_lines("- a\n\n  notes\n", 1))
+
+    def test_rests_line_operations_cannot_reproduce_are_rendered(self) -> None:
+        """A margin of four or more, or an HTML-looking line in an indented rest, is rendered."""
+        for text in ("10. a\n\n    notes\n", "- a\n\n  <!-- note -->\n\n  notes\n"):
+            with self.subTest(text=text):
+                with mock.patch.object(mdformat, "text", wraps=mdformat.text) as render:
+                    rest, _ = consume_leading_lines(text, 1)
+                self.assertEqual(1, render.call_count)
+                self.assertEqual(_render("\n".join(text.splitlines()[1:])), rest)
 
 
-class TestFastPathMatchesRendersOnTheCorpus(unittest.TestCase):
+class TestVerifyMode(_ColdCacheTestCase):
+    """I2: `VERIFY_HAND_OFFS` checks every render-free rest against an uncached render."""
+
+    def test_matching_hand_off_passes(self) -> None:
+        """A block-boundary hand-off passes the check."""
+        with mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True):
+            self.assertEqual(("Paragraph.\n", 2), consume_leading_lines("# Title\n\nParagraph.\n", 1))
+
+    def test_mismatching_hand_off_raises(self) -> None:
+        """A rest that differs from its render raises `AssertionError` naming the verify mode."""
+        with mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True):
+            with self.assertRaisesRegex(AssertionError, "VERIFY_HAND_OFFS"):
+                consume_leading_lines("# T\n\n```\na\n\nb\n```\n", 3)
+
+    def test_off_by_default(self) -> None:
+        """The verify mode is opt-in."""
+        self.assertFalse(_markdown.VERIFY_HAND_OFFS)
+
+
+class TestFastPathMatchesRendersOnTheCorpus(_ColdCacheTestCase):
     """Every hand-off and every render of a corpus parse satisfies the properties the fast path relies on."""
 
     def _check(self, name: str) -> None:
-        """Parse one fixture with checking wrappers around the hand-off and the render."""
+        """Parse one fixture with checking wrappers around the hand-off and the render, verify mode on."""
         entry = next(
             e for e in json.loads((_CORPUS_DIR / "MANIFEST.json").read_text(encoding="utf-8")) if e["name"] == name
         )
@@ -161,7 +377,13 @@ class TestFastPathMatchesRendersOnTheCorpus(unittest.TestCase):
         def checking_hand_off(source: str, count: int) -> tuple[str, int]:
             rest, consumed = original_hand_off(source, count)
             lines = source.splitlines()[count:]
-            expected = _render("\n".join(lines)) if lines else ""
+            expected = (
+                original_render(
+                    "\n".join(lines), options=_markdown._MDFORMAT_OPTIONS, extensions=_markdown._MDFORMAT_EXTENSIONS
+                )
+                if lines
+                else ""
+            )
             self.assertEqual(expected, rest, f"{name}: render-free rest differs from a render")
             hand_offs["count"] += 1
             return rest, consumed
@@ -180,15 +402,13 @@ class TestFastPathMatchesRendersOnTheCorpus(unittest.TestCase):
             for module in _HAND_OFF_MODULES
         ]
         patchers += [
-            mock.patch.object(_markdown, "_normalization_cache", OrderedDict()),
-            mock.patch.object(_markdown, "_normalization_cache_chars", 0),
+            mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True),
             mock.patch.object(mdformat, "text", checking_render),
         ]
         for patcher in patchers:
             patcher.start()
             self.addCleanup(patcher.stop)
-        outcome = validate(type=entry["type"], content=text, full=True)
-        self.assertTrue(outcome.valid, outcome.errors)
+        _parse_fn(entry["type"])(text)
         self.assertGreater(hand_offs["count"], 0)
 
 

@@ -22,7 +22,7 @@ from __future__ import annotations
 from pydantic import computed_field
 
 from .markdown_str import MarkdownStr
-from ._markdown import format_text, not_in_mdformat_message, parse
+from ._markdown import is_normalized, not_in_mdformat_message, parse
 from .markdown import markdown
 
 
@@ -55,7 +55,7 @@ class MarkdownComment(MarkdownStr):
                 comment block's own `.map`.
         """
         assert isinstance(text, str), type(text)
-        assert text == format_text(text), not_in_mdformat_message(text)
+        assert is_normalized(text), not_in_mdformat_message(text)
         assert not cls._get_field_names(), f"{cls.__name__}: leaf-only, must not declare any nested fields"
 
         own_type = cls._metadata.get("type")
@@ -102,7 +102,7 @@ class MarkdownComment(MarkdownStr):
             A new instance with `_value` set to `text` verbatim.
         """
         assert isinstance(text, str), f"text: '{type(text)}' != 'str'."
-        assert text == format_text(text), not_in_mdformat_message(text)
+        assert is_normalized(text), not_in_mdformat_message(text)
         assert not cls._get_field_names(), f"{cls.__name__}: leaf-only, must not declare any nested fields"
 
         tokens = parse(text)

@@ -70,7 +70,7 @@ from ....models.md import (
     alias,
     AliasType,
 )
-from ....models.md._markdown import format_text, not_in_mdformat_message, parse
+from ....models.md._markdown import is_normalized, not_in_mdformat_message, parse
 from ....models.md._ordering import validate_newest_first
 
 
@@ -206,7 +206,7 @@ class OutcomeBlocks(MarkdownStr):
                 non-accepted top-level block or at the end of `text`.
         """
         assert isinstance(text, str), type(text)
-        assert text == format_text(text), not_in_mdformat_message(text)
+        assert is_normalized(text), not_in_mdformat_message(text)
 
         tokens = parse(text)
 

@@ -494,3 +494,11 @@ _.namespace_prefixes
 # feat-275-svg Task 240.100: `_security.py` sets the expat namespace-declaration handler (called by expat's C
 # code for every `xmlns`/`xmlns:x` declaration, which it does not report as an attribute).
 _.StartNamespaceDeclHandler
+
+# --- feat-286-md-parse-perf (Phase 127) -----------------------------------
+# `models.md._markdown.clear_normalization_cache()`: empties the parser's
+# normalization caches so a benchmark or test starts from a cold state. Only
+# tests and the feature's benchmark scripts call it -- results never depend on
+# the caches, so `src/` itself never needs to. Kept public-in-module so those
+# callers stop reaching into the private cache structures.
+clear_normalization_cache
