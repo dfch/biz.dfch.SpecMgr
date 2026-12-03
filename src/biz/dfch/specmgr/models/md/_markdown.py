@@ -71,11 +71,24 @@ _MDFORMAT_EXTENSIONS = {"simple_breaks"}
 #: (see `format_text`): keys plus values, a value that is its own key counted
 #: once. When an insert pushes the total past it, the least recently used
 #: entries are evicted. The cache only ever holds text, never parsed objects.
-_NORMALIZATION_CACHE_MAX_CHARS = 32_000_000
+#:
+#: Chosen by measurement (feat-286 Task 127.140, bounds of 1 to 32 million
+#: characters per structure and clearing after every parse, on the frozen
+#: parse-performance corpus): every bound parses at the same speed within the
+#: +/-2% noise band, also the 279 KB feature README, because the engine only
+#: re-reads texts it produced moments before, so the least recently used
+#: entries are never needed again; clearing after every parse was 6% slower in
+#: a whole-corpus pass. Unbounded, one parse of that README leaves 8.6 million
+#: characters (17 MB: CPython stores text with a non-ASCII character such as
+#: `—` at 2 bytes per character) and the whole corpus 27 million (40 MB); with
+#: this bound, both structures together keep at most 2 million characters
+#: (measured: 1.9 million, 3.9 MB, after the whole corpus).
+_NORMALIZATION_CACHE_MAX_CHARS = 1_000_000
 
 #: Upper bound, in characters, of the text held by the known-normalized set
-#: (see `is_normalized`), evicted the same way.
-_KNOWN_NORMALIZED_MAX_CHARS = 32_000_000
+#: (see `is_normalized`), evicted the same way; chosen with
+#: `_NORMALIZATION_CACHE_MAX_CHARS`.
+_KNOWN_NORMALIZED_MAX_CHARS = 1_000_000
 
 #: Opt-in verify mode of the render-free hand-off (feat-286): when `True`,
 #: `consume_leading_lines` also renders every rest it normalized by line

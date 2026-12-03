@@ -27,8 +27,9 @@ It also pins the isolation rules (ACC-001): fixtures carry a sentinel frontmatte
 a real document id, and no fixture has a ``.md`` extension or matches the ``specmgr-lint``
 pre-commit hook's file pattern, so no document scan, listing tool or lint gate ever selects one.
 
-The test never parses a fixture: a full parse of the corpus takes minutes, which is exactly the
-problem the corpus exists to measure.
+The test never parses a fixture: it only guards the bytes the benchmark measures. Parsing the
+corpus is the job of ``tests/test_parse_perf_golden.py`` (parse results) and
+``tests/models/md/test_normalization_fast_path.py`` (the normalization fast path).
 """
 
 from __future__ import annotations
