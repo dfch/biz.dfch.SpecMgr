@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: progress
+status: review
 type: feat
-updated: '2026-12-03T15:27:48.000+01:00'
+updated: '2026-12-03T15:35:29.000+01:00'
 version: 1.0.0
 ---
 
@@ -583,6 +583,16 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 15:35:29.000+01:00 - Phase 131 verified; status → review; pushed for CI and a fourth review
+
+The orchestrator checked Phase 131 independently:
+- `git diff 491b051d -- src/` touches only `models/md/_markdown.py` (+156/−2: the render cache and its helpers).
+- No frozen fixture or golden file changed since 7a2b30b3.
+- The working tree is clean, and no background process is left running.
+- The golden, `models/md` and corpus tests pass (515 tests plus 456 subtests).
+
+The status went back to `review`, the branch is pushed to PR #287, and a fourth `feat-reviewer` review follows once CI is green.
 
 #### 2026-12-03 15:27:48.000+01:00 - Phase 131 done: sound memoization; byte-identical by construction; revised ACC-006 met (1.14×)
 
