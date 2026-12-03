@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: progress
+status: review
 type: feat
-updated: '2026-12-03T08:40:00.000+01:00'
+updated: '2026-12-03T08:41:19.000+01:00'
 version: 1.0.0
 ---
 
@@ -329,6 +329,35 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 
 Every finding is handled in Phase 127. Quality comes before speed: a correction may cost time, but never byte-identical results.
 
+#### Full-repository verification (Phase 128, 2026-12-03)
+
+Script: `bin/128-10-01-verify-all-docs.py`. Results: `results/full-repo-verify.{json,md}`.
+
+**Method.** Every specmgr document of the repository is parsed by both engines, each in its own process and through the same entry point, the domain registry's `parse_text` (identical at both commits). The documents are every `.specmgr/feat/*/README.md` and every sharded `docs/<type>/<lang>/<2-hex>/` document, in every language.
+- **Old engine:** an extract of `src/` at `491b051d`, put first on `PYTHONPATH`.
+- **New engine:** `bba4ddc0`, run twice. Once with the normalization cache cleared before each document, for timing. Once with `VERIFY_HAND_OFFS` on, so every render-free hand-off is checked against a real `mdformat` render.
+
+For each document the script compares the per-node record (`[cls, _path, _line, len(_value), sha256(_value)]`, the golden format), the node count, the sha256 of the public `model_dump` and of the rendered body, or, for a broken document, the exception type and full message.
+
+**Result: 189 of 189 documents identical, 0 differences, 0 verify failures.**
+
+| Type | Documents | Identical | Verify OK | CPU old (s) | CPU new (s) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `dec` | 51 | 51 | 51 | 13.10 | 3.12 |
+| `feat` | 109 | 109 | 109 | 287.23 | 60.55 |
+| `gol` | 2 | 2 | 2 | 0.03 | 0.01 |
+| `qa` | 4 | 4 | 4 | 5.04 | 1.16 |
+| `req` | 14 | 14 | 14 | 0.47 | 0.13 |
+| `sop` | 3 | 3 | 3 | 2.90 | 0.55 |
+| `sysrs` | 1 | 1 | 1 | 0.67 | 0.15 |
+| `tsk` | 4 | 4 | 4 | 0.55 | 0.13 |
+| `txt` | 1 | 1 | 1 | 0.08 | 0.03 |
+| **all** | **189** | **189** | **189** | **310.07** | **65.83** (4.7×) |
+
+**Limits of this run, stated plainly:**
+- Every repository document parses today, so equal error messages on real broken documents were not exercised here. The 9 mutation error goldens (Task 110.120/127.110) cover that path.
+- The repository has no `uc`, `prb`, `rsk`, `vcr`, `set` or `svg` documents and no language variants. The corpus's examples and synthetic series cover those five markdown types, and `svg` is not parsed by `models/md`.
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -391,8 +420,8 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 
 #### Phase 128: Full-Repository Verification
 
-- [ ] Task 128.100: Write `bin/128-10-01-verify-all-docs.py`. It parses every specmgr document of this repository (every feature README and every document under `docs/<type>/<lang>/`, all languages) twice, in separate processes: with the pre-fix engine from a temporary checkout of `491b051d`, and with the new engine with the Task 127.150 verify mode on. For each document it records the per-node record (`_path`, `_line`, `_value` sha256, plus the `model_dump` and rendered-body sha256), or the full parse error message for a broken document, and the parse CPU time; then it compares both sides byte for byte.
-- [ ] Task 128.110: Run it and record the results per type: the number of documents, identical parses, identical errors, differences (each investigated and fixed, with a regression test), verify-mode failures, and the old vs. new total CPU time for the whole repository.
+- [x] Task 128.100: Write `bin/128-10-01-verify-all-docs.py`. It parses every specmgr document of this repository (every feature README and every document under `docs/<type>/<lang>/`, all languages) twice, in separate processes: with the pre-fix engine from a temporary checkout of `491b051d`, and with the new engine with the Task 127.150 verify mode on. For each document it records the per-node record (`_path`, `_line`, `_value` sha256, plus the `model_dump` and rendered-body sha256), or the full parse error message for a broken document, and the parse CPU time; then it compares both sides byte for byte.
+- [x] Task 128.110: Run it and record the results per type: the number of documents, identical parses, identical errors, differences (each investigated and fixed, with a regression test), verify-mode failures, and the old vs. new total CPU time for the whole repository.
 
 #### Phase 130: Verify and Close
 
@@ -403,7 +432,7 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 
 ### Current Status
 
-**As of 2026-12-03**: In progress; **Phase 127 is complete**. Phases 100 to 125 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), **ACC-006 met** (total 79.7 s → 14.0 s, `feat-l-1` 20.5 s → 3.5 s), and option C left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 sent the status back to `progress`. Phase 127 corrected every finding (Tasks 127.100 to 127.170). The hand-off now matches the pre-fix render also for whitespace-only lines in fences and comments, and renders the two indented rests that line operations cannot reproduce. `format_text` returns computed renders only, and the precondition checks use `is_normalized`. An opt-in verify mode exists, and a ninth error golden is recorded. Both cache bounds are 1 million characters, chosen by measurement (Design Notes "Cache bound study"). The phase-end gate is green (full suite 7,023 passed, 18 skipped), and the `fix-b2` runs still meet ACC-006: total 14.20 s, `feat-l-1` 3.75 s. Next: Phase 128 (every repository document, old engine against new engine).
+**As of 2026-12-03**: In progress; **Phase 127 is complete**. Phases 100 to 125 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), **ACC-006 met** (total 79.7 s → 14.0 s, `feat-l-1` 20.5 s → 3.5 s), and option C left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 sent the status back to `progress`. Phase 127 corrected every finding (Tasks 127.100 to 127.170). The hand-off now matches the pre-fix render also for whitespace-only lines in fences and comments, and renders the two indented rests that line operations cannot reproduce. `format_text` returns computed renders only, and the precondition checks use `is_normalized`. An opt-in verify mode exists, and a ninth error golden is recorded. Both cache bounds are 1 million characters, chosen by measurement (Design Notes "Cache bound study"). The phase-end gate is green (full suite 7,023 passed, 18 skipped), and the `fix-b2` runs still meet ACC-006: total 14.20 s, `feat-l-1` 3.75 s. **Phase 128 is complete**: all 189 repository documents parse identically under the pre-fix engine (`491b051d`) and the new engine (`bba4ddc0`). That covers per-node `_path`/`_line`/`_value`, `model_dump` and the rendered body. The verify mode found no hand-off that differs from a render. Whole-repository parse CPU time fell from 310.1 s to 65.8 s (4.7×). Status back to `review`, and the corrections are pushed to PR #287.
 
 ### Blockers
 
@@ -412,6 +441,15 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 08:41:19.000+01:00 - Phase 128 done: all 189 repository documents identical; status → review
+
+`bin/128-10-01-verify-all-docs.py` parsed every repository document with the pre-fix engine (`491b051d`) and the new engine (`bba4ddc0`), plus a third run with `VERIFY_HAND_OFFS` on.
+- All 189 of 189 documents are identical: 51 `dec`, 109 `feat`, 2 `gol`, 4 `qa`, 14 `req`, 3 `sop`, 1 `sysrs`, 4 `tsk`, 1 `txt`.
+- There were 0 verify failures.
+- Whole-repository parse CPU time fell from 310.1 s to 65.8 s (4.7×).
+
+Limits: no repository document is broken, so the error path is covered by the mutation goldens only. Types without repository documents are covered by the corpus. The status went back to `review`, and the Phase 127 and 128 commits are pushed to PR #287.
 
 #### 2026-12-03 08:40:00.000+01:00 - Task 127.170 done: phase-end gate green; Phase 127 complete
 
