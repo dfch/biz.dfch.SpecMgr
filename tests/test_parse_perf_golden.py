@@ -206,6 +206,14 @@ MUTATIONS: dict[str, tuple[str, Callable[[str], str]]] = {
         "qa-m-1",
         lambda t: _replace_once(t, "> **1.0020**: Should", "> **1.20**: Should"),
     ),
+    "set-code-block-in-item-notes": (
+        "set-example-1",
+        lambda t: _replace_once(
+            t,
+            "  off against power output.\n",
+            "  off against power output.\n\n  ```\n  stray code block in the notes\n  ```\n",
+        ),
+    ),
     "uc-extensions-heading-renamed": (
         "uc-n0050-1",
         lambda t: _replace_once(t, "\n## Extensions\n", "\n## Extension\n"),
