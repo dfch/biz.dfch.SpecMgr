@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: progress
+status: review
 type: feat
-updated: '2026-12-03T11:21:00.000+01:00'
+updated: '2026-12-03T11:22:09.000+01:00'
 version: 1.0.0
 ---
 
@@ -498,6 +498,10 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 11:22:09.000+01:00 - Phase 129 verified; status → review; pushed for CI and the third review
+
+The orchestrator checked Phase 129 independently. The working tree is clean. No frozen fixture or golden file changed between 5dd257db and 9d7cfc18. Follow-up issue #288 is open. No background process of the implementer is left running. The golden, `models/md` and corpus tests pass (526 tests plus 392 subtests). The status went back to `review`, the branch is pushed to PR #287, and a third `feat-reviewer` review follows once CI is green.
 
 #### 2026-12-03 11:21:00.000+01:00 - Phase 129 done: second review corrected; phase-end gate green
 
