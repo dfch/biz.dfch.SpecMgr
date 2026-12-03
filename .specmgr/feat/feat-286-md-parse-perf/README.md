@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: review
+status: progress
 type: feat
-updated: '2026-12-02T17:06:48.000+01:00'
+updated: '2026-12-03T07:16:53.000+01:00'
 version: 1.0.0
 ---
 
@@ -278,6 +278,30 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
   - pylint (advisory) rates the changed modules 10.00/10.
   - The full suite passes in every pre-commit run (6,369 passed, 18 skipped at 186adffc).
 
+#### Review findings (2026-12-03)
+
+`feat-reviewer` review of `491b051d..df7f01f4`. The full report was relayed in the session; summary:
+
+- **E1:** `textwrap.dedent` empties whitespace-only lines, which `mdformat` keeps inside fenced code blocks and HTML comments, so results are not byte-identical for such input. The corpus has no such line.
+- **G1:** too few edge-case tests for the hand-off.
+- **G2:** the unverified render-free rest is served by the public `format_text`.
+- **G3:** no thread-safety or oversize-entry tests.
+- **D1:** `feat-l-1` was measured at 3.52 s, not 3.4 s.
+- **D2:** the baseline totals quoted are wall time; the CPU totals are 79.75 s and 79.62 s.
+- **D3:** "exactly two/three things" wording.
+- **D4:** the memory understated (2 bytes per character for non-ASCII text).
+- **D5:** stale sibling docstrings.
+- **D6:** stale Current Status, "14 types", the golden runtime, the number of line-numbered error messages.
+- **S1:** duplicate cache copies.
+- **S2:** private resets duplicated.
+- **S3:** a no-op patch, and failure messages cut short by `validate`.
+- **I1:** the cache size is unmeasured.
+- **I2:** an opt-in verify mode.
+- **I3:** an error mutation in a list continuation.
+- **P1 to P7:** positives.
+
+Every finding is handled in Phase 127. Quality comes before speed: a correction may cost time, but never byte-identical results.
+
 #### Correctness goldens (Task 110.120)
 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
@@ -326,6 +350,22 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 - [x] Task 125.100: (Decided 2026-12-02 by dfch: leave it. Option C is not pursued and no follow-up issue is opened; option B meets the target, and the slowest document now parses in 3.5 s.) Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
 
+#### Phase 127: Review Corrections
+
+- [ ] Task 127.100: E1 + D3 (review findings, Design Notes "Review findings (2026-12-03)"). Replace `textwrap.dedent` in `consume_leading_lines` with a dedent that computes the common margin over the non-blank lines and removes at most that many leading characters from every line, so whitespace-only lines in fenced code blocks and HTML comments stay as `mdformat` keeps them; skip the dedent when the margin is 0; correct the "what the render changes" wording in `_markdown.py`, the DEC and AGENTS.md.
+- [ ] Task 127.110: G1 + I3. Add a table-driven test comparing the render-free hand-off with an uncached `mdformat` render for every edge case (whitespace-only lines in a fence and in an HTML comment, at top level and in a list continuation; fenced code in a list continuation; a nested list in a continuation; an ordered list cut mid-list, including zero-padded lists of 10 or more items; list items with marker width 3 and 4; a block quote; an empty or whitespace-only rest; `count` at and past the end); add one error-golden mutation inside a dedented list-item notes paragraph as a new, deliberately recorded `errors.json` entry, with every existing entry byte-identical.
+- [ ] Task 127.120: G2. Keep engine-asserted facts out of `format_text`'s public result: the render-free rest goes into a separate, bounded "known normalized" set that only the precondition checks consult (a helper such as `is_normalized(text)`), and `format_text` returns only computed renders, so the `mdformat` MCP tool and CLI, `check_translation_drift` and the other `format_text` users never get an unverified text back.
+- [ ] Task 127.130: G3, S1, S2, S3. Add tests for the oversize-entry guard and a multi-threaded format/evict stress test checking the character accounting (G3); store the input itself as its value when the render equals it, so no duplicate copy is kept (S1); add a `clear_normalization_cache()` helper and use it in the tests and the benchmark instead of their private resets (S2); drop the no-op `_markdown` patch and check the corpus through the model-level `parse_<d>`, so failure messages are complete (S3).
+- [ ] Task 127.140: I1, measured rather than assumed. Benchmark the corpus (benchmark script, two runs each, CPU time, quiet machine) and measure memory (retained cache characters and bytes, peak and retained `tracemalloc`, process RSS after a full-corpus parse) for cache bounds of 1, 2, 4, 8, 16 and 32 million characters and for clearing at the end of every root `from_text` call; every variant must keep all goldens byte-identical; choose the smallest memory footprint whose speed is within the ±2% noise band of the best variant; record the table and the choice.
+- [ ] Task 127.150: I2. Add an opt-in verify mode (a module-level switch, no environment variable): when it is on, every render-free rest is also rendered and must equal it, else an `AssertionError`; the tests switch it on, and Phase 128 uses it.
+- [ ] Task 127.160: D1, D2, D4, D5, D6. Correct the numbers and wording in the plan, the DEC, AGENTS.md, CHANGELOG.md and the docstrings: `feat-l-1` 3.5 s; the baseline CPU totals 79.75 s and 79.62 s; the real memory figures (2 bytes per character for non-ASCII text, the per-parse fill after the fix); the sibling docstrings that still describe a re-render; Current Status, the ACC-001 type wording ("every markdown whole-body type", no cardinal count), the golden test's runtime, and the number of error messages with line numbers.
+- [ ] Task 127.170: Phase-end gate. All model and error goldens byte-identical, except the one deliberately added error entry; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed modules; `specmgr docs` drift clean; two benchmark runs at the final commit, recorded as `results/fix-b2-*`, still meeting ACC-006; the plan updated.
+
+#### Phase 128: Full-Repository Verification
+
+- [ ] Task 128.100: Write `bin/128-10-01-verify-all-docs.py`. It parses every specmgr document of this repository (every feature README and every document under `docs/<type>/<lang>/`, all languages) twice, in separate processes: with the pre-fix engine from a temporary checkout of `491b051d`, and with the new engine with the Task 127.150 verify mode on. For each document it records the per-node record (`_path`, `_line`, `_value` sha256, plus the `model_dump` and rendered-body sha256), or the full parse error message for a broken document, and the parse CPU time; then it compares both sides byte for byte.
+- [ ] Task 128.110: Run it and record the results per type: the number of documents, identical parses, identical errors, differences (each investigated and fixed, with a regression test), verify-mode failures, and the old vs. new total CPU time for the whole repository.
+
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
@@ -335,7 +375,7 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Task 125.100 is decided: option C is left (dfch). Status `review`: the branch is pushed and a PR against `dev` is open. Moving to `done` happens after the merge (SOP 1e6d965c).
+**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Task 125.100 is decided: option C is left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 found one error (E1: whitespace-only lines in fences and comments are emptied by the render-free hand-off) plus gaps, discrepancies, smells and improvements, so the status went back to `progress`. Phase 127 corrects every finding, and Phase 128 verifies the new engine against the pre-fix engine on every specmgr document in the repository.
 
 ### Blockers
 
@@ -344,6 +384,10 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 07:16:53.000+01:00 - Review findings; Phases 127 and 128 added; status → progress
+
+The `feat-reviewer` review found E1: the render-free hand-off empties whitespace-only lines inside fenced code blocks and HTML comments, which `mdformat` keeps. That breaks the byte-identical claim for such input, which the corpus does not contain. It also found G1–G3, D1–D6, S1–S3 and I1–I3. dfch decided to fix every finding (Phase 127, delegated). I1 is measured, not assumed: quality before time, real numbers. Afterwards, the new engine is verified against the pre-fix engine on every specmgr document in the repository (Phase 128). The status went back from `review` to `progress`.
 
 #### 2026-12-02 17:06:48.000+01:00 - Task 125.100 decided; status → review; PR
 
