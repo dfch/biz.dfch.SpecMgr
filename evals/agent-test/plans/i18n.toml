@@ -1984,7 +1984,7 @@ item = 'create_dec'
 instruction = '''
 Call the tool create_dec with exactly these arguments and no other argument:
 - content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
-- language: "fr"
+- language: "zz"
 - id: "{{seed.dec_main}}"
 <<<BEGIN CONTENT
 # Ein API-Gateway für die Schlüsselausgabe verwenden
@@ -2052,10 +2052,10 @@ The architecture meeting of the agent test.
 The decision was recorded.
 END CONTENT>>>
 '''
-expected = 'an error whose text says that there is no heading table for the language fr.'
+expected = 'an error whose text says that there is no heading table for the language zz.'
 expect = [
   { is_error = true },
-  { contains = "no heading-mapping table for language 'fr' (no packaged file at general/data/headings/fr.json)" },
+  { contains = "no heading-mapping table for language 'zz' (no packaged file at general/data/headings/zz.json)" },
 ]
 
 [[step]]

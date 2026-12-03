@@ -228,6 +228,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [ ] Task 400.110: The surface diff against the last PyPI release as its own feature; the oc-farm instance already runs the released server next to the test entry, which is a possible source [QA 1.0080].
 - [ ] Task 400.120: Outcome checks for the code-oriented prompts (`implement_feat`, `implement_task`, `review_feat`, `refine_feat`) on bounded seed targets, as its own feature.
 - [x] Task 400.130: Language support in `specmgr lint` (it parses a language variant as English today), as its own issue. Closed 2026-12-02 (Task 270.170): resolved by `dev`'s language-aware `specmgr lint` of feat-245 (the sweep lints every language directory with its own heading table); no own issue needed.
+- [ ] Task 400.140: The preflight also runs a cheap oc-farm status or version command on the oc-farm host over ssh, so a missing or broken oc-farm installation fails the run before the agent calls, not after about 70 minutes in the OpenCode part (owner decision 2026-12-02 on Phase 200 (6)).
+- [ ] Task 400.150: Coverage through the owner: an owned item counts as covered only when its owning area exercised it; an item exercised only by another area fails coverage and is named (owner decision 2026-12-02 on Phase 220 (5), option (b)).
+- [ ] Task 400.160: The run record states which plans a run was measured with: the commit of the harness tree and whether it had uncommitted changes (owner decision 2026-12-02 on Phase 220 (13)).
+- [ ] Task 400.170: When the French heading table `general/data/headings/fr.json` ships, extend the harness by one positive `resources` step that reads `specmgr://i18n/headings/fr` and checks two or three mapped headings, plus one French variant round trip for one domain in `i18n` (create, list, get, delete); the negative no-table steps already use `zz` (owner decision 2026-12-03 on Phase 230 second half (2)).
 
 ## Progress
 
@@ -489,7 +493,7 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-12-02 14:30:00.000Z - Phase 270 choices (owner to confirm)
+#### 2026-12-02 14:30:00.000Z - Phase 270 choices (owner confirmed all five on 2026-12-02)
 
 - (1) The shard of a path that comes from a random seed id is the seed attribute `{{seed.<name>.shard}}` (the id's first two characters, derived by the runner from the id), the default of Task 270.140: the i18n `contains` checks stay exact and fail on a wrong shard. The created-document checks, whose id is not a seed, are regexes with a backreference (`/en/([0-9a-f]{2})/\1`), so they fail on a wrong shard too.
 - (2) Every fixture copy creates its shard directory first (`mkdir -p .../en/ba && cp ...`), and the empty `ba/` directory stays after the `rm`; the data-directory checks ignore empty directories.

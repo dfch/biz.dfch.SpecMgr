@@ -810,7 +810,7 @@ class TestResourcesPlan(_PlansCase):
         ]
 
         self.assertEqual(
-            [step.uri for step in steps], [f"specmgr://i18n/headings/{lang}" for lang in ("de", "en", "fr", "DE")]
+            [step.uri for step in steps], [f"specmgr://i18n/headings/{lang}" for lang in ("de", "en", "zz", "DE")]
         )
         self.assertEqual([step.expects_error for step in steps], [False, True, True, True])
 
