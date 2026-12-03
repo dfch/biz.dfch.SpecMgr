@@ -186,8 +186,10 @@ class _TextLru:
 _normalization_cache = _TextLru(_NORMALIZATION_CACHE_MAX_CHARS)
 
 #: Texts the engine knows to be normalized without having rendered them
-#: (feat-286): the output of every render (`mdformat` output is idempotent)
-#: and every rest `consume_leading_lines` normalized by line operations.
+#: (feat-286): the output of every render (`mdformat` output is idempotent,
+#: except for an input holding a line separator other than `\n`, whose
+#: output is not recorded: see `_FOREIGN_LINE_SEPARATOR`) and every rest
+#: `consume_leading_lines` normalized by line operations.
 #: Consulted only by `is_normalized`, the precondition check of the engine,
 #: never by `format_text`, so no caller of `format_text` ever gets an
 #: unrendered text back.
@@ -238,9 +240,10 @@ def format_text(text: str) -> str:
         return cached
     rendered = mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
     result = text if rendered == text else rendered
+    known = result is not text and _FOREIGN_LINE_SEPARATOR.search(text) is None
     with _normalization_lock:
         _normalization_cache.put(text, result)
-        if result is not text:
+        if known:
             _known_normalized.put(result, result)
     return result
 
@@ -297,7 +300,10 @@ _SECOND_LIST_MARKER = re.compile(r"(?:[*+]|[0-9]{1,9}\))(?:[ \t]|$)")
 #: A line separator other than `\n` that `str.splitlines` honours. `consume_leading_lines` splits
 #: and joins lines with `str.splitlines` and `"\n"`, which turns such a separator into `\n`, while a
 #: render reads it as part of a line (e.g. it strips the trailing space before `\n` but keeps the
-#: one before U+2028). A text that holds one is rendered instead.
+#: one before U+2028). A text that holds one is rendered instead. `mdformat` is also not
+#: idempotent on such a text (its block-quote renderer splits the line there, and the next render
+#: strips the trailing space left), so `format_text` does not record the render of an input that
+#: holds one as known to be normalized.
 _FOREIGN_LINE_SEPARATOR = re.compile("[\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
 
 #: A line of a handed-on rest that may be a link reference definition (`[label]: url`). `mdformat`

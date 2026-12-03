@@ -41,8 +41,10 @@ from __future__ import annotations
 
 import importlib
 import json
+import random
 import threading
 import unittest
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
@@ -57,6 +59,7 @@ from biz.dfch.specmgr.models.md._markdown import (
     is_normalized,
 )
 from tests.test_parse_perf_golden import _parse_fn
+from tests.test_parse_perf_golden import _walk as _golden_walk
 
 #: The repository root (this file lives at ``tests/models/md/``).
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -83,6 +86,13 @@ def _render(text: str) -> str:
 def _held_chars(lru: _markdown._TextLru) -> int:
     """The characters an LRU holds, recomputed from its entries."""
     result = sum(_markdown._TextLru.size(key, value) for key, value in lru.entries.items())
+    return result
+
+
+def _node_records(document: object) -> list[list]:
+    """Every node's golden record of a parsed document (class, _path, _line, _value)."""
+    result: list[list] = []
+    _golden_walk(document, result)
     return result
 
 
@@ -434,6 +444,309 @@ class TestMidContainerCutsAreRendered(_ColdCacheTestCase):
         self.assertIn(
             "starting at line 33 of the normalized body:\n## Nested heading\n\nnested text\n", str(raised.exception)
         )
+
+
+class TestRenderOutputWithForeignSeparators(_ColdCacheTestCase):
+    """A render output is known to be normalized only when ``mdformat`` is idempotent on it.
+
+    ``mdformat`` is not idempotent on a block quote holding a line separator other than ``\\n``:
+    its block-quote renderer splits the line there, and the next render strips the trailing space
+    it left. Such an output must not pass the precondition from the known-normalized set, as it
+    did not before feat-286.
+    """
+
+    def test_non_idempotent_output_fails_the_precondition(self) -> None:
+        """The precondition on such an output renders it and fails, as an uncached check does."""
+        for separator in _FOREIGN_LINE_SEPARATORS[1:]:
+            with self.subTest(separator=separator):
+                clear_normalization_cache()
+                output = format_text(f"> quoted {separator}after\n")
+                self.assertNotEqual(output, _render(output), "the case must be non-idempotent")
+                self.assertFalse(is_normalized(output))
+
+
+def _example(doc_type: str) -> str:
+    """The packaged example document of a domain."""
+    result = (_REPO_ROOT / f"src/biz/dfch/specmgr/{doc_type}/data/{doc_type}_example.md").read_text(encoding="utf-8")
+    return result
+
+
+def _mutated(doc_type: str, old: str, new: str) -> str:
+    """The packaged example of a domain with the first ``old`` replaced by ``new``."""
+    text = _example(doc_type)
+    assert old in text, (doc_type, old)
+    result = text.replace(old, new, 1)
+    return result
+
+
+_SET_NOTES = "  off against power output.\n"
+
+#: ``(name, type, text)``: whole documents whose parse hands on the rests of E1 and E2 (second
+#: review), plus plain examples of other types. Some fail to parse, by design: their error text
+#: must not depend on the caches either.
+_EVICTION_DOCUMENTS: tuple[tuple[str, str, str], ...] = (
+    ("req adjacent tags", "req", _mutated("req", "- Vehicles\n", "- Vehicles\n\n* Adjacent tag\n* Second adjacent\n")),
+    (
+        "uc adjacent precondition",
+        "uc",
+        _mutated("uc", "\n### Success End Condition", "\n* Adjacent precondition\n\n### Success End Condition"),
+    ),
+    ("set adjacent items", "set", _mutated("set", "\n- UC 1c5da06e", "\n* UC 1c5da06e")),
+    (
+        "set nested heading in notes",
+        "set",
+        _mutated("set", _SET_NOTES, _SET_NOTES + "\n  ## Nested heading\n\n  text\n"),
+    ),
+    ("set setext heading in notes", "set", _mutated("set", _SET_NOTES, _SET_NOTES + "\n  Setext\n  ======\n")),
+    (
+        "feat adjacent requirement",
+        "feat",
+        _mutated("feat", "\n### Acceptance Criteria", "\n* REQ-003: adjacent list item.\n\n### Acceptance Criteria"),
+    ),
+    (
+        "tsk adjacent ordered lists",
+        "tsk",
+        _mutated("tsk", "\n## Recent Updates", "\n1. a\n\n1) b\n\n## Recent Updates"),
+    ),
+    ("req foreign separator", "req", _mutated("req", "## Description\n\n", "## Description\n\nline  more\n\n")),
+    ("dec plain", "dec", _example("dec")),
+    ("sop plain", "sop", _example("sop")),
+    ("vcr plain", "vcr", _example("vcr")),
+    ("rsk plain", "rsk", _example("rsk")),
+)
+
+
+def _parse_outcome(doc_type: str, text: str) -> str:
+    """The parse result as one comparable string: the model dump and every node's private record, or the error."""
+    try:
+        document = _parse_fn(doc_type)(text)
+    except (AssertionError, ValueError) as error:
+        result = f"{type(error).__name__}: {error}"
+        return result
+    result = json.dumps([document.model_dump(mode="json"), _node_records(document)], sort_keys=True)
+    return result
+
+
+class TestResultsDoNotDependOnTheCaches(_ColdCacheTestCase):
+    """E1 (second review): with every known-normalized lookup missing, every parse gives the same result."""
+
+    def test_known_normalized_set_misses_every_lookup(self) -> None:
+        """Each document parses (or fails) identically with and without the known-normalized set."""
+        for name, doc_type, text in _EVICTION_DOCUMENTS:
+            with self.subTest(case=name):
+                clear_normalization_cache()
+                expected = _parse_outcome(doc_type, text)
+                clear_normalization_cache()
+                with mock.patch.object(_markdown._known_normalized, "get", return_value=None):
+                    actual = _parse_outcome(doc_type, text)
+                self.assertEqual(expected, actual)
+
+
+#: The inline pieces the generated paragraphs are built from: non-ASCII text, trailing spaces, an
+#: inline ``<``, tabs, escapes, a hard break, code, emphasis, a reference link and an autolink.
+_WORDS = (
+    "alpha",
+    "beta",
+    "Grüße",
+    "naïve —",
+    "x<y",
+    "a | b | c",
+    "`code`",
+    "*em*",
+    "1. not list",
+    "\\*",
+    "&amp;",
+    "tab\there",
+    "emoji 😀",
+    "trail  ",
+    "end\\",
+    "[ref][r1]",
+    "<https://e.x>",
+    "ü nbsp",
+)
+
+
+class _DocumentGenerator:
+    """Builds random markdown documents from the block kinds of the second review's fuzz (feat-286 G1).
+
+    Paragraphs; fenced code with blank and whitespace-only lines; HTML comments; block quotes;
+    thematic breaks; setext and ATX headings; pipe tables; indented code; link reference
+    definitions; bullet and ordered lists (1- to 3-digit and zero-padded markers, ``.`` and ``)``),
+    nested lists and adjacent lists; headings nested in a list item's continuation; and, rarely, a
+    line separator other than ``\\n``.
+    """
+
+    def __init__(self, seed: int) -> None:
+        """Create a generator with its own fixed-seed random source."""
+        self.random = random.Random(seed)
+
+    def paragraph(self) -> str:
+        """One to three lines of random inline pieces."""
+        lines = [
+            " ".join(self.random.choice(_WORDS) for _ in range(self.random.randint(1, 4)))
+            for _ in range(self.random.randint(1, 3))
+        ]
+        if self.random.random() < 0.03:
+            lines[0] += " " + self.random.choice(_FOREIGN_LINE_SEPARATORS[1:]) + "after"
+        result = "\n".join(lines)
+        return result
+
+    def list_block(self, depth: int) -> str:
+        """A bullet or ordered list whose items hold a paragraph plus up to two nested blocks."""
+        if self.random.random() < 0.4:
+            bullet = self.random.choice("-*+")
+            markers = [bullet] * self.random.randint(1, 3)
+        else:
+            start = self.random.choice([0, 1, 1, 7, 9, 98, 99, 100])
+            delimiter = self.random.choice(".)")
+            count = self.random.choice([1, 2, 3, 10, 11]) if depth == 0 else self.random.randint(1, 3)
+            padded = self.random.random() < 0.2
+            markers = [(f"{start + i:02d}" if padded else str(start + i)) + delimiter for i in range(count)]
+        items = []
+        for marker in markers:
+            indent = " " * (len(marker) + 1)
+            content = [self.paragraph()] + [self.block(depth + 1) for _ in range(self.random.randint(0, 2))]
+            if self.random.random() < 0.1:
+                content.append(self.random.choice(["## Nested", "Setext nested\n======", "### Deep"]))
+            lines = "\n\n".join(content).split("\n")
+            items.append(f"{marker} " + "\n".join([lines[0]] + [indent + line if line else "" for line in lines[1:]]))
+        result = ("\n\n" if self.random.random() < 0.6 else "\n").join(items)
+        return result
+
+    def block(self, depth: int) -> str:
+        """One random block; lists nest at most two levels deep."""
+        kind = self.random.randint(0, 14 if depth < 2 else 9)
+        if kind <= 1:
+            result = self.paragraph()
+        elif kind == 2:
+            body = self.random.choice(["a\n   \nb", "x\n\n\ny", "\tz\n  w", "<div>", "   lead", " ", "", "a\n \n  \nb"])
+            result = f"```{self.random.choice(['', 'python'])}\n{body}\n```"
+        elif kind == 3:
+            result = self.random.choice(
+                ["<!-- c -->", "<!--\nx\n   \ny\n-->", "<!--\n  indented\n-->", "<!-- a\n\n b -->"]
+            )
+        elif kind == 4:
+            result = "> " + self.paragraph().replace("\n", "\n> ")
+        elif kind == 5:
+            result = self.random.choice(["---", "***", "___"])
+        elif kind == 6:
+            result = f"Setext {self.random.choice(_WORDS)}\n{self.random.choice(['===', '---'])}"
+        elif kind == 7:
+            result = "| a | b |\n| - | - |\n| 1 | 2 |"
+        elif kind == 8:
+            result = "#" * self.random.randint(1, 6) + " H " + self.random.choice(_WORDS)
+        elif kind == 9:
+            result = "    indented code\n      more"
+        elif kind == 10:
+            result = "[r1]: https://example.com/" + self.random.choice(["a", "b c", "<x>"])
+        elif kind == 11:
+            result = self.list_block(depth) + "\n\n" + self.list_block(depth)
+        else:
+            result = self.list_block(depth)
+        return result
+
+    def document(self) -> str:
+        """One to five top-level blocks."""
+        result = "\n\n".join(self.block(0) for _ in range(self.random.randint(1, 5))) + "\n"
+        return result
+
+
+def _caller_cuts(text: str) -> list[int]:
+    """The cuts the engine's callers make in a normalized text, as line counts.
+
+    After every top-level block (the scalar-field loop, the own-block hand-offs) and after every
+    top-level heading (a section's own heading), and before every heading at any depth
+    (`MarkdownSection.get_extent` ends a section there, also inside a list item).
+    """
+    result: set[int] = set()
+    depth = 0
+    for token in _markdown.md.parse(text):
+        if token.map and token.nesting >= 0 and depth == 0:
+            result.add(token.map[1])
+        if token.type == "heading_open":
+            result.add(token.map[0])
+        depth += token.nesting
+    return sorted(result)
+
+
+def _rendered_items(text: str) -> list[str]:
+    """Every top-level list item of a normalized text, rendered alone as the list-item loop does."""
+    result = []
+    lines = text.splitlines()
+    depth = 0
+    for token in _markdown.md.parse(text):
+        if token.type == "list_item_open" and depth == 1:
+            result.append(_render("\n".join(lines[token.map[0] : token.map[1]])))
+        depth += token.nesting
+    return result
+
+
+class TestHandOffProperty(_ColdCacheTestCase):
+    """G1 (second review): every hand-off at a caller's cut of a generated document equals an uncached render.
+
+    Deterministic (fixed seeds). Each document is normalized, cut where the engine's callers cut
+    (`_caller_cuts`), and every list item is rendered alone, cut after its own paragraph and
+    walked again, recursively, as `MarkdownListItem` hands on its notes. A text that is not
+    normalized is skipped, as the engine's precondition rejects it.
+    """
+
+    #: Generated documents per test method; four methods, so ``pytest -n auto`` spreads them.
+    DOCUMENTS = 80
+
+    def _walk(self, text: str, depth: int, stats: Counter) -> None:
+        """Check every caller cut of ``text``, then recurse into its list items' notes."""
+        if _render(text) != text:
+            stats["skipped"] += 1
+            return
+        for count in _caller_cuts(text):
+            self._check(text, count, stats)
+        if depth >= 3:
+            return
+        for item in _rendered_items(text):
+            tokens = _markdown.md.parse(item)
+            if len(tokens) >= 5 and tokens[2].type == "paragraph_open":
+                count = tokens[2].map[1]
+                rest = self._check(item, count, stats)
+                if rest:
+                    self._walk(rest, depth + 1, stats)
+
+    def _check(self, text: str, count: int, stats: Counter) -> str:
+        """Assert the hand-off equals an uncached render of the same lines; count render-free hand-offs."""
+        lines = text.splitlines()[count:]
+        expected = _render("\n".join(lines)) if lines else ""
+        clear_normalization_cache()
+        with mock.patch.object(_markdown, "format_text", wraps=_markdown.format_text) as render:
+            rest, consumed = consume_leading_lines(text, count)
+        self.assertEqual(expected, rest, f"cut {count} of {text!r}")
+        self.assertEqual(len(text.splitlines()) - len(rest.splitlines()), consumed)
+        stats["checked"] += 1
+        stats["render_free"] += render.call_count == 0
+        return rest
+
+    def _run(self, seed: int) -> None:
+        """Generate and check `DOCUMENTS` documents from ``seed``."""
+        generator = _DocumentGenerator(seed)
+        stats: Counter = Counter()
+        for _ in range(self.DOCUMENTS):
+            self._walk(_render(generator.document()), 0, stats)
+        self.assertGreater(stats["checked"], 5 * self.DOCUMENTS)
+        self.assertGreater(stats["render_free"], stats["checked"] // 2, "the property test must exercise the fast path")
+
+    def test_seed_1(self) -> None:
+        """Generated documents, seed 1."""
+        self._run(1)
+
+    def test_seed_2(self) -> None:
+        """Generated documents, seed 2."""
+        self._run(2)
+
+    def test_seed_3(self) -> None:
+        """Generated documents, seed 3."""
+        self._run(3)
+
+    def test_seed_4(self) -> None:
+        """Generated documents, seed 4."""
+        self._run(4)
 
 
 class TestVerifyMode(_ColdCacheTestCase):
