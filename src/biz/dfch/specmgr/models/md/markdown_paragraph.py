@@ -22,7 +22,7 @@ from __future__ import annotations
 from pydantic import computed_field
 
 from .markdown_str import MarkdownStr
-from ._markdown import consume_leading_lines, format_text, is_normalized, not_in_mdformat_message, parse
+from ._markdown import consume_leading_lines, format_text, not_in_mdformat_message, parse
 from .markdown import markdown
 from .markdown_section import _HEADING_TAGS
 
@@ -80,7 +80,7 @@ class MarkdownParagraph(MarkdownStr):
                 `text`.
         """
         assert isinstance(text, str), type(text)
-        assert is_normalized(text), not_in_mdformat_message(text)
+        assert text == format_text(text), not_in_mdformat_message(text)
 
         own_type = cls._metadata.get("type")
         own_tag = cls._metadata.get("tag")
@@ -149,7 +149,7 @@ class MarkdownParagraph(MarkdownStr):
                 `mdformat`-normalized body (REQ-002) -- `0` at the root.
         """
         assert isinstance(text, str), f"text: '{type(text)}' != 'str'."
-        assert is_normalized(text), not_in_mdformat_message(text)
+        assert text == format_text(text), not_in_mdformat_message(text)
 
         own_path = _path or cls.__name__
         own_line = _offset + 1

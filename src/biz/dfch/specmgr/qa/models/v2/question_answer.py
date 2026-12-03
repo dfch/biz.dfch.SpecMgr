@@ -60,7 +60,7 @@ from markdown_it.token import Token
 from pydantic import Field, computed_field, field_validator
 
 from ....models.md import MarkdownBlockQuote, MarkdownComment, MarkdownStr
-from ....models.md._markdown import is_normalized, parse
+from ....models.md._markdown import format_text, parse
 
 #: Every markdown-it heading tag, indexed the same way `models/md/markdown_section.py`'s
 #: own (private, un-imported) `_HEADING_TAGS` is -- duplicated locally rather than reaching
@@ -150,7 +150,7 @@ class QaAnswer(MarkdownStr):
                 none follows.
         """
         assert isinstance(text, str), type(text)
-        assert is_normalized(text), "text is not in 'mdformat'."
+        assert text == format_text(text), "text is not in 'mdformat'."
 
         tokens = parse(text)
 
@@ -318,7 +318,7 @@ class QaQuestionAnswer(MarkdownStr):
                 `text` if neither follows.
         """
         assert isinstance(text, str), type(text)
-        assert is_normalized(text), "text is not in 'mdformat'."
+        assert text == format_text(text), "text is not in 'mdformat'."
 
         tokens = parse(text)
 

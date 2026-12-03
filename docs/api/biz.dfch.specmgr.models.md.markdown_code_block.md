@@ -21,7 +21,7 @@ one -- markdown-it tokenizes those as a different token type
 matches `get_extent`/`from_text` here. `~~~`-fenced blocks are not
 special-cased either: `mdformat.text()` already normalizes `~~~` to
 `` ``` `` before this class ever sees the text (both `get_extent` and
-`from_text` assert `is_normalized(text)`), so by the time either
+`from_text` assert `text == format_text(text)`), so by the time either
 method runs, only `` ``` `` fences remain. The language/info string after
 the opening fence (e.g. ` ```python `) is not validated or restricted in
 any way -- any info string, or none at all, matches.
@@ -262,18 +262,18 @@ is always true here.
   Resolve one repeated `list[MarkdownStr]` field's parsed items and new remainder from `text`.
 
   Repeats `process_field`'s single-item extent/slice/parse step against
-  a local `remaining_text`, once per matched item, re-normalizing it
-  with `consume_leading_lines` after every item consumed -- same
-  reasoning as `from_text`'s own `remaining_text` handling: a raw
-  substring of an already-`mdformat`-compliant document is not itself
-  guaranteed `mdformat`-compliant (e.g. it can start with a blank line
-  separating two items, which `mdformat` would strip). The loop stops
-  as soon as `item_type.get_extent` finds no further extent.
+  a local `remaining_text`, once per matched item, re-normalizing with
+  `format_text` after every item consumed -- same reasoning as
+  `from_text`'s own `remaining_text` handling: a raw substring of an
+  already-`mdformat`-compliant document is not itself guaranteed
+  `mdformat`-compliant (e.g. it can start with a blank line separating
+  two items, which `mdformat` would strip). The loop stops as soon as
+  `item_type.get_extent` finds no further extent.
 
   Unlike `process_field`, this does **not** return a single combined
   line-count `extent` for the caller to slice `text` with. Doing so
-  would silently miscount: every intermediate re-normalization
-  (`consume_leading_lines`) can drop lines (e.g. a blank line separating two
+  would silently miscount: every intermediate `format_text`
+  renormalization can drop lines (e.g. a blank line separating two
   items) that never show up in any individual item's own `get_extent`
   result, so a caller-side `text.splitlines()[extent:]` computed from a
   *summed* extent would not line up with `text`'s original line
@@ -320,7 +320,7 @@ is always true here.
   Returns:
       A `(remaining_text, items)` pair: `remaining_text` is `text` with
       every matched item (and any separating blank lines) removed and
-      re-normalized via `consume_leading_lines`, ready to be handed directly
+      re-normalized via `format_text`, ready to be handed directly
       to the next declared field -- and `items` is the non-empty list
       of parsed instances, or `(text, None)` for an absent optional
       field (see `optional` above).
@@ -675,18 +675,18 @@ is always true here.
   Resolve one repeated `list[MarkdownStr]` field's parsed items and new remainder from `text`.
 
   Repeats `process_field`'s single-item extent/slice/parse step against
-  a local `remaining_text`, once per matched item, re-normalizing it
-  with `consume_leading_lines` after every item consumed -- same
-  reasoning as `from_text`'s own `remaining_text` handling: a raw
-  substring of an already-`mdformat`-compliant document is not itself
-  guaranteed `mdformat`-compliant (e.g. it can start with a blank line
-  separating two items, which `mdformat` would strip). The loop stops
-  as soon as `item_type.get_extent` finds no further extent.
+  a local `remaining_text`, once per matched item, re-normalizing with
+  `format_text` after every item consumed -- same reasoning as
+  `from_text`'s own `remaining_text` handling: a raw substring of an
+  already-`mdformat`-compliant document is not itself guaranteed
+  `mdformat`-compliant (e.g. it can start with a blank line separating
+  two items, which `mdformat` would strip). The loop stops as soon as
+  `item_type.get_extent` finds no further extent.
 
   Unlike `process_field`, this does **not** return a single combined
   line-count `extent` for the caller to slice `text` with. Doing so
-  would silently miscount: every intermediate re-normalization
-  (`consume_leading_lines`) can drop lines (e.g. a blank line separating two
+  would silently miscount: every intermediate `format_text`
+  renormalization can drop lines (e.g. a blank line separating two
   items) that never show up in any individual item's own `get_extent`
   result, so a caller-side `text.splitlines()[extent:]` computed from a
   *summed* extent would not line up with `text`'s original line
@@ -733,7 +733,7 @@ is always true here.
   Returns:
       A `(remaining_text, items)` pair: `remaining_text` is `text` with
       every matched item (and any separating blank lines) removed and
-      re-normalized via `consume_leading_lines`, ready to be handed directly
+      re-normalized via `format_text`, ready to be handed directly
       to the next declared field -- and `items` is the non-empty list
       of parsed instances, or `(text, None)` for an absent optional
       field (see `optional` above).

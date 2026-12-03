@@ -70,7 +70,7 @@ from ....models.md import (
     alias,
     AliasType,
 )
-from ....models.md._markdown import is_normalized, not_in_mdformat_message, parse
+from ....models.md._markdown import format_text, not_in_mdformat_message, parse
 from ....models.md._ordering import validate_newest_first
 
 
@@ -178,8 +178,8 @@ class OutcomeBlocks(MarkdownStr):
 
         Overrides `MarkdownStr.get_extent` (whose base behaviour would
         consume *everything* remaining -- too greedy for a field that is
-        not last on its parent). After the standard `is_normalized(text)`
-        precondition and `parse()`, there is an extent at
+        not last on its parent). After the standard `text ==
+        format_text(text)` precondition and `parse()`, there is an extent at
         all only if the FIRST token is one of the four accepted block-start
         kinds (`_OUTCOME_ACCEPTED_BLOCK_START_KINDS`); otherwise this
         returns `0`, same as the base class's "no extent" case.
@@ -206,7 +206,7 @@ class OutcomeBlocks(MarkdownStr):
                 non-accepted top-level block or at the end of `text`.
         """
         assert isinstance(text, str), type(text)
-        assert is_normalized(text), not_in_mdformat_message(text)
+        assert text == format_text(text), not_in_mdformat_message(text)
 
         tokens = parse(text)
 

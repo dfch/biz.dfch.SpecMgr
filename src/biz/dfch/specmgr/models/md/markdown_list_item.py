@@ -25,7 +25,7 @@ from pydantic import computed_field
 
 from .markdown_str import MarkdownStr
 from .markdown_paragraph import MarkdownParagraph
-from ._markdown import consume_leading_lines, format_text, is_normalized, not_in_mdformat_message, parse
+from ._markdown import consume_leading_lines, format_text, not_in_mdformat_message, parse
 
 #: The two markdown-it block-container token types a list item can be nested under.
 #: `MarkdownListItem` is deliberately shared between bullet (`ul`) and ordered (`ol`)
@@ -98,7 +98,7 @@ class MarkdownListItem(MarkdownStr):
                 first list item in `text`.
         """
         assert isinstance(text, str), type(text)
-        assert is_normalized(text), not_in_mdformat_message(text)
+        assert text == format_text(text), not_in_mdformat_message(text)
 
         tokens = parse(text)
 
@@ -159,9 +159,8 @@ class MarkdownListItem(MarkdownStr):
         included, verbatim).
 
         Otherwise the item's own leading paragraph's line span is stripped
-        off `text`, the remainder is dedented and normalized by
-        `consume_leading_lines` (by line operations that reproduce what an
-        `mdformat` render of the remainder on its own would produce)
+        off `text`, the remainder is dedented (`mdformat` dedents an
+        indented sub-block automatically once it is renormalized on its own)
         and delegated to `MarkdownStr.from_text` (via `super()`) for the
         declared fields' population, at an offset advanced by the line count
         actually consumed (the leading paragraph plus the blank separator
@@ -187,7 +186,7 @@ class MarkdownListItem(MarkdownStr):
                 `self._line` (REQ-002).
         """
         assert isinstance(text, str), f"text: '{type(text)}' != 'str'."
-        assert is_normalized(text), not_in_mdformat_message(text)
+        assert text == format_text(text), not_in_mdformat_message(text)
 
         own_path = _path or cls.__name__
         own_line = _offset + 1
