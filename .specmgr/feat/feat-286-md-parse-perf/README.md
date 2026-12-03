@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: review
+status: progress
 type: feat
-updated: '2026-12-03T08:41:19.000+01:00'
+updated: '2026-12-03T10:02:34.000+01:00'
 version: 1.0.0
 ---
 
@@ -329,6 +329,30 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 
 Every finding is handled in Phase 127. Quality comes before speed: a correction may cost time, but never byte-identical results.
 
+#### Second review findings (2026-12-03)
+
+`feat-reviewer` review of `1723e7b6..2987687d`, with a consistency pass over `491b051d..2987687d`. The full report was relayed in the session.
+
+- **E1:** For adjacent lists, the render-free rest is not normalized. `mdformat` alternates the marker of a second adjacent list (`-`/`*`, `.`/`)`), and the line operations keep the alternated marker. The precondition only passes because the rest is in the known-normalized set. If that entry is evicted, a valid document fails to parse. The same applies to a trailing space before a Unicode line separator. Verify mode gives false alarms on such documents.
+- **E2:** `MarkdownSection.get_extent` stops at a nested heading, so callers do cut inside a container. A margin-0 rest that starts with an indented line keeps its indentation, which changes error text compared with the pre-fix engine.
+- **G1:** missing tests for those cases and for an evicted known-normalized entry.
+- **G2:** the full-repository verification is only as wide as its inputs.
+- **D1:** final figures are 3.75 s and 14.20 s, not 3.5 s.
+- **D2:** the `consumed` claim is false on the render path.
+- **D3:** DEC item 5 conflicts with Task 125.100.
+- **D4:** stale Current Status opener.
+- **D5:** superseded design text not marked; fix-b-only agreement figure.
+- **D6:** stale precondition wording.
+- **S1:** non-`result` returns.
+- **S2:** the `<` check is an over-approximation.
+- **I1:** one condition set fixes E1 and E2.
+- **I2:** the pre-existing defect for notes under items numbered 10 or higher.
+- **I3:** an oversized cache entry.
+- **P1 to P6:** positives.
+- **Status of the first review's findings:** E1, G2, G3, D2, D3, D4, S1–S3 and I1–I3 resolved; G1, D1, D5 and D6 partially, continued above.
+
+dfch chose option 1: close the cases, make a randomized check permanent, then a third review. Phase 129 handles every finding.
+
 #### Full-repository verification (Phase 128, 2026-12-03)
 
 Script: `bin/128-10-01-verify-all-docs.py`. Results: `results/full-repo-verify.{json,md}`.
@@ -423,6 +447,16 @@ For each document the script compares the per-node record (`[cls, _path, _line, 
 - [x] Task 128.100: Write `bin/128-10-01-verify-all-docs.py`. It parses every specmgr document of this repository (every feature README and every document under `docs/<type>/<lang>/`, all languages) twice, in separate processes: with the pre-fix engine from a temporary checkout of `491b051d`, and with the new engine with the Task 127.150 verify mode on. For each document it records the per-node record (`_path`, `_line`, `_value` sha256, plus the `model_dump` and rendered-body sha256), or the full parse error message for a broken document, and the parse CPU time; then it compares both sides byte for byte.
 - [x] Task 128.110: Run it and record the results per type: the number of documents, identical parses, identical errors, differences (each investigated and fixed, with a regression test), verify-mode failures, and the old vs. new total CPU time for the whole repository.
 
+#### Phase 129: Second Review Corrections
+
+- [ ] Task 129.100: E1 (second review, Design Notes "Second review findings (2026-12-03)"). In `consume_leading_lines`, fall back to `format_text` whenever the render-free rest cannot be the render: the rest's first block is a list with a marker `mdformat` never gives a first list (`*` or `+` bullet, `)` delimiter); or the rest contains a line separator other than `\n` that `str.splitlines` honours (U+2028, U+2029, `\x0b`, `\x0c`, `\x1c`–`\x1e`, `\x85`). After this, a render-free rest is only ever recorded as normalized when it equals the render, so no parse result depends on the cache contents.
+- [ ] Task 129.110: E2. In the margin-0 branch of `consume_leading_lines`, render when the first non-blank line of the rest is indented (a cut inside a container: `MarkdownSection.get_extent` stops at a nested heading); correct the "every caller cuts at a block boundary" premise in the `_markdown.py` docstrings and the AGENTS.md rule to name this exception.
+- [ ] Task 129.120: G1. Add the adjacent-list cases (`-`/`*`, `.`/`)`), mid-container cuts at a nested ATX and setext heading, the Unicode line separators, and a "known-normalized entry evicted" test (the precondition must hold with `_known_normalized` missing every lookup, so results never depend on the caches) to `tests/models/md/test_normalization_fast_path.py`; and add a permanent, deterministic (fixed-seed) randomized property test that builds documents from the block kinds of the second review's fuzz, normalizes them, cuts them where the callers cut (after every top-level block, and after a list item's own paragraph, recursively), and asserts every render-free rest equals an uncached render; size it to run in a few seconds.
+- [ ] Task 129.130: G2. Extend the full-repository verification with a mutation set: the second review's mutated packaged examples (adjacent lists, nested headings in notes, Unicode separators, a list item numbered 10 or higher with notes) and the corpus fixtures, each parsed by the pre-fix engine `491b051d`, the new engine, and the new engine with `VERIFY_HAND_OFFS` on, with byte-identical results and errors required; re-run the full-repository verification at the final commit and record both; state in the plan that a verification is only as wide as its inputs.
+- [ ] Task 129.140: D1–D6, S1, S2, I3. Quote the final measured figures everywhere (AGENTS.md, CHANGELOG, DEC, plan) or label older ones as pre-correction (D1); correct the `consumed` claim in the `consume_leading_lines` docstring (D2); align DEC item 5 with Task 125.100 (option C left, no follow-up) (D3); fix the stale Current Status opener (D4); mark the superseded design in "Decision and implementation" and the fix-b-only agreement figure (D5); update the stale precondition wording in `dec/models/v1/body.py` and `_markdown.py` (D6); use `result` for every return value (S1); call the `<` fallback a deliberate over-approximation (S2); do not store cache entries larger than the bound, or document the bound for one oversized entry (I3).
+- [ ] Task 129.150: I2. Record the pre-existing engine defect (the notes of an ordered item numbered 10 or higher are parsed as an indented code block and fenced, and `consumed` is off by 2) as a known limitation in the plan, kept unchanged by this feature, and open a follow-up GitHub issue for it.
+- [ ] Task 129.160: Phase-end gate. All model and error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed test and `_markdown.py` modules; `specmgr docs`/`mcp-docs` drift clean; two benchmark runs at the final commit (`results/fix-b3-*`) still meeting ACC-006; the plan, DEC, AGENTS.md and CHANGELOG updated.
+
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
@@ -441,6 +475,22 @@ For each document the script compares the per-node record (`[cls, _path, _line, 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 10:02:34.000+01:00 - Second review: E1 (adjacent lists, cache-dependent parse) and E2; Phase 129 added; status → progress
+
+The second `feat-reviewer` review fuzzed 26,594 caller-style cuts against real `mdformat` and compared about 40 mutated examples across both engines.
+
+- **E1:** for adjacent lists (and Unicode line separators), the render-free rest is not normalized. Parse success then depends on whether the known-normalized entry is still cached.
+- **E2:** a cut inside a container changes error text compared with the pre-fix engine.
+- Also G1, G2, D1–D6, S1, S2 and I1–I3.
+
+Neither bug occurs in the repository or the corpus, so Phase 128 could not see them. dfch chose option 1:
+- close the cases with render fallbacks
+- add a permanent randomized property test
+- extend the verification with mutations
+- fix the rest
+
+Phase 129 is delegated, and a third review follows. The status went back to `progress`.
 
 #### 2026-12-03 08:41:19.000+01:00 - Phase 128 done: all 189 repository documents identical; status → review
 
