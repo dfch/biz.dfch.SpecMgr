@@ -1506,31 +1506,46 @@ line reference and child `_line` is off by one per hand-off.
 3c744957-494c-4afe-8490-f28c867357d7) removed the engine's redundant
 `mdformat` renders, all in `models/md/_markdown.py`. That made every parse
 about 5.7 times faster on the frozen corpus (largest feature README 20.5 s →
-3.4 s) with byte-identical results. Two mechanisms do it:
+3.5 s) with byte-identical results. Three mechanisms do it:
 
-- `format_text` answers from a process-wide normalization cache, bounded by
-  total characters (`_NORMALIZATION_CACHE_MAX_CHARS`, least recently used
-  evicted). A normalized output is stored as its own normalization, so the
-  `text == format_text(text)` precondition on engine-produced text is a
-  lookup.
+- `format_text` answers from a process-wide cache of computed renders,
+  bounded by total characters (`_NORMALIZATION_CACHE_MAX_CHARS`, least
+  recently used evicted). It never returns a text it did not render.
+- The precondition of every `get_extent`/`from_text` is `is_normalized(text)`
+  (never `text == format_text(text)` written out). It answers from a second
+  bounded set of texts the engine knows to be normalized without a render
+  (every render's output, and every rest handed on by
+  `consume_leading_lines`), and renders otherwise.
 - `consume_leading_lines` normalizes the rest it hands on by line operations
-  (dedent, leading blank lines removed, one final newline) instead of a
-  render, and records that rest as normalized.
+  (leading blank lines removed, a list item continuation's margin of one to
+  three spaces removed per line, one final newline; whitespace-only lines in
+  fences and comments kept) instead of a render. An indented rest that line
+  operations cannot reproduce (a margin of four or more, or a line starting
+  with `<`) is rendered, as before the feature.
 
-Keep every `mdformat` call behind `format_text`, never call `mdformat.text`
-directly in `models/md/`, and keep hand-offs at block boundaries. The fast
-path relies on two `mdformat` output properties: output is idempotent, and a
-block-boundary suffix is normalized after dedent and strip.
+Keep every `mdformat` call behind `format_text` (the opt-in
+`VERIFY_HAND_OFFS` check is the one exception), never call `mdformat.text`
+directly in `models/md/`, use `is_normalized` for the precondition, and keep
+hand-offs at block boundaries. The fast path relies on two `mdformat` output
+properties: output is idempotent, and a block-boundary suffix is normalized
+after the line operations above. Both cache bounds (one million characters
+each) were chosen by measurement: larger bounds were no faster.
+`clear_normalization_cache()` empties both, for benchmarks and tests.
 
-Three guards protect it:
+Four guards protect it:
 
-- `tests/models/md/test_normalization_fast_path.py` checks both properties
-  on every hand-off and render of the frozen corpus up to 60,000 bytes.
+- `tests/models/md/test_normalization_fast_path.py` compares the hand-off
+  with uncached renders for every edge case, and checks both properties on
+  every hand-off and render of the frozen corpus up to 60,000 bytes, with
+  `_markdown.VERIFY_HAND_OFFS` switched on.
 - `tests/test_parse_perf_golden.py` pins the parse results of all 50
   `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,
-  plus 8 error messages. Its goldens are re-recorded only by a recorded
+  plus 9 error messages. Its goldens are re-recorded only by a recorded
   decision.
 - `tests/test_parse_perf_corpus.py` pins the corpus bytes.
+- `_markdown.VERIFY_HAND_OFFS = True` (a module switch, off by default)
+  renders every render-free rest too and raises on a difference: use it to
+  check a new document set.
 
 Run these tests after any `mdformat` upgrade.
 

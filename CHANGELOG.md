@@ -259,9 +259,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   node, so parse time grew with nodes × document length. Now
   `format_text` answers repeated texts from a bounded normalization cache,
   and `consume_leading_lines` hands the rest on by line operations instead
-  of a render. Frozen benchmark corpus (50 documents, all 14 types, CPU
-  time): 79.8 s → about 14 s in total; the largest feature README
-  (279 KB) 20.5 s → 3.4 s. The test suite runs about 6 times faster.
+  of a render. Frozen benchmark corpus (50 documents of every markdown
+  whole-body type, CPU time): 79.7 s → about 14 s in total; the largest
+  feature README (279 KB) 20.5 s → 3.5 s. The test suite runs about 6
+  times faster. The caches keep at most about 2 million characters
+  (a few MB).
 - **BREAKING**: the thirteen UUID whole-body domains (`req`, `uc`, `tsk`,
   `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`)
   now store every document in a uniform sharded layout for every

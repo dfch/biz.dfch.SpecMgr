@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: progress
 type: feat
-updated: '2026-12-03T07:16:53.000+01:00'
+updated: '2026-12-03T08:20:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -28,7 +28,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 
 ### Acceptance Criteria
 
-- [x] ACC-001: `tests/fixtures/parse-perf/` covers every one of the 14 whole-body types. No fixture has a `.md` extension, no fixture carries a real document id, and the `specmgr lint` hook pattern, `list_<d>` and `find_related` select none of them.
+- [x] ACC-001: `tests/fixtures/parse-perf/` covers every markdown whole-body type. No fixture has a `.md` extension, no fixture carries a real document id, and the `specmgr lint` hook pattern, `list_<d>` and `find_related` select none of them.
 - [x] ACC-002: The manifest hash test passes, and it fails when any fixture byte is changed (verified once by hand).
 - [x] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
 - [x] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
@@ -96,7 +96,7 @@ Each doubling of the item count multiplies the time by about 2 to 4, which is ro
 
 #### Corpus build observations (2026-12-02, single run at build time — not the baseline)
 
-`bin/100-11-01-build-corpus.py` wrote 50 fixtures for all 14 types: 25 repository documents, 5 packaged examples and 20 synthetic variants. The times below come from the builder's one `parse_<d>` call per fixture. The first call (`req-s-1`, 4.7 s) also pays for the imports.
+`bin/100-11-01-build-corpus.py` wrote 50 fixtures covering every markdown whole-body type: 25 repository documents, 5 packaged examples and 20 synthetic variants. The times below come from the builder's one `parse_<d>` call per fixture. The first call (`req-s-1`, 4.7 s) also pays for the imports.
 
 Synthetic series, parse time in seconds:
 
@@ -146,7 +146,7 @@ Scripts in this feature's `bin/` folder are named `PPP-TT-NN-slug.ext`: `PPP` is
 
 #### Baseline (Task 100.140, 2026-12-02, commit 88e338c5)
 
-There were two full runs, `results/baseline-1.{json,md}` and `results/baseline-2.{json,md}`: 50 fixtures, 3 repeats each, none capped. The machine was quiet (1-minute load 3.0 → 1.6, CPU time equal to wall time) on an Intel Core Ultra 9 285HX with 24 logical CPUs, Python 3.13.13. The sum of the CPU medians is **79.81 s and 79.90 s**.
+There were two full runs, `results/baseline-1.{json,md}` and `results/baseline-2.{json,md}`: 50 fixtures, 3 repeats each, none capped. The machine was quiet (1-minute load 3.0 → 1.6, CPU time equal to wall time) on an Intel Core Ultra 9 285HX with 24 logical CPUs, Python 3.13.13. The sum of the CPU medians is **79.75 s and 79.62 s** (the wall-time sums are 79.81 s and 79.90 s).
 
 **Noise band: ±2%.** Per-fixture CPU medians differ between the two runs by 0.4% at the median and 1.7% at most. Within one run, a single repeat can be off by up to 51%, which is why comparisons use the median.
 
@@ -264,11 +264,37 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
   Per doubling, the modelled series now grow by about 1.9 to 3.3 times (`rsk`) and 2.3 to 3.3 times (`vcr`, `set`). Growth is still slightly faster than linear, as the option B experiment predicted. This remainder is the per-node tokenizing in `get_extent` that option C would remove (Task 125.100).
 - **Slowest fixtures after the fix:** `feat-l-1` 3.52 s, `vcr-n0200-1` 1.32 s, `set-n0200-1` 1.32 s, `feat-p90-1` 0.93 s, `uc-n0200-1` 0.92 s.
 
+#### Review corrections (Tasks 127.100 to 127.130, 127.150; commits 2c3df8c8, 018e2d29)
+
+- **E1 and what verification against real renders found.** The margin-based dedent the review proposed fixes the whitespace-only lines, but comparing it with uncached `mdformat` renders at every realistic cut found two more indented rests that line operations cannot reproduce: a list item continuation indented by four or more (the notes of an item numbered `10.`, `01.` or `100.`: the render reads it as an indented code block and fences it) and an HTML block in a continuation (the render keeps its inner lines verbatim, with their indentation; `186adffc` dedented them). `consume_leading_lines` now: no common margin → no dedent; a margin of 1 to 3 spaces with no line starting with `<` → that margin removed per line, at most that many spaces; anything else → a real `format_text` render, which is exactly what the pre-fix engine did. Over the corpus, 6,256 hand-offs have margin 0 and 410 margin 2 (about 21,000 characters in total), none needs a render. End to end, the packaged `txt` example with such a fence and a list continuation with a fence and a comment parses byte-identically to the pre-fix engine 491b051d and differs under 186adffc.
+- **G2.** `format_text` returns computed renders only. Render outputs and render-free rests go to a separate, bounded known-normalized set, consulted only by the new `is_normalized(text)`, which every precondition site uses (all `models/md` sites, `dec` body, `qa` question/answer; messages unchanged).
+- **G1, G3, S1 to S3, I2.** Table-driven hand-off tests against uncached renders (25 block-boundary cases, plus three non-boundary cuts documented as not matching: a cut inside a fence or a comment, which no caller makes), oversize-entry and 8-thread accounting tests for both structures, an already-normalized input stored once, `clear_normalization_cache()` (tests and benchmark), the corpus check through `parse_<d>` with `VERIFY_HAND_OFFS` on. `VERIFY_HAND_OFFS` is a module switch, off by default.
+- **I3.** Error golden `set-code-block-in-item-notes`: a fence after a `set` item's dedented notes paragraph, message with line 33, recorded alone (`bin/127-11-01-record-error-entry.py`) at 2c3df8c8; the other 8 entries are byte-identical, and the pre-fix engine produces the same message.
+
+#### Cache bound study (Task 127.140, commit 018e2d29, results/cache-bound-study.{json,md})
+
+Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processes, applied at runtime: both structures bounded to 1, 2, 4, 8, 16 or 32 million characters, or the 32 M bound with both cleared after every document parse (one `parse_<d>` = one root `from_text`). **Server pass:** one process parses the whole corpus once, as a server would. **Cold pass:** every fixture parsed again from empty caches, as the benchmark measures. Two runs each (run 2 in reverse order), process CPU time, quiet machine (load 2.3 to 3.2 at each worker start), Python 3.13.13. Memory: retained characters and `sys.getsizeof` bytes of both structures and RSS after the server pass; a separate `tracemalloc` server pass for peak and retained memory. All 50 model goldens are identical in every variant.
+
+| Variant | Server pass CPU s | Cold pass CPU s | `feat-l-1` cold s | Retained chars | Retained bytes | RSS after pass | tracemalloc peak | tracemalloc retained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| bound 1 M | 13.49 / 13.49 | 14.18 / 14.18 | 3.65 / 3.64 | 1.90 M | 3.9 MB | 129.8 MB | 24.8 MB | 4.2 MB |
+| bound 2 M | 13.37 / 13.37 | 14.19 / 14.24 | 3.62 / 3.64 | 3.79 M | 7.8 MB | 138.9 MB | 27.2 MB | 8.4 MB |
+| bound 4 M | 13.61 / 13.61 | 14.20 / 14.17 | 3.73 / 3.72 | 7.80 M | 15.2 MB | 141.4 MB | 33.2 MB | 15.2 MB |
+| bound 8 M | 13.57 / 13.62 | 14.16 / 14.22 | 3.70 / 3.75 | 13.57 M | 24.9 MB | 147.2 MB | 39.2 MB | 23.9 MB |
+| bound 16 M | 13.55 / 13.55 | 14.20 / 14.09 | 3.72 / 3.70 | 21.60 M | 33.7 MB | 154.6 MB | 47.1 MB | 32.2 MB |
+| bound 32 M (before) | 13.56 / 13.61 | 14.18 / 14.22 | 3.71 / 3.72 | 27.18 M | 39.7 MB | 159.6 MB | 50.6 MB | 37.8 MB |
+| clear per parse | 14.17 / 14.18 | 14.08 / 14.09 | 3.62 / 3.62 | 0 | 0 | 130.7 MB | 29.4 MB | 0.4 MB |
+
+**Choice: 1 million characters per structure, no clearing** (commit 862b4cca).
+- Speed: on the server pass every bound lies within ±2% of the best (13.37 s; band up to 13.64 s), and clearing per parse is 6% slower (14.17 s): documents of a synthetic series share sections, which a cleared cache renders again. On the cold pass all variants lie within ±2% of the best (14.08 s), `feat-l-1` included: the engine only re-reads texts it produced moments before, so a small LRU loses nothing.
+- Memory: 1 M has the smallest footprint among the variants within the band on both passes: 3.9 MB retained against 39.7 MB, RSS 30 MB lower, `tracemalloc` peak halved (24.8 vs 50.6 MB). Clearing per parse retains nothing but has a higher peak (29.4 MB) and is slower.
+- Real sizes (D4): unbounded, one parse of `feat-l-1` leaves 8.6 M characters, 17.2 MB by `sys.getsizeof` (553 of its 647 entries contain non-ASCII text, which CPython stores at 2 bytes per character), and the whole corpus 27.2 M characters, 39.7 MB. With the chosen bound, both structures together hold at most 2 M characters.
+
 #### Traceability (Task 130.100)
 
-- **ACC-001**: `tests/test_parse_perf_corpus.py` covers it: all 14 types present, every file `.mdtxt`, every frontmatter `id` a sentinel, and the `specmgr-lint` hook pattern matches no corpus path. The listing and similarity tools scan only `docs/<type>/<lang>/` and `.specmgr/feat/*/README.md`, so the corpus is out of their reach by directory layout.
+- **ACC-001**: `tests/test_parse_perf_corpus.py` covers it: every markdown whole-body type present, every file `.mdtxt`, every frontmatter `id` a sentinel, and the `specmgr-lint` hook pattern matches no corpus path. The listing and similarity tools scan only `docs/<type>/<lang>/` and `.specmgr/feat/*/README.md`, so the corpus is out of their reach by directory layout.
 - **ACC-002**: the same test pins every fixture's sha256, byte count and line count. The manual check is in the Task 100.120 update: one changed byte failed the test.
-- **ACC-003**: Design Notes "Baseline". Two runs, 79.81 s and 79.90 s, noise band ±2%. The post-fix runs agree within 1.4%.
+- **ACC-003**: Design Notes "Baseline". Two runs, CPU totals 79.75 s and 79.62 s, noise band ±2%. The post-fix runs agree within 1.4%.
 - **ACC-004**: Design Notes "Analysis: root cause". The hot path is `format_text` re-rendering the remainder, about 4.5 renders per model node, 1,554 per parse for `feat-l-1`. The growth order is O(nodes × length); characters rendered explain 96% of the CPU time.
 - **ACC-005**: `tests/test_parse_perf_golden.py`. All 50 model goldens and 8 error goldens were recorded at 7be1d54f, before the fix, and are byte-identical after it (186adffc and later, also in every pre-commit run).
 - **ACC-006**: Design Notes "Post-fix measurement". Total 14.04 s (target ≤ 16 s), `feat-l-1` 3.52 s (target ≤ 4 s).
@@ -307,7 +333,7 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 `tests/test_parse_perf_golden.py` plus `tests/fixtures/parse-perf-golden/`, about 0.9 MB, recorded with `bin/110-12-01-record-goldens.py` at 7be1d54f with a clean `src/`.
 
 - **Model goldens**, one file per fixture. Each node of the parsed tree, in depth-first field order, is one compact line `[cls, path, line, value_len, value_sha256]`, which covers every `models/md` node's private `_path`/`_line`/`_value`. The file also holds the sha256 of the public `model_dump` and of the rendered body.
-- **Error golden** (`errors.json`): the full parse-error message of 8 deterministic mutations of frozen fixtures:
+- **Error golden** (`errors.json`): the full parse-error message of 9 deterministic mutations of frozen fixtures (8 recorded at 7be1d54f, the ninth added in Task 127.110):
   - a renamed late `## Progress` in `feat`
   - a soft-wrapped `REQ-` item
   - raw HTML before `## Source` in `rsk`
@@ -316,9 +342,10 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
   - a `vcr` update entry out of newest-first order
   - a broken `qa` question number
   - a renamed `## Extensions` in `uc`
+  - a fenced code block after a `set` item's dedented notes paragraph (Task 127.110; recorded alone at 2c3df8c8 with `bin/127-11-01-record-error-entry.py`, which never rewrites an existing entry, and byte-identical under the pre-fix engine 491b051d)
 
-  Six of the messages carry document-relative line numbers (lines 22, 46, 48, 110, 152) or field paths. The messages come from the model-level `parse_<d>`, not from `validate`, whose 300-character cap could cut them off.
-- **Runtime.** One generated test method per fixture, so `pytest -n auto` spreads them. The test takes about 52 to 58 s wall today, bounded by `feat-l-1`, and gets faster with the fix.
+  Six of the nine messages carry line numbers (lines 22, 33, 46, 48, 110, 152; all document-relative except the raw-HTML message's, which is relative to the text it was found in), and every message names the failing field path or model. The messages come from the model-level `parse_<d>`, not from `validate`, whose 300-character cap could cut them off.
+- **Runtime.** One generated test method per fixture, so `pytest -n auto` spreads them. Since the fix the test takes about 16 s wall (2026-12-03, `pytest -n auto`), bounded by `feat-l-1` (about 11 s: the parse plus the render of the parsed body); before the fix it took 52 to 58 s.
 - **Re-recording rules.** The goldens describe the committed parser at 7be1d54f. They are re-recorded only by a deliberate, recorded decision, never to make a failing test pass. The recorder refuses to run when `src/` is dirty.
 
 ### Related Decisions
@@ -352,13 +379,13 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 
 #### Phase 127: Review Corrections
 
-- [ ] Task 127.100: E1 + D3 (review findings, Design Notes "Review findings (2026-12-03)"). Replace `textwrap.dedent` in `consume_leading_lines` with a dedent that computes the common margin over the non-blank lines and removes at most that many leading characters from every line, so whitespace-only lines in fenced code blocks and HTML comments stay as `mdformat` keeps them; skip the dedent when the margin is 0; correct the "what the render changes" wording in `_markdown.py`, the DEC and AGENTS.md.
-- [ ] Task 127.110: G1 + I3. Add a table-driven test comparing the render-free hand-off with an uncached `mdformat` render for every edge case (whitespace-only lines in a fence and in an HTML comment, at top level and in a list continuation; fenced code in a list continuation; a nested list in a continuation; an ordered list cut mid-list, including zero-padded lists of 10 or more items; list items with marker width 3 and 4; a block quote; an empty or whitespace-only rest; `count` at and past the end); add one error-golden mutation inside a dedented list-item notes paragraph as a new, deliberately recorded `errors.json` entry, with every existing entry byte-identical.
-- [ ] Task 127.120: G2. Keep engine-asserted facts out of `format_text`'s public result: the render-free rest goes into a separate, bounded "known normalized" set that only the precondition checks consult (a helper such as `is_normalized(text)`), and `format_text` returns only computed renders, so the `mdformat` MCP tool and CLI, `check_translation_drift` and the other `format_text` users never get an unverified text back.
-- [ ] Task 127.130: G3, S1, S2, S3. Add tests for the oversize-entry guard and a multi-threaded format/evict stress test checking the character accounting (G3); store the input itself as its value when the render equals it, so no duplicate copy is kept (S1); add a `clear_normalization_cache()` helper and use it in the tests and the benchmark instead of their private resets (S2); drop the no-op `_markdown` patch and check the corpus through the model-level `parse_<d>`, so failure messages are complete (S3).
-- [ ] Task 127.140: I1, measured rather than assumed. Benchmark the corpus (benchmark script, two runs each, CPU time, quiet machine) and measure memory (retained cache characters and bytes, peak and retained `tracemalloc`, process RSS after a full-corpus parse) for cache bounds of 1, 2, 4, 8, 16 and 32 million characters and for clearing at the end of every root `from_text` call; every variant must keep all goldens byte-identical; choose the smallest memory footprint whose speed is within the ±2% noise band of the best variant; record the table and the choice.
-- [ ] Task 127.150: I2. Add an opt-in verify mode (a module-level switch, no environment variable): when it is on, every render-free rest is also rendered and must equal it, else an `AssertionError`; the tests switch it on, and Phase 128 uses it.
-- [ ] Task 127.160: D1, D2, D4, D5, D6. Correct the numbers and wording in the plan, the DEC, AGENTS.md, CHANGELOG.md and the docstrings: `feat-l-1` 3.5 s; the baseline CPU totals 79.75 s and 79.62 s; the real memory figures (2 bytes per character for non-ASCII text, the per-parse fill after the fix); the sibling docstrings that still describe a re-render; Current Status, the ACC-001 type wording ("every markdown whole-body type", no cardinal count), the golden test's runtime, and the number of error messages with line numbers.
+- [x] Task 127.100: E1 + D3 (review findings, Design Notes "Review findings (2026-12-03)"). Replace `textwrap.dedent` in `consume_leading_lines` with a dedent that computes the common margin over the non-blank lines and removes at most that many leading characters from every line, so whitespace-only lines in fenced code blocks and HTML comments stay as `mdformat` keeps them; skip the dedent when the margin is 0; correct the "what the render changes" wording in `_markdown.py`, the DEC and AGENTS.md.
+- [x] Task 127.110: G1 + I3. Add a table-driven test comparing the render-free hand-off with an uncached `mdformat` render for every edge case (whitespace-only lines in a fence and in an HTML comment, at top level and in a list continuation; fenced code in a list continuation; a nested list in a continuation; an ordered list cut mid-list, including zero-padded lists of 10 or more items; list items with marker width 3 and 4; a block quote; an empty or whitespace-only rest; `count` at and past the end); add one error-golden mutation inside a dedented list-item notes paragraph as a new, deliberately recorded `errors.json` entry, with every existing entry byte-identical.
+- [x] Task 127.120: G2. Keep engine-asserted facts out of `format_text`'s public result: the render-free rest goes into a separate, bounded "known normalized" set that only the precondition checks consult (a helper such as `is_normalized(text)`), and `format_text` returns only computed renders, so the `mdformat` MCP tool and CLI, `check_translation_drift` and the other `format_text` users never get an unverified text back.
+- [x] Task 127.130: G3, S1, S2, S3. Add tests for the oversize-entry guard and a multi-threaded format/evict stress test checking the character accounting (G3); store the input itself as its value when the render equals it, so no duplicate copy is kept (S1); add a `clear_normalization_cache()` helper and use it in the tests and the benchmark instead of their private resets (S2); drop the no-op `_markdown` patch and check the corpus through the model-level `parse_<d>`, so failure messages are complete (S3).
+- [x] Task 127.140: I1, measured rather than assumed. Benchmark the corpus (benchmark script, two runs each, CPU time, quiet machine) and measure memory (retained cache characters and bytes, peak and retained `tracemalloc`, process RSS after a full-corpus parse) for cache bounds of 1, 2, 4, 8, 16 and 32 million characters and for clearing at the end of every root `from_text` call; every variant must keep all goldens byte-identical; choose the smallest memory footprint whose speed is within the ±2% noise band of the best variant; record the table and the choice.
+- [x] Task 127.150: I2. Add an opt-in verify mode (a module-level switch, no environment variable): when it is on, every render-free rest is also rendered and must equal it, else an `AssertionError`; the tests switch it on, and Phase 128 uses it.
+- [x] Task 127.160: D1, D2, D4, D5, D6. Correct the numbers and wording in the plan, the DEC, AGENTS.md, CHANGELOG.md and the docstrings: `feat-l-1` 3.5 s; the baseline CPU totals 79.75 s and 79.62 s; the real memory figures (2 bytes per character for non-ASCII text, the per-parse fill after the fix); the sibling docstrings that still describe a re-render; Current Status, the ACC-001 type wording ("every markdown whole-body type", no cardinal count), the golden test's runtime, and the number of error messages with line numbers.
 - [ ] Task 127.170: Phase-end gate. All model and error goldens byte-identical, except the one deliberately added error entry; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed modules; `specmgr docs` drift clean; two benchmark runs at the final commit, recorded as `results/fix-b2-*`, still meeting ACC-006; the plan updated.
 
 #### Phase 128: Full-Repository Verification
@@ -375,7 +402,7 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 
 ### Current Status
 
-**As of 2026-12-02**: Planning. Issue #286 opened, worktree `feat-286-md-parse-perf` created from `dev` @ 29f731a7. Tasks 100.100 (initial probe), 100.110 (frozen corpus: 50 fixtures, all 14 types, `MANIFEST.json`) and 100.120 (hash-guard test `tests/test_parse_perf_corpus.py`) are done. Task 100.130 (benchmark script, CPU time as the primary metric) and Task 100.140 (two baseline runs: 79.8 s total, noise band ±2%) are done, so **Phase 100 is complete**. Phase 110: Task 110.100 (root cause confirmed: repeated `mdformat` re-normalization of the remaining text, O(nodes × length), 77–91% of every parse) and Task 110.120 (correctness goldens) are done. Task 110.110 is decided: option B now, option C later (Phase 125), target corpus ≤ 16 s and `feat-l-1` ≤ 4 s, DEC 3c744957. Task 120.100 (implementation in `models/md/_markdown.py`) is done: goldens byte-identical, full suite green in 97 s. Task 120.110 is done: **ACC-006 met**, total 79.7 s → 14.0 s (5.7×) and `feat-l-1` 20.5 s → 3.5 s, every fixture faster. Task 130.100 (quality gate and traceability) is done, and ACC-001 to ACC-006 are all met. Task 125.100 is decided: option C is left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 found one error (E1: whitespace-only lines in fences and comments are emptied by the render-free hand-off) plus gaps, discrepancies, smells and improvements, so the status went back to `progress`. Phase 127 corrects every finding, and Phase 128 verifies the new engine against the pre-fix engine on every specmgr document in the repository.
+**As of 2026-12-03**: In progress (Phase 127). Phases 100 to 125 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), **ACC-006 met** (total 79.7 s → 14.0 s, `feat-l-1` 20.5 s → 3.5 s), and option C left (dfch). PR #287 is open. The `feat-reviewer` review of 2026-12-03 sent the status back to `progress`. Phase 127 corrects every finding: Tasks 127.100 to 127.160 are done. The hand-off now matches the pre-fix render also for whitespace-only lines in fences and comments, and renders the two indented rests that line operations cannot reproduce. `format_text` returns computed renders only, and the precondition checks use `is_normalized`. An opt-in verify mode exists, and a ninth error golden is recorded. Both cache bounds are 1 million characters, chosen by measurement (Design Notes "Cache bound study"). Next: the Task 127.170 phase-end gate with the `fix-b2` benchmark runs, then Phase 128 (every repository document, old engine against new engine).
 
 ### Blockers
 
@@ -384,6 +411,18 @@ Every finding is handled in Phase 127. Quality comes before speed: a correction 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 08:20:00.000+01:00 - Tasks 127.100 to 127.160 done: review corrections
+
+- **E1, D3 (127.100):** the hand-off dedents only when there is a margin, at most that margin per line, so whitespace-only lines inside fences and comments stay. Comparing with real renders found two more cases the line operations cannot reproduce: a continuation indented by four or more (notes of `10.`/`01.` items) and an HTML block in a continuation. These two are now rendered, exactly as before the fix. Design Notes "Review corrections".
+- **G1, I3 (127.110):** 25 table-driven hand-off cases against uncached renders, all equal; 3 non-boundary cuts documented as differing (no caller makes them). New error golden `set-code-block-in-item-notes` (line 33), recorded alone; the 8 existing entries are byte-identical.
+- **G2 (127.120):** `format_text` returns computed renders only. Engine-asserted facts are in a separate bounded set read only by `is_normalized`, which all precondition sites use.
+- **G3, S1, S2, S3 (127.130):** oversize and multi-thread accounting tests; an already-normalized input is stored once; `clear_normalization_cache()`; the corpus check runs through `parse_<d>`.
+- **I1 (127.140):** cache bound study. Every bound from 1 to 32 M is equally fast within ±2%, and clearing per parse is 6% slower. 1 M per structure chosen: 3.9 MB retained instead of 39.7 MB, RSS 30 MB lower.
+- **I2 (127.150):** `VERIFY_HAND_OFFS`, on in the tests.
+- **D1 to D6 (127.160):** `feat-l-1` 3.5 s, baseline CPU totals 79.75/79.62 s, real memory figures, sibling docstrings, Current Status, relational type wording, golden runtime (about 16 s), six line-numbered error messages, all in the plan, the DEC (new Updates entry), AGENTS.md and CHANGELOG.md.
+
+All 50 model goldens and the 8 original error goldens are byte-identical after every change.
 
 #### 2026-12-03 07:16:53.000+01:00 - Review findings; Phases 127 and 128 added; status → progress
 
@@ -427,7 +466,7 @@ The call counts confirm the hypothesis. Each model node triggers about 4.5 `mdfo
 
 #### 2026-12-02 15:16:01.000+01:00 - Task 100.140 done: baseline recorded; Phase 100 complete
 
-Two full benchmark runs at 88e338c5 on a quiet machine: sums of CPU medians 79.81 s and 79.90 s, noise band ±2%. The largest feature README takes 20.5 s and the 200-unit synthetic documents 4 to 9 s. Per doubling of modelled items, time grows by 2.2 to 3.6 times, heading towards quadratic. The earlier probe and build timings were measured under load from other sessions and are 5 to 10 times too high in absolute terms. Design Notes "Baseline" corrects them, and only their growth shape stands. While reading the hot path for Phase 110, it turned out that `model_dump_json()` leaves out the private `_line`/`_path`/`_value` attributes, so Task 110.120's golden walks the model tree instead (REQ-006 updated).
+Two full benchmark runs at 88e338c5 on a quiet machine: sums of CPU medians 79.75 s and 79.62 s (corrected 2026-12-03; 79.81 s and 79.90 s are the wall-time sums), noise band ±2%. The largest feature README takes 20.5 s and the 200-unit synthetic documents 4 to 9 s. Per doubling of modelled items, time grows by 2.2 to 3.6 times, heading towards quadratic. The earlier probe and build timings were measured under load from other sessions and are 5 to 10 times too high in absolute terms. Design Notes "Baseline" corrects them, and only their growth shape stands. While reading the hot path for Phase 110, it turned out that `model_dump_json()` leaves out the private `_line`/`_path`/`_value` attributes, so Task 110.120's golden walks the model tree instead (REQ-006 updated).
 
 #### 2026-12-02 15:07:07.000+01:00 - Task 100.130 done: benchmark script
 
@@ -439,7 +478,7 @@ The benchmark script `bin/100-13-01-bench-parse.py` is in place; Design Notes "M
 - every entry has all keys, and names, files, counters and sentinels are unique
 - every fixture's sha256, byte count and line count match the manifest
 - the directory holds exactly the manifest's files
-- all 14 types are covered
+- every markdown whole-body type is covered
 - every file follows the naming rule
 - every frontmatter `id` equals its recorded sentinel
 - no corpus file has a `.md` extension
@@ -451,7 +490,7 @@ The first commit attempt failed one existing test, `tests/commands/test_lint.py:
 
 #### 2026-12-02 12:02:00.000+01:00 - Task 100.110 done: frozen corpus built
 
-`bin/100-11-01-build-corpus.py` wrote 50 fixtures to `tests/fixtures/parse-perf/` (`<type>-<size-class>-1.mdtxt`, about 1.1 MB) and `MANIFEST.json` (source path and commit, sentinel id, sha256, bytes, lines, `md_block_tokens`, `model_nodes`). All 14 types are covered. Every fixture parses, every frontmatter id is a sentinel, and every hash matches. The synthetic variants changed from one byte-sized variant (about 40 KB) to a series of unit counts (25/50/100/200), because a 40 KB list would take tens of minutes to parse (Design Notes "Synthetic series"). First observations are in Design Notes "Corpus build observations": cost follows modelled items × remaining text length, roughly quadratic.
+`bin/100-11-01-build-corpus.py` wrote 50 fixtures to `tests/fixtures/parse-perf/` (`<type>-<size-class>-1.mdtxt`, about 1.1 MB) and `MANIFEST.json` (source path and commit, sentinel id, sha256, bytes, lines, `md_block_tokens`, `model_nodes`). Every markdown whole-body type is covered. Every fixture parses, every frontmatter id is a sentinel, and every hash matches. The synthetic variants changed from one byte-sized variant (about 40 KB) to a series of unit counts (25/50/100/200), because a 40 KB list would take tens of minutes to parse (Design Notes "Synthetic series"). First observations are in Design Notes "Corpus build observations": cost follows modelled items × remaining text length, roughly quadratic.
 
 #### 2026-12-02 11:35:57.000+01:00 - Created
 
