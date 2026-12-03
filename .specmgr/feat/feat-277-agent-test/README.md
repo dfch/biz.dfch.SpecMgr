@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: progress
+status: review
 type: feat
-updated: '2026-12-02T15:30:00.000+01:00'
+updated: '2026-12-03T10:51:22.000+01:00'
 version: 1.0.0
 ---
 
@@ -232,16 +232,13 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [ ] Task 400.150: Coverage through the owner: an owned item counts as covered only when its owning area exercised it; an item exercised only by another area fails coverage and is named (owner decision 2026-12-02 on Phase 220 (5), option (b)).
 - [ ] Task 400.160: The run record states which plans a run was measured with: the commit of the harness tree and whether it had uncommitted changes (owner decision 2026-12-02 on Phase 220 (13)).
 - [ ] Task 400.170: When the French heading table `general/data/headings/fr.json` ships, extend the harness by one positive `resources` step that reads `specmgr://i18n/headings/fr` and checks two or three mapped headings, plus one French variant round trip for one domain in `i18n` (create, list, get, delete); the negative no-table steps already use `zz` (owner decision 2026-12-03 on Phase 230 second half (2)).
+- [ ] Task 400.180: Keep the run directory automatically when a run does not pass (`fail`, `incomplete`, `pass-with-review`), so the raw evidence survives; a passing run still removes it unless `--keep-run-dir` (owner decision 2026-12-03 on Phase 240 (12)).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-11-30 (20:15 UTC)**: implementation complete, ready for review. Phases 100 to 260 are done; every acceptance criterion except the moved ACC-010 and ACC-013 is ticked with its evidence (Updates entry of 2026-11-30 20:15). The final full run against this branch's HEAD `53985ca7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-11-30-53985ca7.json` is untracked, for the owner to commit. Open: the harness does not know the sharded document layout of feat-245 that `dev` has since `b34f373b` (see Blockers), and the owner-to-confirm list in Decisions Made.
-
-**As of 2026-12-01**: Phase 270 (port to the feat-245 layout, before the pull request) is planned, not started.
-
-**As of 2026-12-02**: Phase 270 is done: `dev` is merged (`960b6588`) and the harness is ported to the sharded layout of feat-245 (`6326b6c7`). The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is untracked, for the owner to commit (it replaces the record of Task 260.120 as the one to commit). `--area harness` against `dev` HEAD fails on `opencode_harness` only (the `doc-repairer` defect fixed on this branch). Open: the owner-to-confirm list in Decisions Made; the owner sets the status to `review`.
+**As of 2026-12-03**: implementation complete, ready for review. Phases 100 to 270 are done; `dev` is merged and the harness runs on the sharded layout of feat-245. The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is committed (`8c8acd91`). `--area harness` against `dev` fails on `opencode_harness` only, the `doc-repairer` defect this branch fixes. Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03); the follow-ups are Phase 400. Since that run only the no-table steps changed (`fr` to `zz`, `37efa0fb`), checked by the unit tests and in-process against the merged server, not yet by a real run.
 
 ### Blockers
 
@@ -250,6 +247,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 09:51:22.000Z - Owner decisions recorded; feature back to review
+
+Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03). Follow-ups 400.140 to 400.180 added. The no-table steps use `zz` instead of `fr` (`37efa0fb`; checked against the merged server in-process and by the harness unit tests, not yet by a real run). The `dev` run record is committed in the feature folder. Status set to `review`.
 
 #### 2026-12-02 14:30:00.000Z - Phase 270 done: the harness runs on the feat-245 sharded layout; the full run passes
 
@@ -493,6 +494,22 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-03 09:51:22.000Z - Owner walkthrough: every open choice confirmed or decided
+
+The owner went through every choice of the entry "Owner to confirm: every open choice of all phases in one place" (2026-11-30 20:15), five at a time, on 2026-12-02 and 2026-12-03. All are confirmed as written, except the decisions below:
+
+- Phase 200 (4): the PlantUML image stays on the floating tag `plantuml/plantuml-server:tomcat`, on purpose: a PlantUML change that breaks a step is detected early, which the owner counts as a benefit. The same holds for the Claude Code `stable` channel (Phase 210 (10)).
+- Phase 200 (6): confirmed, plus a cheap oc-farm status or version check in the preflight (Task 400.140).
+- Phase 220 (5): an owned item counts as covered only when its owning area exercised it (option (b); Task 400.150). Today an item counts as covered when any area exercised it.
+- Phase 220 (13): confirmed, plus the run record names the harness tree's commit and whether it had uncommitted changes (Task 400.160).
+- Phase 230 first half (10): the plan generator is not committed, and its local copy in `work/plan-generator/` is removed (done 2026-12-02); the TOML files are maintained by hand.
+- Phase 230 second half (2): the no-table steps use the language `zz` (shape-valid, never assigned by ISO 639-1) instead of `fr`, so the coming French table does not break them (done, `37efa0fb`); when the French table ships, the harness gets one positive resource step and one French variant round trip (Task 400.170).
+- Phase 230 second half (8): the suspected defects already have their issues: #281 (`compact_history`), #282 (resource-read error text), #283 (`list_references` on a broken source).
+- Phase 240 (12): confirmed, plus the run directory is kept automatically when a run does not pass (Task 400.180).
+- Phase 260 (2): the full-run record of Phase 270 is committed (`8c8acd91`); the record of the `dev` run `20261202T122851Z` (`--area harness`, the doc-repairer finding) is committed in this feature folder as `2026-12-02-29f731a7-area-harness.json`.
+- Phase 260 (5): done by Phase 270.
+- Refinement 4 (5), side question: the token keeps the temporary mode-600 env file; Docker Swarm secrets, Kubernetes and Podman secrets were considered and rejected as more complex for a single-host test container.
+
 #### 2026-12-02 14:30:00.000Z - Phase 270 choices (owner confirmed all five on 2026-12-02)
 
 - (1) The shard of a path that comes from a random seed id is the seed attribute `{{seed.<name>.shard}}` (the id's first two characters, derived by the runner from the id), the default of Task 270.140: the i18n `contains` checks stay exact and fail on a wrong shard. The created-document checks, whose id is not a seed, are regexes with a backreference (`/en/([0-9a-f]{2})/\1`), so they fail on a wrong shard too.
@@ -501,7 +518,7 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 - (4) `lint` requires the `layout=` counter in the summary: a commit before feat-245 (no counter) fails `lint`; such a commit also fails the plans, which now expect the sharded layout.
 - (5) The trimmed real transcripts of `test_shipped_plans.py` are taken from this phase's full run (not ported from the flat-layout run).
 
-#### 2026-11-30 20:15:00.000Z - Owner to confirm: every open choice of all phases in one place
+#### 2026-11-30 20:15:00.000Z - Every open choice of all phases in one place (owner confirmed or decided 2026-12-03, see the entry above)
 
 The choices below were made as defaults during the refinement and Phases 200 to 260 and were never confirmed one by one; each line names its entry (the phase and the item number there). Choices the owner already decided or that a later entry replaced are not repeated: the step verdict (Phase 240 (2), replaced by the owner decision of 2026-11-30), the non-`always` OpenCode stage (Phase 250 of 2026-11-29 (7), replaced by Phase 250 of 2026-11-30 (1)), the unticked Phase 250 tasks (Phase 250 of 2026-11-30 (6), resolved by the passing run), and the parts of the fourth refinement that the scope decision of 2026-11-28 moved to Phase 400 (the exploratory pass and its snapshots, the code-prompt seed targets).
 
