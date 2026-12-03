@@ -1,0 +1,467 @@
+---
+created: '2025-10-03T06:52:47.365Z'
+id: 00000000-0000-4000-8286-00000000001b
+status: open
+type: rsk
+updated: '2025-10-16T20:19:11.708Z'
+version: 1.0.0
+---
+
+# Untrusted File Uploads Parsed by an Unmaintained Parser Library
+
+<!-- Risk entry for the document-processing subsystem's upload pipeline (issue #15's worked example). -->
+
+## Cause
+
+The parser library has no security updates since 2021.
+
+## Trigger
+
+An uploaded file exploits a known format flaw.
+
+## Consequence
+
+Remote code execution in the document-processing subsystem; other subsystems
+unaffected (isolated network zone).
+
+## Scope
+
+- document-processing subsystem
+
+## Initial Assessment
+
+### Probability 4
+
+### Impact 3
+
+## Strategy
+
+reduce
+
+## Mitigation
+
+Replace the parser with a maintained library; restrict uploads to a format whitelist.
+
+## Residual Assessment
+
+### Probability 2
+
+### Impact 3
+
+## Owner
+
+Ronald Rink
+
+## Tags
+
+- synthetic tag 0000
+
+- synthetic tag 0001
+
+- synthetic tag 0002
+
+- synthetic tag 0003
+
+- synthetic tag 0004
+
+- synthetic tag 0005
+
+- synthetic tag 0006
+
+- synthetic tag 0007
+
+- synthetic tag 0008
+
+- synthetic tag 0009
+
+- synthetic tag 0010
+
+- synthetic tag 0011
+
+- synthetic tag 0012
+
+- synthetic tag 0013
+
+- synthetic tag 0014
+
+- synthetic tag 0015
+
+- synthetic tag 0016
+
+- synthetic tag 0017
+
+- synthetic tag 0018
+
+- synthetic tag 0019
+
+- synthetic tag 0020
+
+- synthetic tag 0021
+
+- synthetic tag 0022
+
+- synthetic tag 0023
+
+- synthetic tag 0024
+
+- synthetic tag 0025
+
+- synthetic tag 0026
+
+- synthetic tag 0027
+
+- synthetic tag 0028
+
+- synthetic tag 0029
+
+- synthetic tag 0030
+
+- synthetic tag 0031
+
+- synthetic tag 0032
+
+- synthetic tag 0033
+
+- synthetic tag 0034
+
+- synthetic tag 0035
+
+- synthetic tag 0036
+
+- synthetic tag 0037
+
+- synthetic tag 0038
+
+- synthetic tag 0039
+
+- synthetic tag 0040
+
+- synthetic tag 0041
+
+- synthetic tag 0042
+
+- synthetic tag 0043
+
+- synthetic tag 0044
+
+- synthetic tag 0045
+
+- synthetic tag 0046
+
+- synthetic tag 0047
+
+- synthetic tag 0048
+
+- synthetic tag 0049
+
+- synthetic tag 0050
+
+- synthetic tag 0051
+
+- synthetic tag 0052
+
+- synthetic tag 0053
+
+- synthetic tag 0054
+
+- synthetic tag 0055
+
+- synthetic tag 0056
+
+- synthetic tag 0057
+
+- synthetic tag 0058
+
+- synthetic tag 0059
+
+- synthetic tag 0060
+
+- synthetic tag 0061
+
+- synthetic tag 0062
+
+- synthetic tag 0063
+
+- synthetic tag 0064
+
+- synthetic tag 0065
+
+- synthetic tag 0066
+
+- synthetic tag 0067
+
+- synthetic tag 0068
+
+- synthetic tag 0069
+
+- synthetic tag 0070
+
+- synthetic tag 0071
+
+- synthetic tag 0072
+
+- synthetic tag 0073
+
+- synthetic tag 0074
+
+- synthetic tag 0075
+
+- synthetic tag 0076
+
+- synthetic tag 0077
+
+- synthetic tag 0078
+
+- synthetic tag 0079
+
+- synthetic tag 0080
+
+- synthetic tag 0081
+
+- synthetic tag 0082
+
+- synthetic tag 0083
+
+- synthetic tag 0084
+
+- synthetic tag 0085
+
+- synthetic tag 0086
+
+- synthetic tag 0087
+
+- synthetic tag 0088
+
+- synthetic tag 0089
+
+- synthetic tag 0090
+
+- synthetic tag 0091
+
+- synthetic tag 0092
+
+- synthetic tag 0093
+
+- synthetic tag 0094
+
+- synthetic tag 0095
+
+- synthetic tag 0096
+
+- synthetic tag 0097
+
+- synthetic tag 0098
+
+- synthetic tag 0099
+
+- synthetic tag 0100
+
+- synthetic tag 0101
+
+- synthetic tag 0102
+
+- synthetic tag 0103
+
+- synthetic tag 0104
+
+- synthetic tag 0105
+
+- synthetic tag 0106
+
+- synthetic tag 0107
+
+- synthetic tag 0108
+
+- synthetic tag 0109
+
+- synthetic tag 0110
+
+- synthetic tag 0111
+
+- synthetic tag 0112
+
+- synthetic tag 0113
+
+- synthetic tag 0114
+
+- synthetic tag 0115
+
+- synthetic tag 0116
+
+- synthetic tag 0117
+
+- synthetic tag 0118
+
+- synthetic tag 0119
+
+- synthetic tag 0120
+
+- synthetic tag 0121
+
+- synthetic tag 0122
+
+- synthetic tag 0123
+
+- synthetic tag 0124
+
+- synthetic tag 0125
+
+- synthetic tag 0126
+
+- synthetic tag 0127
+
+- synthetic tag 0128
+
+- synthetic tag 0129
+
+- synthetic tag 0130
+
+- synthetic tag 0131
+
+- synthetic tag 0132
+
+- synthetic tag 0133
+
+- synthetic tag 0134
+
+- synthetic tag 0135
+
+- synthetic tag 0136
+
+- synthetic tag 0137
+
+- synthetic tag 0138
+
+- synthetic tag 0139
+
+- synthetic tag 0140
+
+- synthetic tag 0141
+
+- synthetic tag 0142
+
+- synthetic tag 0143
+
+- synthetic tag 0144
+
+- synthetic tag 0145
+
+- synthetic tag 0146
+
+- synthetic tag 0147
+
+- synthetic tag 0148
+
+- synthetic tag 0149
+
+- synthetic tag 0150
+
+- synthetic tag 0151
+
+- synthetic tag 0152
+
+- synthetic tag 0153
+
+- synthetic tag 0154
+
+- synthetic tag 0155
+
+- synthetic tag 0156
+
+- synthetic tag 0157
+
+- synthetic tag 0158
+
+- synthetic tag 0159
+
+- synthetic tag 0160
+
+- synthetic tag 0161
+
+- synthetic tag 0162
+
+- synthetic tag 0163
+
+- synthetic tag 0164
+
+- synthetic tag 0165
+
+- synthetic tag 0166
+
+- synthetic tag 0167
+
+- synthetic tag 0168
+
+- synthetic tag 0169
+
+- synthetic tag 0170
+
+- synthetic tag 0171
+
+- synthetic tag 0172
+
+- synthetic tag 0173
+
+- synthetic tag 0174
+
+- synthetic tag 0175
+
+- synthetic tag 0176
+
+- synthetic tag 0177
+
+- synthetic tag 0178
+
+- synthetic tag 0179
+
+- synthetic tag 0180
+
+- synthetic tag 0181
+
+- synthetic tag 0182
+
+- synthetic tag 0183
+
+- synthetic tag 0184
+
+- synthetic tag 0185
+
+- synthetic tag 0186
+
+- synthetic tag 0187
+
+- synthetic tag 0188
+
+- synthetic tag 0189
+
+- synthetic tag 0190
+
+- synthetic tag 0191
+
+- synthetic tag 0192
+
+- synthetic tag 0193
+
+- synthetic tag 0194
+
+- synthetic tag 0195
+
+- synthetic tag 0196
+
+- synthetic tag 0197
+
+- synthetic tag 0198
+
+- synthetic tag 0199
+
+- security
+
+- upload pipeline
+
+## Source
+
+QA interview 2026-09-17 -- risk elicitation for the document-processing upload pipeline (issue #15's worked example).
+
+## More Information
+
+Tracked in the incident-response backlog; revisit at the next library audit.

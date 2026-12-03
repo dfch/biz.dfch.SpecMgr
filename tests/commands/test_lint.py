@@ -1210,10 +1210,16 @@ class TestLintNoSweepOnCommitPath(unittest.TestCase):
         ]
         # every source file under tests/ (the __pycache__ bytecode caches are excluded: a binary
         # "line" of a .pyc conflates unrelated source lines' constants, e.g. a docstring naming
-        # the command with a different line's flag tuple -- false positives, not invocations)
+        # the command with a different line's flag tuple -- false positives, not invocations;
+        # the frozen parse-performance corpus of feat-286 is excluded too: its fixtures are
+        # verbatim, never-executed copies of specmgr documents whose prose may quote a sweep
+        # command, and they are immutable by design (pinned by tests/test_parse_perf_corpus.py))
+        parse_perf_corpus = _REPO_ROOT / "tests" / "fixtures" / "parse-perf"
         targets.extend(
             sorted(
-                path for path in (_REPO_ROOT / "tests").rglob("*") if path.is_file() and "__pycache__" not in path.parts
+                path
+                for path in (_REPO_ROOT / "tests").rglob("*")
+                if path.is_file() and "__pycache__" not in path.parts and not path.is_relative_to(parse_perf_corpus)
             )
         )
 

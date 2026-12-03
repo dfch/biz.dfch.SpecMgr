@@ -1,0 +1,28 @@
+{
+ "name": "prb-example-1",
+ "fixture_sha256": "a3babd32ae47e198c907b80a84a574e7ec057fa102585dd677e6b6674092e231",
+ "model_dump_sha256": "3d13b01b24548d78cabdfe900c7973a455a2a6a153944eb345225a1c963391f1",
+ "render_sha256": "95f5c31720be42cedf775c26779834287e0877cecd2d8954cd25630a04e76946",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.prb.models.v1.document.PrbDocument",null,null,null,null],
+  ["biz.dfch.specmgr.prb.models.v1.frontmatter.PrbFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.prb.models.v1.body.Prb","Prb",1,43,"68b149b7dd75edee8a48b7d72bbc26e239fe6eb2222cddcedb4a32995c8487d5"],
+  ["biz.dfch.specmgr.models.md.markdown_comment.MarkdownComment","Prb > comment",3,311,"bc5bdf6fe439ca5e1d75fd3d90d20d83d21d4d1cfeab1fb1d28caaa7b2b30ed5"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Prb > problem_statement",5,232,"ad3d318304e223c73399de63277fa40c09ba888ea88786f6a8ec6f60c7e58b21"],
+  ["biz.dfch.specmgr.prb.models.v1.body.CurrentState","Prb > CurrentState",10,13,"076e7f8f950658d4a2f22d7569aa9cb5f06ec5fe7751db376f0ba86514a03ca0"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Summary","Prb > CurrentState > Summary",12,374,"a85a904e991ba5dc3469e78e62bf987638dc32519c008ceccad4bb0d39b6c7db"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question1","Prb > CurrentState > Question1",20,203,"bb881f990c3a41b5b86f583539e48e84f513d252cfb3e0be4d3753a5e3d77cae"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question2","Prb > CurrentState > Question2",26,193,"eb97962b2c2566f83628cf939ce6416e58e864112dbee56d89a9a0943bfec15d"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question3","Prb > CurrentState > Question3",32,216,"cf74d1de2c7469a39d095a4b75675ed603d828c4d77fd3692b9877a1407d01da"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question4","Prb > CurrentState > Question4",38,195,"3bc49244bab1dc76d8b085357449b1b530a34db84aac82478c72320f316374fa"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question5","Prb > CurrentState > Question5",44,133,"0cbddbff3696fcd7b9b1423f5695018c7ce5450a4e0c6dfe9657e80e59f048cc"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question6","Prb > CurrentState > Question6",49,242,"5d6e5e6264e7fff518dcf128999ef8392da9431c02dadbc5f89746833665cf48"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Question7","Prb > CurrentState > Question7",55,135,"48e90ae3057af36cec9027756ad51f52c3fe269ac91a123a4c5ef663a7cd5277"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Gap","Prb > Gap",60,299,"af767990835690439a9d104558acb6aa84161e399b35a4bb0b22615dfb526e24"],
+  ["biz.dfch.specmgr.prb.models.v1.body.Impact","Prb > Impact",68,234,"cbffccecc9045980b717aee19f329cd3e6e35e8ea92c8e91e1e07cd4cfc18309"],
+  ["biz.dfch.specmgr.prb.models.v1.body.FutureState","Prb > FutureState",75,275,"429392e2a495b42ba8208a9131437712ae6c3224838580f23645aee87c958916"],
+  ["biz.dfch.specmgr.prb.models.v1.body.References","Prb > References",82,245,"de4973f9a51120271d911a02e361f1eb7d83b5bc65751086accbb79e02d40c90"],
+  ["biz.dfch.specmgr.prb.models.v1.body.MoreInformation","Prb > MoreInformation",89,387,"6661eaa5d0579dec4ac4edc497d0dca6195c40efc5e4f2228769a58249fcb8ac"]
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "name": "dec-s-1",
+ "fixture_sha256": "7ba965f67ae440f8df0dd2b52a09a35031ee3bd89cb7d47289f4282d6637ac18",
+ "model_dump_sha256": "7a8ee26d7aaff31252e59db11a23377032a88e4341367f72429add144d7c82c1",
+ "render_sha256": "19b5c731bdb41605cd652618f5d957b8fa6f375e57c9751f15bf0d13a50c6a99",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.dec.models.v1.document.DecDocument",null,null,null,null],
+  ["biz.dfch.specmgr.dec.models.v1.frontmatter.DecFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.dec.models.v1.body.Decision","Decision",1,35,"48d60d5e210e5a9e484e22ef7915e199b0f13796f53bb0683c0fa64531db7158"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Context","Decision > Context",3,321,"91368a22ab728b065064d0636fee2ea5784087564a03e7618155c26e0a443e95"],
+  ["biz.dfch.specmgr.dec.models.v1.body.DecisionDrivers","Decision > DecisionDrivers",7,284,"c2e802983c34863a92a60fc42f2d6da3a5189a0b378569c2a873eb0ba8a2b11c"],
+  ["biz.dfch.specmgr.dec.models.v1.body.ConsideredOptions","Decision > ConsideredOptions",11,97,"b7b1a33b9653b22f044308483b6fea18dda3524a0254a41f1bbe30cf820231da"],
+  ["biz.dfch.specmgr.dec.models.v1.body.DecisionOutcome","Decision > DecisionOutcome",15,16,"134d2807985007782267bd4e26e1eb0e2f32f3b92f254dc7169b73ef2824324a"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Decision > DecisionOutcome > statement",17,457,"2bbaf9582d790475c114525d3baec9bcd6d280bf535ee04b0b6374a794670143"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Consequences","Decision > DecisionOutcome > Consequences",19,372,"a8b6554342d4e6ca8bd80ba7faca9f136f242c4aebc8cb9c84f9918f155aebd6"],
+  ["biz.dfch.specmgr.dec.models.v1.body.RolesAndResponsibilities","Decision > RolesAndResponsibilities",23,26,"68f1e9f90c249733968025ee52895c640b9a4e3efe9d4f6ed4008094cb89fe42"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Accountable","Decision > RolesAndResponsibilities > Accountable",25,11,"450275db9438093e4e7709753ceb34a08dbcff2d4fc8981ed3e7632d0a8be5dd"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Decision > RolesAndResponsibilities > Accountable > value",27,5,"b5eae9b4636a0f321e856685e985458087560dc10bc11b15419a1ca4be90dd26"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Responsible","Decision > RolesAndResponsibilities > Responsible",29,11,"bc110a6d0722098ac63e93b5fd6222afe478819ec5a6f4ce2557330684eb6264"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItem","Decision > RolesAndResponsibilities > Responsible > items",31,7,"6bf7bc5e14b7a316f8b8db7edc448f2b990529fdbd1fa7f4ebf05607649bca62"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Source","Decision > Source",33,6,"0e570ca6fabe24f94e52c1833f3ffd25567022beb826fa16891f3322051bc221"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Decision > Source > value",35,5,"b5eae9b4636a0f321e856685e985458087560dc10bc11b15419a1ca4be90dd26"],
+  ["biz.dfch.specmgr.dec.models.v1.body.MoreInformation","Decision > MoreInformation",37,100,"8f1c94c316a2c624c8885f84b02bbcce8cd6ee33841e9af567cbf599e2f2633c"],
+  ["biz.dfch.specmgr.dec.models.v1.body.Updates","Decision > Updates",41,7,"22e2bada8f1c65cd83f4ba976f0027c5dd7cb81d5d2199cd1b0130792841eef4"],
+  ["biz.dfch.specmgr.dec.models.v1.body.UpdateEntry","Decision > Updates > UpdateEntry",43,50,"4c4b8558a518e9558127eb2bebc6a6795dd196ff5aa67ce54782594f2109fc82"],
+  ["biz.dfch.specmgr.dec.models.v1.body.UpdateEntryContent","Decision > Updates > UpdateEntry > UpdateEntryContent",45,114,"7c2f98d01b8eed764893b6e1ffba725335262e8902f477c7c4b4c1d37ac81aee"]
+ ]
+}

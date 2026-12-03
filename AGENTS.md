@@ -1502,6 +1502,49 @@ already measures the text before and after the hand-off (the list branch of
 line-count delta -- never by its own `count`/`get_extent`, or every later
 line reference and child `_line` is off by one per hand-off.
 
+`feat-286-md-parse-perf` (GitHub issue #286, DEC
+3c744957-494c-4afe-8490-f28c867357d7) memoizes the engine's `mdformat`
+renders, all in `models/md/_markdown.py`: `format_text` answers from a
+process-wide, lock-guarded LRU that maps an input to the render computed from
+that exact input (`_render_cache`, bounded by total characters,
+`_RENDER_CACHE_MAX_CHARS`, 4 million by measurement; an input whose
+render equals it is stored as its own value, an entry larger than the bound
+is not stored). Nothing else is ever
+cached and nothing about `mdformat` output is assumed -- it is not idempotent
+(`- ***` → `- ---` → `---`, entities such as `&#13;`/`&#x2028;`), and a suffix
+of normalized text is not always normalized. Everything else is the engine of
+491b051d unchanged (preconditions `text == format_text(text)`,
+`consume_leading_lines` renders the rest with `format_text`), so every result
+and every error text is byte-identical to it by construction, whatever the
+cache holds. Frozen corpus, CPU: 79.7 s → 70.2 s in total (1.14×), the
+largest feature README 20.5 s → 16.3 s; no document slower. An earlier render-free hand-off
+(line operations instead of a render, plus a known-normalized set) reached
+5.5× but was withdrawn in Phase 131 after three reviews found inputs where it
+changed results and made validity depend on cache contents; do not
+reintroduce anything that trusts unrendered text or a render's output as
+normalized. The structural fix (normalize and tokenize once, linear) is
+GitHub issue #289.
+
+Keep every `mdformat` call behind `format_text`: `mdformat.text` is called only
+by `_markdown._render`, anywhere in `src/`.
+`clear_normalization_cache()` empties the cache, for benchmarks and tests.
+
+Three guards protect it:
+
+- `tests/models/md/test_render_cache.py` checks the cache (bound, eviction,
+  oversized entries, eight-thread accounting, results equal to an uncached
+  render), scans `src/` (AST) so only `_markdown._render` calls
+  `mdformat.text`, checks that `consume_leading_lines` equals its pre-fix
+  definition (a case table, a fixed-seed property test, every hand-off of the
+  corpus up to 60,000 bytes), and parses whole documents -- among them the
+  three reviews' inputs -- identically with a cold cache, a warm cache, a
+  one-character bound and eight threads.
+- `tests/test_parse_perf_golden.py` pins the parse results of all 50
+  `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,
+  plus 9 error messages. Its goldens are re-recorded only by a recorded
+  decision.
+- `tests/test_parse_perf_corpus.py` pins the corpus bytes.
+
 `feat-107-doc-cache` (GitHub issue #107) added a process-local,
 per-domain, content-hash-validated in-memory read cache
 (`general/tools/_doc_cache.py`'s `DocCache` class, one module-level

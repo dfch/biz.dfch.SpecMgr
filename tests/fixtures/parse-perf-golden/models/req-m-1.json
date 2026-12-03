@@ -1,0 +1,23 @@
+{
+ "name": "req-m-1",
+ "fixture_sha256": "d592298f567b5d69a18841abcd79efd70c2bdf7872c6e50ddbb3aa4488f038c1",
+ "model_dump_sha256": "b9ef362986e1dae6ae81c4c51765ccbd81e48e3e1562dbf2613f53e57a2d6863",
+ "render_sha256": "f063a72ec81dd6b321adb2599d9c52fdba305be26106c9ace77568c5300ce0a0",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.req.models.v1.document.ReqDocument",null,null,null,null],
+  ["biz.dfch.specmgr.req.models.v1.frontmatter.ReqFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.req.models.v1.body.Requirement","Requirement",1,34,"0b7fc4441faf70113c63aa4f763efc4b295b2d9d33d65016e846e988b7479747"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Requirement > statement",3,268,"52ce8e12e972d382a913c493f29d08309facc821a625f98f0b992eddacdbdc69"],
+  ["biz.dfch.specmgr.req.models.v1.body.Description","Requirement > Description",5,462,"25eea9a49fa479345a903f750d877daa05a2150164e44ceebd0bbb2522297bc5"],
+  ["biz.dfch.specmgr.req.models.v1.body.Characteristics","Requirement > Characteristics",9,15,"dd729c764e56898d0507e6b9b1ba1466bdb9d656041038b7196f622f9056184b"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItem","Requirement > Characteristics > items",11,26,"719111522f57b31dd2dd868d9e00029126271c33599ea2f070179efe31821ecd"],
+  ["biz.dfch.specmgr.req.models.v1.body.Level","Requirement > Level",13,5,"1709305c9fa966d14f56f0da3c3614bbc10adcf53d72f90341bb96d24afcfca3"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Requirement > Level > value",15,4,"d46259077dd393da0b503ac713c38f57c05623c8a37b346aa4e041a08ea62a07"],
+  ["biz.dfch.specmgr.req.models.v1.body.Source","Requirement > Source",17,6,"0e570ca6fabe24f94e52c1833f3ffd25567022beb826fa16891f3322051bc221"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Requirement > Source > value",19,94,"1a9db9df251dbba0b70cf0aafd2210b45535b66215538d9de043e03b83a6ca6f"],
+  ["biz.dfch.specmgr.req.models.v1.body.RelatedArtifacts","Requirement > RelatedArtifacts",21,17,"744a38e2542a28c1cde24670f322f04d8ff6e38ef7470a7514e8bf8d900959ae"],
+  ["biz.dfch.specmgr.req.models.v1.body.Goals","Requirement > RelatedArtifacts > Goals",23,5,"116cd3982a9bc435ecd50e5978b68f5f1d542c0ef071fdb598f06a9000dd33cb"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Requirement > RelatedArtifacts > Goals > items",25,93,"ed31344b45b3599998e4f79d37227cc5689f69211367a1e55582ecffb7a2e065"]
+ ]
+}
