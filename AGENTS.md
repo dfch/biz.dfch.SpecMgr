@@ -1505,8 +1505,8 @@ line reference and child `_line` is off by one per hand-off.
 `feat-286-md-parse-perf` (GitHub issue #286, DEC
 3c744957-494c-4afe-8490-f28c867357d7) removed the engine's redundant
 `mdformat` renders, all in `models/md/_markdown.py`. That made every parse
-about 5.7 times faster on the frozen corpus (largest feature README 20.5 s →
-3.5 s) with byte-identical results. Three mechanisms do it:
+about 5.5 times faster on the frozen corpus (total CPU 79.7 s → 14.5 s;
+largest feature README 20.5 s → 3.8 s) with byte-identical results. Three mechanisms do it:
 
 - `format_text` answers from a process-wide cache of computed renders,
   bounded by total characters (`_NORMALIZATION_CACHE_MAX_CHARS`, least
@@ -1546,9 +1546,12 @@ each) were chosen by measurement: larger bounds were no faster.
 Four guards protect it:
 
 - `tests/models/md/test_normalization_fast_path.py` compares the hand-off
-  with uncached renders for every edge case, and checks both properties on
+  with uncached renders for every edge case, checks both properties on
   every hand-off and render of the frozen corpus up to 60,000 bytes, with
-  `_markdown.VERIFY_HAND_OFFS` switched on.
+  `_markdown.VERIFY_HAND_OFFS` switched on, runs a fixed-seed randomized
+  property test over generated documents (every hand-off at a caller's cut
+  equals an uncached render), and parses whole documents with every
+  known-normalized lookup missing (identical results).
 - `tests/test_parse_perf_golden.py` pins the parse results of all 50
   `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,
   plus 9 error messages. Its goldens are re-recorded only by a recorded
