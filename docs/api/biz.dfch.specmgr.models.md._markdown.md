@@ -183,13 +183,31 @@ The line operations reproduce the render exactly:
   spaces on every line. A whitespace-only line inside a fenced code
   block keeps whatever is left of it, as in the render.
 
-Two kinds of indented rest cannot be reproduced by line operations, and
-are rendered with `format_text` instead (which is what the hand-off did
-before feat-286): a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the
-rest is an indented code block to `mdformat`), and a margin with a line
-starting with `_HTML_BLOCK_START` (a possible HTML block, whose inner
-lines a render keeps verbatim). Both are rare and small: a list item's
-continuation only.
+Where line operations cannot reproduce the render, the rest is rendered
+with `format_text` instead, which is what the hand-off did before
+feat-286. That is the case for:
+
+- a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the rest is an
+  indented code block to `mdformat`);
+- a margin with a line starting with `_HTML_BLOCK_START` (a possible
+  HTML block, whose inner lines a render keeps verbatim);
+- a rest whose first line starts a list with a marker `mdformat` gives
+  only to the second of two adjacent lists (`_SECOND_LIST_MARKER`): cut
+  off from the list before it, a render gives it the first list's
+  marker;
+- a rest that may hold a link reference definition
+  (`_REFERENCE_DEFINITION`): a render drops the definitions only the
+  cut-off part uses;
+- a `text` holding a line separator other than `\n` that
+  `str.splitlines` honours (`_FOREIGN_LINE_SEPARATOR`): a render reads
+  it as part of a line.
+
+All of these are rare and small. Each condition over-approximates, so
+a rest that is handed on without a render equals the render; the
+property test of `tests/models/md/test_normalization_fast_path.py`
+checks this on generated documents. A render-free rest is therefore
+normalized on its own: no parse result depends on the contents of the
+caches.
 
 A render-free rest is recorded as known to be normalized (see
 `is_normalized`), so the next precondition check on it is a lookup; it

@@ -17,6 +17,7 @@
 
 """Markdown shared instance."""
 
+import re
 import threading
 from collections import OrderedDict
 from itertools import zip_longest
@@ -284,6 +285,29 @@ _MAX_LINE_OPERATION_MARGIN = 3
 _HTML_BLOCK_START = "<"
 
 
+#: The first line of a handed-on rest (after its margin) that starts a list with a marker `mdformat`
+#: gives only to the second of two adjacent lists: it alternates the marker of adjacent sibling
+#: lists (bullets `-` then `*`, ordered `.` then `)`) to keep them apart, and never writes `+`. Cut
+#: off from the list before it, such a list is the first one, and a render changes its marker
+#: back. Such a rest is rendered instead. A list whose marker is the first list's is not affected:
+#: the marker of every later list in the rest alternates as before, since only the parity of its
+#: position among the adjacent lists counts.
+_SECOND_LIST_MARKER = re.compile(r"(?:[*+]|[0-9]{1,9}\))(?:[ \t]|$)")
+
+#: A line separator other than `\n` that `str.splitlines` honours. `consume_leading_lines` splits
+#: and joins lines with `str.splitlines` and `"\n"`, which turns such a separator into `\n`, while a
+#: render reads it as part of a line (e.g. it strips the trailing space before `\n` but keeps the
+#: one before U+2028). A text that holds one is rendered instead.
+_FOREIGN_LINE_SEPARATOR = re.compile("[\r\x0b\x0c\x1c\x1d\x1e\x85\u2028\u2029]")
+
+#: A line of a handed-on rest that may be a link reference definition (`[label]: url`). `mdformat`
+#: moves every reference definition to the end of the document and drops the ones no reference
+#: uses, so a rest whose definitions are used only by the part cut off renders without them. Such a
+#: rest is rendered instead. A deliberate over-approximation: any line starting with `[` and
+#: holding `]:` matches.
+_REFERENCE_DEFINITION = re.compile(r"^[ \t]*\[.*\]:", re.MULTILINE)
+
+
 def _leading_spaces(line: str) -> int:
     """Return the number of leading space characters of `line`.
 
@@ -354,13 +378,31 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
       spaces on every line. A whitespace-only line inside a fenced code
       block keeps whatever is left of it, as in the render.
 
-    Two kinds of indented rest cannot be reproduced by line operations, and
-    are rendered with `format_text` instead (which is what the hand-off did
-    before feat-286): a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the
-    rest is an indented code block to `mdformat`), and a margin with a line
-    starting with `_HTML_BLOCK_START` (a possible HTML block, whose inner
-    lines a render keeps verbatim). Both are rare and small: a list item's
-    continuation only.
+    Where line operations cannot reproduce the render, the rest is rendered
+    with `format_text` instead, which is what the hand-off did before
+    feat-286. That is the case for:
+
+    - a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the rest is an
+      indented code block to `mdformat`);
+    - a margin with a line starting with `_HTML_BLOCK_START` (a possible
+      HTML block, whose inner lines a render keeps verbatim);
+    - a rest whose first line starts a list with a marker `mdformat` gives
+      only to the second of two adjacent lists (`_SECOND_LIST_MARKER`): cut
+      off from the list before it, a render gives it the first list's
+      marker;
+    - a rest that may hold a link reference definition
+      (`_REFERENCE_DEFINITION`): a render drops the definitions only the
+      cut-off part uses;
+    - a `text` holding a line separator other than `\\n` that
+      `str.splitlines` honours (`_FOREIGN_LINE_SEPARATOR`): a render reads
+      it as part of a line.
+
+    All of these are rare and small. Each condition over-approximates, so
+    a rest that is handed on without a render equals the render; the
+    property test of `tests/models/md/test_normalization_fast_path.py`
+    checks this on generated documents. A render-free rest is therefore
+    normalized on its own: no parse result depends on the contents of the
+    caches.
 
     A render-free rest is recorded as known to be normalized (see
     `is_normalized`), so the next precondition check on it is a lookup; it
@@ -398,11 +440,17 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
 
     lines = text.splitlines()
     rest_lines = lines[count:]
+    joined = "\n".join(rest_lines)
     margin = min((_leading_spaces(line) for line in rest_lines if line.strip()), default=0)
-    if margin > _MAX_LINE_OPERATION_MARGIN or (
-        margin > 0 and any(line.lstrip().startswith(_HTML_BLOCK_START) for line in rest_lines)
+    first_line = next((line for line in rest_lines if line.strip()), "")
+    if (
+        margin > _MAX_LINE_OPERATION_MARGIN
+        or (margin > 0 and any(line.lstrip().startswith(_HTML_BLOCK_START) for line in rest_lines))
+        or _SECOND_LIST_MARKER.match(first_line, margin) is not None
+        or _FOREIGN_LINE_SEPARATOR.search(text) is not None
+        or _REFERENCE_DEFINITION.search(joined) is not None
     ):
-        rest = format_text("\n".join(rest_lines))
+        rest = format_text(joined)
     else:
         if margin > 0:
             rest_lines = [line[min(margin, _leading_spaces(line)) :] for line in rest_lines]

@@ -342,6 +342,61 @@ class TestHandOffMatchesRenders(_ColdCacheTestCase):
                 self.assertEqual(_render("\n".join(text.splitlines()[1:])), rest)
 
 
+#: The line separators other than ``\n`` that `str.splitlines` honours (``\r`` and ``\r\n`` included).
+_FOREIGN_LINE_SEPARATORS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", " ", " ")
+
+#: E1 (second review) -- ``(name, text, count)``: block-boundary cuts whose rest an ``mdformat``
+#: render changes because of what the cut removed, so line operations cannot reproduce it.
+_CONTEXT_DEPENDENT_CUTS: tuple[tuple[str, str, int], ...] = (
+    ("second of two adjacent bullet lists", "- a\n\n* b\n", 1),
+    ("second of three adjacent bullet lists", "- a\n\n* b\n\n- c\n", 1),
+    ("second adjacent bullet list cut mid-list", "- a\n\n* b\n* c\n", 3),
+    ("second adjacent bullet list in a list continuation", "- x\n\n  - a\n\n  * b\n", 3),
+    ("second of two adjacent ordered lists", "1. a\n2. b\n\n1) c\n2) d\n", 2),
+    ("second adjacent ordered list cut mid-list", "1. a\n2. b\n\n1) c\n2) d\n", 4),
+    ("second adjacent loose bullet list", "- a\n\n* b\n\n* c\n", 1),
+    ("a reference definition whose reference was cut off", "see [foo][x]\n\n## S\n\npara\n\n[x]: http://u\n", 1),
+    ("only the reference definition left", "see [foo][x]\n\n## S\n\npara\n\n[x]: http://u\n", 5),
+    ("a reference definition and its reference", "# T\n\nsee [foo][x]\n\n[x]: http://u\n", 1),
+)
+
+
+class TestContextDependentRestsAreRendered(_ColdCacheTestCase):
+    """E1 (second review): a rest that a render changes because of the cut-off part is rendered.
+
+    ``mdformat`` alternates the marker of adjacent lists (``-``/``*``, ``.``/``)``), so the second of
+    two adjacent lists, cut off from the first, renders with the first list's marker; it moves
+    reference definitions to the end of the document and drops the unused ones; and it reads
+    ``str.splitlines`` separators other than ``\\n`` as part of a line. Such a rest is rendered, so
+    every rest equals its render and is normalized on its own: the precondition holds without the
+    known-normalized set.
+    """
+
+    def _assert_rest_is_the_render(self, text: str, count: int) -> None:
+        """The rest equals the render of the same lines, is normalized on its own, and verify mode agrees."""
+        lines = text.splitlines()[count:]
+        expected = _render("\n".join(lines)) if lines else ""
+        with mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True):
+            rest, consumed = consume_leading_lines(text, count)
+        self.assertEqual(expected, rest)
+        self.assertEqual(rest, _render(rest), "the rest must be normalized on its own")
+        self.assertEqual(len(text.splitlines()) - len(rest.splitlines()), consumed)
+
+    def test_context_dependent_cuts(self) -> None:
+        """Adjacent lists and reference definitions: the rest is the render."""
+        for name, text, count in _CONTEXT_DEPENDENT_CUTS:
+            with self.subTest(case=name):
+                self.assertEqual(text, _render(text), "the test text itself must be normalized")
+                self._assert_rest_is_the_render(text, count)
+
+    def test_foreign_line_separators(self) -> None:
+        """A trailing space before a line separator other than ``\\n``: the rest is the render."""
+        for separator in _FOREIGN_LINE_SEPARATORS:
+            with self.subTest(separator=separator):
+                text = format_text(f"# T\n\nline {separator}more\n")
+                self._assert_rest_is_the_render(text, 1)
+
+
 class TestVerifyMode(_ColdCacheTestCase):
     """I2: `VERIFY_HAND_OFFS` checks every render-free rest against an uncached render."""
 
