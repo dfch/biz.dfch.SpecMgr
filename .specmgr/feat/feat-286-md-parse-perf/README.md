@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: review
+status: progress
 type: feat
-updated: '2026-12-03T11:22:09.000+01:00'
+updated: '2026-12-03T12:21:39.000+01:00'
 version: 1.0.0
 ---
 
@@ -33,7 +33,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - [x] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
 - [x] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
 - [x] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
-- [x] ACC-006: The post-fix benchmark meets the target recorded in Phase 110: total of CPU medians ≤ 16 s and `feat-l-1` ≤ 4 s (baseline 79.8 s and 20.5 s), and the full quality gate is green.
+- [ ] ACC-006: (Revised 2026-12-03 by dfch, Design Notes "Third review findings and decision": the earlier target ≤ 16 s / `feat-l-1` ≤ 4 s was met only by the render-free hand-off, which is withdrawn; the 5× goal moves to issue #289.) The post-fix benchmark shows every fixture's CPU median no slower than its baseline beyond the ±2% noise band and a lower corpus total than the baseline, the measured speedup is recorded, parse results are byte-identical by construction (no assumption about `mdformat` output), and the full quality gate is green.
 
 ### Scope
 
@@ -330,6 +330,21 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 
 Every finding is handled in Phase 127. Quality comes before speed: a correction may cost time, but never byte-identical results.
 
+#### Third review findings and decision (2026-12-03)
+
+The third `feat-reviewer` review covered `5dd257db..026244a5` and the whole feature `491b051d..026244a5`. The full report was relayed in the session. The second review's cases are fixed, but the core guarantee still does not hold:
+
+- **E1:** `format_text` records render outputs as normalized although `mdformat` is not idempotent on many inputs: `- ***` renders as `- ---`, which renders as `---`; also entities such as `&#13;` and `&#x2028;`, and trailing NBSP or BOM. The pre-fix engine rejects such documents. The new engine accepted them when its caches were warm, and rejected them again after eviction (`flap.py`). So a document flips between valid and invalid in a long-running server.
+- **E2:** a tight list item whose continuation holds two or more blocks: the render separates the blocks with `\n\n`, the line operations keep `\n`.
+- **E3:** list looseness decided by the cut-off items: paragraph-less items stay loose.
+- **Also:** G1–G3, D1–D6, S1, S2, I1, I2.
+- **Evidence:** 102,489 cuts of the second review's fuzz were clean. A new generator found the E2 and E3 classes (49 mismatches in 13,473 cuts). Of 434 random mutations of all packaged examples, 20 differed.
+
+**Decision (dfch, 2026-12-03):** take option 2. That means withdrawing the render-free hand-off and every assumption about `mdformat` output, and shipping sound memoization: a bounded cache of real renders, byte-identical by construction (Phase 131).
+- **Why:** three reviews in a row each found new input classes the hand-written fallback list missed. Its completeness cannot be shown by testing, and E1 made validity depend on cache state.
+- **ACC-006 is revised:** no fixture slower than the baseline beyond the ±2% band, a lower total, and the speedup measured and recorded.
+- **The structural fix (option C)** that brings back 5× or more without assumptions is follow-up issue #289.
+
 #### Second review findings (2026-12-03)
 
 `feat-reviewer` review of `1723e7b6..2987687d`, with a consistency pass over `491b051d..2987687d`. The full report was relayed in the session.
@@ -480,6 +495,16 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 - [x] Task 129.150: (Done: known limitation recorded in Design Notes "Second review corrections" and the DEC consequences; follow-up GitHub issue #288.) I2. Record the pre-existing engine defect (the notes of an ordered item numbered 10 or higher are parsed as an indented code block and fenced, and `consumed` is off by 2) as a known limitation in the plan, kept unchanged by this feature, and open a follow-up GitHub issue for it.
 - [x] Task 129.160: (Done: gate green; full suite 7,034 passed, 18 skipped; goldens byte-identical; pylint 10.00/10 on `_markdown.py` and the test module; `fix-b3` total 14.45/14.51 s, `feat-l-1` 3.83 s.) Phase-end gate. All model and error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on the changed test and `_markdown.py` modules; `specmgr docs`/`mcp-docs` drift clean; two benchmark runs at the final commit (`results/fix-b3-*`) still meeting ACC-006; the plan, DEC, AGENTS.md and CHANGELOG updated.
 
+#### Phase 131: Rework to Sound Memoization
+
+- [ ] Task 131.100: Replace the render-free hand-off and the known-normalized assumptions with sound memoization in `src/biz/dfch/specmgr/models/md/_markdown.py`: `format_text` answers only from a bounded cache that maps an input to its own computed `mdformat` render (no output-as-own-normalization entry, no idempotence assumption); `consume_leading_lines` renders the rest with `format_text` exactly as the pre-fix engine did; every precondition checks `text == format_text(text)` again (or an `is_normalized` that is literally that); remove `_known_normalized`, `_needs_render`, `VERIFY_HAND_OFFS` and everything only they need; keep the bounded, lock-guarded, oversize-skipping LRU, `clear_normalization_cache`, and the pre-fix docstring premises restored where they described the render.
+- [ ] Task 131.110: Tests. Keep the cache tests (bound, eviction, oversize, thread accounting, result equals an uncached render, a non-normalized text never passes the precondition); remove or convert the hand-off-only tests; add a test that every engine module calls `format_text` and never `mdformat.text` directly; keep the corpus, golden and property harnesses as regression nets and assert `consume_leading_lines` equals the pre-fix definition; add the third review's documents (`- ***`, entities, tight multi-block items, paragraph-less loose items) to the cache-independence set, parsed with the cache cleared, at tiny bounds and concurrently.
+- [ ] Task 131.120: Re-run the cache-bound study for the sound design and choose the bound by the same rule (smallest footprint within ±2% of the best speed); measure memory as before.
+- [ ] Task 131.130: Verification. Re-run the mutation verification (plus the third review's E1–E3 documents and its random mutations of all packaged examples) and the full-repository verification at the final commit with new labels: every document byte-identical to the pre-fix engine `491b051d`, including every error text.
+- [ ] Task 131.140: Benchmark two runs at the final commit (`results/fix-a-1`, `fix-a-2`) on a quiet machine; check the revised ACC-006; record the measured speedup honestly in the plan, the DEC, AGENTS.md and CHANGELOG.
+- [ ] Task 131.150: Documentation. Revise DEC 3c744957 to the sound-memoization outcome (title, decision outcome, consequences, considered options with the three reviews' evidence for withdrawing the render-free hand-off, a new Updates entry; rename the file to the slug of the new title); rewrite the AGENTS.md feat-286 paragraph and the CHANGELOG entry; mark the superseded designs in the plan's Design Notes; record the third review's findings as resolved by withdrawal.
+- [ ] Task 131.160: Phase-end gate. All 50 model goldens and 9 error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on `_markdown.py` and the changed test modules; `specmgr docs`/`mcp-docs` drift clean; the plan updated.
+
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
@@ -489,7 +514,7 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 
 ### Current Status
 
-**As of 2026-12-03**: In progress; **Phase 129 (second review corrections) is complete**, a third review follows. Phases 100 to 129 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), and option C left (dfch, no follow-up). Two reviews were corrected (Phases 127 and 129). The hand-off renders every rest that line operations cannot reproduce: margins of four or more, HTML-looking lines in a margin, a first line indented beyond the margin (a cut at a nested heading), the second of two adjacent lists, possible reference definitions and foreign line separators. A render-free rest therefore equals its render, and no parse result depends on the cache contents; a randomized property test and a cache-independence test check this. The verifications against the pre-fix engine are clean: 107 mutated and corpus documents and all 189 repository documents (Design Notes "Second review corrections"). **ACC-006 met with the final figures:** total 79.7 s → 14.5 s (5.5×), `feat-l-1` 20.5 s → 3.8 s. Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
+**As of 2026-12-03**: In progress. The third review found the render-free hand-off still unsound (E1–E3), so dfch decided to withdraw it and ship sound memoization (Phase 131, delegated; the 5× goal moves to issue #289). Before that: **Phase 129 (second review corrections) is complete**. Phases 100 to 129 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), and option C left (dfch, no follow-up). Two reviews were corrected (Phases 127 and 129). The hand-off renders every rest that line operations cannot reproduce: margins of four or more, HTML-looking lines in a margin, a first line indented beyond the margin (a cut at a nested heading), the second of two adjacent lists, possible reference definitions and foreign line separators. A render-free rest therefore equals its render, and no parse result depends on the cache contents; a randomized property test and a cache-independence test check this. The verifications against the pre-fix engine are clean: 107 mutated and corpus documents and all 189 repository documents (Design Notes "Second review corrections"). **ACC-006 met with the final figures:** total 79.7 s → 14.5 s (5.5×), `feat-l-1` 20.5 s → 3.8 s. Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
 
 ### Blockers
 
@@ -498,6 +523,15 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 12:21:39.000+01:00 - Third review: shortcut still unsound; decision: sound memoization (Phase 131); issue #289
+
+The third `feat-reviewer` review found three more classes where the new engine differs from the pre-fix engine and depends on cache contents:
+- **E1:** `format_text` trusted render outputs that `mdformat` itself does not reproduce (`- ***`, entities), so documents flip between valid and invalid as cache entries are evicted.
+- **E2:** tight multi-block list items.
+- **E3:** list looseness decided by the cut-off items.
+
+dfch decided on option 2: withdraw the render-free hand-off and all assumptions, and ship a bounded cache of real renders, byte-identical by construction (Phase 131, delegated). ACC-006 is revised accordingly. Follow-up issue #289 tracks the structural fix (tokenize once, linear) for the 5× goal. The status went back to `progress`.
 
 #### 2026-12-03 11:22:09.000+01:00 - Phase 129 verified; status → review; pushed for CI and the third review
 
