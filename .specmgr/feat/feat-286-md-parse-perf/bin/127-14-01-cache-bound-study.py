@@ -17,6 +17,11 @@
 
 """feat-286 Task 127.140 -- measure speed and memory of the normalization caches per bound.
 
+Superseded by ``131-12-01-cache-bound-study.py`` (Task 131.120): this script measures the two
+structures of the withdrawn render-free design (``_normalization_cache`` and ``_known_normalized``,
+removed in feat-286 Phase 131) and does not run on the Phase 131 engine; it is kept as the
+record behind ``results/cache-bound-study.{json,md}``.
+
 Variants: both caches of ``models/md/_markdown.py`` (the render cache and the known-normalized set)
 bounded to 1, 2, 4, 8, 16 or 32 million characters each, plus ``clear-per-parse``: the default
 bound, with both caches cleared at the end of every document parse (prototyped here by wrapping

@@ -222,6 +222,8 @@ The one root render per parse, which normalizes the user's input, is not counted
 
 #### Decision and implementation (Tasks 110.110, 120.100)
 
+**Withdrawn by Phase 131 (2026-12-03):** the option B design described here (render-free hand-off, known-normalized set, outputs recorded as normalized) is no longer in the code; see Design Notes "Sound memoization (Phase 131, 2026-12-03)". Kept as the record of what was decided and measured.
+
 **Decision (2026-12-02, dfch):** option B now, option C to be decided later (Phase 125); target corpus ≤ 16 s and `feat-l-1` ≤ 4 s; recorded in DEC 3c744957-494c-4afe-8490-f28c867357d7.
 
 **Implementation** (only `src/biz/dfch/specmgr/models/md/_markdown.py`; as first implemented at 186adffc, superseded by Phase 127 and Phase 129: Design Notes "Review corrections", "Cache bound study" and "Second review corrections (Phase 129, 2026-12-03)"):
@@ -268,12 +270,16 @@ There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`
 
 #### Review corrections (Tasks 127.100 to 127.130, 127.150; commits 2c3df8c8, 018e2d29)
 
+**Withdrawn by Phase 131:** these corrections refined the render-free hand-off, which Phase 131 removed. The error golden `set-code-block-in-item-notes` (I3) stays.
+
 - **E1 and what verification against real renders found.** The margin-based dedent the review proposed fixes the whitespace-only lines, but comparing it with uncached `mdformat` renders at every realistic cut found two more indented rests that line operations cannot reproduce: a list item continuation indented by four or more (the notes of an item numbered `10.`, `01.` or `100.`: the render reads it as an indented code block and fences it) and an HTML block in a continuation (the render keeps its inner lines verbatim, with their indentation; `186adffc` dedented them). `consume_leading_lines` now: no common margin → no dedent; a margin of 1 to 3 spaces with no line starting with `<` → that margin removed per line, at most that many spaces; anything else → a real `format_text` render, which is exactly what the pre-fix engine did. Over the corpus, 6,256 hand-offs have margin 0 and 410 margin 2 (about 21,000 characters in total), none needs a render. End to end, the packaged `txt` example with such a fence and a list continuation with a fence and a comment parses byte-identically to the pre-fix engine 491b051d and differs under 186adffc.
 - **G2.** `format_text` returns computed renders only. Render outputs and render-free rests go to a separate, bounded known-normalized set, consulted only by the new `is_normalized(text)`, which every precondition site uses (all `models/md` sites, `dec` body, `qa` question/answer; messages unchanged).
 - **G1, G3, S1 to S3, I2.** Table-driven hand-off tests against uncached renders (25 block-boundary cases, plus three non-boundary cuts documented as not matching: a cut inside a fence or a comment, which no caller makes), oversize-entry and 8-thread accounting tests for both structures, an already-normalized input stored once, `clear_normalization_cache()` (tests and benchmark), the corpus check through `parse_<d>` with `VERIFY_HAND_OFFS` on. `VERIFY_HAND_OFFS` is a module switch, off by default.
 - **I3.** Error golden `set-code-block-in-item-notes`: a fence after a `set` item's dedented notes paragraph, message with line 33, recorded alone (`bin/127-11-01-record-error-entry.py`) at 2c3df8c8; the other 8 entries are byte-identical, and the pre-fix engine produces the same message.
 
 #### Cache bound study (Task 127.140, commit 018e2d29, results/cache-bound-study.{json,md})
+
+**Superseded by Phase 131:** this study measured the withdrawn two-structure design; the bound of the final design was chosen by the Task 131.120 study (Design Notes "Sound memoization (Phase 131, 2026-12-03)").
 
 Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processes, applied at runtime: both structures bounded to 1, 2, 4, 8, 16 or 32 million characters, or the 32 M bound with both cleared after every document parse (one `parse_<d>` = one root `from_text`). **Server pass:** one process parses the whole corpus once, as a server would. **Cold pass:** every fixture parsed again from empty caches, as the benchmark measures. Two runs each (run 2 in reverse order), process CPU time, quiet machine (load 2.3 to 3.2 at each worker start), Python 3.13.13. Memory: retained characters and `sys.getsizeof` bytes of both structures and RSS after the server pass; a separate `tracemalloc` server pass for peak and retained memory. All 50 model goldens are identical in every variant.
 
@@ -340,6 +346,8 @@ The third `feat-reviewer` review covered `5dd257db..026244a5` and the whole feat
 - **Also:** G1–G3, D1–D6, S1, S2, I1, I2.
 - **Evidence:** 102,489 cuts of the second review's fuzz were clean. A new generator found the E2 and E3 classes (49 mismatches in 13,473 cuts). Of 434 random mutations of all packaged examples, 20 differed.
 
+**Resolved by withdrawal (Phase 131):** E1–E3 cannot occur any more: no text is trusted as normalized without being rendered, and `consume_leading_lines` renders every rest. The third review's documents are regression inputs of `tests/models/md/test_render_cache.py` and of the Task 131.130 verification (Design Notes "Sound memoization (Phase 131, 2026-12-03)"). G1–G3, D1–D6, S1, S2, I1 and I2 of that review concerned the withdrawn code or its documentation, which Phase 131 removed or rewrote.
+
 **Decision (dfch, 2026-12-03):** take option 2. That means withdrawing the render-free hand-off and every assumption about `mdformat` output, and shipping sound memoization: a bounded cache of real renders, byte-identical by construction (Phase 131).
 - **Why:** three reviews in a row each found new input classes the hand-written fallback list missed. Its completeness cannot be shown by testing, and E1 made validity depend on cache state.
 - **ACC-006 is revised:** no fixture slower than the baseline beyond the ±2% band, a lower total, and the speedup measured and recorded.
@@ -399,6 +407,8 @@ For each document the script compares the per-node record (`[cls, _path, _line, 
 - The repository has no `uc`, `prb`, `rsk`, `vcr`, `set` or `svg` documents and no language variants. The corpus's examples and synthetic series cover those five markdown types, and `svg` is not parsed by `models/md`.
 
 #### Second review corrections (Phase 129, 2026-12-03)
+
+**Withdrawn by Phase 131:** the fallback conditions and the known-normalized handling described here were removed with the render-free hand-off. The mutation set, the property-test inputs and the known limitation (issue #288) stay as regression inputs and facts about the engine.
 
 **What was reproduced first (on 5dd257db, before any change).** The reviewer's scripts confirmed both errors. E1: an adjacent second list handed on as `* b`/`1) c` where a render gives `- b`/`1. c`; with `_known_normalized.get` patched to miss, the `req`, `uc`, `set` and `feat` examples with an adjacent list fail with `text is not in 'mdformat' -- ... got '* Adjacent tag', mdformat produces '- Adjacent tag'`; a trailing space before U+2028, `\x0c` or `\x85` handed on as `'line \nmore\n'` against the render `'line\nmore\n'`; 738 of 24,849 fuzzed cuts differ, all of the adjacent-list class. E2: the `set` example with `  ## Nested heading` in an item's notes fails with `...line 33 ...:\n  ## Nested heading...` instead of the pre-fix `...line 33 ...:\n## Nested heading...`, and verify mode raises a false alarm on it.
 

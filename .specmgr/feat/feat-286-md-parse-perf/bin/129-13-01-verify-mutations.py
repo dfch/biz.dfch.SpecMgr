@@ -40,6 +40,9 @@ with ``_markdown.VERIFY_HAND_OFFS = True``. The record per document is the one o
 ``model_dump`` and rendered-body sha256) or the exception type and full message.
 All three must be byte-identical. Results: ``results/<label>.{json,md}``.
 
+Phase 131 removed the verify mode with the render-free hand-off: on that engine use
+``131-13-01-verify-sound-memoization.py``, which reuses this script's mutation set and corpus.
+
 Usage (from the repository root)::
 
     uv run --frozen python .specmgr/feat/feat-286-md-parse-perf/bin/129-13-01-verify-mutations.py \
@@ -252,7 +255,7 @@ def worker(mode: str, in_path: str, out_path: str) -> None:
     from biz.dfch.specmgr.models.md.markdown_str import MarkdownStr
 
     if mode == "verify":
-        assert hasattr(_markdown, "VERIFY_HAND_OFFS"), "the new engine has no verify mode"
+        assert hasattr(_markdown, "VERIFY_HAND_OFFS"), "no verify mode (Phase 131): use 131-13-01 instead"
         _markdown.VERIFY_HAND_OFFS = True
     clear = getattr(_markdown, "clear_normalization_cache", None)
     records = {}

@@ -26,8 +26,12 @@ adapter, ``general/tools/_domains.py``, identical at both commits):
   ``PYTHONPATH``;
 - **new**: the engine of the current worktree, run twice: once for timing
   (normalization cache cleared before every document, a cold parse) and once
-  with ``_markdown.VERIFY_HAND_OFFS = True``, which renders every render-free
-  hand-off and raises on any difference from a real ``mdformat`` render.
+  as the second ("verify") side: on the Phase 128/129 engine with
+  ``_markdown.VERIFY_HAND_OFFS = True``, which renders every render-free
+  hand-off and raises on any difference from a real ``mdformat`` render; on
+  the Phase 131 engine, which has no render-free hand-off and no verify mode,
+  with the render cache never cleared (warm across the whole repository), so
+  the side checks that no result depends on the cache contents.
 
 Documents: every ``.specmgr/feat/*/README.md`` and every sharded document
 ``docs/<type>/<lang>/<2-hex>/<file>`` (every language; the registry's suffix,
@@ -118,8 +122,7 @@ def worker(mode: str, out_path: str) -> None:
 
     engine_file = _markdown.__file__
     clear = getattr(_markdown, "clear_normalization_cache", None)
-    if mode == "verify":
-        assert hasattr(_markdown, "VERIFY_HAND_OFFS"), "the new engine has no verify mode"
+    if mode == "verify" and hasattr(_markdown, "VERIFY_HAND_OFFS"):  # Phases 128/129 only (withdrawn in 131)
         _markdown.VERIFY_HAND_OFFS = True
 
     documents = _enumerate(_DOMAINS)
@@ -271,7 +274,8 @@ def main() -> None:
         "",
         f"- Old engine: `{old_commit}` (pre-fix); new engine: `{head}`",
         "- Same entry point on both sides: the domain registry's `parse_text`.",
-        "- The new side also runs with `VERIFY_HAND_OFFS` on.",
+        "- The new side runs twice: cold (cache cleared per document, timed) and as the verify side "
+        "(`VERIFY_HAND_OFFS` on in Phases 128/129; a warm cache never cleared in Phase 131).",
         f"- Total parse CPU time: old {total_old:.2f} s, new {total_new:.2f} s (x{total_old / total_new:.2f})",
         f"- Documents with any difference: {len(differences)}",
         "",

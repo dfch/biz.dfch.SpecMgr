@@ -72,9 +72,16 @@ _MDFORMAT_EXTENSIONS = {"simple_breaks"}
 #: counted once. When an insert pushes the total past it, the least recently
 #: used entries are evicted; an entry larger than the bound is not stored at
 #: all, so the bound holds without exception. The cache only ever holds text,
-#: never parsed objects. Chosen by measurement (feat-286 Task 131.120, see
-#: the feature plan's "Cache bound study").
-_RENDER_CACHE_MAX_CHARS = 1_000_000
+#: never parsed objects.
+#:
+#: Chosen by measurement (feat-286 Task 131.120, bounds of 0 to 32 million
+#: characters on the frozen parse-performance corpus): 4 million is the
+#: smallest bound whose speed lies within the +/-2% noise band of the best
+#: bound, both for a whole-corpus pass without clearing (as a server runs) and
+#: for every document parsed from an empty cache. Smaller bounds are slower
+#: because the rest of a large document plus its render no longer fit (a
+#: 279 KB feature README hands on rests of up to about 280,000 characters).
+_RENDER_CACHE_MAX_CHARS = 4_000_000
 
 
 class _TextLru:
