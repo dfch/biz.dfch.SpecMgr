@@ -53,7 +53,7 @@ _ALLOWED_RAW_HTML_PREFIX = "<!--"
 #: consecutive numbering (`"1."`, `"2."`, `"3."`, ...) derived from each
 #: item's position. This is required for `MarkdownListItem`-based ordered
 #: lists to round-trip their real numbering at all -- without it, the
-#: `text == format_text(text)` invariant every `get_extent`/`from_text`
+#: `is_normalized(text)` precondition every `get_extent`/`from_text`
 #: implementation asserts would hold, but only by *destroying* the original
 #: sequential numbers on the very first normalization pass. It has no effect
 #: on bullet lists, headings, or paragraphs.
@@ -83,7 +83,9 @@ _MDFORMAT_EXTENSIONS = {"simple_breaks"}
 #: characters (17 MB: CPython stores text with a non-ASCII character such as
 #: `—` at 2 bytes per character) and the whole corpus 27 million (40 MB); with
 #: this bound, both structures together keep at most 2 million characters
-#: (measured: 1.9 million, 3.9 MB, after the whole corpus).
+#: (measured: 1.9 million, 3.9 MB, after the whole corpus). An entry larger
+#: than the bound (a text of more than about 500,000 characters, rendered
+#: or not) is not stored, so the bound holds without exception.
 _NORMALIZATION_CACHE_MAX_CHARS = 1_000_000
 
 #: Upper bound, in characters, of the text held by the known-normalized set
@@ -106,9 +108,9 @@ class _TextLru:
 
     Attributes:
         max_chars: the bound; an insert that pushes `chars` past it evicts
-            the least recently used entries until `chars` is within it again,
-            except that the newest entry is always kept, even when it alone
-            exceeds the bound.
+            the least recently used entries until `chars` is within it again.
+            An entry that alone exceeds the bound is not stored at all, so
+            `chars` never exceeds it.
         entries: the entries, least recently used first.
         chars: the number of characters held: every key plus every value,
             a value that is its own key (the same object) counted once.
@@ -158,7 +160,9 @@ class _TextLru:
         """Store `key -> value` as most recently used, then evict past the bound.
 
         An existing entry is only marked as most recently used: an entry
-        states a fact about its key, so it never changes.
+        states a fact about its key, so it never changes. An entry larger
+        than `max_chars` is not stored and evicts nothing: keeping it would
+        let one oversized text exceed the bound.
 
         Args:
             key: the key.
@@ -167,9 +171,12 @@ class _TextLru:
         if key in self.entries:
             self.entries.move_to_end(key)
             return
+        size = self.size(key, value)
+        if size > self.max_chars:
+            return
         self.entries[key] = value
-        self.chars += self.size(key, value)
-        while self.chars > self.max_chars and len(self.entries) > 1:
+        self.chars += size
+        while self.chars > self.max_chars:
             evicted_key, evicted_value = self.entries.popitem(last=False)
             self.chars -= self.size(evicted_key, evicted_value)
 
@@ -235,9 +242,9 @@ def format_text(text: str) -> str:
     """
     assert isinstance(text, str), type(text)
     with _normalization_lock:
-        cached = _normalization_cache.get(text)
-    if cached is not None:
-        return cached
+        result = _normalization_cache.get(text)
+    if result is not None:
+        return result
     rendered = mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
     result = text if rendered == text else rendered
     known = result is not text and _FOREIGN_LINE_SEPARATOR.search(text) is None
@@ -266,10 +273,9 @@ def is_normalized(text: str) -> bool:
     """
     assert isinstance(text, str), type(text)
     with _normalization_lock:
-        known = _known_normalized.get(text) is not None
-    if known:
-        return True
-    result = text == format_text(text)
+        result = _known_normalized.get(text) is not None
+    if not result:
+        result = text == format_text(text)
     return result
 
 
@@ -284,7 +290,9 @@ _MAX_LINE_OPERATION_MARGIN = 3
 #: A handed-on rest with a margin that holds a line starting with this character (after its
 #: indentation) is rendered instead of dedented: it may hold an HTML block (e.g. a multi-line
 #: `<!-- ... -->` comment), whose inner lines an `mdformat` render keeps verbatim, with their
-#: indentation, while a dedent would remove it.
+#: indentation, while a dedent would remove it. A deliberate over-approximation: it also matches
+#: lines that cannot start an HTML block, such as an autolink (`<https://...>`) or a line of a
+#: fenced code block starting with `<`; those rests are rendered too, which only costs a render.
 _HTML_BLOCK_START = "<"
 
 
@@ -347,6 +355,33 @@ def _verify_hand_off(rest_lines: list[str], rest: str) -> None:
         f"got {snippet(rest)!r}, mdformat produces {snippet(rendered)!r}; "
         f"first difference at line {_first_differing_line(rest, rendered)[0]} of the rest"
     )
+
+
+def _needs_render(text: str, rest_lines: list[str], joined: str, margin: int) -> bool:
+    """Return whether `consume_leading_lines` must render a rest because line operations cannot reproduce the render.
+
+    The conditions are listed in the docstring of `consume_leading_lines`;
+    each over-approximates.
+
+    Args:
+        text: the whole handed-on text.
+        rest_lines: the raw lines of the rest (`text.splitlines()[count:]`).
+        joined: `rest_lines` joined with `"\\n"`.
+        margin: the common indentation of the non-blank lines of `rest_lines`.
+
+    Returns:
+        `True` iff the rest must be rendered.
+    """
+    first_line = next((line for line in rest_lines if line.strip()), "")
+    result = (
+        margin > _MAX_LINE_OPERATION_MARGIN
+        or (margin > 0 and any(line.lstrip().startswith(_HTML_BLOCK_START) for line in rest_lines))
+        or first_line[margin : margin + 1] in (" ", "\t")
+    )
+    result = result or _SECOND_LIST_MARKER.match(first_line, margin) is not None
+    result = result or _FOREIGN_LINE_SEPARATOR.search(text) is not None
+    result = result or _REFERENCE_DEFINITION.search(joined) is not None
+    return result
 
 
 def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
@@ -425,11 +460,16 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
 
     The consumed count is measured as the before/after line-count delta
     (`len(text.splitlines()) - len(rest.splitlines())`), not taken as
-    `count`: it is `count` plus every separator line the normalization
-    removed. For an empty rest it is the line count of the whole `text`.
-    The delta is exact because the normalization never adds, joins, or
-    splits a content line. The before/after delta of the list branch of
-    `MarkdownStr.from_text` relies on the same property.
+    `count`. For an empty rest it is the line count of the whole `text`.
+    For a render-free rest it is exactly `count` plus every separator line
+    the line operations removed, because they never add, join, or split a
+    content line; the before/after delta of the list branch of
+    `MarkdownStr.from_text` relies on the same property. A rendered rest
+    can add lines, though: `consume_leading_lines("10. a\n\n    notes\n", 1)`
+    renders the notes as an indented code block and fences it, returning
+    `("```\nnotes\n```\n", 0)` -- `consumed` is below `count`. That is the
+    behaviour of the engine before feat-286 too, kept unchanged on purpose
+    (a known limitation, GitHub issue #288).
 
     Args:
         text: `mdformat`-normalized markdown text.
@@ -443,9 +483,9 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
         `text` after its first `count` lines (`""` if nothing remains, also
         when `count` is at or past the end of `text`), and `consumed` is
         the number of lines of `text` that precede the first line of `rest`
-        (the line count of the whole `text` for an empty `rest`). Under the
-        property above, `consumed` is `count` plus the blank separator
-        lines the normalization removed.
+        (the line count of the whole `text` for an empty `rest`). For a
+        render-free rest, `consumed` is `count` plus the blank separator
+        lines the normalization removed (see above for a rendered rest).
     """
     assert isinstance(text, str), type(text)
     assert isinstance(count, int), type(count)
@@ -455,15 +495,7 @@ def consume_leading_lines(text: str, count: int) -> tuple[str, int]:
     rest_lines = lines[count:]
     joined = "\n".join(rest_lines)
     margin = min((_leading_spaces(line) for line in rest_lines if line.strip()), default=0)
-    first_line = next((line for line in rest_lines if line.strip()), "")
-    if (
-        margin > _MAX_LINE_OPERATION_MARGIN
-        or (margin > 0 and any(line.lstrip().startswith(_HTML_BLOCK_START) for line in rest_lines))
-        or first_line[margin : margin + 1] in (" ", "\t")
-        or _SECOND_LIST_MARKER.match(first_line, margin) is not None
-        or _FOREIGN_LINE_SEPARATOR.search(text) is not None
-        or _REFERENCE_DEFINITION.search(joined) is not None
-    ):
+    if _needs_render(text, rest_lines, joined, margin):
         rest = format_text(joined)
     else:
         if margin > 0:
@@ -526,7 +558,7 @@ def _first_differing_line(actual: str, expected: str) -> tuple[int, str, str]:
         has fewer lines than the other at that position. `(0, "", "")` if
         `actual == expected` (no difference at all -- unreachable via
         `not_in_mdformat_message` below, which is only ever called once the
-        caller's own `text == format_text(text)` check has already failed).
+        caller's own `is_normalized(text)` check has already failed).
     """
     actual_lines = actual.splitlines()
     expected_lines = expected.splitlines()
@@ -542,7 +574,7 @@ def _first_differing_line(actual: str, expected: str) -> tuple[int, str, str]:
 
 
 def not_in_mdformat_message(text: str) -> str:
-    """Build the enriched message for the `text == format_text(text)` precondition (REQ-002/REQ-003).
+    """Build the enriched message for the `is_normalized(text)` precondition (REQ-002/REQ-003).
 
     Every `get_extent`/`from_text` implementation across `models/md/`
     asserts this precondition against its own `text` argument before doing
@@ -553,7 +585,7 @@ def not_in_mdformat_message(text: str) -> str:
     form instead of the previous bare "text is not in 'mdformat'.".
 
     Args:
-        text: the text that failed `text == format_text(text)`.
+        text: the text that failed `is_normalized(text)` (i.e. `text != format_text(text)`).
 
     Returns:
         A message naming the 1-based line (relative to `text`'s own

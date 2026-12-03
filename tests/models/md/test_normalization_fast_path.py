@@ -163,19 +163,29 @@ class TestNormalizationCache(_ColdCacheTestCase):
             self.assertIn(rests[-1], known.entries)
             self.assertEqual(_held_chars(known), known.chars)
 
-    def test_single_entry_over_the_bound_is_kept(self) -> None:
-        """G3: the newest entry is kept even when it alone exceeds the bound; everything older goes."""
+    def test_entry_over_the_bound_is_not_stored(self) -> None:
+        """I3 (second review): an entry larger than the bound is not stored, and evicts nothing."""
         for label, lru in (("cache", _markdown._normalization_cache), ("known", _markdown._known_normalized)):
             with self.subTest(lru=label):
                 with mock.patch.object(lru, "max_chars", 50):
                     lru.put("small\n", "small\n")
                     big = "x" * 200 + "\n"
                     lru.put(big, big)
-                    self.assertEqual([big], list(lru.entries))
-                    self.assertEqual(len(big), lru.chars)
-                    lru.put("small again\n", "small again\n")
-                    self.assertEqual(["small again\n"], list(lru.entries))
-                    self.assertEqual(len("small again\n"), lru.chars)
+                    self.assertEqual(["small\n"], list(lru.entries))
+                    self.assertEqual(len("small\n"), lru.chars)
+                    self.assertIsNone(lru.get(big))
+                    lru.clear()
+
+    def test_oversized_text_is_rendered_but_not_cached(self) -> None:
+        """I3: `format_text` of a text larger than the bound returns the render and keeps no copy of it."""
+        with (
+            mock.patch.object(_markdown._normalization_cache, "max_chars", 100),
+            mock.patch.object(_markdown._known_normalized, "max_chars", 100),
+        ):
+            text = "# Title\n\n\n" + "word " * 60 + "\n"
+            self.assertEqual(_render(text), format_text(text))
+            self.assertEqual(0, _markdown._normalization_cache.chars)
+            self.assertEqual(0, _markdown._known_normalized.chars)
 
     def test_concurrent_format_and_evict_keep_the_accounting_exact(self) -> None:
         """G3: many threads rendering, handing off and evicting leave both counters equal to the held text."""

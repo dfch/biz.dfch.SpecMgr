@@ -178,8 +178,8 @@ class OutcomeBlocks(MarkdownStr):
 
         Overrides `MarkdownStr.get_extent` (whose base behaviour would
         consume *everything* remaining -- too greedy for a field that is
-        not last on its parent). After the standard `text ==
-        format_text(text)` precondition and `parse()`, there is an extent at
+        not last on its parent). After the standard `is_normalized(text)`
+        precondition and `parse()`, there is an extent at
         all only if the FIRST token is one of the four accepted block-start
         kinds (`_OUTCOME_ACCEPTED_BLOCK_START_KINDS`); otherwise this
         returns `0`, same as the base class's "no extent" case.

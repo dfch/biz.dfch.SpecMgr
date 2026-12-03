@@ -12,9 +12,9 @@ Not thread-safe on its own: every access goes through `_normalization_lock`.
 
 Attributes:
     max_chars: the bound; an insert that pushes `chars` past it evicts
-        the least recently used entries until `chars` is within it again,
-        except that the newest entry is always kept, even when it alone
-        exceeds the bound.
+        the least recently used entries until `chars` is within it again.
+        An entry that alone exceeds the bound is not stored at all, so
+        `chars` never exceeds it.
     entries: the entries, least recently used first.
     chars: the number of characters held: every key plus every value,
         a value that is its own key (the same object) counted once.
@@ -37,7 +37,9 @@ Attributes:
   Store `key -> value` as most recently used, then evict past the bound.
 
   An existing entry is only marked as most recently used: an entry
-  states a fact about its key, so it never changes.
+  states a fact about its key, so it never changes. An entry larger
+  than `max_chars` is not stored and evicts nothing: keeping it would
+  let one oversized text exceed the bound.
 
   Args:
       key: the key.
@@ -93,7 +95,7 @@ Returns:
     has fewer lines than the other at that position. `(0, "", "")` if
     `actual == expected` (no difference at all -- unreachable via
     `not_in_mdformat_message` below, which is only ever called once the
-    caller's own `text == format_text(text)` check has already failed).
+    caller's own `is_normalized(text)` check has already failed).
 
 
 ### `_leading_spaces(line: str) -> int`
@@ -105,6 +107,23 @@ Args:
 
 Returns:
     The length of the run of `" "` characters `line` starts with.
+
+
+### `_needs_render(text: str, rest_lines: list[str], joined: str, margin: int) -> bool`
+
+Return whether `consume_leading_lines` must render a rest because line operations cannot reproduce the render.
+
+The conditions are listed in the docstring of `consume_leading_lines`;
+each over-approximates.
+
+Args:
+    text: the whole handed-on text.
+    rest_lines: the raw lines of the rest (`text.splitlines()[count:]`).
+    joined: `rest_lines` joined with `"\n"`.
+    margin: the common indentation of the non-blank lines of `rest_lines`.
+
+Returns:
+    `True` iff the rest must be rendered.
 
 
 ### `_raw_html_message(tok: markdown_it.token.Token, own_map: tuple[int, int] | None) -> str`
@@ -151,100 +170,112 @@ state.
 
 Slice the first `count` lines off `text`, normalize the rest, and return it with the consumed line count.
 
-This is the one shared hand-off step of the `models/md` engine
-(feat-253): every site that cuts off the part of a text it has already
-handled and passes the rest on (the scalar-field and list-item loops of
-`MarkdownStr`, and the own-block hand-off of `MarkdownSection`,
-`MarkdownParagraph`, and `MarkdownListItem`) calls it and advances its
-0-based line offset by the returned count.
+    This is the one shared hand-off step of the `models/md` engine
+    (feat-253): every site that cuts off the part of a text it has already
+    handled and passes the rest on (the scalar-field and list-item loops of
+    `MarkdownStr`, and the own-block hand-off of `MarkdownSection`,
+    `MarkdownParagraph`, and `MarkdownListItem`) calls it and advances its
+    0-based line offset by the returned count.
 
-A raw substring of an `mdformat`-compliant text is not itself
-compliant: it can start with the blank line that separated it from the
-consumed block, and the continuation of a list item is indented. The
-callers cut `text` at a block boundary, with one exception:
-`MarkdownSection.get_extent` ends a section at any heading of its level
-or higher, also one nested in a list item's continuation, so a section
-hand-off can cut inside that list item (its rest starts with the
-indented heading; this is caught by the indented-first-line condition
-below). For a block-boundary cut the `format_text` render of the rest changes only these things: it removes
-the leading blank lines, removes the common indentation of a list
-item's continuation, and ends the text with one newline. The rest is
-therefore normalized by exactly those line operations, without a render
-(feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7): re-rendering the
-whole rest at every hand-off made a parse O(nodes x length), about 30%
-of all renders.
+    A raw substring of an `mdformat`-compliant text is not itself
+    compliant: it can start with the blank line that separated it from the
+    consumed block, and the continuation of a list item is indented. The
+    callers cut `text` at a block boundary, with one exception:
+    `MarkdownSection.get_extent` ends a section at any heading of its level
+    or higher, also one nested in a list item's continuation, so a section
+    hand-off can cut inside that list item (its rest starts with the
+    indented heading; this is caught by the indented-first-line condition
+    below). For a block-boundary cut the `format_text` render of the rest changes only these things: it removes
+    the leading blank lines, removes the common indentation of a list
+    item's continuation, and ends the text with one newline. The rest is
+    therefore normalized by exactly those line operations, without a render
+    (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7): re-rendering the
+    whole rest at every hand-off made a parse O(nodes x length), about 30%
+    of all renders.
 
-The line operations reproduce the render exactly:
+    The line operations reproduce the render exactly:
 
-- A rest with no common indentation (every top-level rest: `mdformat`
-  fences code blocks, so its output never starts an unindented block
-  with indentation) is not dedented at all, so whitespace-only lines
-  inside a fenced code block or a multi-line HTML comment stay as the
-  render keeps them.
-- A rest indented by a common margin of one to
-  `_MAX_LINE_OPERATION_MARGIN` spaces (counted over its non-blank
-  lines; a list item's continuation) loses at most that many leading
-  spaces on every line. A whitespace-only line inside a fenced code
-  block keeps whatever is left of it, as in the render.
+    - A rest with no common indentation (every top-level rest: `mdformat`
+      fences code blocks, so its output never starts an unindented block
+      with indentation) is not dedented at all, so whitespace-only lines
+      inside a fenced code block or a multi-line HTML comment stay as the
+      render keeps them.
+    - A rest indented by a common margin of one to
+      `_MAX_LINE_OPERATION_MARGIN` spaces (counted over its non-blank
+      lines; a list item's continuation) loses at most that many leading
+      spaces on every line. A whitespace-only line inside a fenced code
+      block keeps whatever is left of it, as in the render.
 
-Where line operations cannot reproduce the render, the rest is rendered
-with `format_text` instead, which is what the hand-off did before
-feat-286. That is the case for:
+    Where line operations cannot reproduce the render, the rest is rendered
+    with `format_text` instead, which is what the hand-off did before
+    feat-286. That is the case for:
 
-- a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the rest is an
-  indented code block to `mdformat`);
-- a margin with a line starting with `_HTML_BLOCK_START` (a possible
-  HTML block, whose inner lines a render keeps verbatim);
-- a rest whose first non-blank line is indented beyond the margin: a
-  cut inside a container (see below), whose rest a render dedents or
-  reads as an indented code block;
-- a rest whose first line starts a list with a marker `mdformat` gives
-  only to the second of two adjacent lists (`_SECOND_LIST_MARKER`): cut
-  off from the list before it, a render gives it the first list's
-  marker;
-- a rest that may hold a link reference definition
-  (`_REFERENCE_DEFINITION`): a render drops the definitions only the
-  cut-off part uses;
-- a `text` holding a line separator other than `\n` that
-  `str.splitlines` honours (`_FOREIGN_LINE_SEPARATOR`): a render reads
-  it as part of a line.
+    - a margin wider than `_MAX_LINE_OPERATION_MARGIN` (the rest is an
+      indented code block to `mdformat`);
+    - a margin with a line starting with `_HTML_BLOCK_START` (a possible
+      HTML block, whose inner lines a render keeps verbatim);
+    - a rest whose first non-blank line is indented beyond the margin: a
+      cut inside a container (see below), whose rest a render dedents or
+      reads as an indented code block;
+    - a rest whose first line starts a list with a marker `mdformat` gives
+      only to the second of two adjacent lists (`_SECOND_LIST_MARKER`): cut
+      off from the list before it, a render gives it the first list's
+      marker;
+    - a rest that may hold a link reference definition
+      (`_REFERENCE_DEFINITION`): a render drops the definitions only the
+      cut-off part uses;
+    - a `text` holding a line separator other than `\n` that
+      `str.splitlines` honours (`_FOREIGN_LINE_SEPARATOR`): a render reads
+      it as part of a line.
 
-All of these are rare and small. Each condition over-approximates, so
-a rest that is handed on without a render equals the render; the
-property test of `tests/models/md/test_normalization_fast_path.py`
-checks this on generated documents. A render-free rest is therefore
-normalized on its own: no parse result depends on the contents of the
-caches.
+    All of these are rare and small. Each condition over-approximates, so
+    a rest that is handed on without a render equals the render; the
+    property test of `tests/models/md/test_normalization_fast_path.py`
+    checks this on generated documents. A render-free rest is therefore
+    normalized on its own: no parse result depends on the contents of the
+    caches.
 
-A render-free rest is recorded as known to be normalized (see
-`is_normalized`), so the next precondition check on it is a lookup; it
-is never handed out by `format_text`, which returns computed renders
-only. `VERIFY_HAND_OFFS` checks every render-free rest against an
-uncached render.
+    A render-free rest is recorded as known to be normalized (see
+    `is_normalized`), so the next precondition check on it is a lookup; it
+    is never handed out by `format_text`, which returns computed renders
+    only. `VERIFY_HAND_OFFS` checks every render-free rest against an
+    uncached render.
 
-The consumed count is measured as the before/after line-count delta
-(`len(text.splitlines()) - len(rest.splitlines())`), not taken as
-`count`: it is `count` plus every separator line the normalization
-removed. For an empty rest it is the line count of the whole `text`.
-The delta is exact because the normalization never adds, joins, or
-splits a content line. The before/after delta of the list branch of
-`MarkdownStr.from_text` relies on the same property.
+    The consumed count is measured as the before/after line-count delta
+    (`len(text.splitlines()) - len(rest.splitlines())`), not taken as
+    `count`. For an empty rest it is the line count of the whole `text`.
+    For a render-free rest it is exactly `count` plus every separator line
+    the line operations removed, because they never add, join, or split a
+    content line; the before/after delta of the list branch of
+    `MarkdownStr.from_text` relies on the same property. A rendered rest
+    can add lines, though: `consume_leading_lines("10. a
 
-Args:
-    text: `mdformat`-normalized markdown text.
-    count: the number of leading lines of `text` already consumed by
-        the caller (e.g. a field's extent, or the token-map end of a
-        heading, paragraph, or list-item paragraph); must not be
-        negative.
+    notes
+", 1)`
+    renders the notes as an indented code block and fences it, returning
+    `("```
+notes
+```
+", 0)` -- `consumed` is below `count`. That is the
+    behaviour of the engine before feat-286 too, kept unchanged on purpose
+    (a known limitation, GitHub issue #288).
 
-Returns:
-    A `(rest, consumed)` pair: `rest` is the normalized remainder of
-    `text` after its first `count` lines (`""` if nothing remains, also
-    when `count` is at or past the end of `text`), and `consumed` is
-    the number of lines of `text` that precede the first line of `rest`
-    (the line count of the whole `text` for an empty `rest`). Under the
-    property above, `consumed` is `count` plus the blank separator
-    lines the normalization removed.
+    Args:
+        text: `mdformat`-normalized markdown text.
+        count: the number of leading lines of `text` already consumed by
+            the caller (e.g. a field's extent, or the token-map end of a
+            heading, paragraph, or list-item paragraph); must not be
+            negative.
+
+    Returns:
+        A `(rest, consumed)` pair: `rest` is the normalized remainder of
+        `text` after its first `count` lines (`""` if nothing remains, also
+        when `count` is at or past the end of `text`), and `consumed` is
+        the number of lines of `text` that precede the first line of `rest`
+        (the line count of the whole `text` for an empty `rest`). For a
+        render-free rest, `consumed` is `count` plus the blank separator
+        lines the normalization removed (see above for a rendered rest).
+    
 
 
 ### `format_markdown_document(text: str) -> tuple[bool, str]`
@@ -315,7 +346,7 @@ Returns:
 
 ### `not_in_mdformat_message(text: str) -> str`
 
-Build the enriched message for the `text == format_text(text)` precondition (REQ-002/REQ-003).
+Build the enriched message for the `is_normalized(text)` precondition (REQ-002/REQ-003).
 
 Every `get_extent`/`from_text` implementation across `models/md/`
 asserts this precondition against its own `text` argument before doing
@@ -326,7 +357,7 @@ exactly where `text` first diverges from its own `mdformat`-normalized
 form instead of the previous bare "text is not in 'mdformat'.".
 
 Args:
-    text: the text that failed `text == format_text(text)`.
+    text: the text that failed `is_normalized(text)` (i.e. `text != format_text(text)`).
 
 Returns:
     A message naming the 1-based line (relative to `text`'s own
