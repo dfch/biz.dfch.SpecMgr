@@ -1519,16 +1519,27 @@ about 5.7 times faster on the frozen corpus (largest feature README 20.5 s →
 - `consume_leading_lines` normalizes the rest it hands on by line operations
   (leading blank lines removed, a list item continuation's margin of one to
   three spaces removed per line, one final newline; whitespace-only lines in
-  fences and comments kept) instead of a render. An indented rest that line
-  operations cannot reproduce (a margin of four or more, or a line starting
-  with `<`) is rendered, as before the feature.
+  fences and comments kept) instead of a render. A rest that line
+  operations cannot reproduce is rendered, as before the feature: a margin
+  of four or more, a margin with a line starting with `<`, a first line
+  indented beyond the margin (a cut inside a container, see below), a
+  first line starting the second of two adjacent lists (`*`/`+` bullet,
+  `)` delimiter: `mdformat` alternates the markers of adjacent lists), a
+  possible link reference definition, or a line separator other than `\n`
+  that `str.splitlines` honours. Every render-free rest therefore equals
+  its render, so no parse result depends on the cache contents.
 
 Keep every `mdformat` call behind `format_text` (the opt-in
 `VERIFY_HAND_OFFS` check is the one exception), never call `mdformat.text`
 directly in `models/md/`, use `is_normalized` for the precondition, and keep
-hand-offs at block boundaries. The fast path relies on two `mdformat` output
+hand-offs at block boundaries. The one known exception is
+`MarkdownSection.get_extent`, which ends a section at any heading of its
+level or higher, also one nested in a list item's continuation, so a
+section hand-off can cut inside that item; the indented-first-line fallback
+renders such a rest, exactly as before the feature. A new cut inside a
+container needs the same care. The fast path relies on two `mdformat` output
 properties: output is idempotent, and a block-boundary suffix is normalized
-after the line operations above. Both cache bounds (one million characters
+after the line operations above, except for the rendered cases. Both cache bounds (one million characters
 each) were chosen by measurement: larger bounds were no faster.
 `clear_normalization_cache()` empties both, for benchmarks and tests.
 

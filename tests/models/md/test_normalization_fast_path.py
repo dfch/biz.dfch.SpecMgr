@@ -397,6 +397,45 @@ class TestContextDependentRestsAreRendered(_ColdCacheTestCase):
                 self._assert_rest_is_the_render(text, 1)
 
 
+#: E2 (second review) -- ``(name, raw text, line of the cut)``: `MarkdownSection.get_extent` stops at
+#: any heading of its level or higher, also one nested in a list item's continuation, so its caller
+#: cuts inside the container. The raw text is normalized first; the cut is the nested heading's line.
+_MID_CONTAINER_CUTS: tuple[tuple[str, str, str], ...] = (
+    ("nested ATX heading", "- a\n\n  ## H\n\n  text\n\n- b\n", "  ## H"),
+    ("nested setext heading", "- a\n\n  Setext\n  ======\n\n  text\n\n- b\n", "  # Setext"),
+    ("nested ATX heading, no list item after it", "- a\n\n  ## H\n\n  text\n", "  ## H"),
+    ("heading in a nested item, inside a margin", "- x\n\n  - a\n\n    ## H\n\n    t\n\n  - b\n", "    ## H"),
+)
+
+
+class TestMidContainerCutsAreRendered(_ColdCacheTestCase):
+    """E2 (second review): a rest whose first line is indented beyond its margin is rendered, as before feat-286."""
+
+    def test_mid_container_cuts(self) -> None:
+        """The rest equals the render of the same lines (the pre-fix hand-off), indentation removed."""
+        for name, raw, cut_line in _MID_CONTAINER_CUTS:
+            with self.subTest(case=name):
+                text = _render(raw)
+                count = text.splitlines().index(cut_line)
+                expected = _render("\n".join(text.splitlines()[count:]))
+                with mock.patch.object(_markdown, "VERIFY_HAND_OFFS", True):
+                    rest, _ = consume_leading_lines(text, count)
+                self.assertEqual(expected, rest)
+                self.assertFalse(rest.startswith(" "))
+
+    def test_error_text_matches_the_pre_fix_engine(self) -> None:
+        """A heading nested in a `set` item's notes: the left-over text is quoted unindented, as before feat-286."""
+        example = (_REPO_ROOT / "src/biz/dfch/specmgr/set/data/set_example.md").read_text(encoding="utf-8")
+        notes = "  off against power output.\n"
+        self.assertIn(notes, example)
+        text = example.replace(notes, notes + "\n  ## Nested heading\n\n  nested text\n", 1)
+        with self.assertRaises(AssertionError) as raised:
+            _parse_fn("set")(text)
+        self.assertIn(
+            "starting at line 33 of the normalized body:\n## Nested heading\n\nnested text\n", str(raised.exception)
+        )
+
+
 class TestVerifyMode(_ColdCacheTestCase):
     """I2: `VERIFY_HAND_OFFS` checks every render-free rest against an uncached render."""
 

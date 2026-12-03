@@ -160,9 +160,13 @@ handled and passes the rest on (the scalar-field and list-item loops of
 
 A raw substring of an `mdformat`-compliant text is not itself
 compliant: it can start with the blank line that separated it from the
-consumed block, and the continuation of a list item is indented. Every
-caller cuts `text` at a block boundary, though, and for such a cut the
-`format_text` render of the rest changes only these things: it removes
+consumed block, and the continuation of a list item is indented. The
+callers cut `text` at a block boundary, with one exception:
+`MarkdownSection.get_extent` ends a section at any heading of its level
+or higher, also one nested in a list item's continuation, so a section
+hand-off can cut inside that list item (its rest starts with the
+indented heading; this is caught by the indented-first-line condition
+below). For a block-boundary cut the `format_text` render of the rest changes only these things: it removes
 the leading blank lines, removes the common indentation of a list
 item's continuation, and ends the text with one newline. The rest is
 therefore normalized by exactly those line operations, without a render
@@ -191,6 +195,9 @@ feat-286. That is the case for:
   indented code block to `mdformat`);
 - a margin with a line starting with `_HTML_BLOCK_START` (a possible
   HTML block, whose inner lines a render keeps verbatim);
+- a rest whose first non-blank line is indented beyond the margin: a
+  cut inside a container (see below), whose rest a render dedents or
+  reads as an indented code block;
 - a rest whose first line starts a list with a marker `mdformat` gives
   only to the second of two adjacent lists (`_SECOND_LIST_MARKER`): cut
   off from the list before it, a render gives it the first list's
