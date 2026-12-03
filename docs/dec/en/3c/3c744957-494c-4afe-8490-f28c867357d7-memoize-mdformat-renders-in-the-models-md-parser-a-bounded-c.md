@@ -3,7 +3,7 @@ created: '2026-12-02T16:24:45.000+01:00'
 id: 3c744957-494c-4afe-8490-f28c867357d7
 status: accepted
 type: dec
-updated: '2026-12-03T15:24:26.000+01:00'
+updated: '2026-12-03T17:51:52.000+01:00'
 version: 1.0.0
 ---
 
@@ -40,7 +40,7 @@ All 50 model goldens (per-node `_path`/`_line`/`_value`, `model_dump`, rendered 
 
 The parse stays O(nodes × length): every hand-off still renders the whole rest once, and `get_extent` still tokenizes the whole remainder for every node. The cache removes the repeated renders of the same input (mainly the precondition checks on a text that was itself an input before), not the first render of each rest.
 
-The bound was chosen by measurement (feat-286 Task 131.120): bounds of 0 to 32 million characters, a whole-corpus pass without clearing and a cold pass per document; four million is the smallest bound within the ±2% noise band of the best bound on both passes (1 and 2 million are slower, because the rest of a large document plus its render no longer fit). After the whole corpus the cache holds 3.9 million characters, 7.9 MB (CPython stores a text with a non-ASCII character such as `—` at 2 bytes per character). A cache that stores nothing reproduces the baseline (79.3 s).
+The bound was chosen by measurement (feat-286 Task 131.120): bounds of 0 to 32 million characters, a whole-corpus pass without clearing and a cold pass per document; four million is the smallest bound within the ±2% noise band of the best bound on both passes (1 and 2 million are slower, because the rest of a large document plus its render no longer fit). After the whole corpus the cache holds 3.9 million characters, 7.9 MB (CPython stores a text with a non-ASCII character such as `—` at 2 bytes per character). The bound counts characters, not bytes: memory depends on the character width (up to 4 bytes per character for text with astral characters) and on the per-entry overhead, which the bound does not count; the fourth review measured worst cases of about 48 to 57 MB for a full cache of very many tiny or astral entries. The cache keys on the input alone, so `_MDFORMAT_OPTIONS` and `_MDFORMAT_EXTENSIONS` are read-only and the installed `mdformat` plugins must stay fixed for the life of the process. A cache that stores nothing reproduces the baseline (79.3 s).
 
 Known limitation, kept unchanged: the notes of an ordered list item numbered 10 or higher are indented by four, so the hand-off renders them as an indented code block and fences it, and the reported line delta is 2 short. The engine behaved the same before this decision; GitHub issue #288 tracks it.
 
@@ -112,6 +112,10 @@ The measurements, scripts and goldens are in feat-286-md-parse-perf: the frozen 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-03 17:51:52.000+01:00 - Fourth review: memory wording, read-only mdformat options
+
+The fourth `feat-reviewer` review found no errors. Recorded here: the cache bound counts characters, not bytes, so the memory figure (about 8 MB on the corpus) is a measurement, not a bound. `_MDFORMAT_OPTIONS` and `_MDFORMAT_EXTENSIONS` are now read-only, because the cache keys on the input alone (feat-286 Phase 132).
 
 ### 2026-12-03 15:24:26.000+01:00 - Option B withdrawn; sound memoization (feat-286 Phase 131)
 

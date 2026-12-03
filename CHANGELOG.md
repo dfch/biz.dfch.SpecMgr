@@ -259,7 +259,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   renders the remaining text with `mdformat` again for every model node,
   often the same input several times; `format_text` now memoizes those
   renders in a bounded cache (input → render of that exact input, at
-  most 4 million characters, about 8 MB), and nothing else changed.
+  most 4 million characters -- the bound counts characters, not bytes; about
+  8 MB on the frozen corpus), and nothing else changed.
   Frozen benchmark corpus (50 documents of every markdown whole-body
   type, CPU time): 79.7 s → 70.2 s in total (1.14×); the largest
   feature README (279 KB) 20.5 s → 16.3 s; every document faster (1.02×

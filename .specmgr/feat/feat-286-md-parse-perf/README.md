@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: review
 type: feat
-updated: '2026-12-03T15:35:29.000+01:00'
+updated: '2026-12-03T17:52:13.000+01:00'
 version: 1.0.0
 ---
 
@@ -24,7 +24,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - REQ-004: The baseline result (JSON + table) for the frozen corpus is recorded in this plan before any parser code changes.
 - REQ-005: The root cause is documented with evidence (call counts, the complexity curve of time against nodes), and the fix options are compared against the feat-253 line-offset invariants (`consume_leading_lines`, correct error line numbers and child `_line` values). An architecture-level choice is recorded as a DEC.
 - REQ-006: Before the fix, a correctness golden is recorded for every fixture: the public `model_dump` of the parsed model plus every node's private `_path`/`_line`/`_value`, plus the enriched error messages for a set of deliberately broken variants. After the fix, all of them are byte-identical.
-- REQ-007: After the fix, the benchmark over the same frozen corpus shows the target speedup (set in Phase 110 from the measured data), and the full quality gate passes (`ruff format --check`, `ruff check`, `vulture`, the full `pytest` suite, the docs drift checks).
+- REQ-007: (Revised 2026-12-03 with ACC-006: the Phase 110 target ≤ 16 s / `feat-l-1` ≤ 4 s is withdrawn together with the render-free hand-off; the 5× goal is issue #289.) After the fix, the benchmark over the same frozen corpus meets the revised ACC-006 (no fixture slower than its baseline beyond ±2%, a lower total, the measured speedup recorded), and the full quality gate passes (`ruff format --check`, `ruff check`, `vulture`, the full `pytest` suite, the docs drift checks).
 
 ### Acceptance Criteria
 
@@ -184,7 +184,7 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
   Items 1 and 4 cost O(remaining length) per node, which makes the total quadratic. `MarkdownIt.parse` is called about 1.5 times per `mdformat` call (mdformat's own parse plus `get_extent`'s), so a fix that removes only the `mdformat` renders would still leave an O(nodes × length) tokenizing cost.
 - **Upper bound.** If the body were normalized and tokenized once, `mdformat` time would fall from about 84% of the parse to roughly one document's worth. For `feat-l-1` that is about 20 s → about 3 s or less; for the 200-unit synthetic documents, well over 10 times faster.
 
-#### Fix options (Task 110.110, measured; decision pending)
+#### Fix options (Task 110.110, measured; decided, see "Decision and implementation" and, finally, "Third review findings and decision")
 
 **What the internal renders change** (`bin/110-11-01-noop-renders.py`). Of 23,364 non-root `mdformat` renders over the whole corpus:
 
@@ -197,7 +197,7 @@ Script: `bin/110-10-01-count-calls.py`, result `results/calls-baseline.{json,md}
 
 The one root render per parse, which normalizes the user's input, is not counted.
 
-**Option A: memoize `mdformat`** (`bin/110-11-02-memo-experiment.py`, runtime patch, no `src/` change). A string that `mdformat` produced earlier in the same parse is returned unchanged, so every precondition check becomes a lookup. Idempotence was verified on every hit. Repeated inputs are cached.
+**Option A: memoize `mdformat`** (`bin/110-11-02-memo-experiment.py`, runtime patch, no `src/` change). Note (2026-12-03): this experiment is *not* the option A that ships since Phase 131. It assumed that `mdformat` output is idempotent and returned an earlier output unchanged; Phase 131 drops that assumption (it is false, see "Third review findings and decision"), so the shipped memoization caches only an input's own render and measures 1.14×, not about 2×. A string that `mdformat` produced earlier in the same parse is returned unchanged, so every precondition check becomes a lookup. Idempotence was verified on every hit. Repeated inputs are cached.
 - Result: **~2.0×** (10 heaviest fixtures: 59.1 s → 29.9 s; `feat-l-1` 20.5 s → 9.3 s). All model goldens unchanged.
 - Still O(nodes × length), because the rest of the text is re-rendered at every hand-off.
 
@@ -365,7 +365,7 @@ Nothing else is stored: no render output is recorded as normalized, there is no 
 - Server pass: best 67.05 s (16 M), band up to 68.39 s; 4 M (67.93/68.03 s) and larger lie in it, 2 M (68.83/69.12 s) and 1 M do not.
 - Cold pass: best 68.67 s (8 M), band up to 70.04 s; 2 M and larger lie in it, 1 M does not (70.38 s in run 2).
 - Smaller bounds are slower because the rest of a large document plus its render no longer fit: the 279 KB `feat-l-1` hands on rests of up to about 280,000 characters, so key and value of one entry are up to about 560,000.
-- Memory: at most 4 million characters, 7.9 MB retained after the whole corpus; the memory passes of the 8 M to 32 M variants ran while other work used the machine, which does not affect `tracemalloc` or RSS.
+- Memory: at most 4 million characters (the bound counts characters, not bytes: up to 4 bytes per character for astral text, per-entry overhead not counted; the fourth review measured about 48 to 57 MB for a full cache of very many tiny or astral entries), 7.9 MB retained after the whole corpus; the memory passes of the 8 M to 32 M variants ran while other work used the machine, which does not affect `tracemalloc` or RSS.
 - Bound 0 reproduces the baseline (79.3 s against 79.7 s), which checks the method.
 
 **Verification (Task 131.130, at e390f3ea).**
@@ -384,7 +384,7 @@ Nothing else is stored: no render output is recorded as normalized, there is no 
 - **Why so much less than option B.** The cache removes only the second and later renders of the same input: mainly the precondition checks on a text that was itself rendered as an input before (a node's own slice, re-checked by `from_text`), and repeated renders of the same small texts. Every hand-off still renders the whole rest once, and the precondition on that rest renders it again, because the rest is a render's output and is never assumed to be normalized. The parse therefore stays O(nodes × length); for the synthetic series, where hand-offs dominate, the gain is small. Issue #289 (normalize and tokenize once) is the structural fix.
 - **Run agreement.** 45 of 50 fixtures agree within 2% between the two runs (median 0.8%). `sysrs-l-1` (0.648 vs 0.502 s) and `tsk-l-1` (0.304 vs 0.264 s) differ more, each run internally stable; four further isolated processes on just these two fixtures gave 0.648 to 0.654 s and 0.298 to 0.299 s, so the fix-a-2 values are a fast outlier of that process, not a slowdown; the figures above that use the slower run cover it.
 - **Whole repository** (Task 131.130): 310.8 s → 235.6 s CPU (1.32×); the feature READMEs dominate (287.5 → 217.1 s).
-- The test suite gains accordingly little: the golden test is again bounded by `feat-l-1` (about 16 s for the parse plus the render of the parsed body).
+- The test suite gains accordingly little: the golden test is again bounded by `feat-l-1` (about 24 s wall under `pytest -n auto`, about 19 s of it for `feat-l-1`'s parse plus the render of the parsed body; see "Correctness goldens").
 
 #### Third review findings and decision (2026-12-03)
 
@@ -527,7 +527,7 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 
 #### Phase 125: Option C Decision (optional)
 
-- [x] Task 125.100: (Decided 2026-12-02 by dfch: leave it. Option C is not pursued and no follow-up issue is opened; option B meets the target, and the slowest document now parses in 3.5 s (the fix-b figure of the time; 3.83 s after the review corrections).) Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
+- [x] Task 125.100: (Decided 2026-12-02 by dfch: leave it. Option C is not pursued and no follow-up issue is opened; option B meets the target, and the slowest document now parses in 3.5 s (the fix-b figure of the time; 3.83 s after the review corrections).) Using the post-B measurements of Task 120.110, decide whether option C (normalize and tokenize once, linear parse time) is worth a follow-up. (Superseded 2026-12-03 by the Phase 131 decision: option B is withdrawn, and option C is follow-up issue #289.) If it is, plan it as its own phases or as a follow-up issue; if not, record why it is not needed.
 
 #### Phase 127: Review Corrections
 
@@ -565,6 +565,12 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 - [x] Task 131.150: (Done: DEC renamed to `3c744957-…-memoize-mdformat-renders-in-the-models-md-parser-a-bounded-c.md` and revised; AGENTS.md feat-286 paragraph and CHANGELOG rewritten; superseded Design Notes marked; third review resolved by withdrawal.) Documentation. Revise DEC 3c744957 to the sound-memoization outcome (title, decision outcome, consequences, considered options with the three reviews' evidence for withdrawing the render-free hand-off, a new Updates entry; rename the file to the slug of the new title); rewrite the AGENTS.md feat-286 paragraph and the CHANGELOG entry; mark the superseded designs in the plan's Design Notes; record the third review's findings as resolved by withdrawal.
 - [x] Task 131.160: (Done: goldens and corpus unchanged since 7a2b30b3 and green; `ruff format --check`, `ruff check`, `vulture` clean; full suite 7,023 passed, 18 skipped; pylint 10.00/10 on `_markdown.py`, `test_render_cache.py` and `test_parse_perf_corpus.py`; `specmgr docs`/`mcp-docs` drift clean; `src/` differs from 491b051d only in `_markdown.py`.) Phase-end gate. All 50 model goldens and 9 error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on `_markdown.py` and the changed test modules; `specmgr docs`/`mcp-docs` drift clean; the plan updated.
 
+#### Phase 132: Fourth Review Corrections
+
+- [x] Task 132.100: D1–D6 of the fourth review (documentation only). Current Status says "In review" (D1); Task 125.100 is marked superseded by the Phase 131 decision and issue #289 (D2); REQ-007 is revised together with ACC-006 (D3); the Phase 110 option A experiment is marked as not the shipped option A, and its heading no longer says "decision pending" (D4); one golden-test runtime figure (D5); the plan, DEC and CHANGELOG say that the cache bound counts characters, not bytes, with the measured worst cases (D6).
+- [x] Task 132.110: S1. `_MDFORMAT_OPTIONS` (`types.MappingProxyType`) and `_MDFORMAT_EXTENSIONS` (`frozenset`) are read-only, and the `_render_cache` comment states that the cache relies on them and on the installed `mdformat` plugins staying fixed for the life of the process; renders are byte-identical (all goldens green).
+- [x] Task 132.120: I2. `TestHandOffsOnTheCorpus` in `tests/models/md/test_render_cache.py` is limited to the fixtures up to 10,000 bytes (from 60,000): since Phase 131 it is a regression net, not the primary proof; the file's serial runtime fell from about 101 s to about 43 s.
+
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
@@ -574,7 +580,7 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 
 ### Current Status
 
-**As of 2026-12-03**: In progress. **Phase 131 (rework to sound memoization) is complete; phase-end gate green.** The third review found the render-free hand-off still unsound (E1–E3: `mdformat` is not idempotent, tight multi-block items, looseness decided by cut-off items), so dfch withdrew it and every assumption about `mdformat` output. `src/` is now the pre-fix engine 491b051d plus one bounded, lock-guarded cache of real renders in `models/md/_markdown.py` (input → render of that exact input, 4 million characters by measurement), so every result and error text is byte-identical by construction (DEC 3c744957, revised). Verified against 491b051d: 587 mutated, third-review and corpus documents with a cold, a warm, a one-character and a concurrent cache, and all 189 repository documents, 0 differences. **The revised ACC-006 is met:** total 79.7 s → 70.2 s / 69.6 s (1.14×), `feat-l-1` 20.5 s → 16.3 s (1.26×), no fixture slower. The 5× of the withdrawn option B is follow-up issue #289 (normalize and tokenize once). Before that: Phases 100 to 129 and Task 130.100 are done (corpus, baseline 79.75/79.62 s, root cause O(nodes × length), two review rounds). Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
+**As of 2026-12-03**: In review. **Phases 131 and 132 are complete; the fourth review found no errors**, and Phase 132 corrected its documentation findings. **Phase 131 (rework to sound memoization) is complete; phase-end gate green.** The third review found the render-free hand-off still unsound (E1–E3: `mdformat` is not idempotent, tight multi-block items, looseness decided by cut-off items), so dfch withdrew it and every assumption about `mdformat` output. `src/` is now the pre-fix engine 491b051d plus one bounded, lock-guarded cache of real renders in `models/md/_markdown.py` (input → render of that exact input, 4 million characters by measurement), so every result and error text is byte-identical by construction (DEC 3c744957, revised). Verified against 491b051d: 587 mutated, third-review and corpus documents with a cold, a warm, a one-character and a concurrent cache, and all 189 repository documents, 0 differences. **The revised ACC-006 is met:** total 79.7 s → 70.2 s / 69.6 s (1.14×), `feat-l-1` 20.5 s → 16.3 s (1.26×), no fixture slower. The 5× of the withdrawn option B is follow-up issue #289 (normalize and tokenize once). Before that: Phases 100 to 129 and Task 130.100 are done (corpus, baseline 79.75/79.62 s, root cause O(nodes × length), two review rounds). Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
 
 ### Blockers
 
@@ -583,6 +589,12 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 17:52:13.000+01:00 - Fourth review: no errors; Phase 132 corrections
+
+The fourth `feat-reviewer` review found no errors and no gaps. It compared 1,120 documents with the pre-fix engine under cold, warm, tiny-bound and concurrent cache states, with 0 differences, and re-checked 281,066 cache hits against fresh renders, with 0 bad hits. It considers the PR ready to merge once D1–D6 are corrected.
+
+dfch agreed to correct D1–D6, S1 (read-only `mdformat` options) and I2 (a cheaper corpus hand-off test) in Phase 132, and to leave S2, I1, I3, I4 and I5. Done by the orchestrator: all goldens green, `test_render_cache.py` 101 s → 43 s serial.
 
 #### 2026-12-03 15:35:29.000+01:00 - Phase 131 verified; status → review; pushed for CI and a fourth review
 

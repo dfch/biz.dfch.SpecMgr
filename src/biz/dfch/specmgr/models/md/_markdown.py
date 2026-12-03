@@ -18,6 +18,7 @@
 """Markdown shared instance."""
 
 import threading
+import types
 from collections import OrderedDict
 from itertools import zip_longest
 
@@ -56,7 +57,9 @@ _ALLOWED_RAW_HTML_PREFIX = "<!--"
 #: implementation asserts would hold, but only by *destroying* the original
 #: sequential numbers on the very first normalization pass. It has no effect
 #: on bullet lists, headings, or paragraphs.
-_MDFORMAT_OPTIONS = {"number": True}
+#: Read-only (feat-286): the render cache below keys on the input text alone, so the
+#: options must never change after import.
+_MDFORMAT_OPTIONS = types.MappingProxyType({"number": True})
 
 #: `mdformat.parser_extension` plugins enabled for every normalization call
 #: across `models/md/`. `"simple_breaks"` (package `mdformat-simple-breaks`,
@@ -65,7 +68,8 @@ _MDFORMAT_OPTIONS = {"number": True}
 #: executablebooks/mdformat#69) so a thematic break renders as a literal
 #: `---` instead, regardless of whether the source used `---`, `***`, or
 #: `___` (GitHub issue #47).
-_MDFORMAT_EXTENSIONS = {"simple_breaks"}
+#: Read-only (feat-286) for the same reason as `_MDFORMAT_OPTIONS`.
+_MDFORMAT_EXTENSIONS = frozenset({"simple_breaks"})
 
 #: Upper bound, in characters, of the text held by the render cache (see
 #: `format_text`): every key plus every value, a value that is its own key
@@ -175,7 +179,10 @@ class _TextLru:
 #: is assumed to be normalized, `mdformat` is not idempotent on every input).
 #: A render is a pure function of its input, so an entry can never become
 #: stale. An input whose render equals it is stored with the input object
-#: itself as the value (the same object, counted once).
+#: itself as the value (the same object, counted once). The key is the input
+#: alone, so the cache relies on `_MDFORMAT_OPTIONS`, `_MDFORMAT_EXTENSIONS`
+#: (both read-only) and the installed `mdformat` plugins staying fixed for the
+#: life of the process.
 _render_cache = _TextLru(_RENDER_CACHE_MAX_CHARS)
 
 #: Guards `_render_cache`: it is process-wide, and tool calls run in worker threads.

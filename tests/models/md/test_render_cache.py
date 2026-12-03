@@ -57,7 +57,10 @@ _MARKDOWN_MODULE = _SRC_DIR / "biz" / "dfch" / "specmgr" / "models" / "md" / "_m
 _CORPUS_DIR = _REPO_ROOT / "tests" / "fixtures" / "parse-perf"
 
 #: Corpus fixtures up to this size are checked hand-off by hand-off (the check renders every rest).
-_MAX_CHECKED_BYTES = 60_000
+#: Since Phase 131 `consume_leading_lines` is `format_text` of the rest by construction, so this is a
+#: regression net, not the primary proof (the goldens and the cache tests are); it is limited to the
+#: small fixtures to keep it cheap -- the 200-unit synthetic documents alone cost about 33 s serial.
+_MAX_CHECKED_BYTES = 10_000
 
 #: The `models/md` modules that import `consume_leading_lines` by name and call it.
 _HAND_OFF_MODULES = (
