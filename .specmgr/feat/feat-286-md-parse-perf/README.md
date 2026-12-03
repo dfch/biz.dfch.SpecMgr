@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
-status: review
+status: done
 type: feat
-updated: '2026-12-03T17:52:13.000+01:00'
+updated: '2026-12-03T18:45:10.000+01:00'
 version: 1.0.0
 ---
 
@@ -574,13 +574,13 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 #### Phase 130: Verify and Close
 
 - [x] Task 130.100: Sync the docs (`specmgr docs`, `AGENTS.md` if the engine contract changed) and run the full quality gate.
-- [ ] Task 130.110: (2026-12-02: traceability recorded, status moved to `review`, PR opened. Moving to `done` happens after the merge, per the post-merge bookkeeping SOP 1e6d965c.) Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
+- [x] Task 130.110: (Done 2026-12-03: PR #287 squash-merged to `dev` as `c93ac0ce`, issue #286 closed, status `review` -> `done` in the closeout commit.) (2026-12-02: traceability recorded, status moved to `review`, PR opened. Moving to `done` happens after the merge, per the post-merge bookkeeping SOP 1e6d965c.) Record the traceability list for ACC-001 to ACC-006, refresh Current Status, and move the status through the FSM to done.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-03**: In review. **Phases 131 and 132 are complete; the fourth review found no errors**, and Phase 132 corrected its documentation findings. **Phase 131 (rework to sound memoization) is complete; phase-end gate green.** The third review found the render-free hand-off still unsound (E1–E3: `mdformat` is not idempotent, tight multi-block items, looseness decided by cut-off items), so dfch withdrew it and every assumption about `mdformat` output. `src/` is now the pre-fix engine 491b051d plus one bounded, lock-guarded cache of real renders in `models/md/_markdown.py` (input → render of that exact input, 4 million characters by measurement), so every result and error text is byte-identical by construction (DEC 3c744957, revised). Verified against 491b051d: 587 mutated, third-review and corpus documents with a cold, a warm, a one-character and a concurrent cache, and all 189 repository documents, 0 differences. **The revised ACC-006 is met:** total 79.7 s → 70.2 s / 69.6 s (1.14×), `feat-l-1` 20.5 s → 16.3 s (1.26×), no fixture slower. The 5× of the withdrawn option B is follow-up issue #289 (normalize and tokenize once). Before that: Phases 100 to 129 and Task 130.100 are done (corpus, baseline 79.75/79.62 s, root cause O(nodes × length), two review rounds). Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
+**As of 2026-12-03**: Closed out, status `done`. PR #287 was squash-merged to `dev` by dfch at 2026-12-03T17:39:07Z as `c93ac0ce` (tree byte-identical to the branch head `53f780e9`; CI green, all 8 checks), and GitHub issue #286 was auto-closed by the merge (2026-12-03T17:39:09Z). What shipped is sound memoization of the `models/md` engine's `mdformat` renders (DEC 3c744957): byte-identical to the pre-fix engine by construction, 1.14× on the frozen corpus (79.7 s -> 70.2 s; `feat-l-1` 20.5 s -> 16.3 s). The squash commit's title on `dev` still says "5.7x faster" (the PR's original title, written for the later withdrawn render-free hand-off); `dev` was deliberately not rewritten, and the PR title and description were corrected after the merge. Follow-ups: issue #289 (tokenize once, linear parse time, the 5× goal) and issue #288 (pre-existing defect). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the coming v0.39.0 release window (a non-`done` feat with a merged PR in the window would fail `stage_precheck`). The historical record lives in the dated Updates entries below.
 
 ### Blockers
 
@@ -589,6 +589,20 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 18:45:10.000+01:00 - Closeout: PR #287 merged to dev, status review -> done, issue #286 closed
+
+Verified per SOP 1e6d965c:
+- `gh pr view 287`: state `MERGED` at 2026-12-03T17:39:07Z, squash `c93ac0ce`, which is the tip of `origin/dev`.
+- `git diff 53f780e9 c93ac0ce --stat` is empty, so the squash tree is byte-identical to the branch head.
+- Issue #286 was auto-closed by the merge.
+- The branch name `feat-286-md-parse-perf` equals the folder id, so the release precheck attributes the delivery to this feature.
+
+Before the merge, a targeted check confirmed the fourth review's corrections (D1–D6, S1, I2), and all 8 CI checks were green.
+
+Known record defect: the squash commit's title on `dev` reads "… (5.7x faster, issue #286)". That is the PR's original title, which was never updated after the render-free hand-off was withdrawn. The shipped speedup is 1.14×. `dev` was deliberately not rewritten (dfch). The PR's title and description were corrected after the merge, and its description now opens with a note on the squash title.
+
+All tasks are ticked, and no phase is deferred. Option C is the separate follow-up issue #289; #288 tracks the pre-existing defect.
 
 #### 2026-12-03 17:52:13.000+01:00 - Fourth review: no errors; Phase 132 corrections
 
