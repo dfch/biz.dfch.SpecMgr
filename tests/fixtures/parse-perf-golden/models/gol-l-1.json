@@ -1,0 +1,17 @@
+{
+ "name": "gol-l-1",
+ "fixture_sha256": "77ea2a8826cb7ac887a972a510167c07d2c359d862d881c9684530e35fd8556f",
+ "model_dump_sha256": "344efcf69de1978e9a36749abb8ffde294dbcb9c2ccccd5b2daedb63621a2e0e",
+ "render_sha256": "30fa2faf227516888f9a63e635aa3dc383417593a3da062c4508403bcd55f3bc",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.gol.models.v1.document.GolDocument",null,null,null,null],
+  ["biz.dfch.specmgr.gol.models.v1.frontmatter.GolFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.gol.models.v1.body.Goal","Goal",1,60,"188b074ff6a1b738b16325178d330c8f0e25b74f925e03ceb9f2c414362a8f84"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Goal > statement",3,377,"927879a726359e2ec679467b70da6e51a49d26a8d9968e6a7d2f0a7cbaa15feb"],
+  ["biz.dfch.specmgr.gol.models.v1.body.Description","Goal > Description",5,668,"fbab96d08c44d62a5c219e436cb7ece7537dd396ff5b93520a7ad903da4c784f"],
+  ["biz.dfch.specmgr.gol.models.v1.body.Source","Goal > Source",9,6,"0e570ca6fabe24f94e52c1833f3ffd25567022beb826fa16891f3322051bc221"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Goal > Source > value",11,196,"61a9387ef37df5509d217b1aa9a9aabd270af667466f6c81267345d43d4c1630"],
+  ["biz.dfch.specmgr.gol.models.v1.body.Notes","Goal > Notes",13,155,"5aa256a2e91261d7e635e902291e407c8d53b3e4f21375645429fa440e544da4"]
+ ]
+}

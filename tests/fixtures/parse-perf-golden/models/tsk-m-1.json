@@ -1,0 +1,25 @@
+{
+ "name": "tsk-m-1",
+ "fixture_sha256": "88038711cb14ebde4dfebdc1ab95f72d905b3f1deca7514ce6642114f9eda44a",
+ "model_dump_sha256": "4ab59dd04f6115f82208bcb2d57120f9e12a2f963208097beb879327f9dc077a",
+ "render_sha256": "bd96bd1472a5b2b29daf387c93be8780475c4f6e43dd7a6e0bbdd1d5d10d38f6",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.tsk.models.v1.document.TskDocument",null,null,null,null],
+  ["biz.dfch.specmgr.tsk.models.v1.frontmatter.TskFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.tsk.models.v1.body.Task","Task",1,47,"3e1a9a4e6307ce41eeb0569b9ff0fc8900f1fcef112f4b83699d3e828941ca6c"],
+  ["biz.dfch.specmgr.models.md.markdown_comment.MarkdownComment","Task > comment",3,686,"557d6f6526b8a2e58f108e27abea271a27a677e83fb6da993ac2f283ecaebeb2"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",13,438,"58db1914e9d0997d0220d5cf21c9960dcf2810cfb679b39f815cc35b1228c95d"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",14,265,"aa52005b842558bb4506c1dc1f80e9dcfb7b548dff0547532c70b97aba03347e"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",15,686,"675a94308ba15cd8cdce2d6031d192c13ac3cd45d0e6c9700c1639bf7feb9ca1"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",16,279,"9f81fd43dea68f1ad90a78fabf24e6678a74fc6106ef8edcf376f5dc7842adb4"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",17,441,"67677d9215790dca8cb7903983489f6ba963eb348727a273c9ce7d321ab4eda8"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",18,339,"b24879d0383c487403baa62ad209f5219ffdf1a62531ab4da863b234456a9938"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.RecentUpdates","Task > RecentUpdates",20,14,"da10570b7e4211b29291d3db9b9840d7e14e61bd70304ca3c64530736d79355d"],
+  ["biz.dfch.specmgr.models.md.markdown_comment.MarkdownComment","Task > RecentUpdates > comment",22,80,"3f1e880c79465554e7c2aeff37582b767f4f97e5d43e7e16b84a60edf5a34a17"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntry","Task > RecentUpdates > UpdateEntry",24,95,"73a48fa150bcd8c60e80b729c444d1e281e481673c7e7ae4daeec7c3643198ee"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntryContent","Task > RecentUpdates > UpdateEntry > UpdateEntryContent",26,906,"5b0ec6195fdfd16fc34b3bbb383703378a06757d9f75ff03bfaba000b0a2f7e8"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntry","Task > RecentUpdates > UpdateEntry",28,34,"72050df8028c33d8e209701da899a7d94d9a9e48bbb2b59e8b70917a05bff59e"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntryContent","Task > RecentUpdates > UpdateEntry > UpdateEntryContent",30,742,"887b290cf3c78bb00f6b755cd6e705a00eb77b20be089cf9e8d35dfbc4dfb134"]
+ ]
+}

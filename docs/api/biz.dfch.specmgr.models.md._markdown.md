@@ -2,6 +2,60 @@
 
 Markdown shared instance.
 
+## Classes
+
+### `_TextLru`
+
+A least-recently-used map of text to text, bounded by the total number of characters it holds.
+
+Not thread-safe on its own: every access goes through `_render_cache_lock`.
+
+Attributes:
+    max_chars: the bound; an insert that pushes `chars` past it evicts
+        the least recently used entries until `chars` is within it again.
+        An entry that alone exceeds the bound is not stored at all, so
+        `chars` never exceeds it.
+    entries: the entries, least recently used first.
+    chars: the number of characters held: every key plus every value,
+        a value that is its own key (the same object) counted once.
+
+**Methods:**
+
+- `clear(self) -> None`
+  Remove every entry.
+
+- `get(self, key: str) -> str | None`
+  Return the value of `key`, marked as most recently used, or `None` when `key` is absent.
+
+  Args:
+      key: the key to look up.
+
+  Returns:
+      The value, or `None`.
+
+- `put(self, key: str, value: str) -> None`
+  Store `key -> value` as most recently used, then evict past the bound.
+
+  An existing entry is only marked as most recently used: its value is
+  the render of its key, which never changes. An entry larger than
+  `max_chars` is not stored and evicts nothing: keeping it would let one
+  oversized text exceed the bound.
+
+  Args:
+      key: the key.
+      value: its value (`key` itself when the render equals the key).
+
+- `size(key: str, value: str) -> int`
+  Return the number of characters one entry holds.
+
+  Args:
+      key: the entry's key.
+      value: the entry's value.
+
+  Returns:
+      `len(key) + len(value)`, or `len(key)` when `value` is `key` itself.
+
+
 ## Functions
 
 ### `_assert_no_raw_html(tokens: list[markdown_it.token.Token], _fallback_map: tuple[int, int] | None = None) -> None`
@@ -61,6 +115,26 @@ Returns:
     `own_map` is available) relative to whatever text `parse()` was
     called with, and a fix hint for the two documented remedies (wrap
     in a code span, or write it as an HTML comment).
+
+
+### `_render(text: str) -> str`
+
+Render `text` with `mdformat` and the shared options; the one place that calls `mdformat.text`.
+
+Args:
+    text: Markdown source to normalize.
+
+Returns:
+    The `mdformat`-normalized text.
+
+
+### `clear_normalization_cache() -> None`
+
+Empty the render cache of `format_text`.
+
+Results never depend on the cache (see `format_text`), only the cost of
+the next parse does: benchmarks and tests call this to start from a cold
+state.
 
 
 ### `consume_leading_lines(text: str, count: int) -> tuple[str, int]`
@@ -141,11 +215,18 @@ consistently -- `get_extent`/`from_text`'s `text == format_text(text)`
 precondition would otherwise fail as soon as two call sites disagreed on
 options.
 
+Results are memoized (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7):
+an input rendered before is answered from the bounded render cache
+(`_render_cache`) without rendering it again. The cache maps an input
+only to the render computed from that exact input, so the result is
+always the string an uncached render returns, whatever the cache holds;
+nothing about `mdformat` output (such as idempotence) is assumed.
+
 Args:
     text: Markdown source to normalize.
 
 Returns:
-    The `mdformat`-normalized text.
+    The `mdformat`-normalized text (`text` itself when the render equals it).
 
 
 ### `not_in_mdformat_message(text: str) -> str`

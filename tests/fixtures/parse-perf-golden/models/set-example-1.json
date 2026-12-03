@@ -1,0 +1,22 @@
+{
+ "name": "set-example-1",
+ "fixture_sha256": "8cdc247acce4fd0b84ab1e8ddd42fa8063ed030cd458a29cd148bb3f1dc2be7e",
+ "model_dump_sha256": "a07b0b4f033555bb595bbcb6e2ad4e4ba29003abf3bd7fe680e85950438bf7c2",
+ "render_sha256": "d3ed10712286dbb29cc6795595a2e5045c8eb3fa6ccde2de361f0208e30dd55b",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.set.models.v1.document.SetDocument",null,null,null,null],
+  ["biz.dfch.specmgr.set.models.v1.frontmatter.SetFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.set.models.v1.body.Set","Set",1,32,"0d5edfa9e2c0dec16baf991e2e03f98b099cd7d67012bd8cea31f13ac69efee9"],
+  ["biz.dfch.specmgr.set.models.v1.body.Description","Set > Description",3,837,"460cb6d92ddcb393734c53b836cf635dd69b3aa18a7c946487ba9d906f728cc6"],
+  ["biz.dfch.specmgr.set.models.v1.body.Items","Set > Items",26,5,"fb8e7a1a3cb7b25d262793159145759e97eb540a2b61dbbdf8f58841a81cf1a8"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",28,84,"00e7d01ecb0c4294318b4a1fa18864570ea04962a35c558f0ddbeedb382e0fac"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Set > Items > items > notes",30,98,"7170d077e041a0c12e71e577212e16c0d35e4c669e57f09c4e17d0327caf4952"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",33,70,"75d57fb43372334809945b8b015f6b011f96770d8854a19d678f871e055ed1e0"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",35,77,"b797b207fa07bd4b336ca6d5445acaa1ae6cde25f1cfbd52b78bc63ae76c176c"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",37,87,"4f57c8e051551954bcbc99a92320809e1369985b71493a3def19a300aa5bacc0"],
+  ["biz.dfch.specmgr.models.md.markdown_paragraph.MarkdownParagraph","Set > Items > items > notes",39,79,"fb1ee2d73056f87d46d91a970136cb90db55fca261bd9e5fbe2d990058610c7a"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",42,75,"0cc197ff26e651a163fdaef9773e1b24dec5e3a16d5760ec92f2c6302e2ceedc"],
+  ["biz.dfch.specmgr.models.md.markdown_list_item.MarkdownListItemWithNotes","Set > Items > items",44,53,"f6eb44f184afe2be6d9711ed997b0712a9b0b6c1afd8bee9f82dd828133d48cb"]
+ ]
+}

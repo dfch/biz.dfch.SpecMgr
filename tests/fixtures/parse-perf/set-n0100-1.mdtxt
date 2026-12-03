@@ -1,0 +1,453 @@
+---
+created: '2026-04-14T09:32:11.482Z'
+id: 00000000-0000-4000-8286-000000000031
+status: review
+type: set
+updated: '2026-04-28T16:05:44.120Z'
+version: 1.0.0
+---
+
+# Engine Thermal Management Bundle
+
+## Description
+
+A working bundle of the artifacts that define, constrain, and verify the
+engine thermal management of the consumer vehicle program: the stakeholder
+goal, the two bounding requirements, the risk the cooling system must
+absorb, the driver-facing use case, and the feature that tracks the
+display work. The set is a convenience view only -- every listed artifact
+remains the source of truth for its own content, and nothing in the items
+refers back to this set.
+
+### Why this grouping
+
+The thermal artifacts were scattered across the goal, requirement, risk,
+and use-case registers. This bundle gathers them for the 2026-04-30
+design review so the attendees navigate one place instead of five.
+
+```
+The bounding values, as agreed in the review:
+
+    80 C   # hard limit, ECU-locked
+    90 C   # driver warning threshold
+```
+
+## Items
+
+- REQ 00000000-0000-4000-8286-100000000000: Synthetic Requirement 0000
+
+  Synthetic notes paragraph for item 0000.
+
+- REQ 00000000-0000-4000-8286-100000000001: Synthetic Requirement 0001
+
+  Synthetic notes paragraph for item 0001.
+
+- REQ 00000000-0000-4000-8286-100000000002: Synthetic Requirement 0002
+
+  Synthetic notes paragraph for item 0002.
+
+- REQ 00000000-0000-4000-8286-100000000003: Synthetic Requirement 0003
+
+  Synthetic notes paragraph for item 0003.
+
+- REQ 00000000-0000-4000-8286-100000000004: Synthetic Requirement 0004
+
+  Synthetic notes paragraph for item 0004.
+
+- REQ 00000000-0000-4000-8286-100000000005: Synthetic Requirement 0005
+
+  Synthetic notes paragraph for item 0005.
+
+- REQ 00000000-0000-4000-8286-100000000006: Synthetic Requirement 0006
+
+  Synthetic notes paragraph for item 0006.
+
+- REQ 00000000-0000-4000-8286-100000000007: Synthetic Requirement 0007
+
+  Synthetic notes paragraph for item 0007.
+
+- REQ 00000000-0000-4000-8286-100000000008: Synthetic Requirement 0008
+
+  Synthetic notes paragraph for item 0008.
+
+- REQ 00000000-0000-4000-8286-100000000009: Synthetic Requirement 0009
+
+  Synthetic notes paragraph for item 0009.
+
+- REQ 00000000-0000-4000-8286-10000000000a: Synthetic Requirement 0010
+
+  Synthetic notes paragraph for item 0010.
+
+- REQ 00000000-0000-4000-8286-10000000000b: Synthetic Requirement 0011
+
+  Synthetic notes paragraph for item 0011.
+
+- REQ 00000000-0000-4000-8286-10000000000c: Synthetic Requirement 0012
+
+  Synthetic notes paragraph for item 0012.
+
+- REQ 00000000-0000-4000-8286-10000000000d: Synthetic Requirement 0013
+
+  Synthetic notes paragraph for item 0013.
+
+- REQ 00000000-0000-4000-8286-10000000000e: Synthetic Requirement 0014
+
+  Synthetic notes paragraph for item 0014.
+
+- REQ 00000000-0000-4000-8286-10000000000f: Synthetic Requirement 0015
+
+  Synthetic notes paragraph for item 0015.
+
+- REQ 00000000-0000-4000-8286-100000000010: Synthetic Requirement 0016
+
+  Synthetic notes paragraph for item 0016.
+
+- REQ 00000000-0000-4000-8286-100000000011: Synthetic Requirement 0017
+
+  Synthetic notes paragraph for item 0017.
+
+- REQ 00000000-0000-4000-8286-100000000012: Synthetic Requirement 0018
+
+  Synthetic notes paragraph for item 0018.
+
+- REQ 00000000-0000-4000-8286-100000000013: Synthetic Requirement 0019
+
+  Synthetic notes paragraph for item 0019.
+
+- REQ 00000000-0000-4000-8286-100000000014: Synthetic Requirement 0020
+
+  Synthetic notes paragraph for item 0020.
+
+- REQ 00000000-0000-4000-8286-100000000015: Synthetic Requirement 0021
+
+  Synthetic notes paragraph for item 0021.
+
+- REQ 00000000-0000-4000-8286-100000000016: Synthetic Requirement 0022
+
+  Synthetic notes paragraph for item 0022.
+
+- REQ 00000000-0000-4000-8286-100000000017: Synthetic Requirement 0023
+
+  Synthetic notes paragraph for item 0023.
+
+- REQ 00000000-0000-4000-8286-100000000018: Synthetic Requirement 0024
+
+  Synthetic notes paragraph for item 0024.
+
+- REQ 00000000-0000-4000-8286-100000000019: Synthetic Requirement 0025
+
+  Synthetic notes paragraph for item 0025.
+
+- REQ 00000000-0000-4000-8286-10000000001a: Synthetic Requirement 0026
+
+  Synthetic notes paragraph for item 0026.
+
+- REQ 00000000-0000-4000-8286-10000000001b: Synthetic Requirement 0027
+
+  Synthetic notes paragraph for item 0027.
+
+- REQ 00000000-0000-4000-8286-10000000001c: Synthetic Requirement 0028
+
+  Synthetic notes paragraph for item 0028.
+
+- REQ 00000000-0000-4000-8286-10000000001d: Synthetic Requirement 0029
+
+  Synthetic notes paragraph for item 0029.
+
+- REQ 00000000-0000-4000-8286-10000000001e: Synthetic Requirement 0030
+
+  Synthetic notes paragraph for item 0030.
+
+- REQ 00000000-0000-4000-8286-10000000001f: Synthetic Requirement 0031
+
+  Synthetic notes paragraph for item 0031.
+
+- REQ 00000000-0000-4000-8286-100000000020: Synthetic Requirement 0032
+
+  Synthetic notes paragraph for item 0032.
+
+- REQ 00000000-0000-4000-8286-100000000021: Synthetic Requirement 0033
+
+  Synthetic notes paragraph for item 0033.
+
+- REQ 00000000-0000-4000-8286-100000000022: Synthetic Requirement 0034
+
+  Synthetic notes paragraph for item 0034.
+
+- REQ 00000000-0000-4000-8286-100000000023: Synthetic Requirement 0035
+
+  Synthetic notes paragraph for item 0035.
+
+- REQ 00000000-0000-4000-8286-100000000024: Synthetic Requirement 0036
+
+  Synthetic notes paragraph for item 0036.
+
+- REQ 00000000-0000-4000-8286-100000000025: Synthetic Requirement 0037
+
+  Synthetic notes paragraph for item 0037.
+
+- REQ 00000000-0000-4000-8286-100000000026: Synthetic Requirement 0038
+
+  Synthetic notes paragraph for item 0038.
+
+- REQ 00000000-0000-4000-8286-100000000027: Synthetic Requirement 0039
+
+  Synthetic notes paragraph for item 0039.
+
+- REQ 00000000-0000-4000-8286-100000000028: Synthetic Requirement 0040
+
+  Synthetic notes paragraph for item 0040.
+
+- REQ 00000000-0000-4000-8286-100000000029: Synthetic Requirement 0041
+
+  Synthetic notes paragraph for item 0041.
+
+- REQ 00000000-0000-4000-8286-10000000002a: Synthetic Requirement 0042
+
+  Synthetic notes paragraph for item 0042.
+
+- REQ 00000000-0000-4000-8286-10000000002b: Synthetic Requirement 0043
+
+  Synthetic notes paragraph for item 0043.
+
+- REQ 00000000-0000-4000-8286-10000000002c: Synthetic Requirement 0044
+
+  Synthetic notes paragraph for item 0044.
+
+- REQ 00000000-0000-4000-8286-10000000002d: Synthetic Requirement 0045
+
+  Synthetic notes paragraph for item 0045.
+
+- REQ 00000000-0000-4000-8286-10000000002e: Synthetic Requirement 0046
+
+  Synthetic notes paragraph for item 0046.
+
+- REQ 00000000-0000-4000-8286-10000000002f: Synthetic Requirement 0047
+
+  Synthetic notes paragraph for item 0047.
+
+- REQ 00000000-0000-4000-8286-100000000030: Synthetic Requirement 0048
+
+  Synthetic notes paragraph for item 0048.
+
+- REQ 00000000-0000-4000-8286-100000000031: Synthetic Requirement 0049
+
+  Synthetic notes paragraph for item 0049.
+
+- REQ 00000000-0000-4000-8286-100000000032: Synthetic Requirement 0050
+
+  Synthetic notes paragraph for item 0050.
+
+- REQ 00000000-0000-4000-8286-100000000033: Synthetic Requirement 0051
+
+  Synthetic notes paragraph for item 0051.
+
+- REQ 00000000-0000-4000-8286-100000000034: Synthetic Requirement 0052
+
+  Synthetic notes paragraph for item 0052.
+
+- REQ 00000000-0000-4000-8286-100000000035: Synthetic Requirement 0053
+
+  Synthetic notes paragraph for item 0053.
+
+- REQ 00000000-0000-4000-8286-100000000036: Synthetic Requirement 0054
+
+  Synthetic notes paragraph for item 0054.
+
+- REQ 00000000-0000-4000-8286-100000000037: Synthetic Requirement 0055
+
+  Synthetic notes paragraph for item 0055.
+
+- REQ 00000000-0000-4000-8286-100000000038: Synthetic Requirement 0056
+
+  Synthetic notes paragraph for item 0056.
+
+- REQ 00000000-0000-4000-8286-100000000039: Synthetic Requirement 0057
+
+  Synthetic notes paragraph for item 0057.
+
+- REQ 00000000-0000-4000-8286-10000000003a: Synthetic Requirement 0058
+
+  Synthetic notes paragraph for item 0058.
+
+- REQ 00000000-0000-4000-8286-10000000003b: Synthetic Requirement 0059
+
+  Synthetic notes paragraph for item 0059.
+
+- REQ 00000000-0000-4000-8286-10000000003c: Synthetic Requirement 0060
+
+  Synthetic notes paragraph for item 0060.
+
+- REQ 00000000-0000-4000-8286-10000000003d: Synthetic Requirement 0061
+
+  Synthetic notes paragraph for item 0061.
+
+- REQ 00000000-0000-4000-8286-10000000003e: Synthetic Requirement 0062
+
+  Synthetic notes paragraph for item 0062.
+
+- REQ 00000000-0000-4000-8286-10000000003f: Synthetic Requirement 0063
+
+  Synthetic notes paragraph for item 0063.
+
+- REQ 00000000-0000-4000-8286-100000000040: Synthetic Requirement 0064
+
+  Synthetic notes paragraph for item 0064.
+
+- REQ 00000000-0000-4000-8286-100000000041: Synthetic Requirement 0065
+
+  Synthetic notes paragraph for item 0065.
+
+- REQ 00000000-0000-4000-8286-100000000042: Synthetic Requirement 0066
+
+  Synthetic notes paragraph for item 0066.
+
+- REQ 00000000-0000-4000-8286-100000000043: Synthetic Requirement 0067
+
+  Synthetic notes paragraph for item 0067.
+
+- REQ 00000000-0000-4000-8286-100000000044: Synthetic Requirement 0068
+
+  Synthetic notes paragraph for item 0068.
+
+- REQ 00000000-0000-4000-8286-100000000045: Synthetic Requirement 0069
+
+  Synthetic notes paragraph for item 0069.
+
+- REQ 00000000-0000-4000-8286-100000000046: Synthetic Requirement 0070
+
+  Synthetic notes paragraph for item 0070.
+
+- REQ 00000000-0000-4000-8286-100000000047: Synthetic Requirement 0071
+
+  Synthetic notes paragraph for item 0071.
+
+- REQ 00000000-0000-4000-8286-100000000048: Synthetic Requirement 0072
+
+  Synthetic notes paragraph for item 0072.
+
+- REQ 00000000-0000-4000-8286-100000000049: Synthetic Requirement 0073
+
+  Synthetic notes paragraph for item 0073.
+
+- REQ 00000000-0000-4000-8286-10000000004a: Synthetic Requirement 0074
+
+  Synthetic notes paragraph for item 0074.
+
+- REQ 00000000-0000-4000-8286-10000000004b: Synthetic Requirement 0075
+
+  Synthetic notes paragraph for item 0075.
+
+- REQ 00000000-0000-4000-8286-10000000004c: Synthetic Requirement 0076
+
+  Synthetic notes paragraph for item 0076.
+
+- REQ 00000000-0000-4000-8286-10000000004d: Synthetic Requirement 0077
+
+  Synthetic notes paragraph for item 0077.
+
+- REQ 00000000-0000-4000-8286-10000000004e: Synthetic Requirement 0078
+
+  Synthetic notes paragraph for item 0078.
+
+- REQ 00000000-0000-4000-8286-10000000004f: Synthetic Requirement 0079
+
+  Synthetic notes paragraph for item 0079.
+
+- REQ 00000000-0000-4000-8286-100000000050: Synthetic Requirement 0080
+
+  Synthetic notes paragraph for item 0080.
+
+- REQ 00000000-0000-4000-8286-100000000051: Synthetic Requirement 0081
+
+  Synthetic notes paragraph for item 0081.
+
+- REQ 00000000-0000-4000-8286-100000000052: Synthetic Requirement 0082
+
+  Synthetic notes paragraph for item 0082.
+
+- REQ 00000000-0000-4000-8286-100000000053: Synthetic Requirement 0083
+
+  Synthetic notes paragraph for item 0083.
+
+- REQ 00000000-0000-4000-8286-100000000054: Synthetic Requirement 0084
+
+  Synthetic notes paragraph for item 0084.
+
+- REQ 00000000-0000-4000-8286-100000000055: Synthetic Requirement 0085
+
+  Synthetic notes paragraph for item 0085.
+
+- REQ 00000000-0000-4000-8286-100000000056: Synthetic Requirement 0086
+
+  Synthetic notes paragraph for item 0086.
+
+- REQ 00000000-0000-4000-8286-100000000057: Synthetic Requirement 0087
+
+  Synthetic notes paragraph for item 0087.
+
+- REQ 00000000-0000-4000-8286-100000000058: Synthetic Requirement 0088
+
+  Synthetic notes paragraph for item 0088.
+
+- REQ 00000000-0000-4000-8286-100000000059: Synthetic Requirement 0089
+
+  Synthetic notes paragraph for item 0089.
+
+- REQ 00000000-0000-4000-8286-10000000005a: Synthetic Requirement 0090
+
+  Synthetic notes paragraph for item 0090.
+
+- REQ 00000000-0000-4000-8286-10000000005b: Synthetic Requirement 0091
+
+  Synthetic notes paragraph for item 0091.
+
+- REQ 00000000-0000-4000-8286-10000000005c: Synthetic Requirement 0092
+
+  Synthetic notes paragraph for item 0092.
+
+- REQ 00000000-0000-4000-8286-10000000005d: Synthetic Requirement 0093
+
+  Synthetic notes paragraph for item 0093.
+
+- REQ 00000000-0000-4000-8286-10000000005e: Synthetic Requirement 0094
+
+  Synthetic notes paragraph for item 0094.
+
+- REQ 00000000-0000-4000-8286-10000000005f: Synthetic Requirement 0095
+
+  Synthetic notes paragraph for item 0095.
+
+- REQ 00000000-0000-4000-8286-100000000060: Synthetic Requirement 0096
+
+  Synthetic notes paragraph for item 0096.
+
+- REQ 00000000-0000-4000-8286-100000000061: Synthetic Requirement 0097
+
+  Synthetic notes paragraph for item 0097.
+
+- REQ 00000000-0000-4000-8286-100000000062: Synthetic Requirement 0098
+
+  Synthetic notes paragraph for item 0098.
+
+- REQ 00000000-0000-4000-8286-100000000063: Synthetic Requirement 0099
+
+  Synthetic notes paragraph for item 0099.
+
+- GOL 7d1e6c2a-4b3f-4a9e-8c5d-2f6e9a1b3c4d: Competitive Engines in Consumer Vehicles
+
+  Bundled because the thermal envelope is the constraint this goal trades
+  off against power output.
+
+- REQ 8f2a7d3b-5c4a-4b0f-9d6e-3a7f0b2c4d5e: Maximum Engine Temperature
+
+- REQ 9a3b8e4c-6d5b-4c1a-ae7f-4b8a1c3d5e6f: Coolant Pump Shutdown Temperature
+
+- RSK 0b4c9f5d-7e6c-4d2b-bf8a-5c9b2d4e6f7a: Overheating on Sustained Grade at Low Speed
+
+  The risk register entry whose mitigation the two requirements above
+  implement.
+
+- UC 1c5da06e-8f7d-4e3c-c09b-6d0c3e5f7a8b: Driver Views Temperature Warning
+
+- FEAT feat-42-thermal-management: Thermal Management

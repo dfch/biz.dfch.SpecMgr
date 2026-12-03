@@ -1,0 +1,479 @@
+---
+created: '2025-03-01T08:50:37.462Z'
+id: 00000000-0000-4000-8286-00000000002a
+status: progress
+type: vcr
+updated: '2025-03-14T19:23:51.078Z'
+version: 1.0.0
+---
+
+# API Key Revocation Latency Verification
+
+## Verifies
+
+<!-- Cross-referenced during the feat-32-sysrs gap-analysis review. -->
+
+REQ 4f2a1b3c-8d5e-4a91-9c72-1e6f8a2b3c4d: Revoke API key within 1s of agent action
+
+Confirms that a support agent revoking a compromised partner API key
+closes the exposure window fast enough to meet the 1-second
+performance requirement.
+
+## Coverage
+
+partial
+
+## Acceptance Criteria
+
+### AC-001 (Test): The revoke endpoint returns 204 within 1s under nominal load
+
+95th-percentile latency from revoke request to `204 No Content` response
+stays below 1000 ms, measured under a simulated 50 req/s background
+load.
+
+#### Test Steps
+
+1. Issue a new API key via `POST /keys`.
+2. Submit `POST /keys/{id}/revoke` and start a timer.
+3. Record the wall-clock time to the `204 No Content` response.
+4. Repeat 100 times under the simulated background load; assert the
+   95th-percentile latency is below 1000 ms.
+
+### AC-002 (Analysis): The latency budget is achievable given gateway overhead
+
+A static review of the API gateway's measured per-hop overhead
+(routing, auth, audit-log write) confirms the 1s budget leaves adequate
+margin under expected load, without needing a dedicated test run.
+
+### AC-003 (Inspection): The revoke handler has a well-formed not-found error path
+
+#### Test Steps
+
+1. Review the `revoke_key` handler source for a not-found branch.
+2. Confirm the returned error body matches the documented error
+   contract (`code`, `message`, `request_id`).
+
+### AC-004 (Special): The revocation audit-log format is compliance-certified
+
+Sign-off from the internal Security Compliance review board that the
+audit-log entries written on revocation satisfy the retention/format
+policy. Tracked separately from AC-001..003 since it is a formal
+certification step, not something this document's author can verify
+directly.
+
+## More Information
+
+Verification performed against the staging gateway (build
+2026.08.30-rc3). AC-004's Security Compliance sign-off is still
+pending, which is why `## Coverage` above is `partial` rather than
+`full`.
+
+## Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-08-31 07:40:12.500+02:00 - Initial draft created
+
+Initial verification case drafted for the API key revocation latency
+requirement. AC-001..003 executed against staging; AC-004 (Security
+Compliance certification) still outstanding.
+
+### 2026-08-31 07:00:00.000+02:00 - Synthetic update 0000
+
+Synthetic update entry 0000, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:59:00.000+02:00 - Synthetic update 0001
+
+Synthetic update entry 0001, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:58:00.000+02:00 - Synthetic update 0002
+
+Synthetic update entry 0002, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:57:00.000+02:00 - Synthetic update 0003
+
+Synthetic update entry 0003, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:56:00.000+02:00 - Synthetic update 0004
+
+Synthetic update entry 0004, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:55:00.000+02:00 - Synthetic update 0005
+
+Synthetic update entry 0005, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:54:00.000+02:00 - Synthetic update 0006
+
+Synthetic update entry 0006, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:53:00.000+02:00 - Synthetic update 0007
+
+Synthetic update entry 0007, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:52:00.000+02:00 - Synthetic update 0008
+
+Synthetic update entry 0008, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:51:00.000+02:00 - Synthetic update 0009
+
+Synthetic update entry 0009, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:50:00.000+02:00 - Synthetic update 0010
+
+Synthetic update entry 0010, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:49:00.000+02:00 - Synthetic update 0011
+
+Synthetic update entry 0011, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:48:00.000+02:00 - Synthetic update 0012
+
+Synthetic update entry 0012, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:47:00.000+02:00 - Synthetic update 0013
+
+Synthetic update entry 0013, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:46:00.000+02:00 - Synthetic update 0014
+
+Synthetic update entry 0014, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:45:00.000+02:00 - Synthetic update 0015
+
+Synthetic update entry 0015, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:44:00.000+02:00 - Synthetic update 0016
+
+Synthetic update entry 0016, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:43:00.000+02:00 - Synthetic update 0017
+
+Synthetic update entry 0017, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:42:00.000+02:00 - Synthetic update 0018
+
+Synthetic update entry 0018, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:41:00.000+02:00 - Synthetic update 0019
+
+Synthetic update entry 0019, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:40:00.000+02:00 - Synthetic update 0020
+
+Synthetic update entry 0020, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:39:00.000+02:00 - Synthetic update 0021
+
+Synthetic update entry 0021, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:38:00.000+02:00 - Synthetic update 0022
+
+Synthetic update entry 0022, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:37:00.000+02:00 - Synthetic update 0023
+
+Synthetic update entry 0023, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:36:00.000+02:00 - Synthetic update 0024
+
+Synthetic update entry 0024, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:35:00.000+02:00 - Synthetic update 0025
+
+Synthetic update entry 0025, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:34:00.000+02:00 - Synthetic update 0026
+
+Synthetic update entry 0026, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:33:00.000+02:00 - Synthetic update 0027
+
+Synthetic update entry 0027, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:32:00.000+02:00 - Synthetic update 0028
+
+Synthetic update entry 0028, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:31:00.000+02:00 - Synthetic update 0029
+
+Synthetic update entry 0029, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:30:00.000+02:00 - Synthetic update 0030
+
+Synthetic update entry 0030, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:29:00.000+02:00 - Synthetic update 0031
+
+Synthetic update entry 0031, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:28:00.000+02:00 - Synthetic update 0032
+
+Synthetic update entry 0032, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:27:00.000+02:00 - Synthetic update 0033
+
+Synthetic update entry 0033, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:26:00.000+02:00 - Synthetic update 0034
+
+Synthetic update entry 0034, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:25:00.000+02:00 - Synthetic update 0035
+
+Synthetic update entry 0035, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:24:00.000+02:00 - Synthetic update 0036
+
+Synthetic update entry 0036, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:23:00.000+02:00 - Synthetic update 0037
+
+Synthetic update entry 0037, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:22:00.000+02:00 - Synthetic update 0038
+
+Synthetic update entry 0038, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:21:00.000+02:00 - Synthetic update 0039
+
+Synthetic update entry 0039, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:20:00.000+02:00 - Synthetic update 0040
+
+Synthetic update entry 0040, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:19:00.000+02:00 - Synthetic update 0041
+
+Synthetic update entry 0041, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:18:00.000+02:00 - Synthetic update 0042
+
+Synthetic update entry 0042, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:17:00.000+02:00 - Synthetic update 0043
+
+Synthetic update entry 0043, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:16:00.000+02:00 - Synthetic update 0044
+
+Synthetic update entry 0044, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:15:00.000+02:00 - Synthetic update 0045
+
+Synthetic update entry 0045, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:14:00.000+02:00 - Synthetic update 0046
+
+Synthetic update entry 0046, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:13:00.000+02:00 - Synthetic update 0047
+
+Synthetic update entry 0047, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:12:00.000+02:00 - Synthetic update 0048
+
+Synthetic update entry 0048, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:11:00.000+02:00 - Synthetic update 0049
+
+Synthetic update entry 0049, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:10:00.000+02:00 - Synthetic update 0050
+
+Synthetic update entry 0050, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:09:00.000+02:00 - Synthetic update 0051
+
+Synthetic update entry 0051, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:08:00.000+02:00 - Synthetic update 0052
+
+Synthetic update entry 0052, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:07:00.000+02:00 - Synthetic update 0053
+
+Synthetic update entry 0053, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:06:00.000+02:00 - Synthetic update 0054
+
+Synthetic update entry 0054, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:05:00.000+02:00 - Synthetic update 0055
+
+Synthetic update entry 0055, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:04:00.000+02:00 - Synthetic update 0056
+
+Synthetic update entry 0056, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:03:00.000+02:00 - Synthetic update 0057
+
+Synthetic update entry 0057, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:02:00.000+02:00 - Synthetic update 0058
+
+Synthetic update entry 0058, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:01:00.000+02:00 - Synthetic update 0059
+
+Synthetic update entry 0059, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:00:00.000+02:00 - Synthetic update 0060
+
+Synthetic update entry 0060, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:59:00.000+02:00 - Synthetic update 0061
+
+Synthetic update entry 0061, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:58:00.000+02:00 - Synthetic update 0062
+
+Synthetic update entry 0062, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:57:00.000+02:00 - Synthetic update 0063
+
+Synthetic update entry 0063, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:56:00.000+02:00 - Synthetic update 0064
+
+Synthetic update entry 0064, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:55:00.000+02:00 - Synthetic update 0065
+
+Synthetic update entry 0065, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:54:00.000+02:00 - Synthetic update 0066
+
+Synthetic update entry 0066, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:53:00.000+02:00 - Synthetic update 0067
+
+Synthetic update entry 0067, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:52:00.000+02:00 - Synthetic update 0068
+
+Synthetic update entry 0068, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:51:00.000+02:00 - Synthetic update 0069
+
+Synthetic update entry 0069, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:50:00.000+02:00 - Synthetic update 0070
+
+Synthetic update entry 0070, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:49:00.000+02:00 - Synthetic update 0071
+
+Synthetic update entry 0071, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:48:00.000+02:00 - Synthetic update 0072
+
+Synthetic update entry 0072, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:47:00.000+02:00 - Synthetic update 0073
+
+Synthetic update entry 0073, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:46:00.000+02:00 - Synthetic update 0074
+
+Synthetic update entry 0074, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:45:00.000+02:00 - Synthetic update 0075
+
+Synthetic update entry 0075, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:44:00.000+02:00 - Synthetic update 0076
+
+Synthetic update entry 0076, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:43:00.000+02:00 - Synthetic update 0077
+
+Synthetic update entry 0077, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:42:00.000+02:00 - Synthetic update 0078
+
+Synthetic update entry 0078, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:41:00.000+02:00 - Synthetic update 0079
+
+Synthetic update entry 0079, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:40:00.000+02:00 - Synthetic update 0080
+
+Synthetic update entry 0080, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:39:00.000+02:00 - Synthetic update 0081
+
+Synthetic update entry 0081, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:38:00.000+02:00 - Synthetic update 0082
+
+Synthetic update entry 0082, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:37:00.000+02:00 - Synthetic update 0083
+
+Synthetic update entry 0083, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:36:00.000+02:00 - Synthetic update 0084
+
+Synthetic update entry 0084, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:35:00.000+02:00 - Synthetic update 0085
+
+Synthetic update entry 0085, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:34:00.000+02:00 - Synthetic update 0086
+
+Synthetic update entry 0086, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:33:00.000+02:00 - Synthetic update 0087
+
+Synthetic update entry 0087, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:32:00.000+02:00 - Synthetic update 0088
+
+Synthetic update entry 0088, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:31:00.000+02:00 - Synthetic update 0089
+
+Synthetic update entry 0089, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:30:00.000+02:00 - Synthetic update 0090
+
+Synthetic update entry 0090, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:29:00.000+02:00 - Synthetic update 0091
+
+Synthetic update entry 0091, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:28:00.000+02:00 - Synthetic update 0092
+
+Synthetic update entry 0092, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:27:00.000+02:00 - Synthetic update 0093
+
+Synthetic update entry 0093, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:26:00.000+02:00 - Synthetic update 0094
+
+Synthetic update entry 0094, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:25:00.000+02:00 - Synthetic update 0095
+
+Synthetic update entry 0095, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:24:00.000+02:00 - Synthetic update 0096
+
+Synthetic update entry 0096, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:23:00.000+02:00 - Synthetic update 0097
+
+Synthetic update entry 0097, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:22:00.000+02:00 - Synthetic update 0098
+
+Synthetic update entry 0098, added to grow the document for the parse benchmark.
+
+### 2026-08-31 05:21:00.000+02:00 - Synthetic update 0099
+
+Synthetic update entry 0099, added to grow the document for the parse benchmark.
