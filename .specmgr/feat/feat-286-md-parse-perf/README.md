@@ -4,7 +4,7 @@ created: '2026-12-02T11:35:57.000+01:00'
 id: feat-286-md-parse-perf
 status: progress
 type: feat
-updated: '2026-12-03T12:58:59.000+01:00'
+updated: '2026-12-03T15:27:48.000+01:00'
 version: 1.0.0
 ---
 
@@ -33,7 +33,7 @@ The generic `models/md` parser behind every whole-body specmgr document type (Gi
 - [x] ACC-003: The baseline JSON + Markdown table are in this plan (Design Notes "Baseline") and are reproducible: two runs on the same machine differ by less than the noise band recorded with them.
 - [x] ACC-004: The root-cause note names the hot call path and its call count per parse, and the complexity curve shows the growth order.
 - [x] ACC-005: The correctness goldens (models + error messages) are byte-identical before and after the fix.
-- [ ] ACC-006: (Revised 2026-12-03 by dfch, Design Notes "Third review findings and decision": the earlier target ≤ 16 s / `feat-l-1` ≤ 4 s was met only by the render-free hand-off, which is withdrawn; the 5× goal moves to issue #289.) The post-fix benchmark shows every fixture's CPU median no slower than its baseline beyond the ±2% noise band and a lower corpus total than the baseline, the measured speedup is recorded, parse results are byte-identical by construction (no assumption about `mdformat` output), and the full quality gate is green.
+- [x] ACC-006: (Revised 2026-12-03 by dfch, Design Notes "Third review findings and decision": the earlier target ≤ 16 s / `feat-l-1` ≤ 4 s was met only by the render-free hand-off, which is withdrawn; the 5× goal moves to issue #289.) The post-fix benchmark shows every fixture's CPU median no slower than its baseline beyond the ±2% noise band and a lower corpus total than the baseline, the measured speedup is recorded, parse results are byte-identical by construction (no assumption about `mdformat` output), and the full quality gate is green.
 
 ### Scope
 
@@ -241,6 +241,8 @@ The one root render per parse, which normalizes the user's input, is not counted
 
 #### Post-fix measurement (Task 120.110, commit 186adffc)
 
+**Withdrawn design (Phase 131):** these are the measurements of option B, which Phase 131 withdrew; the final figures are in Design Notes "Sound memoization (Phase 131, 2026-12-03)" (total 70.2 s / 69.6 s, `feat-l-1` 16.3 s).
+
 There were two runs, `results/fix-b-1.{json,md}` and `results/fix-b-2.{json,md}`: the same 50 fixtures, 3 repeats each, on a quiet machine (load 5.2 → 2.7). Each timed run starts from an empty normalization cache, so it measures a cold parse comparable with the baseline. The benchmark script clears the cache when the parser has one.
 
 **ACC-006 met:**
@@ -302,10 +304,10 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 
 - **ACC-001**: `tests/test_parse_perf_corpus.py` covers it: every markdown whole-body type present, every file `.mdtxt`, every frontmatter `id` a sentinel, and the `specmgr-lint` hook pattern matches no corpus path. The listing and similarity tools scan only `docs/<type>/<lang>/` and `.specmgr/feat/*/README.md`, so the corpus is out of their reach by directory layout.
 - **ACC-002**: the same test pins every fixture's sha256, byte count and line count. The manual check is in the Task 100.120 update: one changed byte failed the test.
-- **ACC-003**: Design Notes "Baseline". Two runs, CPU totals 79.75 s and 79.62 s, noise band ±2%. The post-fix runs agree within 1.4% (fix-b), 2.0% (fix-b2) and 2.4% (fix-b3).
+- **ACC-003**: Design Notes "Baseline". Two runs, CPU totals 79.75 s and 79.62 s, noise band ±2%. The post-fix runs agree within 1.4% (fix-b), 2.0% (fix-b2) and 2.4% (fix-b3); the final fix-a runs agree within 2% on 45 of 50 fixtures (median 0.8%; the two outliers are explained in Design Notes "Sound memoization").
 - **ACC-004**: Design Notes "Analysis: root cause". The hot path is `format_text` re-rendering the remainder, about 4.5 renders per model node, 1,554 per parse for `feat-l-1`. The growth order is O(nodes × length); characters rendered explain 96% of the CPU time.
-- **ACC-005**: `tests/test_parse_perf_golden.py`. All 50 model goldens and 8 error goldens were recorded at 7be1d54f, before the fix, and are byte-identical after it (186adffc and later, also in every pre-commit run).
-- **ACC-006**: Design Notes "Post-fix measurement". Total 14.04 s (target ≤ 16 s), `feat-l-1` 3.52 s (target ≤ 4 s); after the first review corrections 14.20 s and 3.75 s; final, after the second review corrections (fix-b3): **14.45 s and 3.83 s**.
+- **ACC-005**: `tests/test_parse_perf_golden.py`. All 50 model goldens and 8 error goldens were recorded at 7be1d54f, before the fix (the ninth error golden at 2c3df8c8), and are byte-identical after it, also after Phase 131 (7a3ca385, e390f3ea, every variant of the Task 131.120 study, every pre-commit run). Since Phase 131 they hold by construction: `src/` is the pre-fix engine plus a cache of real renders. The verifications against 491b051d are clean: 587 mutated, third-review and corpus documents on four cache states, and all 189 repository documents (Design Notes "Sound memoization").
+- **ACC-006** (revised 2026-12-03): Design Notes "Sound memoization (Phase 131, 2026-12-03)". `fix-a-1`/`fix-a-2` at e390f3ea: total **70.22 s and 69.60 s** against the baseline's 79.75 s and 79.62 s (1.14×), `feat-l-1` 16.3 s against 20.5 s (1.26×), no fixture slower than its baseline beyond ±2% (every fixture faster, 1.02× to 1.51×); byte-identical by construction; quality gate green (Task 131.160). The withdrawn option B's figures (fix-b 14.04 s, fix-b2 14.20 s, fix-b3 14.45 s; `feat-l-1` 3.5 to 3.8 s) met the original target, which no longer applies.
 - **Quality gate (Task 130.100, at 5642072b):**
   - `ruff format --check`, `ruff check` and `vulture` are clean.
   - The `specmgr docs`/`mcp-docs` drift check is clean.
@@ -335,6 +337,54 @@ Script `bin/127-14-01-cache-bound-study.py`. Each variant runs in fresh processe
 - **P1 to P7:** positives.
 
 Every finding is handled in Phase 127. Quality comes before speed: a correction may cost time, but never byte-identical results.
+
+#### Sound memoization (Phase 131, 2026-12-03)
+
+**Implementation (Task 131.100, commits 7a3ca385 and e390f3ea).** `src/` equals the pre-fix engine 491b051d except `models/md/_markdown.py`, which adds:
+- `_render_cache`: a process-wide, lock-guarded LRU that maps an input to the `mdformat` render computed from that exact input, bounded by total characters (`_RENDER_CACHE_MAX_CHARS` = 4 million); when the render equals the input, the input object itself is the value (no duplicate copy); an entry larger than the bound is not stored;
+- `_render`, the only call of `mdformat.text` in `src/`, and `format_text` answering from the cache, else rendering and storing;
+- `clear_normalization_cache()` for tests and the benchmark.
+
+Nothing else is stored: no render output is recorded as normalized, there is no known-normalized set, no line-operation hand-off and no verify mode. Every precondition is `text == format_text(text)` again, and `consume_leading_lines` is the pre-fix body. Every call that rendered before still returns exactly the same string, so every result and every error text is the pre-fix engine's by construction; the cache only skips re-rendering an input it rendered before. All other `src/` files, their docstrings included, are byte-identical to 491b051d.
+
+**Tests (Task 131.110).** `tests/models/md/test_render_cache.py` (renamed from `test_normalization_fast_path.py`): the cache mechanics (bound, eviction, a hit keeps an entry, oversized entries, eight-thread accounting with every value equal to an uncached render, no duplicate copy, an output never cached as its own render, the non-idempotent chains `- ***` → `- ---` → `---` and the entity cases, a non-normalized text never passing the precondition); an AST scan of `src/` (only `_markdown._render` references `mdformat.text`, no other module imports `mdformat`); `consume_leading_lines` equal to its pre-fix definition on 41 cases (every earlier hand-off case, the second and third reviews' cuts, all foreign line separators), cold, warm and with outputs cached; a fixed-seed property test (generator extended with the third review's block kinds: tight multi-block and paragraph-less items, `- ***`, entities, NBSP); every hand-off of the corpus fixtures up to 60,000 bytes against the pre-fix definition; and 19 whole documents (the second review's, the third review's E1–E3, plain examples) parsed with a cold cache, a warm cache in two orders, a one-character bound (the pre-fix engine exactly) and by eight threads sharing a cache bounded to 20,000 characters, all with identical outcomes; the `req` example with `- ***` fails with one error text cold, warm and after clearing. The hand-off-only tests are removed; their inputs remain as regression cases.
+
+**Cache bound study (Task 131.120, `bin/131-12-01-cache-bound-study.py`, `results/cache-bound-study-2.{json,md}`).** Same method as Task 127.140, adapted to the one structure: bounds of 0 (no cache, nothing stored), 1, 2, 4, 8, 16 and 32 million characters, applied at runtime on 7a3ca385; server pass and cold pass, two runs each (run 2 in reverse order), process CPU time, load 1.2 to 2.6 at each worker start, Python 3.13.13; all 50 model goldens identical in every variant.
+
+| Bound | Server pass CPU s | Cold pass CPU s | `feat-l-1` cold s | Retained chars | Retained bytes | RSS after pass | tracemalloc peak | tracemalloc retained |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 (no cache) | 79.26 / 79.67 | 79.35 / 79.37 | 20.04 / 20.10 | 0 | 0 | 137.1 MB | 33.6 MB | 3.5 MB |
+| 1 M | 69.84 / 69.72 | 69.71 / 70.38 | 16.28 / 16.74 | 0.99 M | 2.0 MB | 140.8 MB | 36.9 MB | 4.5 MB |
+| 2 M | 68.83 / 69.12 | 69.20 / 69.57 | 15.91 / 15.98 | 1.98 M | 4.0 MB | 139.3 MB | 34.4 MB | 5.5 MB |
+| **4 M (chosen)** | **67.93 / 68.03** | **68.83 / 69.07** | **15.79 / 15.88** | **3.94 M** | **7.9 MB** | **145.6 MB** | **36.8 MB** | **8.3 MB** |
+| 8 M | 67.28 / 67.69 | 68.67 / 69.08 | 15.58 / 15.74 | 7.83 M | 15.7 MB | 149.4 MB | 44.3 MB | 13.3 MB |
+| 16 M | 67.05 / 67.35 | 68.85 / 68.93 | 15.72 / 15.76 | 15.93 M | 32.2 MB | 159.1 MB | 53.7 MB | 25.2 MB |
+| 32 M | 67.26 / 67.41 | 69.12 / 69.07 | 15.81 / 15.70 | 31.98 M | 57.6 MB | 171.9 MB | 68.8 MB | 43.4 MB |
+
+**Choice: 4 million characters** (commit e390f3ea), by the Task 127.140 rule (smallest footprint within ±2% of the best speed, on both passes):
+- Server pass: best 67.05 s (16 M), band up to 68.39 s; 4 M (67.93/68.03 s) and larger lie in it, 2 M (68.83/69.12 s) and 1 M do not.
+- Cold pass: best 68.67 s (8 M), band up to 70.04 s; 2 M and larger lie in it, 1 M does not (70.38 s in run 2).
+- Smaller bounds are slower because the rest of a large document plus its render no longer fit: the 279 KB `feat-l-1` hands on rests of up to about 280,000 characters, so key and value of one entry are up to about 560,000.
+- Memory: at most 4 million characters, 7.9 MB retained after the whole corpus; the memory passes of the 8 M to 32 M variants ran while other work used the machine, which does not affect `tracemalloc` or RSS.
+- Bound 0 reproduces the baseline (79.3 s against 79.7 s), which checks the method.
+
+**Verification (Task 131.130, at e390f3ea).**
+- `bin/131-13-01-verify-sound-memoization.py`, `results/mutation-verify-3.{json,md}`: the Phase 129 mutation set (57), the third review's documents (480: 32 non-idempotent E1 insertions into the `txt`, `set`, `req` and `feat` examples, 24 tight multi-block E2 items, 4 paragraph-less E3 lists, and its 420 random mutations of all 14 packaged examples, seed 7, 30 per type) and the 50 corpus fixtures, each parsed by the pre-fix engine 491b051d and by the new engine on four sides: cold (cleared per document), warm (never cleared, every document parsed twice, both required equal), tiny (one-character bound, nothing stored) and threads (8 threads in shuffled orders sharing a cache bounded to 200,000 characters, all eight required equal). **Result: 587 of 587 identical on all four sides, 0 differences.** 255 documents fail to parse, each with the pre-fix error text, byte for byte.
+- `bin/128-10-01-verify-all-docs.py --label full-repo-verify-3` (its second side is now the warm side, since the verify mode is gone), `results/full-repo-verify-3.{json,md}`: **189 of 189 repository documents identical, cold and warm, 0 differences** (51 `dec`, 109 `feat`, 2 `gol`, 4 `qa`, 14 `req`, 3 `sop`, 1 `sysrs`, 4 `tsk`, 1 `txt`). Whole-repository parse CPU time 310.8 s old, 235.6 s new (1.32×).
+
+**Post-fix measurement (Task 131.140, commit e390f3ea, `results/fix-a-1.{json,md}`, `results/fix-a-2.{json,md}`).** Same benchmark as the baseline: 50 fixtures, 3 repeats, cache cleared before every timed run (a cold parse), quiet machine (1-minute load 1.6 → 1.9 and 1.9 → 2.2; `uptime` 1.62 before run 1, 2.22 after run 2). **The revised ACC-006 is met:**
+
+| | Baseline | After Phase 131 | Speedup |
+| --- | ---: | ---: | ---: |
+| Total of CPU medians | 79.75 s / 79.62 s | **70.22 s / 69.60 s** | **1.14×** |
+| `feat-l-1` (279 KB) | 20.43 s / 20.50 s | **16.32 s / 16.28 s** | 1.26× |
+
+- **No fixture is slower** than its baseline beyond the ±2% band: even the slower fix-a run against the faster baseline run is at least 1.3% faster for every fixture. Per fixture (mean of both runs against the mean baseline): at least 1.02× (`uc-n0200-1`), at most 1.51× (`sysrs-l-1`), 1.21× at the median; taking the slower fix-a run, 1.01×, 1.19× and 1.43×.
+- **Per class:** the small real documents gain the most (`req`, `gol`, `dec-s-1`, `feat-s-1`, the examples: 1.3× to 1.45×); the large real documents 1.15× to 1.32× (`feat-p90-1` 4.32 → 3.27 s, `qa-l-1` 3.32 → 2.89 s, `sop-l-1` 2.41 → 1.88 s, `feat-m-1` 1.70 → 1.40 s, `dec-l-1` 0.63 → 0.52 s); the 200-unit synthetic series the least (`uc` 6.85 → 6.73 s, `rsk` 4.15 → 4.06 s, `set` 8.59 → 8.38 s, `vcr` 8.25 → 7.87 s, `prb` 0.74 → 0.68 s; 1.02× to 1.09×). Per type (sum of fixtures): `sysrs` 1.51×, `gol` 1.36×, `req` 1.34×, `sop` 1.28×, `feat` 1.26×, `dec` 1.24×, `tsk` 1.22×, `txt` 1.19×, `qa` 1.17×, `prb` 1.11×, `vcr` 1.08×, `uc` 1.05×, `rsk` 1.04×, `set` 1.04×.
+- **Why so much less than option B.** The cache removes only the second and later renders of the same input: mainly the precondition checks on a text that was itself rendered as an input before (a node's own slice, re-checked by `from_text`), and repeated renders of the same small texts. Every hand-off still renders the whole rest once, and the precondition on that rest renders it again, because the rest is a render's output and is never assumed to be normalized. The parse therefore stays O(nodes × length); for the synthetic series, where hand-offs dominate, the gain is small. Issue #289 (normalize and tokenize once) is the structural fix.
+- **Run agreement.** 45 of 50 fixtures agree within 2% between the two runs (median 0.8%). `sysrs-l-1` (0.648 vs 0.502 s) and `tsk-l-1` (0.304 vs 0.264 s) differ more, each run internally stable; four further isolated processes on just these two fixtures gave 0.648 to 0.654 s and 0.298 to 0.299 s, so the fix-a-2 values are a fast outlier of that process, not a slowdown; the figures above that use the slower run cover it.
+- **Whole repository** (Task 131.130): 310.8 s → 235.6 s CPU (1.32×); the feature READMEs dominate (287.5 → 217.1 s).
+- The test suite gains accordingly little: the golden test is again bounded by `feat-l-1` (about 16 s for the parse plus the render of the parsed body).
 
 #### Third review findings and decision (2026-12-03)
 
@@ -447,12 +497,12 @@ After these fixes a render-free rest equals the render of the same lines, so it 
   - a fenced code block after a `set` item's dedented notes paragraph (Task 127.110; recorded alone at 2c3df8c8 with `bin/127-11-01-record-error-entry.py`, which never rewrites an existing entry, and byte-identical under the pre-fix engine 491b051d)
 
   Six of the nine messages carry line numbers (lines 22, 33, 46, 48, 110, 152; all document-relative except the raw-HTML message's, which is relative to the text it was found in), and every message names the failing field path or model. The messages come from the model-level `parse_<d>`, not from `validate`, whose 300-character cap could cut them off.
-- **Runtime.** One generated test method per fixture, so `pytest -n auto` spreads them. Since the fix the test takes about 16 s wall (2026-12-03, `pytest -n auto`), bounded by `feat-l-1` (about 11 s: the parse plus the render of the parsed body); before the fix it took 52 to 58 s.
+- **Runtime.** One generated test method per fixture, so `pytest -n auto` spreads them. With the withdrawn option B the test took about 16 s wall (2026-12-03, `pytest -n auto`); since Phase 131 it takes about 24 s wall, bounded by `feat-l-1` (about 19 s: the parse plus the render of the parsed body); before the fix it took 52 to 58 s.
 - **Re-recording rules.** The goldens describe the committed parser at 7be1d54f. They are re-recorded only by a deliberate, recorded decision, never to make a failing test pass. The recorder refuses to run when `src/` is dirty.
 
 ### Related Decisions
 
-- DEC 3c744957-494c-4afe-8490-f28c867357d7: Skip redundant mdformat renders in the models/md parser: cache normalizations, hand on rests without re-rendering (accepted 2026-12-02; option B, option C deferred).
+- DEC 3c744957-494c-4afe-8490-f28c867357d7: Memoize mdformat renders in the models/md parser: a bounded cache of real renders, byte-identical by construction (accepted 2026-12-02 as option B; revised 2026-12-03 to option A, sound memoization, option B withdrawn; option C is GitHub issue #289).
 
 ### Task List
 
@@ -509,11 +559,11 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 
 - [x] Task 131.100: (Done: `src/` equals 491b051d except `_markdown.py`, which adds the bounded render cache `_render_cache` (input -> render of that exact input, the input object itself as value when the render equals it), `_render` (the only `mdformat.text` call) and `clear_normalization_cache`; every precondition is `text == format_text(text)` again; `consume_leading_lines` is the pre-fix body.) Replace the render-free hand-off and the known-normalized assumptions with sound memoization in `src/biz/dfch/specmgr/models/md/_markdown.py`: `format_text` answers only from a bounded cache that maps an input to its own computed `mdformat` render (no output-as-own-normalization entry, no idempotence assumption); `consume_leading_lines` renders the rest with `format_text` exactly as the pre-fix engine did; every precondition checks `text == format_text(text)` again (or an `is_normalized` that is literally that); remove `_known_normalized`, `_needs_render`, `VERIFY_HAND_OFFS` and everything only they need; keep the bounded, lock-guarded, oversize-skipping LRU, `clear_normalization_cache`, and the pre-fix docstring premises restored where they described the render.
 - [x] Task 131.110: (Done: `tests/models/md/test_normalization_fast_path.py` renamed to `test_render_cache.py`; cache mechanics, an AST scan that only `_markdown._render` calls `mdformat.text` in `src/`, `consume_leading_lines` equal to its pre-fix definition on 41 cases, warm and with outputs cached, a fixed-seed property test and every corpus hand-off up to 60,000 bytes against that definition, and 19 whole documents (incl. the third review's E1–E3) parsed identically cold, warm, at a one-character bound and by 8 threads with eviction; the hand-off-only tests are removed, their inputs kept as regression cases.) Tests. Keep the cache tests (bound, eviction, oversize, thread accounting, result equals an uncached render, a non-normalized text never passes the precondition); remove or convert the hand-off-only tests; add a test that every engine module calls `format_text` and never `mdformat.text` directly; keep the corpus, golden and property harnesses as regression nets and assert `consume_leading_lines` equals the pre-fix definition; add the third review's documents (`- ***`, entities, tight multi-block items, paragraph-less loose items) to the cache-independence set, parsed with the cache cleared, at tiny bounds and concurrently.
-- [ ] Task 131.120: Re-run the cache-bound study for the sound design and choose the bound by the same rule (smallest footprint within ±2% of the best speed); measure memory as before.
-- [ ] Task 131.130: Verification. Re-run the mutation verification (plus the third review's E1–E3 documents and its random mutations of all packaged examples) and the full-repository verification at the final commit with new labels: every document byte-identical to the pre-fix engine `491b051d`, including every error text.
-- [ ] Task 131.140: Benchmark two runs at the final commit (`results/fix-a-1`, `fix-a-2`) on a quiet machine; check the revised ACC-006; record the measured speedup honestly in the plan, the DEC, AGENTS.md and CHANGELOG.
-- [ ] Task 131.150: Documentation. Revise DEC 3c744957 to the sound-memoization outcome (title, decision outcome, consequences, considered options with the three reviews' evidence for withdrawing the render-free hand-off, a new Updates entry; rename the file to the slug of the new title); rewrite the AGENTS.md feat-286 paragraph and the CHANGELOG entry; mark the superseded designs in the plan's Design Notes; record the third review's findings as resolved by withdrawal.
-- [ ] Task 131.160: Phase-end gate. All 50 model goldens and 9 error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on `_markdown.py` and the changed test modules; `specmgr docs`/`mcp-docs` drift clean; the plan updated.
+- [x] Task 131.120: (Done: `bin/131-12-01-cache-bound-study.py`, `results/cache-bound-study-2`; bounds 0 to 32 M, 4 M chosen: the smallest within ±2% of the best on both passes, 7.9 MB retained; goldens identical in every variant; Design Notes "Sound memoization".) Re-run the cache-bound study for the sound design and choose the bound by the same rule (smallest footprint within ±2% of the best speed); measure memory as before.
+- [x] Task 131.130: (Done at e390f3ea: `bin/131-13-01-verify-sound-memoization.py` → `results/mutation-verify-3`, 587 of 587 documents identical to 491b051d on the cold, warm, one-character and eight-thread sides, 255 of them failing with identical error texts; `results/full-repo-verify-3`, 189 of 189 identical, cold and warm.) Verification. Re-run the mutation verification (plus the third review's E1–E3 documents and its random mutations of all packaged examples) and the full-repository verification at the final commit with new labels: every document byte-identical to the pre-fix engine `491b051d`, including every error text.
+- [x] Task 131.140: (Done: `results/fix-a-1`, `fix-a-2` at e390f3ea, load 1.6 to 2.2; total 70.22/69.60 s against 79.75/79.62 s (1.14×), `feat-l-1` 16.3 s (1.26×), every fixture faster (1.02× to 1.51×); revised ACC-006 met.) Benchmark two runs at the final commit (`results/fix-a-1`, `fix-a-2`) on a quiet machine; check the revised ACC-006; record the measured speedup honestly in the plan, the DEC, AGENTS.md and CHANGELOG.
+- [x] Task 131.150: (Done: DEC renamed to `3c744957-…-memoize-mdformat-renders-in-the-models-md-parser-a-bounded-c.md` and revised; AGENTS.md feat-286 paragraph and CHANGELOG rewritten; superseded Design Notes marked; third review resolved by withdrawal.) Documentation. Revise DEC 3c744957 to the sound-memoization outcome (title, decision outcome, consequences, considered options with the three reviews' evidence for withdrawing the render-free hand-off, a new Updates entry; rename the file to the slug of the new title); rewrite the AGENTS.md feat-286 paragraph and the CHANGELOG entry; mark the superseded designs in the plan's Design Notes; record the third review's findings as resolved by withdrawal.
+- [x] Task 131.160: (Done: goldens and corpus unchanged since 7a2b30b3 and green; `ruff format --check`, `ruff check`, `vulture` clean; full suite 7,023 passed, 18 skipped; pylint 10.00/10 on `_markdown.py`, `test_render_cache.py` and `test_parse_perf_corpus.py`; `specmgr docs`/`mcp-docs` drift clean; `src/` differs from 491b051d only in `_markdown.py`.) Phase-end gate. All 50 model goldens and 9 error goldens byte-identical; `ruff format --check`, `ruff check`, `vulture` and the full test suite green; pylint 10/10 on `_markdown.py` and the changed test modules; `specmgr docs`/`mcp-docs` drift clean; the plan updated.
 
 #### Phase 130: Verify and Close
 
@@ -524,7 +574,7 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 
 ### Current Status
 
-**As of 2026-12-03**: In progress. The third review found the render-free hand-off still unsound (E1–E3), so dfch decided to withdraw it and ship sound memoization (Phase 131, delegated; the 5× goal moves to issue #289). Before that: **Phase 129 (second review corrections) is complete**. Phases 100 to 129 and Task 130.100 are done: the frozen corpus (50 fixtures covering every markdown whole-body type), the baseline (CPU totals 79.75 s and 79.62 s), the root cause (`mdformat` re-rendering the remainder, O(nodes × length)), option B implemented (DEC 3c744957), and option C left (dfch, no follow-up). Two reviews were corrected (Phases 127 and 129). The hand-off renders every rest that line operations cannot reproduce: margins of four or more, HTML-looking lines in a margin, a first line indented beyond the margin (a cut at a nested heading), the second of two adjacent lists, possible reference definitions and foreign line separators. A render-free rest therefore equals its render, and no parse result depends on the cache contents; a randomized property test and a cache-independence test check this. The verifications against the pre-fix engine are clean: 107 mutated and corpus documents and all 189 repository documents (Design Notes "Second review corrections"). **ACC-006 met with the final figures:** total 79.7 s → 14.5 s (5.5×), `feat-l-1` 20.5 s → 3.8 s. Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
+**As of 2026-12-03**: In progress. **Phase 131 (rework to sound memoization) is complete; phase-end gate green.** The third review found the render-free hand-off still unsound (E1–E3: `mdformat` is not idempotent, tight multi-block items, looseness decided by cut-off items), so dfch withdrew it and every assumption about `mdformat` output. `src/` is now the pre-fix engine 491b051d plus one bounded, lock-guarded cache of real renders in `models/md/_markdown.py` (input → render of that exact input, 4 million characters by measurement), so every result and error text is byte-identical by construction (DEC 3c744957, revised). Verified against 491b051d: 587 mutated, third-review and corpus documents with a cold, a warm, a one-character and a concurrent cache, and all 189 repository documents, 0 differences. **The revised ACC-006 is met:** total 79.7 s → 70.2 s / 69.6 s (1.14×), `feat-l-1` 20.5 s → 16.3 s (1.26×), no fixture slower. The 5× of the withdrawn option B is follow-up issue #289 (normalize and tokenize once). Before that: Phases 100 to 129 and Task 130.100 are done (corpus, baseline 79.75/79.62 s, root cause O(nodes × length), two review rounds). Known limitation, unchanged from the pre-fix engine: notes under ordered items numbered 10 or higher (issue #288). PR #287 is open.
 
 ### Blockers
 
@@ -533,6 +583,15 @@ After these fixes a render-free rest equals the render of the same lines, so it 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-03 15:27:48.000+01:00 - Phase 131 done: sound memoization; byte-identical by construction; revised ACC-006 met (1.14×)
+
+- **Code (Task 131.100):** the render-free hand-off, the known-normalized set, `is_normalized`, `VERIFY_HAND_OFFS` and every fallback condition are gone. `src/` equals 491b051d except `models/md/_markdown.py`, which adds a bounded, lock-guarded cache of real renders (input → render of that exact input) and `_render`, the only `mdformat.text` call.
+- **Tests (Task 131.110):** `tests/models/md/test_render_cache.py` (renamed). The hand-off-only tests are removed; their inputs and the third review's documents are regression cases, parsed identically cold, warm, at a one-character bound and by eight threads.
+- **Bound (Task 131.120):** 4 million characters, the smallest within ±2% of the best on both passes (7.9 MB retained).
+- **Verification (Task 131.130):** 587 of 587 mutated, third-review and corpus documents and 189 of 189 repository documents identical to 491b051d, 0 differences.
+- **Benchmark (Task 131.140):** total 79.75/79.62 s → 70.22/69.60 s (1.14×), `feat-l-1` 20.5 → 16.3 s (1.26×), every fixture faster (1.02× to 1.51×). The revised ACC-006 is met. The 5× of the withdrawn design is issue #289.
+- **Documentation (Task 131.150):** DEC 3c744957 revised and renamed, AGENTS.md and CHANGELOG rewritten, superseded Design Notes marked. **Gate (Task 131.160)** green.
 
 #### 2026-12-03 12:21:39.000+01:00 - Third review: shortcut still unsound; decision: sound memoization (Phase 131); issue #289
 

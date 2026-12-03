@@ -29,7 +29,7 @@ pre-commit hook's file pattern, so no document scan, listing tool or lint gate e
 
 The test never parses a fixture: it only guards the bytes the benchmark measures. Parsing the
 corpus is the job of ``tests/test_parse_perf_golden.py`` (parse results) and
-``tests/models/md/test_normalization_fast_path.py`` (the normalization fast path).
+``tests/models/md/test_render_cache.py`` (the render cache).
 """
 
 from __future__ import annotations

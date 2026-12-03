@@ -154,7 +154,7 @@ class Gen:
         r = self.r
         ls = [self.line() for _ in range(r.randint(1, 3))]
         if r.random() < 0.02:
-            ls[0] += r.choice([" ", "\r", "\x85", "\x0c"]) + "x"
+            ls[0] += r.choice(["\u2028", "\r", "\x85", "\x0c"]) + "x"
         return "\n".join(ls)
 
     def items(self, depth: int, ordered: bool) -> str:
@@ -221,7 +221,7 @@ class Gen:
         if k == 13:
             return r.choice(["-", "1.", "*"])
         if k == 14:
-            return "﻿BOM para" if r.random() < 0.3 else "&copy; &#169; entity"
+            return "\ufeffBOM para" if r.random() < 0.3 else "&copy; &#169; entity"
         if k in (15, 16):
             return self.items(depth, r.random() < 0.5) + "\n\n" + self.items(depth, r.random() < 0.5)
         return self.items(depth, r.random() < 0.5)
@@ -272,8 +272,8 @@ def review3() -> list[tuple[str, str, str]]:
         "quote-ls": "> a &#x2028; b\n",
         "heading-ls-entity": "### H &#x2028;\n",
         "para-ls-entity": "para &#x2029; more\n",
-        "nbsp": "text \n",
-        "bom": "﻿BOM para\n",
+        "nbsp": "text\u00a0\n",
+        "bom": "\ufeffBOM para\n",
     }
     i = txt.index("\n## ", txt.index("\n# ") + 1)
     j = feat.index("\n### Design Notes")

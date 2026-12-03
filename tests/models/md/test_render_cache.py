@@ -104,7 +104,7 @@ _NON_IDEMPOTENT = (
     ("- ***\n", "- ---\n", "---\n"),
     ("Text with &#13; cr\n", "Text with \r cr\n", "Text with\ncr\n"),
     ("> a &#x2028; b\n", "> a \n>  b\n", "> a\n> b\n"),
-    ("### H &#x2028;\n", "### H  \n", "### H\n"),
+    ("### H &#x2028;\n", "### H \u2028\n", "### H\n"),
 )
 
 
@@ -293,7 +293,7 @@ _PADDED_LOOSE_LIST = (
 )
 
 #: The line separators other than ``\n`` that `str.splitlines` honours (``\r`` and ``\r\n`` included).
-_FOREIGN_LINE_SEPARATORS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", " ", " ")
+_FOREIGN_LINE_SEPARATORS = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
 
 #: ``(name, text, count)``: hand-offs as the engine's callers make them, plus the inputs the reviews
 #: of the withdrawn render-free hand-off found (every one of them a regression input now).
@@ -385,7 +385,7 @@ _WORDS = (
     "end\\",
     "[ref][r1]",
     "<https://e.x>",
-    "ü nbsp",
+    "ü\u00a0nbsp",
 )
 
 
@@ -566,7 +566,7 @@ _CACHE_INDEPENDENCE_DOCUMENTS: tuple[tuple[str, str, str], ...] = (
         "tsk",
         _mutated("tsk", "\n## Recent Updates", "\n1. a\n\n1) b\n\n## Recent Updates"),
     ),
-    ("req foreign separator", "req", _mutated("req", _DESCRIPTION, _DESCRIPTION + "line  more\n\n")),
+    ("req foreign separator", "req", _mutated("req", _DESCRIPTION, _DESCRIPTION + "line \u2028more\n\n")),
     # third review, E1: inputs on which mdformat is not idempotent (rejected by the pre-fix engine)
     ("req thematic break in a list item", "req", _mutated("req", _DESCRIPTION, _DESCRIPTION + "- ***\n\n")),
     ("req entity carriage return", "req", _mutated("req", _DESCRIPTION, _DESCRIPTION + "Text with &#13; cr\n\n")),
@@ -576,7 +576,7 @@ _CACHE_INDEPENDENCE_DOCUMENTS: tuple[tuple[str, str, str], ...] = (
         "set",
         _mutated("set", "### Why this grouping\n", "### H &#x2028;\n\n### Why this grouping\n"),
     ),
-    ("txt trailing no-break space", "txt", _mutated("txt", _TXT_FINDING, _TXT_FINDING + "\nnbsp \n")),
+    ("txt trailing no-break space", "txt", _mutated("txt", _TXT_FINDING, _TXT_FINDING + "\nnbsp\u00a0\n")),
     # third review, E2: a tight list item whose continuation holds two or more blocks
     ("req tight tag, list and fence", "req", _mutated("req", _REQ_TAG, _REQ_TAG + "  - sub\n  ```\n  x\n  ```\n")),
     ("req tight tag, heading and paragraph", "req", _mutated("req", _REQ_TAG, _REQ_TAG + "  # H\n  after\n")),
