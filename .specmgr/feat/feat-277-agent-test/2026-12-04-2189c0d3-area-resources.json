@@ -1,0 +1,856 @@
+{
+  "schema": "agent-test-run-record/1",
+  "run_id": "20261204T070830Z",
+  "verdict": "pass",
+  "scope": {
+    "full_run": false,
+    "area": "resources",
+    "statement": "PARTIAL run (--area resources): only the seed area and resources ran; the coverage and the proofs are limited to that area; this is NOT a full run",
+    "areas_run": [
+      "seed",
+      "resources"
+    ],
+    "ownership_enforced": true
+  },
+  "ref": "2189c0d3e051442373eb7a3def53cbe9bcd7669d",
+  "commit_sha": "2189c0d3e051442373eb7a3def53cbe9bcd7669d",
+  "started_utc": "2026-12-04T07:08:30Z",
+  "ended_utc": "2026-12-04T07:17:06Z",
+  "wall_time_s": {
+    "total": 516.4,
+    "agent_calls": 187.8
+  },
+  "versions": {
+    "python": "3.13.13",
+    "specmgr": "0.38.0",
+    "fastembed": "0.9.1",
+    "claude_code": [
+      "2.1.326"
+    ],
+    "harness_python": "3.13.13"
+  },
+  "images": {
+    "claude_code": {
+      "ref": "specmgr-agent-test:local",
+      "id": "sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    "plantuml": {
+      "ref": "plantuml/plantuml-server:tomcat",
+      "id": "sha256:7fe5855f266d8696e38ecf43eb9742a17afc128b59ce0152ff9ce40d2208a15b"
+    }
+  },
+  "limits": {
+    "memory": "8g",
+    "cpus": "4",
+    "pids": 4096
+  },
+  "egress_allowlist": [
+    "api.anthropic.com",
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "variables": [
+    {
+      "name": "SPECMGR_DOCS_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_SIMILARITY_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_JAR",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_BIN",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_URL",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_DIAGRAM_MAX_TITLE",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_WARMUP_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "FASTEMBED_CACHE_PATH",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_TRANSPORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_HOST",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_PORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_TESTS_NO_DOTENV",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    }
+  ],
+  "surface": {
+    "tool": 120,
+    "resource": 43,
+    "resource_template": 1,
+    "prompt": 37,
+    "cli": 15
+  },
+  "coverage": {
+    "scope": "resources",
+    "counts": {
+      "in_scope": 10,
+      "covered": 10,
+      "missing": 0,
+      "failing": 0
+    },
+    "per_kind": {
+      "tool": {
+        "registered": 120,
+        "in_scope": 0,
+        "missing": []
+      },
+      "resource": {
+        "registered": 43,
+        "in_scope": 9,
+        "missing": []
+      },
+      "resource_template": {
+        "registered": 1,
+        "in_scope": 1,
+        "missing": []
+      },
+      "prompt": {
+        "registered": 37,
+        "in_scope": 0,
+        "missing": []
+      },
+      "cli": {
+        "registered": 15,
+        "in_scope": 0,
+        "missing": []
+      }
+    },
+    "failing": []
+  },
+  "steps": {
+    "judged": true,
+    "total": 55,
+    "passed": 55,
+    "review": 0,
+    "failed": 0,
+    "disagreements": 0,
+    "failed_steps": [],
+    "disagreement_steps": [],
+    "review_steps": []
+  },
+  "areas": [
+    {
+      "area": "seed",
+      "calls": 1,
+      "turns": 44,
+      "wall_time_s": 118.2,
+      "tokens": 2474266,
+      "status": "pass",
+      "reason": "",
+      "steps": 42,
+      "passed": 42,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "req",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "uc",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "tsk",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "qa",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "prb",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "gol",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "rsk",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "dec",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "sop",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "feat",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "vcr",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "sysrs",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "txt",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "set",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "i18n",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "references-diagrams",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "general",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "similarity",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "plantuml",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "resources",
+      "calls": 1,
+      "turns": 15,
+      "wall_time_s": 69.6,
+      "tokens": 569698,
+      "status": "pass",
+      "reason": "",
+      "steps": 13,
+      "passed": 13,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "transports",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "cli",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "harness",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    },
+    {
+      "area": "prompts",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area resources",
+      "steps": 0
+    }
+  ],
+  "calls": [
+    {
+      "name": "seed",
+      "area": "seed",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 44,
+      "wall_time_s": 118.2,
+      "duration_ms": 114822,
+      "tokens": {
+        "input_tokens": 88,
+        "output_tokens": 13776,
+        "cache_creation_input_tokens": 19971,
+        "cache_read_input_tokens": 2440431,
+        "total": 2474266
+      }
+    },
+    {
+      "name": "resources",
+      "area": "resources",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 15,
+      "wall_time_s": 69.6,
+      "duration_ms": 66403,
+      "tokens": {
+        "input_tokens": 32,
+        "output_tokens": 1909,
+        "cache_creation_input_tokens": 46776,
+        "cache_read_input_tokens": 520981,
+        "total": 569698
+      }
+    }
+  ],
+  "tokens": {
+    "input_tokens": 120,
+    "output_tokens": 15685,
+    "cache_creation_input_tokens": 66747,
+    "cache_read_input_tokens": 2961412,
+    "total": 3043964
+  },
+  "stages": [
+    {
+      "name": "preflight",
+      "status": "ok",
+      "wall_time_s": 0.2,
+      "detail": "commit 2189c0d3e051442373eb7a3def53cbe9bcd7669d"
+    },
+    {
+      "name": "prepare_run",
+      "status": "ok",
+      "wall_time_s": 8.8,
+      "detail": "<run> at 2189c0d3e051442373eb7a3def53cbe9bcd7669d"
+    },
+    {
+      "name": "build_image",
+      "status": "skipped",
+      "wall_time_s": 0.1,
+      "detail": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    {
+      "name": "start_environment",
+      "status": "ok",
+      "wall_time_s": 31.8,
+      "detail": "specmgr-agent-test-20261204T070830Z-claude up, 13 variables checked, 3 configs"
+    },
+    {
+      "name": "discover_surface",
+      "status": "ok",
+      "wall_time_s": 44.1,
+      "detail": "120 tools, 43 resources, 1 resource templates, 37 prompts, 15 CLI commands"
+    },
+    {
+      "name": "load_plans",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "25 plans, 830 steps; --area resources"
+    },
+    {
+      "name": "seed_call",
+      "status": "ok",
+      "wall_time_s": 118.2,
+      "detail": "44 turns, 114822 ms"
+    },
+    {
+      "name": "resolve_seed_ids",
+      "status": "ok",
+      "wall_time_s": 42.3,
+      "detail": "28 seed documents resolved, 1 area calls planned"
+    },
+    {
+      "name": "area_calls",
+      "status": "ok",
+      "wall_time_s": 69.6,
+      "detail": "1 calls"
+    },
+    {
+      "name": "coverage",
+      "status": "ok",
+      "wall_time_s": 0.0,
+      "detail": "10 of 10 items covered (scope: resources)"
+    },
+    {
+      "name": "checks",
+      "status": "ok",
+      "wall_time_s": 198.5,
+      "detail": "19 checks: 14 ok, 5 skipped"
+    },
+    {
+      "name": "teardown",
+      "status": "ok",
+      "wall_time_s": 2.3,
+      "detail": "removed specmgr-agent-test-20261204T070830Z-*"
+    },
+    {
+      "name": "opencode_check",
+      "status": "skipped",
+      "wall_time_s": 0.0,
+      "detail": "--skip-opencode given"
+    },
+    {
+      "name": "final_checks",
+      "status": "ok",
+      "wall_time_s": 0.2,
+      "detail": "1243 files under docs and .specmgr unchanged"
+    }
+  ],
+  "checks": [
+    {
+      "name": "steps",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "55 of 55 steps passed, 0 to review, 0 failed, 0 disagreements"
+    },
+    {
+      "name": "mcp_connected",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "2 calls, each with its server entry connected"
+    },
+    {
+      "name": "seed_set",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "28 seed documents exist and parse; the data directory holds nothing else"
+    },
+    {
+      "name": "leftover_fixtures",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "none of the 14 parse-failure fixtures is left"
+    },
+    {
+      "name": "lint",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "summary: linted=28 failed=0 skipped=0 layout=0 over 28 English and 0 variant documents, exit 0"
+    },
+    {
+      "name": "language_variants",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "no language variant is left in the data directory (0 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
+    },
+    {
+      "name": "checkouts",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "both checkouts are at the commit, clean and with the refs of the clone"
+    },
+    {
+      "name": "repositories",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "repositories: agent-cwd, checkout, cli-checkout"
+    },
+    {
+      "name": "config",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "14 base directories, each inside /run-dir/data/"
+    },
+    {
+      "name": "data_location",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "39 reported paths and 28 listing rows, all inside /run-dir/data/"
+    },
+    {
+      "name": "versions",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "Python 3.13.13, specmgr 0.38.0, Claude Code 2.1.326"
+    },
+    {
+      "name": "server_logs",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "kept in server-logs/: mcp-sse.log: 4 lines, 0 error lines; mcp-streamable-http.log: 20 lines, 0 error lines"
+    },
+    {
+      "name": "proof_plantuml",
+      "status": "skipped",
+      "area": "plantuml",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area resources); it belongs to plantuml"
+    },
+    {
+      "name": "proof_similarity",
+      "status": "skipped",
+      "area": "similarity",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area resources); it belongs to similarity"
+    },
+    {
+      "name": "proof_sse",
+      "status": "skipped",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area resources); it belongs to transports"
+    },
+    {
+      "name": "proof_http",
+      "status": "skipped",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area resources); it belongs to transports"
+    },
+    {
+      "name": "harness_install",
+      "status": "skipped",
+      "area": "harness",
+      "where": "host",
+      "detail": "not in the scope of this run (--area resources); it belongs to harness"
+    },
+    {
+      "name": "container_inspect",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "token in the environment only, no API key, CapDrop ALL, no-new-privileges, the configured limits, the run directory as the only mount"
+    },
+    {
+      "name": "egress",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "api.anthropic.com works through the proxy; example.com through the proxy and direct connections fail"
+    },
+    {
+      "name": "host_repository",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "1243 files under docs and .specmgr unchanged"
+    }
+  ],
+  "token_scan": {
+    "name": "token_scan",
+    "status": "ok",
+    "detail": "the token is in none of the 36 files",
+    "area": null,
+    "where": "host",
+    "data": {
+      "scanned_files": 36,
+      "files_with_the_token": {}
+    }
+  },
+  "skipped": [
+    {
+      "part": "stage build_image",
+      "reason": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    {
+      "part": "stage opencode_check",
+      "reason": "--skip-opencode given"
+    },
+    {
+      "part": "check proof_plantuml",
+      "reason": "not in the scope of this run (--area resources); it belongs to plantuml"
+    },
+    {
+      "part": "check proof_similarity",
+      "reason": "not in the scope of this run (--area resources); it belongs to similarity"
+    },
+    {
+      "part": "check proof_sse",
+      "reason": "not in the scope of this run (--area resources); it belongs to transports"
+    },
+    {
+      "part": "check proof_http",
+      "reason": "not in the scope of this run (--area resources); it belongs to transports"
+    },
+    {
+      "part": "check harness_install",
+      "reason": "not in the scope of this run (--area resources); it belongs to harness"
+    },
+    {
+      "part": "area req",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area uc",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area tsk",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area qa",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area prb",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area gol",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area rsk",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area dec",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area sop",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area feat",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area vcr",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area sysrs",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area txt",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area set",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area i18n",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area references-diagrams",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area general",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area similarity",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area plantuml",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area transports",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area cli",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area harness",
+      "reason": "--area resources"
+    },
+    {
+      "part": "area prompts",
+      "reason": "--area resources"
+    }
+  ],
+  "opencode": {
+    "status": "skipped",
+    "reason": "--skip-opencode given"
+  },
+  "run_dir": "removed after the report (the results directory stays)"
+}
