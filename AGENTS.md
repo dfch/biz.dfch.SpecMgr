@@ -1500,7 +1500,10 @@ the blank separator line the re-normalization removes) -- or, where a site
 already measures the text before and after the hand-off (the list branch of
 `MarkdownStr.from_text`, by decision), an equivalent before/after
 line-count delta -- never by its own `count`/`get_extent`, or every later
-line reference and child `_line` is off by one per hand-off.
+line reference and child `_line` is off by one per hand-off. A list item
+passes its content offset (marker plus one space) as the keyword-only
+`dedent`, so the notes of an item numbered 10 or higher are not re-rendered
+as an indented code block (feat-288, GitHub issue #288).
 
 `feat-286-md-parse-perf` (GitHub issue #286, DEC
 3c744957-494c-4afe-8490-f28c867357d7) memoizes the engine's `mdformat`
@@ -1516,7 +1519,10 @@ of normalized text is not always normalized. Everything else is the engine of
 491b051d unchanged (preconditions `text == format_text(text)`,
 `consume_leading_lines` renders the rest with `format_text`), so every result
 and every error text is byte-identical to it by construction, whatever the
-cache holds. Frozen corpus, CPU: 79.7 s → 70.2 s in total (1.14×), the
+cache holds -- except the two deliberate feat-288 corrections (notes under a
+list item numbered 10 or higher, and a multi-line HTML comment in a list item,
+which keeps only its own indentation; DEC 3c744957 Updates). Frozen corpus,
+CPU: 79.7 s → 70.2 s in total (1.14×), the
 largest feature README 20.5 s → 16.3 s; no document slower. An earlier render-free hand-off
 (line operations instead of a render, plus a known-normalized set) reached
 5.5× but was withdrawn in Phase 131 after three reviews found inputs where it
@@ -1534,9 +1540,10 @@ Three guards protect it:
 - `tests/models/md/test_render_cache.py` checks the cache (bound, eviction,
   oversized entries, eight-thread accounting, results equal to an uncached
   render), scans `src/` (AST) so only `_markdown._render` calls
-  `mdformat.text`, checks that `consume_leading_lines` equals its pre-fix
-  definition (a case table, a fixed-seed property test, every hand-off of the
-  corpus up to 60,000 bytes), and parses whole documents -- among them the
+  `mdformat.text`, checks that `consume_leading_lines` with `dedent=0` equals
+  its pre-fix definition (a case table, a fixed-seed property test, every
+  hand-off of the corpus up to 10,000 bytes), and parses whole documents --
+  among them the
   three reviews' inputs -- identically with a cold cache, a warm cache, a
   one-character bound and eight threads.
 - `tests/test_parse_perf_golden.py` pins the parse results of all 50

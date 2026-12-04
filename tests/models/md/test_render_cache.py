@@ -30,7 +30,9 @@ duplicate copy), that `mdformat.text` is called in exactly one place, that `cons
 with `dedent=0` is exactly its pre-fix definition (a `format_text` render of the joined rest) and
 with a `dedent` (feat-288) the render of the dedented rest, and that whole
 documents -- among them the inputs the three reviews of the withdrawn render-free hand-off found --
-parse identically with a cold cache, a warm cache, a one-character bound and concurrently.
+parse identically with a cold cache, a warm cache, a one-character bound and concurrently. A
+model-level property test (feat-288) parses generated lists with notes under markers of every
+width and checks every child `_line` and the round trip.
 """
 
 from __future__ import annotations
@@ -47,7 +49,15 @@ from unittest import mock
 
 import mdformat
 
-from biz.dfch.specmgr.models.md import _markdown
+from biz.dfch.specmgr.models.md import (
+    MarkdownCodeBlock,
+    MarkdownComment,
+    MarkdownListItem,
+    MarkdownListItemWithNotes,
+    MarkdownParagraph,
+    MarkdownStr,
+    _markdown,
+)
 from biz.dfch.specmgr.models.md._markdown import clear_normalization_cache, consume_leading_lines, format_text
 from tests.test_parse_perf_golden import _parse_fn
 from tests.test_parse_perf_golden import _walk as _golden_walk
@@ -646,6 +656,199 @@ class TestHandOffProperty(_ColdCacheTestCase):
 
     def test_seed_2(self) -> None:
         """Generated documents, seed 2."""
+        self._run(2)
+
+
+class _GeneratedItem(MarkdownListItem):
+    """A composite item with every child kind the generated lists put in an item's notes, in field order."""
+
+    notes: list[MarkdownParagraph] | None = None
+    nested: list[MarkdownListItemWithNotes] | None = None
+    code: MarkdownCodeBlock | None = None
+    comment: MarkdownComment | None = None
+
+
+class _GeneratedList(MarkdownStr):
+    """A generated document: an optional lead paragraph, then one list of composite items."""
+
+    lead: MarkdownParagraph | None = None
+    items: list[_GeneratedItem]
+
+
+#: Fenced blocks of the generator's fenced kind that stay one block inside a list item.
+_ITEM_FENCES = (
+    "```\nx\n```",
+    "```python\na\n   \nb\n```",
+    "```\nx\n\n\ny\n```",
+    "```\n\tz\n  w\n```",
+    "```\n<div>\n```",
+    "```\n   lead\n```",
+)
+
+#: HTML comments of the generator's comment kind, plus the multi-line comment of REQ-007.
+_ITEM_COMMENTS = ("<!-- c -->", "<!--\nx\n   \ny\n-->", "<!--\n  indented\n-->", "<!-- c\n  more -->")
+
+#: One generated list item: ``(marker, lead text, children)``; a child is ``(kind, payload)``, where
+#: the kind is ``notes``, ``nested`` (payload: ``(tight, items)``), ``code`` or ``comment``.
+_Item = tuple[str, str, list[tuple[str, object]]]
+
+
+class _WideMarkerListGenerator(_DocumentGenerator):
+    """Builds normalized lists of composite items with notes, under markers of every width (feat-288).
+
+    Reuses the fixed-seed random source and the paragraphs of `_DocumentGenerator`. The markers are
+    written the way ``mdformat`` writes them (consecutive, zero-padded to the widest number of the
+    list), so the lists hold zero-padded items (``09.``, ``098.``) next to items numbered 10 or
+    higher (``10.``, ``100.``). `emit` writes a list and records, for every item and every child, the
+    1-based line on which it starts.
+    """
+
+    def note(self) -> str:
+        """A generated paragraph that renders alone as one paragraph and has no line break but ``\\n``."""
+        while True:
+            result = _render(self.paragraph()).rstrip("\n")
+            kinds = [token.type for token in _markdown.parse(result)]
+            if kinds == ["paragraph_open", "inline", "paragraph_close"] and result.split("\n") == result.splitlines():
+                return result
+
+    def markers(self, top_level: bool) -> list[str]:
+        """Ordered markers as ``mdformat`` writes them, from 0 up to 110 (top level up to eleven items)."""
+        start = self.random.choice([0, 1, 1, 7, 9, 10, 98, 99, 100])
+        count = self.random.choice([1, 2, 3, 10, 11]) if top_level else self.random.randint(1, 3)
+        width = len(str(start + count - 1))
+        result = [f"{number:0{width}d}." for number in range(start, start + count)]
+        return result
+
+    def nested_items(self, tight: bool) -> list[_Item]:
+        """A nested bullet or ordered list; in a loose list, an item may carry one note."""
+        markers = ["-"] * self.random.randint(1, 3) if self.random.random() < 0.4 else self.markers(False)
+        result: list[_Item] = [
+            (marker, "n", [] if tight or self.random.random() < 0.5 else [("notes", self.note())]) for marker in markers
+        ]
+        return result
+
+    def items(self, tight: bool) -> list[_Item]:
+        """The items of a top-level list; a tight list holds at most one tight nested list per item."""
+        result: list[_Item] = []
+        for marker in self.markers(True):
+            children: list[tuple[str, object]] = []
+            if tight:
+                if self.random.random() < 0.5:
+                    children.append(("nested", (True, self.nested_items(True))))
+            else:
+                children += [("notes", self.note()) for _ in range(self.random.randint(0, 2))]
+                if self.random.random() < 0.3:
+                    nested_tight = self.random.random() < 0.5
+                    children.append(("nested", (nested_tight, self.nested_items(nested_tight))))
+                if self.random.random() < 0.3:
+                    children.append(("code", self.random.choice(_ITEM_FENCES)))
+                if self.random.random() < 0.3:
+                    children.append(("comment", self.random.choice(_ITEM_COMMENTS)))
+            result.append((marker, self.note(), children))
+        return result
+
+    @staticmethod
+    def emit(items: list[_Item], tight: bool, indent: str, lines: list[str], starts: list[int], loose: bool) -> None:
+        """Append a list to ``lines``; append to ``starts`` the line of every item and every child, in order.
+
+        A nested list is recorded through its items. A loose list separates its items and every child
+        by a blank line, a tight one (``tight``) by none; ``loose`` writes every list loose (the
+        round trip of a tight list, ACC-007).
+        """
+        tight = tight and not loose
+        for index, (marker, lead, children) in enumerate(items):
+            if index and not tight:
+                lines.append("")
+            starts.append(len(lines) + 1)
+            content = indent + " " * (len(marker) + 1)
+            lead_lines = lead.split("\n")
+            lines.extend([f"{indent}{marker} {lead_lines[0]}"] + [content + line for line in lead_lines[1:]])
+            for kind, payload in children:
+                if not tight:
+                    lines.append("")
+                if kind == "nested":
+                    assert isinstance(payload, tuple)
+                    nested_tight, nested_items = payload
+                    _WideMarkerListGenerator.emit(nested_items, nested_tight, content, lines, starts, loose)
+                    continue
+                assert isinstance(payload, str)
+                starts.append(len(lines) + 1)
+                lines.extend(content + line if line else "" for line in payload.split("\n"))
+
+
+def _parsed_starts(document: _GeneratedList) -> list[int]:
+    """The `_line` of every item and every child of a parsed list, in the order `emit` records them."""
+    result: list[int] = []
+
+    def visit(item: MarkdownListItem) -> None:
+        result.append(item._line)
+        for name in type(item)._get_field_names():
+            value = getattr(item, name)
+            for child in value if isinstance(value, list) else [] if value is None else [value]:
+                if isinstance(child, MarkdownListItem):
+                    visit(child)
+                else:
+                    result.append(child._line)
+
+    for item in document.items:
+        visit(item)
+    return result
+
+
+class TestWideMarkerNotesProperty(_ColdCacheTestCase):
+    """Generated lists with notes under markers of every width parse with exact lines and round-trip (feat-288).
+
+    Model-level, deterministic (fixed seeds; `DOCUMENTS` normalized documents per seed). Each document
+    is an optional lead paragraph and one list of composite items whose notes hold paragraphs, a
+    nested list (bullet or ordered, with its own notes), a fenced block and an HTML comment, under
+    markers from ``0.`` to ``110.``, zero-padded as ``mdformat`` writes them; the top-level list is
+    tight or loose. Oracles: every item's and child's `_line` is the line on which the generator wrote
+    its first line (REQ-002); the fenced block's and the comment's values are the generated ones
+    (REQ-003, REQ-007); and the round trip is the input byte for byte for a loose list and the
+    input's loose form for a tight one (ACC-007). `TestHandOffProperty` checks the hand-off itself.
+    """
+
+    #: Normalized documents checked per test method.
+    DOCUMENTS = 40
+
+    def _run(self, seed: int) -> None:
+        """Generate and check `DOCUMENTS` normalized documents from ``seed``."""
+        generator = _WideMarkerListGenerator(seed)
+        checked = wide_children = 0
+        for _ in range(2 * self.DOCUMENTS):
+            if checked == self.DOCUMENTS:
+                break
+            lead = ["Lead paragraph.", ""] if generator.random.random() < 0.5 else []
+            tight = generator.random.random() < 0.3
+            items = generator.items(tight)
+            lines, starts, loose_lines = list(lead), [], list(lead)
+            _WideMarkerListGenerator.emit(items, tight, "", lines, starts, False)
+            _WideMarkerListGenerator.emit(items, tight, "", loose_lines, [], True)
+            text, loose = "\n".join(lines) + "\n", "\n".join(loose_lines) + "\n"
+            if format_text(text) != text or format_text(loose) != loose:
+                continue  # context-dependent escaping of a generated paragraph (e.g. a trailing `*`)
+            clear_normalization_cache()
+            document = _GeneratedList.from_text(text)
+            self.assertEqual(starts, _parsed_starts(document), text)
+            for item, (marker, _, children) in zip(document.items, items):
+                payloads = dict(children)
+                if "code" in payloads:
+                    self.assertEqual(f"{payloads['code']}\n", item.code._value if item.code else None, text)
+                if "comment" in payloads:
+                    self.assertEqual(f"{payloads['comment']}\n", item.comment.text if item.comment else None, text)
+                if int(marker[:-1]) >= 10:
+                    wide_children += len(children)
+            self.assertEqual(loose, str(document), text)
+            checked += 1
+        self.assertEqual(self.DOCUMENTS, checked)
+        self.assertGreater(wide_children, self.DOCUMENTS)
+
+    def test_seed_1(self) -> None:
+        """Generated lists, seed 1."""
+        self._run(1)
+
+    def test_seed_2(self) -> None:
+        """Generated lists, seed 2."""
         self._run(2)
 
 
