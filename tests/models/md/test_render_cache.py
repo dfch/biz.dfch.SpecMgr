@@ -711,9 +711,15 @@ class _WideMarkerListGenerator(_DocumentGenerator):
             if kinds == ["paragraph_open", "inline", "paragraph_close"] and result.split("\n") == result.splitlines():
                 return result
 
-    def markers(self, top_level: bool) -> list[str]:
-        """Ordered markers as ``mdformat`` writes them, from 0 up to 110 (top level up to eleven items)."""
-        start = self.random.choice([0, 1, 1, 7, 9, 10, 98, 99, 100])
+    def markers(self, top_level: bool, interrupts_paragraph: bool = False) -> list[str]:
+        """Ordered markers as ``mdformat`` writes them, from 0 up to 110 (top level up to eleven items).
+
+        A list that directly follows its parent item's line (``interrupts_paragraph``, a tight nested
+        list) starts at 1: CommonMark lets only such an ordered list interrupt a paragraph, so any
+        other start would be paragraph text, which ``mdformat`` escapes (``98\\.``), and the document
+        would be skipped as not normalized.
+        """
+        start = 1 if interrupts_paragraph else self.random.choice([0, 1, 1, 7, 9, 10, 98, 99, 100])
         count = self.random.choice([1, 2, 3, 10, 11]) if top_level else self.random.randint(1, 3)
         width = len(str(start + count - 1))
         result = [f"{number:0{width}d}." for number in range(start, start + count)]
@@ -721,7 +727,7 @@ class _WideMarkerListGenerator(_DocumentGenerator):
 
     def nested_items(self, tight: bool) -> list[_Item]:
         """A nested bullet or ordered list; in a loose list, an item may carry one note."""
-        markers = ["-"] * self.random.randint(1, 3) if self.random.random() < 0.4 else self.markers(False)
+        markers = ["-"] * self.random.randint(1, 3) if self.random.random() < 0.4 else self.markers(False, tight)
         result: list[_Item] = [
             (marker, "n", [] if tight or self.random.random() < 0.5 else [("notes", self.note())]) for marker in markers
         ]

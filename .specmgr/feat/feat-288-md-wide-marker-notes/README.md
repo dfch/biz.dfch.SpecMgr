@@ -4,7 +4,7 @@ created: '2026-12-04T08:08:57.965+01:00'
 id: feat-288-md-wide-marker-notes
 status: progress
 type: feat
-updated: '2026-12-04T13:00:00.000+01:00'
+updated: '2026-12-04T13:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -165,6 +165,10 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 - [x] Task 120.110: Run the full quality gate (ACC-009).
 - [x] Task 120.120: Update the documents made stale: an `## Updates` entry in DEC 3c744957 (both corrected cases: notes under items numbered 10 or higher, and multi-line comments in list items) and its Confirmation paragraph (`dedent=0` qualifier, 60,000 → 10,000 bytes); the feat-286 plan's known-limitation paragraph (the Design Notes paragraph under the bold heading "Known limitation, kept unchanged (Task 129.150, GitHub issue #288)", plus its other #288 mentions), corrected (`01.` is not affected at model level) and pointed at this feature; the feat-286 paragraph of AGENTS.md (`dedent=0` qualifier, 60,000 → 10,000 bytes); a `### Fixed` entry in CHANGELOG.md `[Unreleased]` for both; and `docs/GENERATED.md` via `specmgr docs` if a test file was added.
 
+#### Phase 125: Property-test generator
+
+- [x] Task 125.100: Review finding I2: in `TestWideMarkerNotesProperty`'s generator, start a tight nested ordered list at 1, because only such a list can interrupt its parent item's paragraph (CommonMark); any other start is paragraph text that `mdformat` escapes, and the document was skipped. Discarded tries per seed: 15 of 55 and 23 of 63 before, 5 of 45 for both seeds after (the rest is escaping of generated paragraph text). With `dedent=0` both seeds still fail.
+
 #### Phase 130: Review and Close
 
 - [x] Task 130.100: Run a `feat-reviewer` review and fix its findings.
@@ -174,11 +178,15 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Next: Task 130.110 (PR and issue close).
+**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Phase 125 fixed the review's I2 at dfch's request. PR #292 is open against `dev`. Next: Task 130.110 (green CI, merge, issue #288 closes).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 12:30:00.000Z - Phase 125: property-test generator
+
+At dfch's request, the review's I2 became Phase 125: tight nested ordered lists in the property-test generator start at 1, so each seed discards 5 of 45 tries instead of 15 of 55 and 23 of 63. The test still fails both seeds with `dedent=0`. PR #292 is open against `dev`; follow-up issue #291 holds the review's I3.
 
 #### 2026-12-04 12:00:00.000Z - Phase 130: review done, findings fixed
 
