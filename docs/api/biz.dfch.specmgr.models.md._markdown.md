@@ -137,7 +137,7 @@ the next parse does: benchmarks and tests call this to start from a cold
 state.
 
 
-### `consume_leading_lines(text: str, count: int) -> tuple[str, int]`
+### `consume_leading_lines(text: str, count: int, *, dedent: int = 0) -> tuple[str, int]`
 
 Slice the first `count` lines off `text`, re-normalize the rest, and return it with the consumed line count.
 
@@ -158,10 +158,26 @@ therefore measured as the before/after line-count delta
 removed. For an empty rest it is the line count of the whole `text`.
 
 The delta is exact only under one assumption: `format_text` of the
-sliced-off rest strips its leading blank lines but keeps the line count
-of its content (it never adds, joins, or splits a content line). The
-before/after delta of the list branch of `MarkdownStr.from_text`
-relied on the same assumption before this helper existed.
+sliced-off (and, with `dedent`, dedented) rest strips its leading blank
+lines but keeps the line count of its content (it never adds, joins, or
+splits a content line). The before/after delta of the list branch of
+`MarkdownStr.from_text` relied on the same assumption before this
+helper existed. The assumption fails when a line of the rest is
+indented by four or more spaces at margin 0: `mdformat` renders it as an
+indented code block, i.e. a fenced block, two lines longer (issue
+#288). A list item's continuation is indented by its content offset,
+which is four or more under a marker such as `10.` or `100.`, so
+`MarkdownListItem.from_text` passes that offset as `dedent`.
+
+With `dedent` (feat-288, decisions D1/D2), each line of the sliced-off
+rest loses `min(dedent, its leading spaces)` leading spaces before the
+rest is normalized: a line indented by fewer spaces loses only what it
+has, a line at margin 0 stays as it is, and fenced or comment content
+gets no special treatment (its lines are indented by the same offset
+as every other continuation line). The dedent removes characters,
+never lines, so `consumed` is still the measured before/after
+line-count delta. With `dedent=0` (the default) the function is exactly
+its pre-feat-288 definition.
 
 Args:
     text: `mdformat`-normalized markdown text.
@@ -169,6 +185,10 @@ Args:
         the caller (e.g. a field's extent, or the token-map end of a
         heading, paragraph, or list-item paragraph); must not be
         negative.
+    dedent: keyword-only; the number of leading spaces to remove from
+        each line of the rest (at most the spaces a line has) before it
+        is normalized -- a list item's own content offset, `0` (no
+        dedent) for every other caller; must not be negative.
 
 Returns:
     A `(rest, consumed)` pair: `rest` is the re-normalized remainder of

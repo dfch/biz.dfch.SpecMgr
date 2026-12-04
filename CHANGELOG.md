@@ -547,6 +547,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Docker: its containers run as `--user 0:0` there (the host user) instead
   of `--user uid:gid`, which made the mounted work dirs unreadable
   (feat-274-evals-rootless-docker, GitHub issue #274).
+- The shared `models/md` engine no longer rejects a valid document whose
+  ordered list item numbered 10 or higher (`10.`, `100.`) has notes, and
+  no longer names a line 2 too low in the error: the item's content is
+  indented by four or more spaces, so the notes were re-rendered as an
+  indented code block and fenced. `MarkdownListItem.from_text` now passes
+  its content offset (the marker plus one space) to the private
+  `consume_leading_lines` through a new keyword-only `dedent` parameter,
+  so such notes parse exactly like notes under `1.`, with exact child and
+  error lines; a composite item with a `MarkdownCodeBlock` field is no
+  longer parsed silently wrong (doubled fence). In the same hand-off, a
+  multi-line HTML comment in a list item now keeps only its own relative
+  indentation instead of the item's, and round-trips byte-identically
+  instead of widening on every round trip. Every other parse result is
+  unchanged (the feat-286 goldens are byte-identical); DEC
+  3c744957-494c-4afe-8490-f28c867357d7 records both corrections
+  (feat-288-md-wide-marker-notes, GitHub issue #288).
 
 ## [0.38.0] - 2026-10-31
 
