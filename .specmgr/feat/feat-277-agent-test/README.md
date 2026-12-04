@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: review
+status: progress
 type: feat
-updated: '2026-12-04T08:22:18.000+01:00'
+updated: '2026-12-04T08:36:48.000+01:00'
 version: 1.0.0
 ---
 
@@ -222,6 +222,17 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [x] Task 270.170: Documentation: remove the feat-245 known issue from `evals/agent-test/README.md`; close Task 400.130 (language support in `specmgr lint`), which `dev`'s `specmgr lint` now has (feat-245: the sweep lints every language directory with its own heading table); `CHANGELOG.md` if the Added entry names the layout. Done 2026-12-02.
 - [x] Task 270.180: Gate and runs: ruff, vulture, the full pytest suite on the merged code (Python 3.13 and `tests/evals/agent_test` on 3.11); a full real run against the merged HEAD (expected `pass`; its record replaces the one of Task 260.120 as the record to commit); `--area harness` against `dev` HEAD (expected: fail on `opencode_harness` only, the `doc-repairer` defect fixed on this branch; `seed_set` and `lint` pass). Re-check ACC-004 against the sharded layout. Done 2026-12-02: full run `20261202T110948Z` pass; `--area harness` against `dev` fails on `opencode_harness` only, see Updates.
 
+#### Phase 280: Port to the svg domain and feat-286 of dev, review findings, record scrubbing (before the pull request)
+
+- [ ] Task 280.100: Merge `dev` again (`491b051d` feat-275 `svg`, `c93ac0ce` feat-286 parser performance, `a48d43c3`); resolve the four conflicts: `.opencode/agent/doc-repairer.md` (keep a version that parses as YAML and that OpenCode lists; compare `dev`'s own change with this branch's fix `a20f3e16`), `CHANGELOG.md`, `docs/GENERATED.md`, and the harness bundle (regenerate it with `specmgr harness-bundle`, never hand-merge); regenerate `specmgr docs`; full pytest green on the merged code.
+- [ ] Task 280.110: Add the `svg` area: a plan `plans/svg.toml` in `plans/index.toml` that owns every `svg` item of the surface (8 tools incl. `adopt_svg`, the resources `specmgr://svg/example`, `specmgr://svg/template`, `specmgr://svg/rules`; the 2 prompts go to `prompts`), the `svg` seed documents (the listing counts of the other areas stay as they are), the generic tools with `type="svg"` (`.svg` file, the frontmatter in the `<metadata id="specmgr">` block), a parse-failure fixture `baddc0de-0277-4000-8000-000000000015` in `en/ba/`, and at least one security-allowlist rejection through `validate`. Write the plan by hand from the `svg` tools' real results against the merged server, as the other plans.
+- [ ] Task 280.120: Port everything else `svg` and feat-286 change: `data_files`/`is_sharded_placement` accept the `.svg` suffix for `svg` only; the `lint` count includes the `svg` documents; the `specmgr://config` expectations gain `svg` (`{{run.docs_dir}}/svg/en`); every pinned text that lists the domain types or that feat-286 changed (error texts, line numbers) is checked against the merged server and updated; the `i18n` area covers `svg` if `svg` is language-aware like the other thirteen domains; the `_envregistry` rule set is checked again (no new variable is expected).
+- [ ] Task 280.130: Fix the review findings of 2026-12-04 in the documents: D1 (ACC-004 and Design Notes "Checks" still say lint parses a variant as English; the fixture copy into `en/ba/`), D2 (the Release SOP path in More Information), D3 (`results/` keeps only the record of the final full run; the three flat-layout records `fc0ed3fd`, `923d3f44`, `53985ca7` are removed and the harness README's "Duration and cost" cites the current record), D4 (the full-run duration), D5 (`{{run.docs_dir}}` is the docs root), D6 (Scope "Included": the run against `dev` HEAD), D7 (the Current Status date), D8 (one line in the harness README: a feature folder may keep evidence records of partial runs).
+- [ ] Task 280.140: Fix the review findings in the code and tests: S1 (one shard-width constant), S2 (no `shard` attribute for `feat` seeds; a `{{seed.<feat seed>.shard}}` placeholder fails at plan load), S3 (the empty language directories come from the same classification as `is_sharded_placement`, which also checks the type segment), S5 (the stale `index.toml` comment; `zz` instead of `fr` in `test_checks.py`), I2 (the layout-violation message names only the layout-violation lines), G1 (static tests for the `references-diagrams`, `prompts.repair` and `general.delete` paths, the 28 `{{seed.X.shard}}` checks and the `/en` ending of the `base_dir` expectations).
+- [ ] Task 280.150: Scrub the run records (owner decision I1, 2026-12-04): the record names no ssh alias or host name (`oc_host`) and no remote path on the oc-farm host (`~/src/oc-farm/runs/...`); replace them with placeholders the way the host directories already are; a unit test proves it; scrub the records already committed (`results/`, the three records in this feature folder) the same way, or replace them with the record of the full run of Task 280.170.
+- [ ] Task 280.160: Track the remaining review points: open a GitHub issue for G2 (c) (every raised usage error is logged at ERROR level with a traceback; G2 (b) is #282); add S4 (the egress proxy's uncaught over-long header line) as a Phase 400 task.
+- [ ] Task 280.170: Gate and runs: ruff, vulture, the full pytest suite on the merged code; re-run ACC-005 on the sharded layout (`--area dec --skip-opencode` against a throwaway local commit with an injected defect, never pushed; review finding G3); a full real run against the merged HEAD (expected `pass`; its record replaces the one of Task 270.180 as the record to commit); `--area harness` against `dev` HEAD (expected: fail on `opencode_harness` only if `dev` still lacks the `doc-repairer` fix, else pass).
+
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
 - [ ] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010].
@@ -238,7 +249,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-03**: implementation complete, ready for review. Phases 100 to 270 are done; `dev` is merged and the harness runs on the sharded layout of feat-245. The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is committed (`8c8acd91`). `--area harness` against `dev` fails on `opencode_harness` only, the `doc-repairer` defect this branch fixes. Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03); the follow-ups are Phase 400. Since that run only the no-table steps changed (`fr` to `zz`, `37efa0fb`); `--area i18n` and `--area resources` against `2189c0d3` both passed (records in this feature folder, `2060f533`).
+**As of 2026-12-04**: Phase 280 planned (the `svg` port of `dev`, the review findings, the record scrubbing), not started; before it: implementation complete. Phases 100 to 270 are done; `dev` is merged and the harness runs on the sharded layout of feat-245. The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is committed (`8c8acd91`). `--area harness` against `dev` fails on `opencode_harness` only, the `doc-repairer` defect this branch fixes. Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03); the follow-ups are Phase 400. Since that run only the no-table steps changed (`fr` to `zz`, `37efa0fb`); `--area i18n` and `--area resources` against `2189c0d3` both passed (records in this feature folder, `2060f533`).
 
 ### Blockers
 
@@ -247,6 +258,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 07:36:48.000Z - Review findings; Phase 280 planned; feature back to progress
+
+The `feat-reviewer` review of `29f731a7..3e7ec020` found no error and nothing blocking: the Phase 270 port and the merge resolution of `960b6588` are correct (565 harness tests passed, ruff clean). Findings: G1 to G3, D1 to D8, S1 to S5, I1 to I3, P1 to P8; G2 (b) is already #282. Meanwhile `dev` moved on (`491b051d` feat-275 adds the 15th domain `svg`, `c93ac0ce` feat-286); a trial merge conflicts in four files, and against the merged code the run would stop before the first agent call (the `svg` items have no owner). Phase 280 takes the `svg` port, the review findings and the record scrubbing. Status back to `progress`.
 
 #### 2026-12-04 07:22:18.000Z - The zz no-table steps verified by real runs
 
@@ -497,6 +512,12 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 07:36:48.000Z - Review follow-up and the svg port before the pull request
+
+- The `svg` port of `dev` (feat-275) and the review findings are Phase 280, before the pull request, so that `dev` never carries a release test that fails on every run (owner decision).
+- I1: the run records name no ssh alias and no remote path on the oc-farm host; the committed records are scrubbed too (owner decision, Task 280.150).
+- D3: `results/` keeps only the record of the final full run; the three flat-layout records are removed (owner decision).
 
 #### 2026-12-03 09:51:22.000Z - Owner walkthrough: every open choice confirmed or decided
 
