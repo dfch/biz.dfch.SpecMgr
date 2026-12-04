@@ -1,0 +1,2181 @@
+{
+  "schema": "agent-test-run-record/1",
+  "run_id": "20261204T082143Z",
+  "verdict": "pass",
+  "scope": {
+    "full_run": true,
+    "area": null,
+    "statement": "full run: all 26 areas",
+    "areas_run": [
+      "seed",
+      "req",
+      "uc",
+      "tsk",
+      "qa",
+      "prb",
+      "gol",
+      "rsk",
+      "dec",
+      "sop",
+      "feat",
+      "vcr",
+      "sysrs",
+      "txt",
+      "set",
+      "svg",
+      "i18n",
+      "references-diagrams",
+      "general",
+      "similarity",
+      "plantuml",
+      "resources",
+      "transports",
+      "cli",
+      "harness",
+      "prompts"
+    ],
+    "ownership_enforced": true
+  },
+  "ref": "6090cb7036f7b378392d6672149a69cd60a977e6",
+  "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
+  "started_utc": "2026-12-04T08:21:43Z",
+  "ended_utc": "2026-12-04T09:23:19Z",
+  "wall_time_s": {
+    "total": 3696.4,
+    "agent_calls": 3325.4
+  },
+  "versions": {
+    "python": "3.13.13",
+    "specmgr": "0.38.0",
+    "fastembed": "0.9.1",
+    "claude_code": [
+      "2.1.326"
+    ],
+    "harness_python": "3.13.13"
+  },
+  "images": {
+    "claude_code": {
+      "ref": "specmgr-agent-test:local",
+      "id": "sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    "plantuml": {
+      "ref": "plantuml/plantuml-server:tomcat",
+      "id": "sha256:7fe5855f266d8696e38ecf43eb9742a17afc128b59ce0152ff9ce40d2208a15b"
+    }
+  },
+  "limits": {
+    "memory": "8g",
+    "cpus": "4",
+    "pids": 4096
+  },
+  "egress_allowlist": [
+    "api.anthropic.com",
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "variables": [
+    {
+      "name": "SPECMGR_DOCS_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_SIMILARITY_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_JAR",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_BIN",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_URL",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_DIAGRAM_MAX_TITLE",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_WARMUP_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "FASTEMBED_CACHE_PATH",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_TRANSPORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_HOST",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_PORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_TESTS_NO_DOTENV",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    }
+  ],
+  "surface": {
+    "tool": 128,
+    "resource": 46,
+    "resource_template": 1,
+    "prompt": 39,
+    "cli": 15
+  },
+  "coverage": {
+    "scope": "all",
+    "counts": {
+      "in_scope": 229,
+      "covered": 229,
+      "missing": 0,
+      "failing": 0
+    },
+    "per_kind": {
+      "tool": {
+        "registered": 128,
+        "in_scope": 128,
+        "missing": []
+      },
+      "resource": {
+        "registered": 46,
+        "in_scope": 46,
+        "missing": []
+      },
+      "resource_template": {
+        "registered": 1,
+        "in_scope": 1,
+        "missing": []
+      },
+      "prompt": {
+        "registered": 39,
+        "in_scope": 39,
+        "missing": []
+      },
+      "cli": {
+        "registered": 15,
+        "in_scope": 15,
+        "missing": []
+      }
+    },
+    "failing": []
+  },
+  "steps": {
+    "judged": true,
+    "total": 891,
+    "passed": 891,
+    "review": 0,
+    "failed": 0,
+    "disagreements": 0,
+    "failed_steps": [],
+    "disagreement_steps": [],
+    "review_steps": []
+  },
+  "areas": [
+    {
+      "area": "seed",
+      "calls": 1,
+      "turns": 48,
+      "wall_time_s": 120.8,
+      "tokens": 2872236,
+      "status": "pass",
+      "reason": "",
+      "steps": 46,
+      "passed": 46,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "req",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 83.9,
+      "tokens": 1855352,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "uc",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 82.3,
+      "tokens": 2088249,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "tsk",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 80.8,
+      "tokens": 1720230,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "qa",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 87.9,
+      "tokens": 2141622,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "prb",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 79.1,
+      "tokens": 1844353,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "gol",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 80.2,
+      "tokens": 1798214,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "rsk",
+      "calls": 1,
+      "turns": 40,
+      "wall_time_s": 85.6,
+      "tokens": 2019206,
+      "status": "pass",
+      "reason": "",
+      "steps": 38,
+      "passed": 38,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "dec",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 83.3,
+      "tokens": 2208282,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "sop",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 82.8,
+      "tokens": 2141318,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "feat",
+      "calls": 1,
+      "turns": 42,
+      "wall_time_s": 88.0,
+      "tokens": 2316876,
+      "status": "pass",
+      "reason": "",
+      "steps": 40,
+      "passed": 40,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "vcr",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 79.1,
+      "tokens": 1933516,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "sysrs",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 86.1,
+      "tokens": 2121498,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "txt",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 79.6,
+      "tokens": 1693497,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "set",
+      "calls": 1,
+      "turns": 38,
+      "wall_time_s": 82.1,
+      "tokens": 1656469,
+      "status": "pass",
+      "reason": "",
+      "steps": 36,
+      "passed": 36,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "svg",
+      "calls": 1,
+      "turns": 45,
+      "wall_time_s": 97.1,
+      "tokens": 2215066,
+      "status": "pass",
+      "reason": "",
+      "steps": 43,
+      "passed": 43,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "i18n",
+      "calls": 1,
+      "turns": 101,
+      "wall_time_s": 242.9,
+      "tokens": 10628873,
+      "status": "pass",
+      "reason": "",
+      "steps": 94,
+      "passed": 94,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "references-diagrams",
+      "calls": 1,
+      "turns": 33,
+      "wall_time_s": 85.9,
+      "tokens": 1330523,
+      "status": "pass",
+      "reason": "",
+      "steps": 31,
+      "passed": 31,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "general",
+      "calls": 1,
+      "turns": 41,
+      "wall_time_s": 108.2,
+      "tokens": 1628295,
+      "status": "pass",
+      "reason": "",
+      "steps": 39,
+      "passed": 39,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "similarity",
+      "calls": 1,
+      "turns": 12,
+      "wall_time_s": 56.4,
+      "tokens": 286264,
+      "status": "pass",
+      "reason": "",
+      "steps": 10,
+      "passed": 10,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "plantuml",
+      "calls": 1,
+      "turns": 13,
+      "wall_time_s": 38.4,
+      "tokens": 348461,
+      "status": "pass",
+      "reason": "",
+      "steps": 11,
+      "passed": 11,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "resources",
+      "calls": 1,
+      "turns": 15,
+      "wall_time_s": 54.7,
+      "tokens": 461055,
+      "status": "pass",
+      "reason": "",
+      "steps": 13,
+      "passed": 13,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "transports",
+      "calls": 2,
+      "turns": 16,
+      "wall_time_s": 55.4,
+      "tokens": 395509,
+      "status": "pass",
+      "reason": "",
+      "steps": 12,
+      "passed": 12,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "cli",
+      "calls": 1,
+      "turns": 41,
+      "wall_time_s": 183.1,
+      "tokens": 1177999,
+      "status": "pass",
+      "reason": "",
+      "steps": 40,
+      "passed": 40,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "harness",
+      "calls": 1,
+      "turns": 6,
+      "wall_time_s": 23.2,
+      "tokens": 128146,
+      "status": "pass",
+      "reason": "",
+      "steps": 3,
+      "passed": 3,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "prompts",
+      "calls": 39,
+      "turns": 291,
+      "wall_time_s": 1098.5,
+      "tokens": 7661351,
+      "status": "pass",
+      "reason": "",
+      "steps": 39,
+      "passed": 39,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    }
+  ],
+  "calls": [
+    {
+      "name": "seed",
+      "area": "seed",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 48,
+      "wall_time_s": 120.8,
+      "duration_ms": 117215,
+      "tokens": {
+        "input_tokens": 96,
+        "output_tokens": 14874,
+        "cache_creation_input_tokens": 21628,
+        "cache_read_input_tokens": 2835638,
+        "total": 2872236
+      }
+    },
+    {
+      "name": "req",
+      "area": "req",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 83.9,
+      "duration_ms": 80537,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5817,
+        "cache_creation_input_tokens": 44831,
+        "cache_read_input_tokens": 1804628,
+        "total": 1855352
+      }
+    },
+    {
+      "name": "uc",
+      "area": "uc",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 82.3,
+      "duration_ms": 79226,
+      "tokens": {
+        "input_tokens": 78,
+        "output_tokens": 5898,
+        "cache_creation_input_tokens": 51877,
+        "cache_read_input_tokens": 2030396,
+        "total": 2088249
+      }
+    },
+    {
+      "name": "tsk",
+      "area": "tsk",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 80.8,
+      "duration_ms": 77639,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5803,
+        "cache_creation_input_tokens": 40670,
+        "cache_read_input_tokens": 1673681,
+        "total": 1720230
+      }
+    },
+    {
+      "name": "qa",
+      "area": "qa",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 87.9,
+      "duration_ms": 84755,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 6237,
+        "cache_creation_input_tokens": 55958,
+        "cache_read_input_tokens": 2079351,
+        "total": 2141622
+      }
+    },
+    {
+      "name": "prb",
+      "area": "prb",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 79.1,
+      "duration_ms": 76004,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5762,
+        "cache_creation_input_tokens": 45132,
+        "cache_read_input_tokens": 1793383,
+        "total": 1844353
+      }
+    },
+    {
+      "name": "gol",
+      "area": "gol",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 80.2,
+      "duration_ms": 76938,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5705,
+        "cache_creation_input_tokens": 43208,
+        "cache_read_input_tokens": 1749225,
+        "total": 1798214
+      }
+    },
+    {
+      "name": "rsk",
+      "area": "rsk",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 40,
+      "wall_time_s": 85.6,
+      "duration_ms": 82566,
+      "tokens": {
+        "input_tokens": 80,
+        "output_tokens": 6203,
+        "cache_creation_input_tokens": 48974,
+        "cache_read_input_tokens": 1963949,
+        "total": 2019206
+      }
+    },
+    {
+      "name": "dec",
+      "area": "dec",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 83.3,
+      "duration_ms": 80008,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5977,
+        "cache_creation_input_tokens": 13404,
+        "cache_read_input_tokens": 2188825,
+        "total": 2208282
+      }
+    },
+    {
+      "name": "sop",
+      "area": "sop",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 82.8,
+      "duration_ms": 79627,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5951,
+        "cache_creation_input_tokens": 54751,
+        "cache_read_input_tokens": 2080540,
+        "total": 2141318
+      }
+    },
+    {
+      "name": "feat",
+      "area": "feat",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 42,
+      "wall_time_s": 88.0,
+      "duration_ms": 84996,
+      "tokens": {
+        "input_tokens": 84,
+        "output_tokens": 6313,
+        "cache_creation_input_tokens": 52273,
+        "cache_read_input_tokens": 2258206,
+        "total": 2316876
+      }
+    },
+    {
+      "name": "vcr",
+      "area": "vcr",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 79.1,
+      "duration_ms": 75957,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5942,
+        "cache_creation_input_tokens": 47954,
+        "cache_read_input_tokens": 1879544,
+        "total": 1933516
+      }
+    },
+    {
+      "name": "sysrs",
+      "area": "sysrs",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 86.1,
+      "duration_ms": 83059,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 6282,
+        "cache_creation_input_tokens": 59634,
+        "cache_read_input_tokens": 2055506,
+        "total": 2121498
+      }
+    },
+    {
+      "name": "txt",
+      "area": "txt",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 79.6,
+      "duration_ms": 76457,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5703,
+        "cache_creation_input_tokens": 39782,
+        "cache_read_input_tokens": 1647936,
+        "total": 1693497
+      }
+    },
+    {
+      "name": "set",
+      "area": "set",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 38,
+      "wall_time_s": 82.1,
+      "duration_ms": 79044,
+      "tokens": {
+        "input_tokens": 76,
+        "output_tokens": 5841,
+        "cache_creation_input_tokens": 38807,
+        "cache_read_input_tokens": 1611745,
+        "total": 1656469
+      }
+    },
+    {
+      "name": "svg",
+      "area": "svg",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 45,
+      "wall_time_s": 97.1,
+      "duration_ms": 93894,
+      "tokens": {
+        "input_tokens": 90,
+        "output_tokens": 7157,
+        "cache_creation_input_tokens": 51644,
+        "cache_read_input_tokens": 2156175,
+        "total": 2215066
+      }
+    },
+    {
+      "name": "i18n",
+      "area": "i18n",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 101,
+      "wall_time_s": 242.9,
+      "duration_ms": 239743,
+      "tokens": {
+        "input_tokens": 198,
+        "output_tokens": 21868,
+        "cache_creation_input_tokens": 118520,
+        "cache_read_input_tokens": 10488287,
+        "total": 10628873
+      }
+    },
+    {
+      "name": "references-diagrams",
+      "area": "references-diagrams",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 33,
+      "wall_time_s": 85.9,
+      "duration_ms": 82770,
+      "tokens": {
+        "input_tokens": 66,
+        "output_tokens": 5146,
+        "cache_creation_input_tokens": 40334,
+        "cache_read_input_tokens": 1284977,
+        "total": 1330523
+      }
+    },
+    {
+      "name": "general",
+      "area": "general",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 41,
+      "wall_time_s": 108.2,
+      "duration_ms": 105014,
+      "tokens": {
+        "input_tokens": 82,
+        "output_tokens": 7187,
+        "cache_creation_input_tokens": 31835,
+        "cache_read_input_tokens": 1589191,
+        "total": 1628295
+      }
+    },
+    {
+      "name": "similarity",
+      "area": "similarity",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 12,
+      "wall_time_s": 56.4,
+      "duration_ms": 53230,
+      "tokens": {
+        "input_tokens": 26,
+        "output_tokens": 1725,
+        "cache_creation_input_tokens": 12465,
+        "cache_read_input_tokens": 272048,
+        "total": 286264
+      }
+    },
+    {
+      "name": "plantuml",
+      "area": "plantuml",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 13,
+      "wall_time_s": 38.4,
+      "duration_ms": 35298,
+      "tokens": {
+        "input_tokens": 28,
+        "output_tokens": 1817,
+        "cache_creation_input_tokens": 21864,
+        "cache_read_input_tokens": 324752,
+        "total": 348461
+      }
+    },
+    {
+      "name": "resources",
+      "area": "resources",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 15,
+      "wall_time_s": 54.7,
+      "duration_ms": 51337,
+      "tokens": {
+        "input_tokens": 28,
+        "output_tokens": 1962,
+        "cache_creation_input_tokens": 49062,
+        "cache_read_input_tokens": 410003,
+        "total": 461055
+      }
+    },
+    {
+      "name": "transports.specmgr-sse",
+      "area": "transports",
+      "server": "specmgr-sse",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 35.0,
+      "duration_ms": 33783,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 976,
+        "cache_creation_input_tokens": 13707,
+        "cache_read_input_tokens": 183634,
+        "total": 198335
+      }
+    },
+    {
+      "name": "transports.specmgr-http",
+      "area": "transports",
+      "server": "specmgr-http",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 20.4,
+      "duration_ms": 13092,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 956,
+        "cache_creation_input_tokens": 13560,
+        "cache_read_input_tokens": 182640,
+        "total": 197174
+      }
+    },
+    {
+      "name": "cli",
+      "area": "cli",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 41,
+      "wall_time_s": 183.1,
+      "duration_ms": 179840,
+      "tokens": {
+        "input_tokens": 80,
+        "output_tokens": 6369,
+        "cache_creation_input_tokens": 21495,
+        "cache_read_input_tokens": 1150055,
+        "total": 1177999
+      }
+    },
+    {
+      "name": "harness",
+      "area": "harness",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 23.2,
+      "duration_ms": 19606,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 847,
+        "cache_creation_input_tokens": 9782,
+        "cache_read_input_tokens": 117503,
+        "total": 128146
+      }
+    },
+    {
+      "name": "prompts.create_gol",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 18.5,
+      "duration_ms": 14609,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 545,
+        "cache_creation_input_tokens": 27280,
+        "cache_read_input_tokens": 104739,
+        "total": 132572
+      }
+    },
+    {
+      "name": "prompts.update_gol",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 26.9,
+      "duration_ms": 23461,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 842,
+        "cache_creation_input_tokens": 18369,
+        "cache_read_input_tokens": 177775,
+        "total": 197000
+      }
+    },
+    {
+      "name": "prompts.create_prb",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 27.9,
+      "duration_ms": 24505,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 1282,
+        "cache_creation_input_tokens": 31640,
+        "cache_read_input_tokens": 150031,
+        "total": 182965
+      }
+    },
+    {
+      "name": "prompts.update_prb",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 9,
+      "wall_time_s": 35.0,
+      "duration_ms": 31756,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 1529,
+        "cache_creation_input_tokens": 32034,
+        "cache_read_input_tokens": 280345,
+        "total": 313926
+      }
+    },
+    {
+      "name": "prompts.create_qa",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 21.7,
+      "duration_ms": 18395,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 818,
+        "cache_creation_input_tokens": 28934,
+        "cache_read_input_tokens": 140008,
+        "total": 169772
+      }
+    },
+    {
+      "name": "prompts.refine",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 40.2,
+      "duration_ms": 36899,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 1052,
+        "cache_creation_input_tokens": 27111,
+        "cache_read_input_tokens": 173163,
+        "total": 201340
+      }
+    },
+    {
+      "name": "prompts.update_qa",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 33.6,
+      "duration_ms": 30078,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 1006,
+        "cache_creation_input_tokens": 28328,
+        "cache_read_input_tokens": 225727,
+        "total": 255075
+      }
+    },
+    {
+      "name": "prompts.create_uc",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 22.0,
+      "duration_ms": 18587,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 833,
+        "cache_creation_input_tokens": 25806,
+        "cache_read_input_tokens": 137022,
+        "total": 163673
+      }
+    },
+    {
+      "name": "prompts.generate_uc_sequence_diagram",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 10,
+      "wall_time_s": 38.3,
+      "duration_ms": 34962,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 2441,
+        "cache_creation_input_tokens": 27908,
+        "cache_read_input_tokens": 204442,
+        "total": 234805
+      }
+    },
+    {
+      "name": "prompts.update_uc",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 28.7,
+      "duration_ms": 25282,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 950,
+        "cache_creation_input_tokens": 15368,
+        "cache_read_input_tokens": 160358,
+        "total": 176690
+      }
+    },
+    {
+      "name": "prompts.create_req",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 9,
+      "wall_time_s": 27.2,
+      "duration_ms": 23663,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 1009,
+        "cache_creation_input_tokens": 30474,
+        "cache_read_input_tokens": 142017,
+        "total": 173512
+      }
+    },
+    {
+      "name": "prompts.update_req",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 29.5,
+      "duration_ms": 26006,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 955,
+        "cache_creation_input_tokens": 28450,
+        "cache_read_input_tokens": 261896,
+        "total": 291319
+      }
+    },
+    {
+      "name": "prompts.create_risk",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 22.8,
+      "duration_ms": 19436,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 947,
+        "cache_creation_input_tokens": 25178,
+        "cache_read_input_tokens": 135473,
+        "total": 161610
+      }
+    },
+    {
+      "name": "prompts.update_risk",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 29.6,
+      "duration_ms": 25897,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 969,
+        "cache_creation_input_tokens": 15039,
+        "cache_read_input_tokens": 132580,
+        "total": 148600
+      }
+    },
+    {
+      "name": "prompts.create_dec",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 24.5,
+      "duration_ms": 21085,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 908,
+        "cache_creation_input_tokens": 27452,
+        "cache_read_input_tokens": 141253,
+        "total": 169625
+      }
+    },
+    {
+      "name": "prompts.update_dec",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 27.9,
+      "duration_ms": 24600,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 830,
+        "cache_creation_input_tokens": 19351,
+        "cache_read_input_tokens": 182809,
+        "total": 203004
+      }
+    },
+    {
+      "name": "prompts.create_sop",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 24.3,
+      "duration_ms": 20585,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 1074,
+        "cache_creation_input_tokens": 27413,
+        "cache_read_input_tokens": 141145,
+        "total": 169644
+      }
+    },
+    {
+      "name": "prompts.update_sop",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 29.6,
+      "duration_ms": 26278,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 887,
+        "cache_creation_input_tokens": 15221,
+        "cache_read_input_tokens": 163018,
+        "total": 179140
+      }
+    },
+    {
+      "name": "prompts.create_vcr",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 20.8,
+      "duration_ms": 17172,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 793,
+        "cache_creation_input_tokens": 28317,
+        "cache_read_input_tokens": 106765,
+        "total": 135883
+      }
+    },
+    {
+      "name": "prompts.update_vcr",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 29.1,
+      "duration_ms": 25687,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 792,
+        "cache_creation_input_tokens": 18877,
+        "cache_read_input_tokens": 180543,
+        "total": 200226
+      }
+    },
+    {
+      "name": "prompts.create_task",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 17.0,
+      "duration_ms": 13609,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 555,
+        "cache_creation_input_tokens": 26480,
+        "cache_read_input_tokens": 103802,
+        "total": 130845
+      }
+    },
+    {
+      "name": "prompts.implement_task",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 25.7,
+      "duration_ms": 22169,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 905,
+        "cache_creation_input_tokens": 22650,
+        "cache_read_input_tokens": 160018,
+        "total": 183587
+      }
+    },
+    {
+      "name": "prompts.update_task",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 26.8,
+      "duration_ms": 23270,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 912,
+        "cache_creation_input_tokens": 28203,
+        "cache_read_input_tokens": 261848,
+        "total": 290981
+      }
+    },
+    {
+      "name": "prompts.create_txt",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 17.9,
+      "duration_ms": 14105,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 502,
+        "cache_creation_input_tokens": 26880,
+        "cache_read_input_tokens": 104482,
+        "total": 131872
+      }
+    },
+    {
+      "name": "prompts.update_txt",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 9,
+      "wall_time_s": 30.4,
+      "duration_ms": 26979,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 1193,
+        "cache_creation_input_tokens": 25539,
+        "cache_read_input_tokens": 244850,
+        "total": 271600
+      }
+    },
+    {
+      "name": "prompts.create_sysrs",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 33.9,
+      "duration_ms": 30622,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 1201,
+        "cache_creation_input_tokens": 34571,
+        "cache_read_input_tokens": 152715,
+        "total": 188499
+      }
+    },
+    {
+      "name": "prompts.update_sysrs",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 29.9,
+      "duration_ms": 26407,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 915,
+        "cache_creation_input_tokens": 16085,
+        "cache_read_input_tokens": 164893,
+        "total": 181907
+      }
+    },
+    {
+      "name": "prompts.create_set",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 6,
+      "wall_time_s": 18.7,
+      "duration_ms": 15372,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 649,
+        "cache_creation_input_tokens": 25927,
+        "cache_read_input_tokens": 102503,
+        "total": 129087
+      }
+    },
+    {
+      "name": "prompts.update_set",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 29.7,
+      "duration_ms": 26525,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 1100,
+        "cache_creation_input_tokens": 28589,
+        "cache_read_input_tokens": 264242,
+        "total": 293949
+      }
+    },
+    {
+      "name": "prompts.create_svg",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 4,
+      "wall_time_s": 17.8,
+      "duration_ms": 14286,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 522,
+        "cache_creation_input_tokens": 25405,
+        "cache_read_input_tokens": 103182,
+        "total": 129117
+      }
+    },
+    {
+      "name": "prompts.update_svg",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 22.9,
+      "duration_ms": 19574,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 706,
+        "cache_creation_input_tokens": 25839,
+        "cache_read_input_tokens": 216493,
+        "total": 243052
+      }
+    },
+    {
+      "name": "prompts.create_feat",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 30.2,
+      "duration_ms": 26944,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 1558,
+        "cache_creation_input_tokens": 27374,
+        "cache_read_input_tokens": 180600,
+        "total": 209546
+      }
+    },
+    {
+      "name": "prompts.update_feat",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 5,
+      "wall_time_s": 22.1,
+      "duration_ms": 18729,
+      "tokens": {
+        "input_tokens": 10,
+        "output_tokens": 595,
+        "cache_creation_input_tokens": 20385,
+        "cache_read_input_tokens": 123622,
+        "total": 144612
+      }
+    },
+    {
+      "name": "prompts.refine_feat",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 10,
+      "wall_time_s": 36.6,
+      "duration_ms": 33327,
+      "tokens": {
+        "input_tokens": 16,
+        "output_tokens": 2246,
+        "cache_creation_input_tokens": 24727,
+        "cache_read_input_tokens": 229164,
+        "total": 256153
+      }
+    },
+    {
+      "name": "prompts.implement_feat",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 9,
+      "wall_time_s": 30.1,
+      "duration_ms": 26764,
+      "tokens": {
+        "input_tokens": 12,
+        "output_tokens": 1251,
+        "cache_creation_input_tokens": 24434,
+        "cache_read_input_tokens": 171913,
+        "total": 197610
+      }
+    },
+    {
+      "name": "prompts.review_feat",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 9,
+      "wall_time_s": 21.3,
+      "duration_ms": 17916,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 1197,
+        "cache_creation_input_tokens": 11933,
+        "cache_read_input_tokens": 77122,
+        "total": 90260
+      }
+    },
+    {
+      "name": "prompts.compact_history",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 33.8,
+      "duration_ms": 30431,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 1785,
+        "cache_creation_input_tokens": 13841,
+        "cache_read_input_tokens": 124589,
+        "total": 140229
+      }
+    },
+    {
+      "name": "prompts.repair",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 10,
+      "wall_time_s": 39.7,
+      "duration_ms": 36298,
+      "tokens": {
+        "input_tokens": 14,
+        "output_tokens": 2121,
+        "cache_creation_input_tokens": 19264,
+        "cache_read_input_tokens": 181022,
+        "total": 202421
+      }
+    },
+    {
+      "name": "prompts.translate_artifact",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 12,
+      "wall_time_s": 55.9,
+      "duration_ms": 52498,
+      "tokens": {
+        "input_tokens": 16,
+        "output_tokens": 2356,
+        "cache_creation_input_tokens": 54480,
+        "cache_read_input_tokens": 328791,
+        "total": 385643
+      }
+    }
+  ],
+  "tokens": {
+    "input_tokens": 2326,
+    "output_tokens": 197049,
+    "cache_creation_input_tokens": 2024307,
+    "cache_read_input_tokens": 54448778,
+    "total": 56672460
+  },
+  "stages": [
+    {
+      "name": "preflight",
+      "status": "ok",
+      "wall_time_s": 1.4,
+      "detail": "commit 6090cb7036f7b378392d6672149a69cd60a977e6"
+    },
+    {
+      "name": "prepare_run",
+      "status": "ok",
+      "wall_time_s": 10.1,
+      "detail": "<run> at 6090cb7036f7b378392d6672149a69cd60a977e6"
+    },
+    {
+      "name": "build_image",
+      "status": "skipped",
+      "wall_time_s": 0.1,
+      "detail": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    {
+      "name": "start_environment",
+      "status": "ok",
+      "wall_time_s": 40.4,
+      "detail": "specmgr-agent-test-20261204T082143Z-claude up, 13 variables checked, 3 configs"
+    },
+    {
+      "name": "discover_surface",
+      "status": "ok",
+      "wall_time_s": 48.4,
+      "detail": "128 tools, 46 resources, 1 resource templates, 39 prompts, 15 CLI commands"
+    },
+    {
+      "name": "load_plans",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "26 plans, 885 steps"
+    },
+    {
+      "name": "seed_call",
+      "status": "ok",
+      "wall_time_s": 120.8,
+      "detail": "48 turns, 117215 ms"
+    },
+    {
+      "name": "resolve_seed_ids",
+      "status": "ok",
+      "wall_time_s": 21.6,
+      "detail": "30 seed documents resolved, 64 area calls planned"
+    },
+    {
+      "name": "area_calls",
+      "status": "ok",
+      "wall_time_s": 3205.0,
+      "detail": "64 calls"
+    },
+    {
+      "name": "coverage",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "229 of 229 items covered (scope: all)"
+    },
+    {
+      "name": "checks",
+      "status": "ok",
+      "wall_time_s": 129.1,
+      "detail": "19 checks: 19 ok"
+    },
+    {
+      "name": "teardown",
+      "status": "ok",
+      "wall_time_s": 1.4,
+      "detail": "removed specmgr-agent-test-20261204T082143Z-*"
+    },
+    {
+      "name": "opencode_check",
+      "status": "ok",
+      "wall_time_s": 117.6,
+      "detail": "specmgr-test connected, 46 resources, 39 prompts, installed commands/agents/skills listed, 0 sessions; instance 11bf247d-b746-49d6-8a90-b206aafcf358 removed"
+    },
+    {
+      "name": "final_checks",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "1383 files under docs and .specmgr unchanged"
+    }
+  ],
+  "checks": [
+    {
+      "name": "steps",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "891 of 891 steps passed, 0 to review, 0 failed, 0 disagreements"
+    },
+    {
+      "name": "mcp_connected",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "65 calls, each with its server entry connected"
+    },
+    {
+      "name": "seed_set",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "30 seed documents exist and parse; the data directory holds nothing else"
+    },
+    {
+      "name": "leftover_fixtures",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "none of the 15 parse-failure fixtures is left"
+    },
+    {
+      "name": "lint",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "summary: linted=30 failed=0 skipped=0 layout=0 over 30 English and 0 variant documents, exit 0"
+    },
+    {
+      "name": "language_variants",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "no language variant is left in the data directory (14 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
+    },
+    {
+      "name": "checkouts",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "both checkouts are at the commit, clean and with the refs of the clone"
+    },
+    {
+      "name": "repositories",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "repositories: agent-cwd, checkout, cli-checkout"
+    },
+    {
+      "name": "config",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "15 base directories, each inside /run-dir/data/"
+    },
+    {
+      "name": "data_location",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "450 reported paths and 30 listing rows, all inside /run-dir/data/"
+    },
+    {
+      "name": "versions",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "Python 3.13.13, specmgr 0.38.0, Claude Code 2.1.326"
+    },
+    {
+      "name": "server_logs",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "kept in server-logs/: mcp-sse.log: 164 lines, 3 error lines; mcp-streamable-http.log: 166 lines, 3 error lines"
+    },
+    {
+      "name": "proof_plantuml",
+      "status": "ok",
+      "area": "plantuml",
+      "where": "transcripts",
+      "detail": "selected url; 4 results checked by a real backend"
+    },
+    {
+      "name": "proof_similarity",
+      "status": "ok",
+      "area": "similarity",
+      "where": "transcripts",
+      "detail": "find_related: 7 seed hits; find_similar_text: 6 seed hits"
+    },
+    {
+      "name": "proof_sse",
+      "status": "ok",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "5 steps succeeded through specmgr-sse"
+    },
+    {
+      "name": "proof_http",
+      "status": "ok",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "5 steps succeeded through specmgr-http"
+    },
+    {
+      "name": "harness_install",
+      "status": "ok",
+      "area": "harness",
+      "where": "host",
+      "detail": "34 bundle files installed, every sha256 matches"
+    },
+    {
+      "name": "container_inspect",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "token in the environment only, no API key, CapDrop ALL, no-new-privileges, the configured limits, the run directory as the only mount"
+    },
+    {
+      "name": "egress",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "api.anthropic.com works through the proxy; example.com through the proxy and direct connections fail"
+    },
+    {
+      "name": "opencode_inputs",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
+    },
+    {
+      "name": "opencode_golden_dir",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
+    },
+    {
+      "name": "opencode_launch",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
+    },
+    {
+      "name": "opencode_checkout",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+    },
+    {
+      "name": "opencode_mcp",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "specmgr-test connected after 40.5 s (1 polls)"
+    },
+    {
+      "name": "opencode_resources",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "46 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+    },
+    {
+      "name": "opencode_prompts",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "every one of the 39 prompts is the command specmgr-test:<prompt>, no other"
+    },
+    {
+      "name": "opencode_harness",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "every installed command, agent and skill is listed: 12 commands, 7 agents, 11 skills"
+    },
+    {
+      "name": "opencode_sessions",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "no session: no model call was made"
+    },
+    {
+      "name": "opencode_server_process",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
+    },
+    {
+      "name": "opencode_inspect",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "image sha256:077661ad99a5..., CapDrop ['ALL'], no-new-privileges True, read-only root True, 13 variable names, no PyPI publishing variable"
+    },
+    {
+      "name": "opencode_cleanup",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
+    },
+    {
+      "name": "host_repository",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "1383 files under docs and .specmgr unchanged"
+    }
+  ],
+  "token_scan": {
+    "name": "token_scan",
+    "status": "ok",
+    "detail": "the token is in none of the 220 files",
+    "area": null,
+    "where": "host",
+    "data": {
+      "scanned_files": 220,
+      "files_with_the_token": {}
+    }
+  },
+  "skipped": [
+    {
+      "part": "stage build_image",
+      "reason": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    }
+  ],
+  "opencode": {
+    "status": "ok",
+    "reason": "",
+    "oc_host": "<oc-host>",
+    "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
+    "instance": {
+      "launch_image": {
+        "ref": "oc-farm:2.2.5",
+        "id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23"
+      },
+      "id": "11bf247d-b746-49d6-8a90-b206aafcf358",
+      "container": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
+      "clone": "<oc-farm>/runs/11bf247d-b746-49d6-8a90-b206aafcf358/src/biz.dfch.SpecMgr",
+      "api_up_after_s": 24.2,
+      "api_polls": 3,
+      "checkout_epoch": 1796376142.0
+    },
+    "mcp": {
+      "entry": "specmgr-test",
+      "status": "connected",
+      "error": null,
+      "waited_s": 40.5,
+      "polls": 1,
+      "entries": {
+        "asdste100": "connected",
+        "asdste100-test": "failed",
+        "specmgr": "connected",
+        "specmgr-test": "connected"
+      },
+      "disconnect_http": 0,
+      "connect_http": 204,
+      "started_after_checkout": true
+    },
+    "counts": {
+      "resources_expected": 46,
+      "resources_served": 46,
+      "templates_expected": 1,
+      "templates_served": 1,
+      "prompts_expected": 39,
+      "prompts_served": 39,
+      "commands_expected": 12,
+      "commands_listed": 12,
+      "agents_expected": 7,
+      "agents_listed": 7,
+      "skills_expected": 11,
+      "skills_listed": 11
+    },
+    "sessions": 0,
+    "inspect": {
+      "image_id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23",
+      "user": "1001:1001",
+      "image_ref": "oc-farm:2.2.5",
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "no_new_privileges": true,
+      "security_opt": [
+        "no-new-privileges"
+      ],
+      "privileged": false,
+      "read_only_root": true,
+      "memory": 17179869184,
+      "cpus": 8.0,
+      "pids": 4096,
+      "published_ports": [],
+      "network_mode": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
+      "env_names": [
+        "GIT_TOKEN",
+        "GIT_USERNAME",
+        "HOME",
+        "OC_INSTANCE_ID",
+        "OPENCODE_DISABLE_AUTOUPDATE",
+        "OPENCODE_DISABLE_MODELS_FETCH",
+        "PATH",
+        "REPO_URL",
+        "UV_CACHE_DIR",
+        "UV_PYTHON",
+        "UV_PYTHON_DOWNLOADS",
+        "UV_TOOL_BIN_DIR",
+        "UV_TOOL_DIR"
+      ],
+      "pypi_publishing_variables": []
+    },
+    "cleanup": {
+      "list_before_rm": {
+        "11bf247d-b746-49d6-8a90-b206aafcf358": "01    11bf247d-b746-49d6-8a90-b206aafcf358  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
+      },
+      "rm_output": {
+        "11bf247d-b746-49d6-8a90-b206aafcf358": "rm 11bf247d-b746-49d6-8a90-b206aafcf358: done (purge=yes, forced=yes)"
+      },
+      "status": "ok",
+      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory",
+      "instances": [
+        "11bf247d-b746-49d6-8a90-b206aafcf358"
+      ]
+    },
+    "checks": [
+      {
+        "name": "opencode_inputs",
+        "status": "ok",
+        "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
+      },
+      {
+        "name": "opencode_golden_dir",
+        "status": "ok",
+        "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
+      },
+      {
+        "name": "opencode_launch",
+        "status": "ok",
+        "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
+      },
+      {
+        "name": "opencode_checkout",
+        "status": "ok",
+        "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+      },
+      {
+        "name": "opencode_mcp",
+        "status": "ok",
+        "detail": "specmgr-test connected after 40.5 s (1 polls)"
+      },
+      {
+        "name": "opencode_resources",
+        "status": "ok",
+        "detail": "46 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+      },
+      {
+        "name": "opencode_prompts",
+        "status": "ok",
+        "detail": "every one of the 39 prompts is the command specmgr-test:<prompt>, no other"
+      },
+      {
+        "name": "opencode_harness",
+        "status": "ok",
+        "detail": "every installed command, agent and skill is listed: 12 commands, 7 agents, 11 skills"
+      },
+      {
+        "name": "opencode_sessions",
+        "status": "ok",
+        "detail": "no session: no model call was made"
+      },
+      {
+        "name": "opencode_server_process",
+        "status": "ok",
+        "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
+      },
+      {
+        "name": "opencode_inspect",
+        "status": "ok",
+        "detail": "image sha256:077661ad99a5..., CapDrop ['ALL'], no-new-privileges True, read-only root True, 13 variable names, no PyPI publishing variable"
+      },
+      {
+        "name": "opencode_cleanup",
+        "status": "ok",
+        "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
+      }
+    ]
+  },
+  "run_dir": "removed after the report (the results directory stays)"
+}

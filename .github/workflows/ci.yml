@@ -65,7 +65,7 @@ jobs:
       # exception method signatures differently across Python versions (e.g., 3.12 vs 3.13).
       # This causes docs/ to differ when regenerated on different Python versions. To avoid
       # CI failures due to Python version differences rather than actual code changes, we
-      # pin this check to Python 3.13.13 (the project's default dev version in .python-version).
+      # pin this check to Python 3.13.13 explicitly (`.python-version` itself only says `3.13`).
       if: matrix.python-version == '3.13'
       run: |
         uv run --frozen --all-extras --python 3.13.13 specmgr docs

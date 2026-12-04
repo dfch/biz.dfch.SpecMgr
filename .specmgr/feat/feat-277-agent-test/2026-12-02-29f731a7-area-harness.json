@@ -1,0 +1,1088 @@
+{
+  "schema": "agent-test-run-record/1",
+  "run_id": "20261202T122851Z",
+  "verdict": "fail",
+  "scope": {
+    "full_run": false,
+    "area": "harness",
+    "statement": "PARTIAL run (--area harness): only the seed area and harness ran; the coverage and the proofs are limited to that area; this is NOT a full run",
+    "areas_run": [
+      "seed",
+      "harness"
+    ],
+    "ownership_enforced": true
+  },
+  "ref": "29f731a72cbef70cf0851c8afb28bd2ab130895d",
+  "commit_sha": "29f731a72cbef70cf0851c8afb28bd2ab130895d",
+  "started_utc": "2026-12-02T12:28:51Z",
+  "ended_utc": "2026-12-02T12:42:35Z",
+  "wall_time_s": {
+    "total": 823.8,
+    "agent_calls": 161.3
+  },
+  "versions": {
+    "python": "3.13.13",
+    "specmgr": "0.38.0",
+    "fastembed": "0.9.1",
+    "claude_code": [
+      "2.1.326"
+    ],
+    "harness_python": "3.13.13"
+  },
+  "images": {
+    "claude_code": {
+      "ref": "specmgr-agent-test:local",
+      "id": "sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    "plantuml": {
+      "ref": "plantuml/plantuml-server:tomcat",
+      "id": "sha256:7fe5855f266d8696e38ecf43eb9742a17afc128b59ce0152ff9ce40d2208a15b"
+    }
+  },
+  "limits": {
+    "memory": "8g",
+    "cpus": "4",
+    "pids": 4096
+  },
+  "egress_allowlist": [
+    "api.anthropic.com",
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "variables": [
+    {
+      "name": "SPECMGR_DOCS_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_DIR",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_SIMILARITY_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_JAR",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_BIN",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_PLANTUML_URL",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_DIAGRAM_MAX_TITLE",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_FEAT_WARMUP_DISABLED",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "FASTEMBED_CACHE_PATH",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_TRANSPORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_HOST",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_MCP_PORT",
+      "rule": "unset",
+      "state": "unset",
+      "problem": null
+    },
+    {
+      "name": "SPECMGR_TESTS_NO_DOTENV",
+      "rule": "set",
+      "state": "set",
+      "problem": null
+    }
+  ],
+  "surface": {
+    "tool": 120,
+    "resource": 43,
+    "resource_template": 1,
+    "prompt": 37,
+    "cli": 15
+  },
+  "coverage": {
+    "scope": "harness",
+    "counts": {
+      "in_scope": 1,
+      "covered": 1,
+      "missing": 0,
+      "failing": 0
+    },
+    "per_kind": {
+      "tool": {
+        "registered": 120,
+        "in_scope": 0,
+        "missing": []
+      },
+      "resource": {
+        "registered": 43,
+        "in_scope": 1,
+        "missing": []
+      },
+      "resource_template": {
+        "registered": 1,
+        "in_scope": 0,
+        "missing": []
+      },
+      "prompt": {
+        "registered": 37,
+        "in_scope": 0,
+        "missing": []
+      },
+      "cli": {
+        "registered": 15,
+        "in_scope": 0,
+        "missing": []
+      }
+    },
+    "failing": []
+  },
+  "steps": {
+    "judged": true,
+    "total": 45,
+    "passed": 45,
+    "review": 0,
+    "failed": 0,
+    "disagreements": 0,
+    "failed_steps": [],
+    "disagreement_steps": [],
+    "review_steps": []
+  },
+  "areas": [
+    {
+      "area": "seed",
+      "calls": 1,
+      "turns": 44,
+      "wall_time_s": 114.8,
+      "tokens": 2398320,
+      "status": "pass",
+      "reason": "",
+      "steps": 42,
+      "passed": 42,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "req",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "uc",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "tsk",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "qa",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "prb",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "gol",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "rsk",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "dec",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "sop",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "feat",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "vcr",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "sysrs",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "txt",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "set",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "i18n",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "references-diagrams",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "general",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "similarity",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "plantuml",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "resources",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "transports",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "cli",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    },
+    {
+      "area": "harness",
+      "calls": 1,
+      "turns": 7,
+      "wall_time_s": 46.5,
+      "tokens": 152041,
+      "status": "pass",
+      "reason": "",
+      "steps": 3,
+      "passed": 3,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "prompts",
+      "calls": 0,
+      "turns": 0,
+      "wall_time_s": 0,
+      "tokens": 0,
+      "status": "skipped",
+      "reason": "--area harness",
+      "steps": 0
+    }
+  ],
+  "calls": [
+    {
+      "name": "seed",
+      "area": "seed",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 44,
+      "wall_time_s": 114.8,
+      "duration_ms": 110838,
+      "tokens": {
+        "input_tokens": 86,
+        "output_tokens": 13665,
+        "cache_creation_input_tokens": 55581,
+        "cache_read_input_tokens": 2328988,
+        "total": 2398320
+      }
+    },
+    {
+      "name": "harness",
+      "area": "harness",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 7,
+      "wall_time_s": 46.5,
+      "duration_ms": 31993,
+      "tokens": {
+        "input_tokens": 16,
+        "output_tokens": 1029,
+        "cache_creation_input_tokens": 3165,
+        "cache_read_input_tokens": 147831,
+        "total": 152041
+      }
+    }
+  ],
+  "tokens": {
+    "input_tokens": 102,
+    "output_tokens": 14694,
+    "cache_creation_input_tokens": 58746,
+    "cache_read_input_tokens": 2476819,
+    "total": 2550361
+  },
+  "stages": [
+    {
+      "name": "preflight",
+      "status": "ok",
+      "wall_time_s": 2.2,
+      "detail": "commit 29f731a72cbef70cf0851c8afb28bd2ab130895d"
+    },
+    {
+      "name": "prepare_run",
+      "status": "ok",
+      "wall_time_s": 11.0,
+      "detail": "<run> at 29f731a72cbef70cf0851c8afb28bd2ab130895d"
+    },
+    {
+      "name": "build_image",
+      "status": "skipped",
+      "wall_time_s": 0.1,
+      "detail": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    {
+      "name": "start_environment",
+      "status": "ok",
+      "wall_time_s": 38.3,
+      "detail": "specmgr-agent-test-20261202T122851Z-claude up, 13 variables checked, 3 configs"
+    },
+    {
+      "name": "discover_surface",
+      "status": "ok",
+      "wall_time_s": 46.9,
+      "detail": "120 tools, 43 resources, 1 resource templates, 37 prompts, 15 CLI commands"
+    },
+    {
+      "name": "load_plans",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "25 plans, 830 steps; --area harness"
+    },
+    {
+      "name": "seed_call",
+      "status": "ok",
+      "wall_time_s": 114.8,
+      "detail": "44 turns, 110838 ms"
+    },
+    {
+      "name": "resolve_seed_ids",
+      "status": "ok",
+      "wall_time_s": 126.8,
+      "detail": "28 seed documents resolved, 1 area calls planned"
+    },
+    {
+      "name": "area_calls",
+      "status": "ok",
+      "wall_time_s": 46.5,
+      "detail": "1 calls"
+    },
+    {
+      "name": "coverage",
+      "status": "ok",
+      "wall_time_s": 0.0,
+      "detail": "1 of 1 items covered (scope: harness)"
+    },
+    {
+      "name": "checks",
+      "status": "ok",
+      "wall_time_s": 307.3,
+      "detail": "19 checks: 15 ok, 4 skipped"
+    },
+    {
+      "name": "teardown",
+      "status": "ok",
+      "wall_time_s": 1.6,
+      "detail": "removed specmgr-agent-test-20261202T122851Z-*"
+    },
+    {
+      "name": "opencode_check",
+      "status": "failed",
+      "wall_time_s": 127.9,
+      "detail": "12 checks, failed: opencode_harness"
+    },
+    {
+      "name": "final_checks",
+      "status": "ok",
+      "wall_time_s": 0.1,
+      "detail": "1242 files under docs and .specmgr unchanged"
+    }
+  ],
+  "checks": [
+    {
+      "name": "steps",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "45 of 45 steps passed, 0 to review, 0 failed, 0 disagreements"
+    },
+    {
+      "name": "mcp_connected",
+      "status": "ok",
+      "area": null,
+      "where": "transcripts",
+      "detail": "2 calls, each with its server entry connected"
+    },
+    {
+      "name": "seed_set",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "28 seed documents exist and parse; the data directory holds nothing else"
+    },
+    {
+      "name": "leftover_fixtures",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "none of the 14 parse-failure fixtures is left"
+    },
+    {
+      "name": "lint",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "summary: linted=28 failed=0 skipped=0 layout=0 over 28 English and 0 variant documents, exit 0"
+    },
+    {
+      "name": "language_variants",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "no language variant is left in the data directory (0 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
+    },
+    {
+      "name": "checkouts",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "both checkouts are at the commit, clean and with the refs of the clone"
+    },
+    {
+      "name": "repositories",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "repositories: agent-cwd, checkout, cli-checkout"
+    },
+    {
+      "name": "config",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "14 base directories, each inside /run-dir/data/"
+    },
+    {
+      "name": "data_location",
+      "status": "ok",
+      "area": null,
+      "where": "server",
+      "detail": "39 reported paths and 28 listing rows, all inside /run-dir/data/"
+    },
+    {
+      "name": "versions",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "Python 3.13.13, specmgr 0.38.0, Claude Code 2.1.326"
+    },
+    {
+      "name": "server_logs",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "kept in server-logs/: mcp-sse.log: 4 lines, 0 error lines; mcp-streamable-http.log: 20 lines, 0 error lines"
+    },
+    {
+      "name": "proof_plantuml",
+      "status": "skipped",
+      "area": "plantuml",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area harness); it belongs to plantuml"
+    },
+    {
+      "name": "proof_similarity",
+      "status": "skipped",
+      "area": "similarity",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area harness); it belongs to similarity"
+    },
+    {
+      "name": "proof_sse",
+      "status": "skipped",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area harness); it belongs to transports"
+    },
+    {
+      "name": "proof_http",
+      "status": "skipped",
+      "area": "transports",
+      "where": "transcripts",
+      "detail": "not in the scope of this run (--area harness); it belongs to transports"
+    },
+    {
+      "name": "harness_install",
+      "status": "ok",
+      "area": "harness",
+      "where": "host",
+      "detail": "32 bundle files installed, every sha256 matches"
+    },
+    {
+      "name": "container_inspect",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "token in the environment only, no API key, CapDrop ALL, no-new-privileges, the configured limits, the run directory as the only mount"
+    },
+    {
+      "name": "egress",
+      "status": "ok",
+      "area": null,
+      "where": "container",
+      "detail": "api.anthropic.com works through the proxy; example.com through the proxy and direct connections fail"
+    },
+    {
+      "name": "opencode_inputs",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "bundle 19062615 bytes at 29f731a7, 32 setup files, no token in the 34 files to copy"
+    },
+    {
+      "name": "opencode_golden_dir",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
+    },
+    {
+      "name": "opencode_launch",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "instance 9ffa224e-756c-4c9f-9974-a057a9123e2b, container oc-9ffa224e-756c-4c9f-9974-a057a9123e2b"
+    },
+    {
+      "name": "opencode_checkout",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "biz.dfch.SpecMgr at 29f731a7 (detached, from the bundle), the installed setup in place: 32 files, every sha256 matches"
+    },
+    {
+      "name": "opencode_mcp",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "specmgr-test connected after 45.3 s (1 polls)"
+    },
+    {
+      "name": "opencode_resources",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "43 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+    },
+    {
+      "name": "opencode_prompts",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "every one of the 37 prompts is the command specmgr-test:<prompt>, no other"
+    },
+    {
+      "name": "opencode_harness",
+      "status": "failed",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "installed agent doc-repairer: not listed by OpenCode"
+    },
+    {
+      "name": "opencode_sessions",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "no session: no model call was made"
+    },
+    {
+      "name": "opencode_server_process",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "2 specmgr mcp processes, all started after the checkout of 29f731a7"
+    },
+    {
+      "name": "opencode_inspect",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "image sha256:077661ad99a5..., CapDrop ['ALL'], no-new-privileges True, read-only root True, 13 variable names, no PyPI publishing variable"
+    },
+    {
+      "name": "opencode_cleanup",
+      "status": "ok",
+      "area": null,
+      "where": "oc-farm",
+      "detail": "removed 9ffa224e-756c-4c9f-9974-a057a9123e2b: not in oc-farm list, no container, no network, no run directory"
+    },
+    {
+      "name": "host_repository",
+      "status": "ok",
+      "area": null,
+      "where": "host",
+      "detail": "1242 files under docs and .specmgr unchanged"
+    }
+  ],
+  "token_scan": {
+    "name": "token_scan",
+    "status": "ok",
+    "detail": "the token is in none of the 92 files",
+    "area": null,
+    "where": "host",
+    "data": {
+      "scanned_files": 92,
+      "files_with_the_token": {}
+    }
+  },
+  "skipped": [
+    {
+      "part": "stage build_image",
+      "reason": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
+    },
+    {
+      "part": "check proof_plantuml",
+      "reason": "not in the scope of this run (--area harness); it belongs to plantuml"
+    },
+    {
+      "part": "check proof_similarity",
+      "reason": "not in the scope of this run (--area harness); it belongs to similarity"
+    },
+    {
+      "part": "check proof_sse",
+      "reason": "not in the scope of this run (--area harness); it belongs to transports"
+    },
+    {
+      "part": "check proof_http",
+      "reason": "not in the scope of this run (--area harness); it belongs to transports"
+    },
+    {
+      "part": "area req",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area uc",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area tsk",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area qa",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area prb",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area gol",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area rsk",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area dec",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area sop",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area feat",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area vcr",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area sysrs",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area txt",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area set",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area i18n",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area references-diagrams",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area general",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area similarity",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area plantuml",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area resources",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area transports",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area cli",
+      "reason": "--area harness"
+    },
+    {
+      "part": "area prompts",
+      "reason": "--area harness"
+    }
+  ],
+  "opencode": {
+    "status": "failed",
+    "reason": "opencode_harness: installed agent doc-repairer: not listed by OpenCode",
+    "oc_host": "<oc-host>",
+    "commit_sha": "29f731a72cbef70cf0851c8afb28bd2ab130895d",
+    "instance": {
+      "launch_image": {
+        "ref": "oc-farm:2.2.5",
+        "id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23"
+      },
+      "id": "9ffa224e-756c-4c9f-9974-a057a9123e2b",
+      "container": "oc-9ffa224e-756c-4c9f-9974-a057a9123e2b",
+      "clone": "<oc-farm>/runs/9ffa224e-756c-4c9f-9974-a057a9123e2b/src/biz.dfch.SpecMgr",
+      "api_up_after_s": 25.2,
+      "api_polls": 3,
+      "checkout_epoch": 1796215288.0
+    },
+    "mcp": {
+      "entry": "specmgr-test",
+      "status": "connected",
+      "error": null,
+      "waited_s": 45.3,
+      "polls": 1,
+      "entries": {
+        "asdste100": "connected",
+        "asdste100-test": "failed",
+        "specmgr": "connected",
+        "specmgr-test": "connected"
+      },
+      "disconnect_http": 0,
+      "connect_http": 204,
+      "started_after_checkout": true
+    },
+    "counts": {
+      "resources_expected": 43,
+      "resources_served": 43,
+      "templates_expected": 1,
+      "templates_served": 1,
+      "prompts_expected": 37,
+      "prompts_served": 37,
+      "commands_expected": 11,
+      "commands_listed": 11,
+      "agents_expected": 7,
+      "agents_listed": 6,
+      "skills_expected": 10,
+      "skills_listed": 10
+    },
+    "sessions": 0,
+    "inspect": {
+      "image_id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23",
+      "user": "1001:1001",
+      "image_ref": "oc-farm:2.2.5",
+      "cap_drop": [
+        "ALL"
+      ],
+      "cap_add": [],
+      "no_new_privileges": true,
+      "security_opt": [
+        "no-new-privileges"
+      ],
+      "privileged": false,
+      "read_only_root": true,
+      "memory": 17179869184,
+      "cpus": 8.0,
+      "pids": 4096,
+      "published_ports": [],
+      "network_mode": "oc-9ffa224e-756c-4c9f-9974-a057a9123e2b",
+      "env_names": [
+        "GIT_TOKEN",
+        "GIT_USERNAME",
+        "HOME",
+        "OC_INSTANCE_ID",
+        "OPENCODE_DISABLE_AUTOUPDATE",
+        "OPENCODE_DISABLE_MODELS_FETCH",
+        "PATH",
+        "REPO_URL",
+        "UV_CACHE_DIR",
+        "UV_PYTHON",
+        "UV_PYTHON_DOWNLOADS",
+        "UV_TOOL_BIN_DIR",
+        "UV_TOOL_DIR"
+      ],
+      "pypi_publishing_variables": []
+    },
+    "cleanup": {
+      "list_before_rm": {
+        "9ffa224e-756c-4c9f-9974-a057a9123e2b": "01    9ffa224e-756c-4c9f-9974-a057a9123e2b  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
+      },
+      "rm_output": {
+        "9ffa224e-756c-4c9f-9974-a057a9123e2b": "rm 9ffa224e-756c-4c9f-9974-a057a9123e2b: done (purge=yes, forced=yes)"
+      },
+      "status": "ok",
+      "detail": "removed 9ffa224e-756c-4c9f-9974-a057a9123e2b: not in oc-farm list, no container, no network, no run directory",
+      "instances": [
+        "9ffa224e-756c-4c9f-9974-a057a9123e2b"
+      ]
+    },
+    "checks": [
+      {
+        "name": "opencode_inputs",
+        "status": "ok",
+        "detail": "bundle 19062615 bytes at 29f731a7, 32 setup files, no token in the 34 files to copy"
+      },
+      {
+        "name": "opencode_golden_dir",
+        "status": "ok",
+        "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
+      },
+      {
+        "name": "opencode_launch",
+        "status": "ok",
+        "detail": "instance 9ffa224e-756c-4c9f-9974-a057a9123e2b, container oc-9ffa224e-756c-4c9f-9974-a057a9123e2b"
+      },
+      {
+        "name": "opencode_checkout",
+        "status": "ok",
+        "detail": "biz.dfch.SpecMgr at 29f731a7 (detached, from the bundle), the installed setup in place: 32 files, every sha256 matches"
+      },
+      {
+        "name": "opencode_mcp",
+        "status": "ok",
+        "detail": "specmgr-test connected after 45.3 s (1 polls)"
+      },
+      {
+        "name": "opencode_resources",
+        "status": "ok",
+        "detail": "43 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+      },
+      {
+        "name": "opencode_prompts",
+        "status": "ok",
+        "detail": "every one of the 37 prompts is the command specmgr-test:<prompt>, no other"
+      },
+      {
+        "name": "opencode_harness",
+        "status": "failed",
+        "detail": "installed agent doc-repairer: not listed by OpenCode"
+      },
+      {
+        "name": "opencode_sessions",
+        "status": "ok",
+        "detail": "no session: no model call was made"
+      },
+      {
+        "name": "opencode_server_process",
+        "status": "ok",
+        "detail": "2 specmgr mcp processes, all started after the checkout of 29f731a7"
+      },
+      {
+        "name": "opencode_inspect",
+        "status": "ok",
+        "detail": "image sha256:077661ad99a5..., CapDrop ['ALL'], no-new-privileges True, read-only root True, 13 variable names, no PyPI publishing variable"
+      },
+      {
+        "name": "opencode_cleanup",
+        "status": "ok",
+        "detail": "removed 9ffa224e-756c-4c9f-9974-a057a9123e2b: not in oc-farm list, no container, no network, no run directory"
+      }
+    ]
+  },
+  "run_dir": "removed after the report (the results directory stays)"
+}

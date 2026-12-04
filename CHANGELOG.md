@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The repository-only pre-release agent acceptance test `evals/agent-test/`
+  (feat-277-agent-test, GitHub issue #277), started by hand with
+  `uv run --frozen python evals/agent-test/run.py --ref <commit>`: Claude
+  Code, run headless in a hardened rootless-Docker container (egress
+  allowlist, no capabilities, resource limits, the subscription token as its
+  only secret), works through a scripted plan of 26 areas against a commit
+  that is not yet released (every MCP tool, resource, resource template and
+  prompt, every CLI command, the harness install, the `similarity` extra, a
+  real PlantUML backend and the `sse`/`streamable-http` transports). The
+  verdict comes from deterministic checks of the transcripts and the data
+  directory, never from the agent's report (`pass` exit 0, `fail` exit 1,
+  `pass-with-review` exit 3 for a step the agent reported as failed although
+  its check held); a coverage check fails the run for any registered item the
+  plan did not exercise. An optional OpenCode part checks on an oc-farm host,
+  without a model call, that OpenCode serves the same surface and lists the
+  installed commands, agents and skills (`--skip-opencode` skips it). The run
+  writes `report.md`/`report.json`, the transcripts and a small run record
+  in `evals/agent-test/results/`. Not part of the wheel or the sdist, never
+  imported from `src/`, no new dependency; unit tests in
+  `tests/evals/agent_test/` with a stub driver. See
+  `evals/agent-test/README.md`.
+
 - **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
   917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
   tool (Structurizr, PlantUML, ...) is stored as a specmgr document whose
@@ -250,6 +272,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `.python-version` now says `3.13` instead of the exact `3.13.13`
+  (feat-277-agent-test, GitHub issue #277): a container or host that
+  ships another 3.13 patch release (the oc-farm image has 3.13.5) can
+  run a checkout with `uv run --frozen` without a managed-Python
+  download. The CI drift checks keep their explicit `--python 3.13.13`.
+
 - Parsing a markdown document of any type (every whole-body type except
   `svg`) is now faster, with results and error messages byte-identical by
   construction (GitHub issue #286, feat-286-md-parse-perf, DEC
@@ -481,6 +509,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rollout, held for the whole migration).
 
 ### Fixed
+
+- The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
+  indentation in the folded `description`) and of the `specmgr-set` and
+  `uc-diagram` skills (an unquoted `description` containing `: `) is valid
+  YAML again; OpenCode 2.2.5 silently skipped the `doc-repairer` agent. Found
+  by the pre-release agent acceptance test (feat-277-agent-test, GitHub issue
+  #277); `tests/opencode/test_frontmatter_yaml.py` now parses every harness
+  file's frontmatter with a real YAML parser. The harness bundle is
+  regenerated over the three files (the file count stays 32).
 
 - The shared `models/md` engine's actionable error messages and the
   `_line` of every parsed child now report the correct 1-based line in

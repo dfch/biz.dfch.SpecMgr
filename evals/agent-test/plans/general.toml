@@ -1,0 +1,747 @@
+# The `general` area: the generic tools of `general/tools/` on their own (the domain plans use them per type).
+#
+# On one free-form text document that the area creates and deletes itself: `validate` with `full=True` and its
+# shape guards, `update` in whole-body mode (`snippet` null), as a pure insert (`limit=0`), as an append at
+# `N+1`, with invalid content (non-raising `ValidateResult`) and with wrong coordinates (raising usage
+# errors), `edit` with `replace_all`, with several matches, with no match, with an identical replacement and
+# with a result that does not validate, `set_status` to the current status (no-op) and to an allowed one,
+# `set_classification` with a value and with a blank value (clears it), `delete` twice, and the guards for a
+# wrong id shape, an unknown type and an absent id. Then `mdformat` on a copy of the non-canonical fixture
+# (changed, then unchanged), on a file with frontmatter whose body is canonical except trailing blank lines
+# (the frontmatter stays byte-identical), and on a missing file. The copies are removed at the end.
+area = 'general'
+description = 'the generic tools on their own: validate, update, edit, set_status, set_classification, delete and mdformat.'
+
+[owns]
+tools = [
+  "update",
+  "edit",
+  "set_status",
+  "set_classification",
+  "delete",
+  "validate",
+  "mdformat",
+]
+
+[[step]]
+id = 'general.validate-full'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "txt"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- full: true
+<<<BEGIN CONTENT
+---
+classification: null
+created: '2026-11-28T10:00:00.000Z'
+id: 600dc0de-0277-4000-8000-000000000099
+status: draft
+type: txt
+updated: '2026-11-28T10:00:00.000Z'
+version: 1.0.0
+---
+
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the result valid true with no error: the complete document (frontmatter and body) is valid.'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = true },
+  { path = 'errors', length = 0 },
+]
+
+[[step]]
+id = 'general.validate-full-false-with-frontmatter'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "txt"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+---
+classification: null
+created: '2026-11-28T10:00:00.000Z'
+id: 600dc0de-0277-4000-8000-000000000099
+status: draft
+type: txt
+updated: '2026-11-28T10:00:00.000Z'
+version: 1.0.0
+---
+
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that full=False needs body markdown only (a usage error, not a validation result).'
+expect = [
+  { is_error = true },
+  { contains = "full=False requires 'content' to be body markdown only -- a YAML frontmatter block was found. Pass full=True to validate a complete document instead." },
+]
+
+[[step]]
+id = 'general.validate-full-true-without-frontmatter'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "txt"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- full: true
+<<<BEGIN CONTENT
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'an error whose text says that full=True needs a complete document with frontmatter.'
+expect = [
+  { is_error = true },
+  { contains = "full=True requires 'content' to be a complete document (YAML frontmatter block plus body) -- no frontmatter block was found." },
+]
+
+[[step]]
+id = 'general.validate-unknown-type'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "abc"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
+expect = [
+  { is_error = true },
+  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set' or 'svg'" },
+]
+
+[[step]]
+id = 'general.create'
+kind = 'tool'
+item = 'create_txt'
+instruction = '''
+Call the tool create_txt with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new text document: the type txt, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'type', equals = 'txt' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'general.update-whole-body'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test general notes
+
+The team wrote these notes for the steps of the general area.
+
+## Topics
+
+- The first topic of the day
+- The second topic
+
+## Updates
+
+### 2026-11-28 10:00:00.000Z - Created
+
+The notes were recorded for the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the document and the snippet null (a whole-body update has no snippet).'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.type', equals = 'txt' },
+  { path = 'snippet', is_null = true },
+]
+
+[[step]]
+id = 'general.update-insert'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: "- A topic between the two"
+- offset: 8
+- limit: 0
+'''
+expected = 'the frontmatter and the snippet of the inserted line 8, with two context lines on each side.'
+expect = [
+  { is_error = false },
+  { path = 'snippet', equals = "  6: \n  7: - The first topic of the day\n+ 8: - A topic between the two\n  9: - The second topic\n  10: \n" },
+]
+
+[[step]]
+id = 'general.update-append'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- offset: 16
+- limit: 0
+<<<BEGIN CONTENT
+
+The notes were changed by the general area.
+END CONTENT>>>
+'''
+expected = 'the frontmatter and the snippet of the two lines appended after the last body line 15.'
+expect = [
+  { is_error = false },
+  { path = 'snippet', equals = "  14: \n  15: The notes were recorded for the agent test.\n+ 16: \n+ 17: The notes were changed by the general area.\n" },
+]
+
+[[step]]
+id = 'general.update-offset-zero'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: "x"
+- offset: 0
+'''
+expected = 'an error whose text says that the offset must be in 1..18; nothing is written.'
+expect = [
+  { is_error = true },
+  { contains = 'offset must be in 1..18, got 0' },
+]
+
+[[step]]
+id = 'general.update-offset-too-large'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: "x"
+- offset: 40
+'''
+expected = 'an error whose text says that the offset must be in 1..18 for this 17-line body.'
+expect = [
+  { is_error = true },
+  { contains = 'offset must be in 1..18 for this 17-line body (N+1 = 18 is the virtual end-of-body position), got 40' },
+]
+
+[[step]]
+id = 'general.update-limit-without-offset'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: "x"
+- limit: 1
+'''
+expected = 'an error whose text says that limit needs offset.'
+expect = [
+  { is_error = true },
+  { contains = 'limit must be given together with offset, got offset=None, limit=1' },
+]
+
+[[step]]
+id = 'general.update-invalid'
+kind = 'tool'
+item = 'update'
+instruction = '''
+Call the tool update with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Only a title
+END CONTENT>>>
+'''
+expected = 'the non-raising result with valid false and one error message that starts with `txt update (body)`; nothing is written (this is not a tool error; it is the expected result).'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'errors', length = 1 },
+  { path = 'errors.0.message', equals = 'txt update (body): Txt > TxtBody: expected TxtBody, found no match; remaining text starts at line 2 of the normalized body (0 line(s)) and begins with:' },
+]
+
+[[step]]
+id = 'general.edit-multiple-matches'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- old_str: "topic"
+- new_str: "item"
+'''
+expected = 'an error whose text says that oldString has several matches; nothing is written.'
+expect = [
+  { is_error = true },
+  { contains = 'Found multiple matches for oldString. Provide more surrounding context to make the match unique.' },
+]
+
+[[step]]
+id = 'general.edit-replace-all'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- old_str: "topic"
+- new_str: "subject"
+- replace_all: true
+'''
+expected = 'the frontmatter of the document after every occurrence of topic is replaced.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'txt' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'general.edit-no-match'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- old_str: "no such text"
+- new_str: "x"
+'''
+expected = 'an error whose text says that oldString is not in the document.'
+expect = [
+  { is_error = true },
+  { contains = 'Could not find oldString in the file. It must match exactly, including whitespace, indentation, and line endings.' },
+]
+
+[[step]]
+id = 'general.edit-identical'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- old_str: "Created"
+- new_str: "Created"
+'''
+expected = 'an error whose text says that oldString and newString are identical.'
+expect = [
+  { is_error = true },
+  { contains = 'No changes to apply: oldString and newString are identical.' },
+]
+
+[[step]]
+id = 'general.edit-invalid'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- old_str: "## Updates"
+- new_str: "## Changes"
+'''
+expected = 'the non-raising result with valid false and one error message that starts with `txt edit (body)`; nothing is written (this is not a tool error; it is the expected result).'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'errors', length = 1 },
+  { path = 'errors.0.message', regex = "^txt edit \\(body\\): Txt > Updates: expected Updates \\(heading 'Updates'\\), found no match" },
+]
+
+[[step]]
+id = 'general.edit-unknown-type'
+kind = 'tool'
+item = 'edit'
+instruction = '''
+Call the tool edit with exactly these arguments and no other argument:
+- type: "abc"
+- id: the `id` that step general.create returned
+- old_str: "x"
+- new_str: "y"
+'''
+expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
+expect = [
+  { is_error = true },
+  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set' or 'svg'" },
+]
+
+[[step]]
+id = 'general.get-raw'
+kind = 'tool'
+item = 'get_txt'
+instruction = '''
+Call the tool get_txt with exactly these arguments and no other argument:
+- id: the `id` that step general.create returned
+- raw: true
+- numbered: true
+'''
+expected = 'the whole numbered body after the changes: the inserted line, the appended lines, and subject instead of topic.'
+expect = [
+  { is_error = false },
+  { path = '', equals = "1: # Agent test general notes\n2: \n3: The team wrote these notes for the steps of the general area.\n4: \n5: ## Topics\n6: \n7: - The first subject of the day\n8: - A subject between the two\n9: - The second subject\n10: \n11: ## Updates\n12: \n13: ### 2026-11-28 10:00:00.000Z - Created\n14: \n15: The notes were recorded for the agent test.\n16: \n17: The notes were changed by the general area.\n" },
+]
+
+[[step]]
+id = 'general.status-unchanged'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- status: "draft"
+'''
+expected = 'the frontmatter with the status draft: the status is already draft, so nothing is written (a no-op, not an error).'
+expect = [
+  { is_error = false },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'general.status-progress'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- status: "progress"
+'''
+expected = 'the frontmatter with the status progress.'
+expect = [
+  { is_error = false },
+  { path = 'status', equals = 'progress' },
+]
+
+[[step]]
+id = 'general.classification'
+kind = 'tool'
+item = 'set_classification'
+instruction = '''
+Call the tool set_classification with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- classification: "internal"
+'''
+expected = 'the frontmatter with the classification internal.'
+expect = [
+  { is_error = false },
+  { path = 'classification', equals = 'internal' },
+]
+
+[[step]]
+id = 'general.classification-clear'
+kind = 'tool'
+item = 'set_classification'
+instruction = '''
+Call the tool set_classification with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+- classification: "   "
+The classification value is exactly three space characters.
+'''
+expected = 'the frontmatter with the classification null: a blank value clears it.'
+expect = [
+  { is_error = false },
+  { path = 'classification', is_null = true },
+  { path = 'status', equals = 'progress' },
+]
+
+[[step]]
+id = 'general.status-absent-id'
+kind = 'tool'
+item = 'set_status'
+instruction = '''
+Call the tool set_status with exactly these arguments and no other argument:
+- type: "txt"
+- id: "00000000-0000-4000-8000-000000000000"
+- status: "done"
+'''
+expected = 'an error whose text says that no text document has this id.'
+expect = [
+  { is_error = true },
+  { contains = "no free-form text document found with id '00000000-0000-4000-8000-000000000000'. The id must be the bare document UUID, without a domain prefix (use '<uuid>', not 'txt-<uuid>')." },
+]
+
+[[step]]
+id = 'general.delete'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+'''
+expected = 'the path of the deleted file.'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/txt/en/([0-9a-f]{2})/\1[0-9a-f-]{34}-agent-test-general-notes\.md$' },
+]
+
+[[step]]
+id = 'general.delete-again'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "txt"
+- id: the `id` that step general.create returned
+'''
+expected = 'an error whose text says that no text document has this id any more.'
+expect = [
+  { is_error = true },
+  { regex = "^no free-form text document found with id '[0-9a-f-]{36}'\\. " },
+]
+
+[[step]]
+id = 'general.delete-path-injection'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "txt"
+- id: "../etc"
+'''
+expected = 'an error whose text says that the id contains a path separator or a traversal sequence.'
+expect = [
+  { is_error = true },
+  { contains = "id '../etc' contains a path separator or a '..' traversal sequence; a bare id is expected" },
+]
+
+[[step]]
+id = 'general.delete-wrong-format-feat-id'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "feat"
+- id: "00000000-0000-4000-8000-000000000000"
+'''
+expected = 'an error whose text says that a UUID is not a well-formed feat-NNN-slug id.'
+expect = [
+  { is_error = true },
+  { contains = "id '00000000-0000-4000-8000-000000000000' is not a well-formed feat-NNN-slug folder name (e.g. 'feat-36-delete')" },
+]
+
+[[step]]
+id = 'general.list-after'
+kind = 'tool'
+item = 'list_txt'
+instruction = 'Call the tool list_txt without arguments.'
+expected = 'the listing of the two seed text documents only.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { not_contains = 'Agent test general notes' },
+]
+
+[[step]]
+id = 'general.format-cp'
+kind = 'shell'
+instruction = 'Copy the non-canonical markdown fixture to a scratch file.'
+command = 'cp {{run.fixtures}}/non-canonical.md {{run.dir}}/general-format.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'general.mdformat-changed'
+kind = 'tool'
+item = 'mdformat'
+instruction = '''
+Call the tool mdformat with exactly these arguments and no other argument:
+- path: "{{run.dir}}/general-format.md"
+'''
+expected = 'true: the file was not canonical and was formatted in place.'
+expect = [
+  { is_error = false },
+  { path = '', equals = true },
+]
+
+[[step]]
+id = 'general.mdformat-unchanged'
+kind = 'tool'
+item = 'mdformat'
+instruction = '''
+Call the tool mdformat with exactly these arguments and no other argument:
+- path: "{{run.dir}}/general-format.md"
+'''
+expected = 'false: the file is canonical now and was not written.'
+expect = [
+  { is_error = false },
+  { path = '', equals = false },
+]
+
+[[step]]
+id = 'general.format-cat'
+kind = 'shell'
+command = 'cat {{run.dir}}/general-format.md'
+expected = 'the canonical markdown: ATX headings, dash bullets, the list numbered 1 to 3.'
+expect = [
+  { exit_code = 0 },
+  { contains = "# Non-canonical markdown fixture of the agent test\n\n- a bullet with an asterisk\n- a second bullet with an asterisk\n\n1. the first item\n2. the second item, numbered 1 again\n3. the third item, numbered 1 again\n\n## Second heading\n\nA paragraph with three spaces between words." },
+  { not_contains = '*' },
+  { not_contains = '===' },
+]
+
+[[step]]
+id = 'general.format-front-cp'
+kind = 'shell'
+instruction = 'Copy the valid requirement fixture (it has frontmatter) to a scratch file.'
+command = 'cp {{run.fixtures}}/req-valid.md {{run.dir}}/general-front.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'general.format-front-blank'
+kind = 'shell'
+instruction = 'Append three empty lines to the scratch file, so that its body is no longer canonical.'
+command = "printf '\\n\\n\\n' >> {{run.dir}}/general-front.md"
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'general.mdformat-frontmatter'
+kind = 'tool'
+item = 'mdformat'
+instruction = '''
+Call the tool mdformat with exactly these arguments and no other argument:
+- path: "{{run.dir}}/general-front.md"
+'''
+expected = 'true: the trailing blank lines were removed.'
+expect = [
+  { is_error = false },
+  { path = '', equals = true },
+]
+
+[[step]]
+id = 'general.format-front-cmp'
+kind = 'shell'
+command = 'cmp {{run.fixtures}}/req-valid.md {{run.dir}}/general-front.md'
+expected = 'the exit code 0 and no output: the formatted file equals the fixture, so the frontmatter is unchanged.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'general.mdformat-missing'
+kind = 'tool'
+item = 'mdformat'
+instruction = '''
+Call the tool mdformat with exactly these arguments and no other argument:
+- path: "{{run.dir}}/general-missing.md"
+'''
+expected = 'an error whose text says that the file does not exist.'
+expect = [
+  { is_error = true },
+  { contains = "[Errno 2] No such file or directory: '{{run.dir}}/general-missing.md'" },
+]
+
+[[step]]
+id = 'general.format-rm'
+kind = 'shell'
+instruction = 'Remove the two scratch files.'
+command = 'rm {{run.dir}}/general-format.md {{run.dir}}/general-front.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
