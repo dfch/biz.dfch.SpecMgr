@@ -1547,8 +1547,8 @@ Three guards protect it:
   rest, and with the undedented pre-fix result, which the dedent does not
   change for any corpus hand-off), checks `dedent` on its own case table and a
   model-level property test of notes under wide markers, and parses whole
-  documents -- among them the three reviews' inputs -- identically with a cold cache, a warm cache, a
-  one-character bound and eight threads.
+  documents -- among them the three reviews' inputs -- identically with a
+  cold cache, a warm cache, a one-character bound and eight threads.
 - `tests/test_parse_perf_golden.py` pins the parse results of all 50
   `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,
   plus 9 error messages. Its goldens are re-recorded only by a recorded

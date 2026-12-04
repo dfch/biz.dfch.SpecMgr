@@ -4,7 +4,7 @@ created: '2026-12-04T08:08:57.965+01:00'
 id: feat-288-md-wide-marker-notes
 status: progress
 type: feat
-updated: '2026-12-04T13:30:00.000+01:00'
+updated: '2026-12-04T13:59:14.450+01:00'
 version: 1.0.0
 ---
 
@@ -167,7 +167,14 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 #### Phase 125: Property-test generator
 
-- [x] Task 125.100: Review finding I2: in `TestWideMarkerNotesProperty`'s generator, start a tight nested ordered list at 1, because only such a list can interrupt its parent item's paragraph (CommonMark); any other start is paragraph text that `mdformat` escapes, and the document was skipped. Discarded tries per seed: 15 of 55 and 23 of 63 before, 5 of 45 for both seeds after (the rest is escaping of generated paragraph text). With `dedent=0` both seeds still fail.
+- [x] Task 125.100: Review finding I2: in `TestWideMarkerNotesProperty`'s generator, start a nested ordered list directly after its parent item's line at 1, because only such a list can interrupt its parent item's paragraph (CommonMark; wording corrected by Task 127.100); any other start is paragraph text that `mdformat` escapes, and the document was skipped. Discarded tries per seed: 15 of 55 and 23 of 63 before, 5 of 45 for both seeds after (the rest is escaping of generated paragraph text). With `dedent=0` both seeds still fail.
+
+#### Phase 127: Delta-review fixes
+
+- [x] Task 127.100: Delta-review finding G1 (corrects Phase 125): in `_WideMarkerListGenerator`, whether a nested ordered list interrupts a paragraph depends on its parent, not on its own tightness. `nested_items` takes a separate `interrupts_paragraph` argument (True from the tight top-level branch, False from the loose branch, where `emit` writes a blank line before every child), passes it to `markers`, and keeps `tight` for the notes decision; the `markers` docstring says "a list that directly follows its parent item's line". Phase 125 had started every tight nested ordered list at 1, so tight nested ordered lists after a blank line with another start were no longer generated (9 and 12 such lists for seeds 1 and 2 before Phase 125, 0 after it). Verify by measurement: tries and skips per seed, the number of checked documents with a tight nested ordered list after a blank line that does not start at 1 (with wide markers among them), no generated document with a paragraph-interrupting nested ordered list starting above 1, both seeds fail with the dedent switched off, and the runtime.
+- [x] Task 127.110: Delta-review finding I1: the comment above the `_pre_fix_consume` assertion in `TestHandOffsOnTheCorpus._check` says that it pins today's corpus (no wide-marker continuation, no multi-line comment in a list item), and that the assertion is to be dropped, not treated as a regression, if such a fixture is ever added (a recorded decision, since the corpus bytes are pinned).
+- [x] Task 127.120: Delta-review finding S1: re-wrap the 117-character docstring line of `MarkdownListItem.__str__` and the 101-character line of the AGENTS.md feat-286 guard bullet to the wrap of their blocks, text unchanged; regenerate the files that could embed the docstring (`specmgr docs`, `specmgr schema`, `specmgr schema --type <t>` for `dec`, `req`, `rsk`, `sop`, `sysrs`, `uc`, `vcr`).
+- [x] Task 127.130: Delta-review finding G2: record in a dated Updates entry that the review's D1 is no longer left (commit d7e0a512 changed REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 at dfch's request, follow-up issue #291 holds I3), and correct the Phase 125 wording ("a nested ordered list directly after its parent item's line starts at 1").
 
 #### Phase 130: Review and Close
 
@@ -178,15 +185,19 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Phase 125 fixed the review's I2 at dfch's request. PR #292 is open against `dev`. Next: Task 130.110 (green CI, merge, issue #288 closes).
+**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Phase 125 fixed the review's I2 at dfch's request. Phase 127 fixed the findings of a delta review of PR #292 (G1, G2, I1, S1). PR #292 is open against `dev`. Next: Task 130.110 (green CI, merge, issue #288 closes).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-04 12:59:14.445Z - Phase 127: delta-review fixes
+
+A delta `feat-reviewer` review of ede61afd..HEAD (PR #292) found G1, G2, I1 and S1; all are fixed. Task 127.100 (G1, corrects Phase 125): the generator's `nested_items` takes `interrupts_paragraph` (True only in a tight top-level item) and passes it to `markers`, so only a nested ordered list directly after its parent item's line starts at 1. Measured with a throwaway script (before Phase 125 / after Phase 125 / after Phase 127): tries 55/45/48 (seed 1) and 63/45/46 (seed 2); skipped 15/5/8 and 23/5/6; checked documents with a tight nested ordered list after a blank line that does not start at 1: 9/0/6 (seed 1, 9/0/6 lists) and 9/0/7 (seed 2, 12/0/7 lists), of which with two- or three-digit markers 8/0/4 and 8/0/4; generated documents with a paragraph-interrupting nested ordered list starting above 1: 7/0/0 and 14/0/0 (none ever checked). The skips after Phase 127 are the pre-existing kinds only (context-dependent escaping of a trailing `*` or a backslash in generated text, and a generated note or lead whose first line is empty, which `mdformat` joins or collapses); none involves a nested list start; the change in count comes from the shifted random sequence. Both seeds pass (about 2 s each) and both fail with the dedent switched off (`consume_leading_lines` in `markdown_list_item` patched to ignore `dedent`). Task 127.110 (I1): the comment above the `_pre_fix_consume` corpus assertion says that it pins today's corpus and is to be dropped if a wide-marker continuation or multi-line comment fixture is ever added. Task 127.120 (S1): two long lines re-wrapped, text unchanged; `specmgr docs` and `specmgr schema` (all and per type) leave no diff, the docstring is not embedded. Task 127.130 (G2): the Phase 130 entry below lists the review's D1 as left for the owner; it is no longer: commit d7e0a512 changed REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 at dfch's request (its Description is in the past tense and cites Task 100.140, its `## Tags` are unchanged), and follow-up issue #291 holds the review's I3. The Phase 125 task and entry now say "a nested ordered list directly after its parent item's line starts at 1".
+
 #### 2026-12-04 12:30:00.000Z - Phase 125: property-test generator
 
-At dfch's request, the review's I2 became Phase 125: tight nested ordered lists in the property-test generator start at 1, so each seed discards 5 of 45 tries instead of 15 of 55 and 23 of 63. The test still fails both seeds with `dedent=0`. PR #292 is open against `dev`; follow-up issue #291 holds the review's I3.
+At dfch's request, the review's I2 became Phase 125: a nested ordered list directly after its parent item's line starts at 1 in the property-test generator (wording corrected by Phase 127), so each seed discards 5 of 45 tries instead of 15 of 55 and 23 of 63. The test still fails both seeds with `dedent=0`. PR #292 is open against `dev`; follow-up issue #291 holds the review's I3.
 
 #### 2026-12-04 12:00:00.000Z - Phase 130: review done, findings fixed
 

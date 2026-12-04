@@ -288,8 +288,9 @@ class MarkdownListItem(MarkdownStr):
         item's content offset (its marker plus the one following space),
         derived from `_value`'s first line, then recombines it with `_value`
         -- mirroring `MarkdownSection.__str__`'s composite reconstruction,
-        just with a content-offset indent instead of a heading prefix. The indent is the same `_content_offset` that
-        `from_text` dedented the children by.
+        just with a content-offset indent instead of a heading prefix. The
+        indent is the same `_content_offset` that `from_text` dedented the
+        children by.
         """
         if not self._get_field_names():
             return super().__str__()

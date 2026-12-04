@@ -714,10 +714,11 @@ class _WideMarkerListGenerator(_DocumentGenerator):
     def markers(self, top_level: bool, interrupts_paragraph: bool = False) -> list[str]:
         """Ordered markers as ``mdformat`` writes them, from 0 up to 110 (top level up to eleven items).
 
-        A list that directly follows its parent item's line (``interrupts_paragraph``, a tight nested
-        list) starts at 1: CommonMark lets only such an ordered list interrupt a paragraph, so any
-        other start would be paragraph text, which ``mdformat`` escapes (``98\\.``), and the document
-        would be skipped as not normalized.
+        A list that directly follows its parent item's line (``interrupts_paragraph``: a nested list in
+        a tight top-level item) starts at 1: CommonMark lets only such an ordered list interrupt a
+        paragraph, so any other start would be paragraph text, which ``mdformat`` escapes (``98\\.``),
+        and the document would be skipped as not normalized. A nested list after a blank line (in a
+        loose top-level item, tight or loose itself) interrupts nothing and may start at any number.
         """
         start = 1 if interrupts_paragraph else self.random.choice([0, 1, 1, 7, 9, 10, 98, 99, 100])
         count = self.random.choice([1, 2, 3, 10, 11]) if top_level else self.random.randint(1, 3)
@@ -725,9 +726,17 @@ class _WideMarkerListGenerator(_DocumentGenerator):
         result = [f"{number:0{width}d}." for number in range(start, start + count)]
         return result
 
-    def nested_items(self, tight: bool) -> list[_Item]:
-        """A nested bullet or ordered list; in a loose list, an item may carry one note."""
-        markers = ["-"] * self.random.randint(1, 3) if self.random.random() < 0.4 else self.markers(False, tight)
+    def nested_items(self, tight: bool, interrupts_paragraph: bool) -> list[_Item]:
+        """A nested bullet or ordered list; in a loose list, an item may carry one note.
+
+        ``interrupts_paragraph`` says whether the list directly follows its parent item's line (see
+        `markers`); ``tight`` decides the notes only.
+        """
+        markers = (
+            ["-"] * self.random.randint(1, 3)
+            if self.random.random() < 0.4
+            else self.markers(False, interrupts_paragraph)
+        )
         result: list[_Item] = [
             (marker, "n", [] if tight or self.random.random() < 0.5 else [("notes", self.note())]) for marker in markers
         ]
@@ -740,12 +749,12 @@ class _WideMarkerListGenerator(_DocumentGenerator):
             children: list[tuple[str, object]] = []
             if tight:
                 if self.random.random() < 0.5:
-                    children.append(("nested", (True, self.nested_items(True))))
+                    children.append(("nested", (True, self.nested_items(True, True))))
             else:
                 children += [("notes", self.note()) for _ in range(self.random.randint(0, 2))]
                 if self.random.random() < 0.3:
                     nested_tight = self.random.random() < 0.5
-                    children.append(("nested", (nested_tight, self.nested_items(nested_tight))))
+                    children.append(("nested", (nested_tight, self.nested_items(nested_tight, False))))
                 if self.random.random() < 0.3:
                     children.append(("code", self.random.choice(_ITEM_FENCES)))
                 if self.random.random() < 0.3:
@@ -1037,6 +1046,9 @@ class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
             result = original_hand_off(source, count, dedent=dedent)
             self.assertEqual(_pre_fix_consume_dedented(source, count, dedent), result, f"{name}: hand-off differs")
             # The dedent changes no corpus hand-off (feat-288 D3 experiment, Task 100.120): pin it.
+            # This pins today's corpus (no wide-marker continuation, no multi-line comment in a list
+            # item); if such a fixture is ever added (a recorded decision, since the corpus bytes are
+            # pinned), drop this assertion rather than treat it as a regression.
             self.assertEqual(_pre_fix_consume(source, count), result, f"{name}: dedent changed a hand-off")
             hand_offs["count"] += 1
             return result
