@@ -4,7 +4,7 @@ created: '2026-12-04T09:07:12.912+01:00'
 id: e453d32c-70ba-4f11-a877-49ffb3adaf62
 status: draft
 type: req
-updated: '2026-12-04T09:13:38.977+01:00'
+updated: '2026-12-04T13:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -14,9 +14,9 @@ WHEN a list item with nested fields holds a multi-line HTML comment in its conti
 
 ## Description
 
-Today the continuation lines of a multi-line HTML comment inside a list item keep the item's indentation (2 spaces under `-`, 3 under `1.`, 4 under `10.`), and writing the item back adds that indentation again, so the comment widens on every round trip. In a domain document, where a list item's notes accept paragraphs only, the defect shows in the error message: the quoted comment carries the item's indentation.
+Before the fix, the continuation lines of a multi-line HTML comment inside a list item kept the item's indentation (2 spaces under `-`, 3 under `1.`, 4 under `10.`), and writing the item back added that indentation again, so the comment widened on every round trip. In a domain document, where a list item's notes accept paragraphs only, the defect showed in the error message: the quoted comment carried the item's indentation.
 
-This requirement is also a test document. A multi-line comment in a tag's notes is never valid in a requirement, so the corpus copy holds no such comment: the tests insert one under a tag in memory and check the error message (FEAT feat-288-md-wide-marker-notes, Task 100.130).
+This requirement is also a test document. A multi-line comment in a tag's notes is never valid in a requirement, so the corpus copy holds no such comment: the tests insert one under a tag in memory and check the error message (FEAT feat-288-md-wide-marker-notes, Task 100.140).
 
 ## Characteristics
 

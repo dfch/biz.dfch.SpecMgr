@@ -174,7 +174,7 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. Next: Task 130.110 (PR and issue close), and the owner's decision on REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 (stale "Today" sentence and the Task 100.130 citation; a `do-not-edit` test document).
+**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Next: Task 130.110 (PR and issue close).
 
 ### Updates
 
