@@ -4,7 +4,7 @@ created: '2026-12-04T09:07:06.635+01:00'
 id: 93ec3501-192d-4bf4-b884-741e4e2da510
 status: draft
 type: req
-updated: '2026-12-04T09:13:38.852+01:00'
+updated: '2026-12-04T09:50:58.495+01:00'
 version: 1.0.0
 ---
 
@@ -72,6 +72,6 @@ FEAT feat-288-md-wide-marker-notes, GitHub issue #288 (the feature that fixes th
 Instructions for agents and maintainers:
 
 - Keep the status `draft`. This requirement is test input, not a product requirement to approve or implement.
-- Do not reformat, reorder, add or remove tags, and do not remove the notes under tags 1 and 10: tests use this document by its id and expect its `## Tags` structure (eleven ordered items, notes under the first and the tenth).
+- Do not reformat, reorder, add or remove tags, and do not remove the note under tag 1: tests use this document by its id and expect its `## Tags` structure (eleven ordered items, a note under the first). After the parser fix, FEAT feat-288-md-wide-marker-notes Task 110.130 adds a note under tag 10, and from then on that note must stay too.
 - Do not delete this document. To change it, change the tests of FEAT feat-288-md-wide-marker-notes in the same commit.
-- The tests build their failing variants (a note under tag 10 before the fix) from this document in memory; the corpus copy always stays valid.
+- Until Task 110.130, the tests add the note under tag 10 in memory; from Task 110.130 on, the stored copy carries it and the tests remove it in memory to build the variant without it. The corpus copy always stays valid.
