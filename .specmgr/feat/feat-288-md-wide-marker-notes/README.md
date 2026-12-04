@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-04T08:08:57.965+01:00'
 id: feat-288-md-wide-marker-notes
-status: progress
+status: done
 type: feat
-updated: '2026-12-04T13:59:14.450+01:00'
+updated: '2026-12-04T15:25:31.300+01:00'
 version: 1.0.0
 ---
 
@@ -179,17 +179,21 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 #### Phase 130: Review and Close
 
 - [x] Task 130.100: Run a `feat-reviewer` review and fix its findings.
-- [ ] Task 130.110: Open the PR and close issue #288.
+- [x] Task 130.110: Open the PR and close issue #288. (Done: PR #292 squash-merged to `dev` as `6bbdd18d`, 2026-12-04; issue #288 closed by the merge.)
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. At dfch's request, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62's Description is in the past tense and cites Task 100.140 (its `## Tags` are unchanged), and the review's I3 is GitHub issue #291. Phase 125 fixed the review's I2 at dfch's request. Phase 127 fixed the findings of a delta review of PR #292 (G1, G2, I1, S1). PR #292 is open against `dev`. Next: Task 130.110 (green CI, merge, issue #288 closes).
+**As of 2026-12-04**: Closed out, status `done`. PR #292 was squash-merged to `dev` by dfch at 2026-12-04T14:03:38Z as `6bbdd18d` (tree byte-identical to the branch head `d195d6d0`; CI green, all 8 checks), and GitHub issue #288 was closed by the merge. What shipped: list items numbered 10 or higher hand their notes on dedented by their content offset (`consume_leading_lines(..., dedent=...)`), so such notes parse like under `1.` with exact lines, and multi-line HTML comments in list items keep only their own indentation; every other parse result is unchanged (feat-286 goldens byte-identical). Follow-up: issue #291 (foreign line separators in list-item notes, pre-existing). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the coming v0.39.0 release window (the branch name equals the folder id, so the gate attributes PR #292 to this feature). The historical record lives in the dated Updates entries below.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 14:25:31.300Z - Closeout: PR #292 merged to dev, status progress -> done, issue #288 closed
+
+Verified per SOP 1e6d965c: PR #292 state `MERGED` at 2026-12-04T14:03:38Z, squash `6bbdd18d` at the tip of `origin/dev`, and `git diff d195d6d0 6bbdd18d` is empty. Every task is ticked (Task 130.110 now), no phase is deferred, so this is a closeout. CI was green on `d195d6d0` (all 8 checks). Two `feat-reviewer` reviews recommended the merge (the second after Phase 127). Remaining outside this feature: issue #291.
 
 #### 2026-12-04 12:59:14.445Z - Phase 127: delta-review fixes
 
