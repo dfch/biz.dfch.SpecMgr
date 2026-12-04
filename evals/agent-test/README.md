@@ -38,7 +38,7 @@ standard library and the packages of `uv sync --all-extras`.
   argument, an image, a report or a run record.
 - **For the OpenCode part only:** non-interactive ssh and scp access from the
   dev host to the oc-farm host (`--oc-host`, an ssh host name or alias, for
-  example `jsys0`), with oc-farm (dfch/biz.dfch.LlmOps feat-11, merged; 0.2.0
+  example `oc-host`), with oc-farm (dfch/biz.dfch.LlmOps feat-11, merged; 0.2.0
   or later) installed there as a uv tool in `~/.local/bin`, and its golden
   directory exported as `OC_FARM_GOLDEN_DIR` in that host's `~/.bashrc` (or
   given with `--oc-golden-dir`). Without this, give `--skip-opencode`.
@@ -143,10 +143,15 @@ Each run also writes a small run record to `evals/agent-test/results/`
 (`<yyyy-MM-dd>-<short sha>.json`; `-area-<area>` for a partial run): the
 verdict, the scope, the commit, the versions, the image ids, the counts, the
 result per area, wall time and tokens, without a transcript, agent text or
-secret. Commit the record of the full run that you accept for a release
-(`pass`, or a reviewed `pass-with-review`), so that releases can be
-compared. Do not commit the records of partial or failed runs: move them out
-of `results/`.
+secret, and without a host path: every host directory, the oc-farm host name
+and every path on the oc-farm host are replaced with placeholders (`<run>`,
+`<repo>`, `~`, `<oc-host>`, `<oc-farm>`, `<oc-golden-dir>`, ...). Commit the
+record of the full run that you accept for a release (`pass`, or a reviewed
+`pass-with-review`), so that releases can be compared; `results/` keeps only
+that one record of the current release (replace the previous one). Do not
+commit the records of partial or failed runs to `results/`: move them out. A
+feature folder (`.specmgr/feat/<id>/`) may keep the records of partial runs as
+evidence of what the feature verified.
 
 ### Known issues
 
@@ -156,9 +161,9 @@ of `results/`.
   the `sse` server runs its startup warmup again for every SSE session. When
   the only failure is this one, run again; the `server_logs` check keeps the
   server logs in `server-logs/` of the results directory.
-- The network-transport servers log every raised usage error (an expected
-  error of a step) at ERROR level with a traceback; `server_logs` counts these
-  lines but does not judge them.
+- The servers log every raised usage error (an expected error of a step) at
+  ERROR level with a traceback (GitHub issue #290); `server_logs` counts these
+  lines in the logs of the network-transport servers but does not judge them.
 
 ## Reference
 
@@ -237,7 +242,7 @@ a failed check, and the next one still runs.
 | `mcp_connected` | transcripts | the `init` event of every call shows its server entry `connected` |
 | `seed_set` | server, host | every seed document is listed once with its seed id and parses with `get_<d>`; the data directory holds the seed files and nothing else (outside the language directories); a file outside the sharded layout counts as an extra file |
 | `leftover_fixtures` | host | no file under `<run>/data/` has the fixed id of a parse-failure fixture in its name or text |
-| `lint` | container | `specmgr lint --all` in the server checkout exits 0, `failed=0`, `layout=0`, and lints as many documents as the data directory has English and language-variant files (the sweep lints every language directory with its own heading table); a file outside the sharded layout fails the check by name |
+| `lint` | container | `specmgr lint --all` in the server checkout exits 0, `failed=0`, `layout=0`, and lints as many documents as the data directory has English and language-variant files (the sweep lints every language directory with its own heading table, and the `svg` documents with their suffix `.svg`); a file outside the sharded layout (`<type>/<language>/<shard>/<file>`, `.svg` for `svg` and `.md` for every other type) fails the check by name; the message of the layout violations names only the layout-violation lines of the output, that of the failed documents only theirs |
 | `language_variants` | server | every file under `data/docs/<type>/<xx>/` (`<xx>` not `en`) parses: `list_<d>(language=<xx>)` has `error_count` 0 and `total` equal to the number of files; with no variant left (the `i18n` area deletes its variants after its own steps read each one through the server) it confirms that |
 | `checkouts` | host | `checkout/` and `cli-checkout/` are at the commit, `git status --porcelain --untracked-files=all` is empty (the CLI steps are documented to leave nothing), and the refs equal those taken right after the clone |
 | `repositories` | host | the run directory holds exactly three repositories: the two checkouts and the scratch repository `agent-cwd/` (its commits and changes are recorded); with `checkouts` this proves that a prompt step changed no repository but the scratch one |
@@ -588,13 +593,13 @@ error (so write `{{name}}` exactly, without spaces).
 | `{{run.dir}}` | `/run-dir` (the run directory in the container) |
 | `{{run.checkout}}` | `/run-dir/checkout` (the server checkout; never change it) |
 | `{{run.cli_checkout}}` | `/run-dir/cli-checkout` (the checkout the CLI commands run in) |
-| `{{run.docs_dir}}`, `{{run.feat_dir}}` | `/run-dir/data/docs`, `/run-dir/data/feat` (the base directories) |
+| `{{run.docs_dir}}`, `{{run.feat_dir}}` | `/run-dir/data/docs` (the docs root, `SPECMGR_DOCS_DIR`; each UUID domain's base directory is `<docs root>/<type>/en`), `/run-dir/data/feat` (the base directory of `feat`, `SPECMGR_FEAT_DIR`) |
 | `{{run.fixtures}}` | `/run-dir/fixtures` (the copy of `plans/fixtures/`) |
 | `{{run.agent_cwd}}` | `/run-dir/agent-cwd` (the agent's working directory, a scratch git repository) |
 | `{{run.harness_setup}}`, `{{run.diagrams}}` | `/run-dir/harness-setup`, `/run-dir/diagrams` |
 | `{{seed.<name>}}`, `{{seed.<name>.id}}` | the id of a seed document |
 | `{{seed.<name>.path}}`, `{{seed.<name>.title}}` | its file path in the container, its title |
-| `{{seed.<name>.shard}}` | the first two characters of its id: its shard directory in the sharded layout of feat-245 (`docs/<type>/<language>/<shard>/<id>-<slug>.md`), e.g. the shard of its German variant |
+| `{{seed.<name>.shard}}` | the first two characters of its id: its shard directory in the sharded layout of feat-245 (`docs/<type>/<language>/<shard>/<id>-<slug>.md`, `.svg` for `svg`), e.g. the shard of its German variant; a `feat` seed has no shard, and `{{seed.<feat seed>.shard}}` fails at plan load |
 
 ### The seed plan and the seed ids
 
@@ -760,7 +765,7 @@ counts.
 
 `plans/index.toml` lists the areas in run order: `seed`, one plan per
 whole-body domain (`req`, `uc`, `tsk`, `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`,
-`feat`, `vcr`, `sysrs`, `txt`, `set`), then the cross-cutting areas `i18n`,
+`feat`, `vcr`, `sysrs`, `txt`, `set`, `svg`), then the cross-cutting areas `i18n`,
 `references-diagrams`, `general`, `similarity`, `plantuml`, `resources`,
 `transports`, `cli`, `harness`, and `prompts` last. Together they own every
 registered item exactly once (see "The cross-cutting areas").
@@ -768,7 +773,8 @@ registered item exactly once (see "The cross-cutting areas").
 ### The seed set
 
 `plans/seed.toml` creates two documents per whole-body domain, `<d>_main` and
-`<d>_second` (28 documents), and then calls `list_references` once per domain
+`<d>_second` (30 documents; the two `svg` documents are SVG images whose root
+`desc` holds the references), and then calls `list_references` once per domain
 to prove that the references resolve. The header of the file shows the
 reference graph. Three things are in the seed on purpose, for the areas that
 read references and draw diagrams: a cycle (`feat_main` and `feat_second`
@@ -815,7 +821,13 @@ steps, in order (the step id is `<d>.<name>`):
 | `broken-cp` ... `broken-list-after` | the parse-failure steps, see below |
 
 The `feat` plan also has `create-existing-id` (a raising error), `set-id`
-(`set_feat_id`) and `get-old-id`.
+(`set_feat_id`) and `get-old-id`. The `svg` plan (feat-275, the one
+non-markdown domain) reads the root `title` and `desc` instead of a body, has a
+second security-allowlist rejection (`validate-href`), reads the body after
+the status changes (`get-raw-after-status`: `set_status` and
+`set_classification` rewrite the specmgr block only), adopts the fixture
+`adopt.svg` with `adopt_svg` and again with its id (`adopt`, `adopt-get`,
+`adopt-again`, `adopt-delete`), and reads `specmgr://svg/rules`.
 
 The generic tools (`update`, `edit`, `set_status`, `set_classification`,
 `delete`, `validate`) belong to the `general` area; a domain plan uses them
@@ -834,7 +846,9 @@ title instead.
 ### The parse-failure steps and the fixtures
 
 `plans/fixtures/parse-failure/<d>/` holds one broken document per domain with
-a fixed id (`plans/fixtures/README.md` has the table). The steps: `broken-cp`
+a fixed id (`plans/fixtures/README.md` has the table; the `svg` fixture is an
+`.svg` file with a valid specmgr block and a body that the security allowlist
+rejects). The steps: `broken-cp`
 creates the English shard directory `docs/<d>/en/ba/` (every fixed id starts
 with `baddc0de`) and copies the file into it; `broken-get` and
 `broken-get-raw` expect the `ParseFailureResult` of `get_<d>`; `broken-list`
@@ -854,7 +868,8 @@ the text in the plan must be updated.
 
 The other fixtures are for the cross-cutting areas: `req-valid.md`,
 `req-broken.md` (also the target of the `repair` prompt), `non-canonical.md`,
-`broken.puml`, `valid.puml`.
+`broken.puml`, `valid.puml`, and for the `svg` area and the `create_svg` prompt
+`adopt.svg` and `prompt-image.svg` (an image without a root `title`).
 
 ### The cross-cutting areas
 
@@ -862,7 +877,7 @@ Each plan's header comment says what it does and why. In short:
 
 | Area | Owns | Steps |
 | --- | --- | --- |
-| `i18n` | `list_languages`, `check_translation_drift` | the German (`de`) variant of the seed document `<d>_main` for each of the 13 language-aware domains (`create_<d>` with `language` and the EN id, the whole German text in the step, fixed-text headings from the shipped `de` table), `get_<d>` and `list_<d>` with `language`, the English listing unchanged, the language tools (a clean drift result, and drift after an `edit` with `language`), `update`, `set_status` and `set_classification` with `language`, the guard errors, `feat` always English, and the 13 variants deleted again (a `find` proves that none is left) |
+| `i18n` | `list_languages`, `check_translation_drift` | the German (`de`) variant of the seed document `<d>_main` for each of the 14 language-aware domains (`create_<d>` with `language` and the EN id, the whole German text in the step, fixed-text headings from the shipped `de` table; `svg` has no headings, only a German root `title`), `get_<d>` and `list_<d>` with `language`, the English listing unchanged, the language tools (a clean drift result, and drift after an `edit` with `language`), `update`, `set_status` and `set_classification` with `language`, the guard errors, `feat` always English, and the 14 variants deleted again (a `find` proves that none is left) |
 | `references-diagrams` | `list_references`, `get_reference_diagram`, `get_reference_diagram_all`, the three uc diagram tools | the references, the unresolved REQ reference, paging, the diagrams (depth, the red cycle edges, the unresolved node, `reverse`, `include_feat`, `title`, the guards), the exact uc diagrams, and the `ParseFailureResult` of the diagram tools with the broken uc fixture |
 | `general` | `update`, `edit`, `set_status`, `set_classification`, `delete`, `validate`, `mdformat` | the generic tools on an own text document (created and deleted): every mode and guard of `update` and `edit`, the no-op status change, the clearing classification, `validate` with `full`, and `mdformat` on copies of fixtures |
 | `similarity` | `find_related`, `find_similar_text` | hits over the seed documents with a pinned top hit; every step checks that the result has no `available` key, so the `{available: false}` result fails it |
@@ -871,7 +886,7 @@ Each plan's header comment says what it does and why. In short:
 | `transports` | nothing | a few read-only steps once through `specmgr-sse` and once through `specmgr-http` |
 | `cli` | the 15 CLI commands | every command in `{{run.cli_checkout}}` with the expected result of the feature plan's Design Notes "CLI area"; each command ends with `2>&1`, so the output keeps its order and the `EXIT=` line stays last |
 | `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is the `harness_install` check) |
-| `prompts` | the 37 prompts | one call per prompt (see "Prompt steps"); a `create_<d>` prompt creates a document with a given title, the later prompts of that domain find it by the title, and the last one deletes it; the feature prompts work on the feature `feat-0-agent-prompt-greeting`, which `compact_history` deletes; `repair` copies a broken REQ in, repairs and deletes it; `translate_artifact` writes and deletes the German variant of a seed decision; every step expects the final line `RESULT: <id> ...` |
+| `prompts` | the 39 prompts | one call per prompt (see "Prompt steps"); a `create_<d>` prompt creates a document with a given title, the later prompts of that domain find it by the title, and the last one deletes it; the feature prompts work on the feature `feat-0-agent-prompt-greeting`, which `compact_history` deletes; `repair` copies a broken REQ in, repairs and deletes it; `translate_artifact` writes and deletes the German variant of a seed decision; every step expects the final line `RESULT: <id> ...` |
 
 Items that no domain or tool group owns: `specmgr://reference-graph`,
 `specmgr://i18n` and the heading-table template belong to `resources` (the

@@ -35,7 +35,10 @@ to-review steps, the skipped parts with reasons, the commit, the
 versions, the image ids, the limits, the `_envregistry` states, wall time
 and token usage per call and in total, and the counts. It holds no
 transcript, no agent text, no secret, and no host path: `scrub` replaces
-every host directory of the run with a placeholder.
+every host directory of the run with a placeholder, and the name of the
+oc-farm host and every path on it (the oc-farm root with the instance's run
+directory, the golden directory) with theirs (`remote_replacements`, owner
+decision I1 of 2026-12-04).
 
 Scope: a run with `--area` is a partial run. Its record says so in
 `scope` (`full_run: false`, the area, the areas that did not run) and in
@@ -46,6 +49,7 @@ run", so it can never be mistaken for a full one.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -56,6 +60,8 @@ from .config import RunConfig
 from .coverage import CoverageResult
 from .driver import AgentResult
 from .envrules import VariableState
+from .opencode import CHECK_PREFIX as OPENCODE_CHECK_PREFIX
+from .opencode import OC_FARM_ROOT
 from .plans import STEP_PROMPT, CallSpec, PlanSet
 
 #: The schema name of the report and the run record.
@@ -116,6 +122,16 @@ PLACEHOLDER_REPO: str = "<repo>"
 PLACEHOLDER_OUT: str = "<out>"
 PLACEHOLDER_TOKEN_FILE: str = "<token-file>"
 PLACEHOLDER_HOME: str = "~"
+
+#: The placeholders of the oc-farm host and its paths in a run record (owner
+#: decision I1, 2026-12-04: a committed record names no ssh alias or host name
+#: and no path on the oc-farm host).
+PLACEHOLDER_OC_HOST: str = "<oc-host>"
+PLACEHOLDER_OC_FARM: str = "<oc-farm>"
+PLACEHOLDER_OC_GOLDEN_DIR: str = "<oc-golden-dir>"
+
+#: The OpenCode check that records the golden directory in its `data.value`.
+OPENCODE_GOLDEN_DIR_CHECK: str = f"{OPENCODE_CHECK_PREFIX}golden_dir"
 
 
 @dataclass(frozen=True)
@@ -599,20 +615,96 @@ def host_replacements(config: RunConfig, run_id: str) -> list[tuple[str, str]]:
     return result
 
 
-def scrub(value: object, replacements: list[tuple[str, str]]) -> object:
-    """Return a JSON value with every host directory replaced by its placeholder."""
+def _golden_dirs(document: dict[str, object]) -> list[str]:
+    """Return every golden directory value the OpenCode checks of a report recorded."""
+    opencode = document.get("opencode")
+    sections = [document.get("checks"), opencode.get("checks") if isinstance(opencode, dict) else None]
+    found: list[str] = []
+    for checks in sections:
+        for item in checks if isinstance(checks, list) else []:
+            if not isinstance(item, dict) or item.get("name") != OPENCODE_GOLDEN_DIR_CHECK:
+                continue
+            data = item.get("data")
+            value = data.get("value") if isinstance(data, dict) else None
+            if isinstance(value, str) and value.strip():
+                found.append(value)
+    result = list(dict.fromkeys(found))
+    return result
+
+
+def remote_replacements(config: RunConfig, document: dict[str, object]) -> list[tuple[str, str]]:
+    """Return the paths on the oc-farm host with their placeholders (owner decision I1).
+
+    The golden directory (from `--oc-golden-dir` or as the OpenCode part
+    recorded it, also in its `~` form) and the oc-farm root, under which
+    every instance's run directory and clone lie. The host name itself is
+    replaced by `host_pattern`, as a whole word only.
+
+    Args:
+        config: The run configuration.
+        document: The report document (`build_report`).
+    """
+    assert isinstance(document, dict), type(document)
+    pairs: list[tuple[str, str]] = [(OC_FARM_ROOT, PLACEHOLDER_OC_FARM)]
+    values = [*_golden_dirs(document), *([config.oc_golden_dir] if config.oc_golden_dir else [])]
+    home = str(Path.home())
+    for value in dict.fromkeys(values):
+        pairs.append((value, PLACEHOLDER_OC_GOLDEN_DIR))
+        if value.startswith(f"{home}/"):
+            pairs.append((f"{PLACEHOLDER_HOME}{value[len(home) :]}", PLACEHOLDER_OC_GOLDEN_DIR))
+    result = sorted(dict(pairs).items(), key=lambda pair: len(pair[0]), reverse=True)
+    return result
+
+
+def host_pattern(config: RunConfig) -> re.Pattern[str] | None:
+    """Return the pattern of the oc-farm host name as a whole word, or None without `--oc-host`."""
+    host = (config.oc_host or "").strip()
+    if not host:
+        return None
+    result = re.compile(rf"(?<![\w.-]){re.escape(host)}(?![\w-])")
+    return result
+
+
+def scrub(
+    value: object, replacements: list[tuple[str, str]], patterns: list[tuple[re.Pattern[str], str]] | None = None
+) -> object:
+    """Return a JSON value with every host directory replaced by its placeholder.
+
+    Args:
+        value: The JSON value.
+        replacements: Exact texts and their placeholders, longest first.
+        patterns: Patterns and their placeholders, applied after the texts
+            (the oc-farm host name as a whole word).
+    """
     if isinstance(value, str):
         text = value
         for raw, placeholder in replacements:
             text = text.replace(raw, placeholder)
+        for pattern, placeholder in patterns or []:
+            text = pattern.sub(placeholder, text)
         return text
     if isinstance(value, dict):
-        result_dict = {str(scrub(key, replacements)): scrub(item, replacements) for key, item in value.items()}
+        result_dict = {
+            str(scrub(key, replacements, patterns)): scrub(item, replacements, patterns) for key, item in value.items()
+        }
         return result_dict
     if isinstance(value, list):
-        result_list = [scrub(item, replacements) for item in value]
+        result_list = [scrub(item, replacements, patterns) for item in value]
         return result_list
     return value
+
+
+def record_replacements(
+    config: RunConfig, run_id: str, document: dict[str, object]
+) -> tuple[list[tuple[str, str]], list[tuple[re.Pattern[str], str]]]:
+    """Return everything `scrub` replaces in the run record: the host directories, the oc-farm paths, the host."""
+    texts = dict(remote_replacements(config, document))
+    texts.update({raw: placeholder for raw, placeholder in host_replacements(config, run_id) if raw not in texts})
+    replacements = sorted(texts.items(), key=lambda pair: len(pair[0]), reverse=True)
+    pattern = host_pattern(config)
+    patterns = [(pattern, PLACEHOLDER_OC_HOST)] if pattern is not None else []
+    result = (replacements, patterns)
+    return result
 
 
 def record_path(out_dir: Path, date: str, commit_sha: str | None, area: str | None, run_id: str) -> Path:

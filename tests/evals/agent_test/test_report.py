@@ -323,6 +323,52 @@ class TestRunRecord(_ReportCase):
         self.assertNotIn(str(self.tmp), result)
         self.assertIn(f"<run> at {FAKE_SHA}", result)
 
+    def test_scrub_replaces_the_oc_farm_host_and_every_path_on_it(self) -> None:
+        # owner decision I1 (2026-12-04): no ssh alias or host name, no path on the oc-farm host
+        golden = str(Path.home() / "src/llmops/config/golden")
+        clone = "~/src/oc-farm/runs/314cdc65-627e-4d3f-b636-43fb1fb68f63/src/biz.dfch.SpecMgr"
+        config = dataclasses.replace(self.config, oc_host="ochost7", skip_opencode=False)
+        golden_check = {
+            "name": "opencode_golden_dir",
+            "status": "ok",
+            "detail": f"{golden} (from the remote ~/.bashrc)",
+            "area": None,
+            "where": "oc-farm",
+            "data": {"value": golden, "source": "the remote ~/.bashrc"},
+        }
+        opencode = {
+            "status": "ok",
+            "reason": "",
+            "oc_host": "ochost7",
+            "instance": {"id": "314cdc65-627e-4d3f-b636-43fb1fb68f63", "clone": clone},
+            "cleanup": {"status": "ok", "detail": "removed on ochost7: not in oc-farm list"},
+            "checks": [golden_check],
+            "commands": [],
+        }
+        document = report.build_report(self._input(config=config, opencode=opencode))
+        document["checks"] = [*document["checks"], golden_check]
+        replacements, patterns = report.record_replacements(config, _RUN_ID, document)
+
+        result = report.scrub(report.build_run_record(document), replacements, patterns)
+
+        text = json.dumps(result)
+        self.assertNotIn("ochost7", text)
+        self.assertNotIn("~/src/oc-farm", text)
+        self.assertNotIn("src/llmops", text)
+        self.assertEqual(result["opencode"]["oc_host"], "<oc-host>")
+        self.assertEqual(result["opencode"]["instance"]["clone"], clone.replace("~/src/oc-farm", "<oc-farm>"))
+        self.assertIn("<oc-golden-dir> (from the remote ~/.bashrc)", text)
+        self.assertIn("oc-farm list", text)  # the program name stays; only the host and its paths go
+
+    def test_the_host_name_is_replaced_as_a_whole_word_only(self) -> None:
+        config = dataclasses.replace(self.config, oc_host="oc")
+
+        result = report.scrub(
+            {"a": "oc", "b": "oc-farm on oc.", "c": "doc oc_x"}, [], [(report.host_pattern(config), "<oc-host>")]
+        )
+
+        self.assertEqual(result, {"a": "<oc-host>", "b": "oc-farm on <oc-host>.", "c": "doc oc_x"})
+
     def test_the_record_name_carries_the_scope_and_a_run_id_against_a_collision(self) -> None:
         out = self.tmp / "records"
         out.mkdir()

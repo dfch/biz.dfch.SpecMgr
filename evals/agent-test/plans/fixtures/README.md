@@ -10,6 +10,8 @@ The files are test data. Do not correct them.
 | `non-canonical.md` | Markdown that `mdformat` changes (setext headings, `*` bullets, a list numbered `1.` three times, blank lines). |
 | `broken.puml` | A PlantUML source without `@enduml` and with an arrow that has no target. |
 | `valid.puml` | A small valid sequence diagram: the text of the `plantuml` area's `validate_plantuml` and `plantuml_encode` steps, encoded by the `cli` area's `plantuml-encode` step (the same expected encoding). |
+| `adopt.svg` | An SVG image with a root `title` and without a specmgr block, as another tool exports it: the `svg` area adopts it with `adopt_svg` (the file stays unchanged). |
+| `prompt-image.svg` | An SVG image without a root `title`: the `create_svg` prompt adopts it with the `title` parameter. |
 | `parse-failure/<d>/...` | One broken document per whole-body domain for the parse-failure steps. |
 
 ## The parse-failure fixtures
@@ -21,7 +23,9 @@ finds the file and returns a `ParseFailureResult`. A domain plan creates the Eng
 directory of the fixture (`docs/<d>/en/ba/`: every fixed id starts with `baddc0de`), copies
 its file there with `cp`, calls the tools, and removes exactly that file with `rm`. The
 `feat` fixture is a feature folder (`feat-0-agent-test-broken/README.md`), copied into the
-feature base directory. The leftover check looks for these ids.
+feature base directory. The `svg` fixture is an SVG file (`<id>-<slug>.svg`) with a valid
+specmgr block and a body that the security allowlist rejects (an `onclick` event handler).
+The leftover check looks for these ids.
 
 | Domain | Fixed id |
 | --- | --- |
@@ -39,3 +43,4 @@ feature base directory. The leftover check looks for these ids.
 | `sysrs` | `baddc0de-0277-4000-8000-000000000012` |
 | `txt` | `baddc0de-0277-4000-8000-000000000013` |
 | `set` | `baddc0de-0277-4000-8000-000000000014` |
+| `svg` | `baddc0de-0277-4000-8000-000000000015` |

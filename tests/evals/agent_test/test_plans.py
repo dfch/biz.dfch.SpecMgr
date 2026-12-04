@@ -24,9 +24,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agent_test import plans, surface
+from agent_test import checks, plans, surface
 from agent_test.config import PLANS_DIR
 from agent_test.plans import PlanError
+from agent_test.workspace import SHARD_DIGITS
 
 from .conftest import PLAN_FILES, SEED_ID, SEED_TITLE, SEED_VALUES, default_surface_answer, write_plans
 
@@ -347,8 +348,32 @@ class TestPlaceholders(_PlansCase):
         result = plans.resolve_step(step, plans.call_values("specmgr", SEED_VALUES))
 
         self.assertIn("seed.dec_main.shard", plans.seed_placeholder_names(sut.seed.documents))
-        self.assertEqual(SEED_VALUES["seed.dec_main.shard"], SEED_ID[: plans.SEED_SHARD_DIGITS])
+        self.assertEqual(SEED_VALUES["seed.dec_main.shard"], SEED_ID[:SHARD_DIGITS])
         self.assertEqual(result.expect[1].value, f"/run-dir/data/docs/dec/de/{SEED_ID[:2]}/{SEED_ID}-")
+
+    def test_a_feat_seed_has_no_shard_and_its_shard_placeholder_fails_at_plan_load(self) -> None:
+        # review finding S2: a feature has no shard directory (its id is its folder name)
+        feat = '\n[[document]]\nname = "feat_main"\ntype = "feat"\ntitle = "A feature"\n\n[[step]]'
+        seed = PLAN_FILES["seed.toml"].replace("\n[[step]]", feat, 1)
+        changes = {
+            "seed.toml": seed,
+            **self._dec('{ regex = "not a canonical" }', "{ contains = '{{seed.feat_main.shard}}' }"),
+        }
+
+        names = plans.seed_placeholder_names(
+            plans.load_plan_set(write_plans(self.tmp / "ok", {"seed.toml": seed})).seed.documents
+        )
+        error = self._error(changes)
+
+        self.assertIn("seed.feat_main.path", names)
+        self.assertNotIn("seed.feat_main.shard", names)
+        self.assertIn("unknown placeholder {{seed.feat_main.shard}}", error)
+
+    def test_the_shard_width_has_one_definition(self) -> None:
+        # review finding S1: the placement rule and the shard placeholder use the same constant
+        self.assertEqual(SHARD_DIGITS, 2)
+        self.assertFalse(hasattr(plans, "SEED_SHARD_DIGITS"))
+        self.assertFalse(hasattr(checks, "SHARD_DIGITS") and checks.SHARD_DIGITS is not SHARD_DIGITS)
 
 
 class TestOwnership(_PlansCase):

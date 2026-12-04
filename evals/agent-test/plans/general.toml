@@ -167,7 +167,7 @@ END CONTENT>>>
 expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
 expect = [
   { is_error = true },
-  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt' or 'set'" },
+  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set' or 'svg'" },
 ]
 
 [[step]]
@@ -450,7 +450,7 @@ Call the tool edit with exactly these arguments and no other argument:
 expected = "an error: the server's argument validation rejects the type abc and lists the 14 allowed whole-body types (a pydantic literal_error that starts with: Input should be 'req', 'uc', ...); that error is the expected text."
 expect = [
   { is_error = true },
-  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt' or 'set'" },
+  { contains = "Input should be 'req', 'uc', 'tsk', 'qa', 'prb', 'gol', 'rsk', 'dec', 'sop', 'feat', 'vcr', 'sysrs', 'txt', 'set' or 'svg'" },
 ]
 
 [[step]]

@@ -719,7 +719,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "~/src/biz.dfch.LlmOps.tree/feat-11/.specmgr/feat/feat-11-opencode-container-fleet-parallel-sessions-in-docker/config/golden (from the remote ~/.bashrc)"
+      "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
     },
     {
       "name": "opencode_launch",
@@ -927,7 +927,7 @@
   "opencode": {
     "status": "failed",
     "reason": "opencode_harness: installed agent doc-repairer: not listed by OpenCode",
-    "oc_host": "jsys0",
+    "oc_host": "<oc-host>",
     "commit_sha": "29f731a72cbef70cf0851c8afb28bd2ab130895d",
     "instance": {
       "launch_image": {
@@ -936,7 +936,7 @@
       },
       "id": "9ffa224e-756c-4c9f-9974-a057a9123e2b",
       "container": "oc-9ffa224e-756c-4c9f-9974-a057a9123e2b",
-      "clone": "~/src/oc-farm/runs/9ffa224e-756c-4c9f-9974-a057a9123e2b/src/biz.dfch.SpecMgr",
+      "clone": "<oc-farm>/runs/9ffa224e-756c-4c9f-9974-a057a9123e2b/src/biz.dfch.SpecMgr",
       "api_up_after_s": 25.2,
       "api_polls": 3,
       "checkout_epoch": 1796215288.0
@@ -1030,7 +1030,7 @@
       {
         "name": "opencode_golden_dir",
         "status": "ok",
-        "detail": "~/src/biz.dfch.LlmOps.tree/feat-11/.specmgr/feat/feat-11-opencode-container-fleet-parallel-sessions-in-docker/config/golden (from the remote ~/.bashrc)"
+        "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
       },
       {
         "name": "opencode_launch",

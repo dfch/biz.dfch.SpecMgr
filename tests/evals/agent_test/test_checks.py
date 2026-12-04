@@ -338,12 +338,12 @@ class TestDataFiles(_ContextCase):
         self._write(_DEC_FILE)
         self._write(_DEC_VARIANT)
         self._write("data/feat/feat-0-a/README.md")
-        (self.run_dir / "data/docs/req/fr").mkdir(parents=True)
+        (self.run_dir / "data/docs/req/zz").mkdir(parents=True)
 
         result = checks.data_files(self.run_dir)
 
         self.assertEqual(result.english, (f"/run-dir/{_DEC_FILE}", "/run-dir/data/feat/feat-0-a/README.md"))
-        self.assertEqual(result.variants, {("dec", "de"): (f"/run-dir/{_DEC_VARIANT}",), ("req", "fr"): ()})
+        self.assertEqual(result.variants, {("dec", "de"): (f"/run-dir/{_DEC_VARIANT}",), ("req", "zz"): ()})
         self.assertEqual(result.misplaced, ())
         self.assertEqual(result.documents, 3)
 
@@ -356,6 +356,10 @@ class TestDataFiles(_ContextCase):
             "data/docs/dec/en/a1/a1-notes.txt",  # not a document
             "data/docs/dec/eng/a1/a1-x.md",  # not a language directory
             "data/docs/stray.md",  # outside every type directory
+            f"data/docs/svg/en/a1/{_DEC_ID}-a.md",  # a markdown file in the svg domain
+            f"data/docs/dec/en/a1/{_DEC_ID}-a.svg",  # an svg file in a markdown domain
+            f"data/docs/feat/en/a1/{_DEC_ID}-a.md",  # feat lives under data/feat/, never under data/docs/
+            f"data/docs/Dec/en/a1/{_DEC_ID}-a.md",  # not a type name
         )
         for relative in cases:
             with self.subTest(relative):
@@ -366,6 +370,39 @@ class TestDataFiles(_ContextCase):
                 self.assertEqual(result.misplaced, (f"/run-dir/{relative}",))
                 self.assertEqual(result.english, ())
                 (self.run_dir / relative).unlink()
+
+    def test_an_svg_document_is_sharded_with_its_own_suffix(self) -> None:
+        self._write(f"data/docs/svg/en/a1/{_DEC_ID}-a.svg")
+        self._write(f"data/docs/svg/de/a1/{_DEC_ID}-a.svg")
+
+        result = checks.data_files(self.run_dir)
+
+        self.assertEqual(result.english, (f"/run-dir/data/docs/svg/en/a1/{_DEC_ID}-a.svg",))
+        self.assertEqual(result.variants, {("svg", "de"): (f"/run-dir/data/docs/svg/de/a1/{_DEC_ID}-a.svg",)})
+        self.assertEqual(result.misplaced, ())
+
+    def test_an_empty_language_directory_counts_only_under_a_type_directory(self) -> None:
+        # the empty language directories come from the same classification as the files (review finding S3)
+        for relative in ("data/docs/feat/de", "data/docs/Dec/de", "data/docs/x1/de", "data/docs/req/deu"):
+            (self.run_dir / relative).mkdir(parents=True)
+        (self.run_dir / "data/docs/req/de").mkdir(parents=True)
+
+        result = checks.data_files(self.run_dir)
+
+        self.assertEqual(result.variants, {("req", "de"): ()})
+
+    def test_the_placement_rule_checks_the_type_the_language_and_the_suffix(self) -> None:
+        cases = {
+            ("dec", "en", "a1", f"{_DEC_ID}-a.md"): True,
+            ("svg", "en", "a1", f"{_DEC_ID}-a.svg"): True,
+            ("svg", "en", "a1", f"{_DEC_ID}-a.md"): False,
+            ("dec", "en", "a1", f"{_DEC_ID}-a.svg"): False,
+            ("feat", "en", "a1", f"{_DEC_ID}-a.md"): False,
+            ("dec-x", "en", "a1", f"{_DEC_ID}-a.md"): False,
+        }
+        for relative, expected in cases.items():
+            with self.subTest(relative):
+                self.assertIs(checks.is_sharded_placement(relative), expected)
 
 
 class TestSeedSet(_ContextCase):
@@ -521,6 +558,22 @@ class TestLint(_ContextCase):
 
         self.assertEqual(result.status, checkbase.CHECK_FAILED)
         self.assertIn("1 layout violations", result.detail)
+
+    def test_each_message_names_only_its_own_lines(self) -> None:
+        # review finding I2: the layout message names the layout violations, the failure message the failures
+        self._write(_DEC_FILE)
+        violation = f"✗ /run-dir/data/docs/dec/en/{_DEC_ID}-b.md (dec): layout violation: missing shard dir"
+        failure = f"✗ /run-dir/{_DEC_FILE} (dec): bad"
+        self._answer(f"{violation}\n{failure}\nsummary: linted=1 failed=1 skipped=0 layout=1\n", 2)
+
+        result = checks.check_lint(self._context())
+
+        layout = next(line for line in result.detail.split("; ") if "layout violations" in line)
+        failed = next(line for line in result.detail.split("; ") if "failed to lint" in line)
+        self.assertIn("missing shard dir", layout)
+        self.assertNotIn(": bad", layout)
+        self.assertIn(": bad", failed)
+        self.assertNotIn("missing shard dir", failed)
 
     def test_a_summary_without_the_layout_counter_fails(self) -> None:
         self._write(_DEC_FILE)

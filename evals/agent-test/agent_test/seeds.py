@@ -25,7 +25,8 @@ the listing must have that title. The row gives the values of the
 placeholders `{{seed.<name>}}` (the id), `{{seed.<name>.id}}`,
 `{{seed.<name>.path}}` and `{{seed.<name>.title}}` of the later plans;
 `{{seed.<name>.shard}}` is derived from the id (its first two characters,
-the shard directory of the sharded layout of feat-245).
+the shard directory of the sharded layout of feat-245); a `feat` seed has
+no shard (its id is its folder name), so it has no `shard` value.
 
 The ids come from the server, never from the agent's report.
 """
@@ -34,7 +35,8 @@ from __future__ import annotations
 
 from . import expressions
 from .mcpclient import ContainerClient, ToolAnswer
-from .plans import PLACEHOLDER_SEED_PREFIX, SEED_ATTRIBUTES, SEED_SHARD_ATTRIBUTE, SEED_SHARD_DIGITS, SeedDocument
+from .plans import PLACEHOLDER_SEED_PREFIX, SEED_SHARD_ATTRIBUTE, SeedDocument, seed_attributes
+from .workspace import SHARD_DIGITS
 
 #: The page size of the listing calls (the cap of every `list_<d>` tool).
 LIST_PAGE_SIZE: int = 100
@@ -98,7 +100,8 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
 
     Returns:
         The value per placeholder name (`seed.<name>`, `seed.<name>.id`,
-        `seed.<name>.path`, `seed.<name>.title`, `seed.<name>.shard`).
+        `seed.<name>.path`, `seed.<name>.title`, and `seed.<name>.shard`
+        for every type but `feat`).
 
     Raises:
         RuntimeError: A listing failed, or a document's title is in no
@@ -121,8 +124,8 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
         row = rows[0]
         base = f"{PLACEHOLDER_SEED_PREFIX}{document.name}"
         result[base] = str(row["id"])
-        for attribute in SEED_ATTRIBUTES:
-            value = row["id"][:SEED_SHARD_DIGITS] if attribute == SEED_SHARD_ATTRIBUTE else row.get(attribute)
+        for attribute in seed_attributes(document.type):
+            value = row["id"][:SHARD_DIGITS] if attribute == SEED_SHARD_ATTRIBUTE else row.get(attribute)
             result[f"{base}.{attribute}"] = value if isinstance(value, str) else ""
     if problems:
         raise RuntimeError("the seed documents could not be resolved: " + "; ".join(problems))

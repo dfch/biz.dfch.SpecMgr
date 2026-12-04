@@ -841,8 +841,8 @@ def _write_report(context: RunContext, data: report.ReportInput, record: Path | 
     write_result(context, report.REPORT_JSON_NAME, document)
     (context.results_dir / report.REPORT_MD_NAME).write_text(report.render_markdown(document), encoding="utf-8")
     if record is not None:
-        replacements = report.host_replacements(context.config, context.run_id)
-        report.write_json(record, report.scrub(report.build_run_record(document), replacements))
+        replacements, patterns = report.record_replacements(context.config, context.run_id, document)
+        report.write_json(record, report.scrub(report.build_run_record(document), replacements, patterns))
     return document
 
 

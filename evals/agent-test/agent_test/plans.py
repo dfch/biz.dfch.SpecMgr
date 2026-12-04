@@ -139,13 +139,18 @@ PLACEHOLDER_SEED_PREFIX: str = "seed."
 SEED_ATTRIBUTES: tuple[str, ...] = ("id", "path", "title", "shard")
 
 #: The derived seed attribute `{{seed.<name>.shard}}`: the first
-#: `SEED_SHARD_DIGITS` characters of the id, the name of the document's
-#: shard directory in the sharded layout of feat-245
-#: (`docs/<type>/<language>/<shard>/<id>-<slug>.md`). A placeholder cannot
-#: slice an id, so a path check of a seed document's variant names its
-#: shard through this attribute and keeps an exact `contains` check.
+#: `SHARD_DIGITS` characters of the id (`workspace.SHARD_DIGITS`), the name
+#: of the document's shard directory in the sharded layout of feat-245
+#: (`docs/<type>/<language>/<shard>/<id>-<slug>.<suffix>`). A placeholder
+#: cannot slice an id, so a path check of a seed document's variant names
+#: its shard through this attribute and keeps an exact `contains` check.
+#: A `feat` document has no shard (its id is its folder name under
+#: `data/feat/`), so a `feat` seed has no `shard` attribute and a
+#: `{{seed.<feat seed>.shard}}` placeholder fails at plan load.
 SEED_SHARD_ATTRIBUTE: str = "shard"
-SEED_SHARD_DIGITS: int = 2
+
+#: The document type without a shard directory (Phase 280, review finding S2).
+UNSHARDED_TYPE: str = "feat"
 
 #: The `{{run.<name>}}` values: fixed paths inside the container.
 RUN_VALUES: dict[str, str] = {
@@ -430,7 +435,18 @@ def seed_placeholder_names(documents: tuple[SeedDocument, ...]) -> set[str]:
     for document in documents:
         base = f"{PLACEHOLDER_SEED_PREFIX}{document.name}"
         result.add(base)
-        result.update(f"{base}.{attribute}" for attribute in SEED_ATTRIBUTES)
+        result.update(f"{base}.{attribute}" for attribute in seed_attributes(document.type))
+    return result
+
+
+def seed_attributes(document_type: str) -> tuple[str, ...]:
+    """Return the attributes a seed document of a type has (no `shard` for `feat`)."""
+    assert isinstance(document_type, str), type(document_type)
+    result = tuple(
+        attribute
+        for attribute in SEED_ATTRIBUTES
+        if attribute != SEED_SHARD_ATTRIBUTE or document_type != UNSHARDED_TYPE
+    )
     return result
 
 

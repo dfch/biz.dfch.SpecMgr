@@ -22,7 +22,7 @@ real loader; nothing starts Docker or an agent:
 - the `seed` plan: two documents per whole-body domain, created in an order
   in which a cited document exists, and one `list_references` step per
   domain;
-- the 14 domain plans: what each one owns against a recorded surface
+- the 15 domain plans: what each one owns against a recorded surface
   (`fixtures/surface-recorded.json`, the `surface.json` of a real run
   without its counts), the required steps, the status steps against the
   state machines of `src/`, and that no step changes a seed document;
@@ -43,6 +43,7 @@ from agent_test import expressions, plans, surface, transcript
 from agent_test.config import FIXTURES_SOURCE_DIR, PLANS_DIR
 from agent_test.driver import parse_result_event
 from agent_test.transcript import STATUS_MATCHED
+from agent_test.workspace import SHARD_DIGITS
 
 from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
@@ -71,7 +72,11 @@ BROKEN_IDS: dict[str, str] = {
     "sysrs": "baddc0de-0277-4000-8000-000000000012",
     "txt": "baddc0de-0277-4000-8000-000000000013",
     "set": "baddc0de-0277-4000-8000-000000000014",
+    "svg": "baddc0de-0277-4000-8000-000000000015",
 }
+
+#: The file suffix of a document per domain (feat-275: `svg` is the one non-markdown domain).
+SUFFIXES: dict[str, str] = {domain: ".svg" if domain == "svg" else ".md" for domain in WHOLE_BODY_DOMAINS}
 
 #: The items of the `uc` domain that other areas own (Design Notes "Areas and ownership").
 UC_ITEMS_OF_OTHER_AREAS: frozenset[str] = frozenset(
@@ -176,7 +181,7 @@ def _fixture_path(domain: str) -> Path:
     if domain == "feat":
         result = folder / BROKEN_IDS[domain] / "README.md"
         return result
-    files = sorted(folder.glob("*.md"))
+    files = sorted(folder.glob(f"*{SUFFIXES[domain]}"))
     assert len(files) == 1, files
     result = files[0]
     return result
@@ -194,11 +199,11 @@ class _PlansCase(unittest.TestCase):
 
 
 class TestIndex(_PlansCase):
-    def test_seed_is_first_and_the_14_domains_follow_in_canonical_order(self) -> None:
+    def test_seed_is_first_and_the_15_domains_follow_in_canonical_order(self) -> None:
         result = self.plan_set.areas
 
         self.assertEqual(result[: 1 + len(DOMAINS)], ("seed", *DOMAINS))
-        self.assertEqual(len(DOMAINS), 14)
+        self.assertEqual(len(DOMAINS), 15)
 
     def test_every_plan_runs_against_the_stdio_entry_only(self) -> None:
         for area in ("seed", *DOMAINS):
@@ -210,7 +215,7 @@ class TestSeedPlan(_PlansCase):
     def test_two_documents_per_domain_with_stable_names_and_distinct_titles(self) -> None:
         documents = self.plan_set.seed.documents
 
-        self.assertEqual(len(documents), 28)
+        self.assertEqual(len(documents), 2 * len(DOMAINS))
         for domain in DOMAINS:
             with self.subTest(domain):
                 mine = [document for document in documents if document.type == domain]
@@ -223,7 +228,9 @@ class TestSeedPlan(_PlansCase):
             with self.subTest(document.name):
                 step = steps[document.name]
                 self.assertEqual(step.item, f"create_{document.type}")
-                heading = f"# Feature: {document.title}" if document.type == "feat" else f"# {document.title}"
+                heading = {"feat": f"# Feature: {document.title}", "svg": f"<title>{document.title}</title>"}.get(
+                    document.type, f"# {document.title}"
+                )
                 self.assertIn(f"\n{heading}\n", step.instruction)
 
     def test_a_cited_document_is_created_by_an_earlier_step(self) -> None:
@@ -279,7 +286,9 @@ class TestOwnership(_PlansCase):
                 }
                 owns = self.plan_set.plan(domain).owns
 
-                self.assertEqual(len(tools), 8 if domain == "feat" else 7)
+                if domain == "svg":
+                    tools.add("adopt_svg")
+                self.assertEqual(len(tools), 8 if domain in ("feat", "svg") else 7)
                 self.assertEqual(set(owns[surface.KIND_TOOL]), tools)
                 self.assertEqual(set(owns[surface.KIND_RESOURCE]), resources)
                 others = (surface.KIND_RESOURCE_TEMPLATE, surface.KIND_PROMPT, surface.KIND_CLI)
@@ -310,7 +319,7 @@ class TestOwnership(_PlansCase):
             item
             for item in unowned - UC_ITEMS_OF_OTHER_AREAS
             if domain_item.fullmatch(item)
-            or item == "set_feat_id"
+            or item in ("set_feat_id", "adopt_svg")
             or any(item.startswith(f"specmgr://{domain}/") for domain in DOMAINS)
         }
 
@@ -429,7 +438,7 @@ class TestDomainPlans(_PlansCase):
                 self.assertEqual(steps["broken-rm"].command, f"rm {target}")
                 self.assertIn(target, steps["broken-unchanged"].command)
                 for text in texts:
-                    for found in re.findall(r"\{\{run\.docs_dir\}\}/\S*?\.md", text):
+                    for found in re.findall(r"\{\{run\.docs_dir\}\}/\S*?\.(?:md|svg)", text):
                         self.assertEqual(found, target)
 
     def test_the_created_document_path_is_checked_in_the_shard_of_its_id(self) -> None:
@@ -479,7 +488,9 @@ class TestFixtures(unittest.TestCase):
 
                 self.assertFalse(result.valid)
                 self.assertEqual(len(result.errors), 1)
-                self.assertIn("of the normalized body", result.errors[0].message)
+                # svg (feat-275) names the line of the file; the markdown domains the line of the normalized body
+                where = "(file line " if domain == "svg" else "of the normalized body"
+                self.assertIn(where, result.errors[0].message)
                 self.assertTrue(result.errors[0].message.startswith(f"{domain} validate: "), result.errors[0].message)
 
     def test_the_fixed_ids_are_distinct(self) -> None:
@@ -547,7 +558,7 @@ class TestShippedPlansAgainstTheRealTranscripts(unittest.TestCase):
                     self.assertTrue(any(item.operator != expressions.OP_IS_ERROR for item in step.expect))
 
 
-#: The areas of Tasks 230.120 to 230.140, in run order after the 14 domains (`prompts` last).
+#: The areas of Tasks 230.120 to 230.140, in run order after the 15 domains (`prompts` last).
 CROSS_CUTTING_AREAS: tuple[str, ...] = (
     "i18n",
     "references-diagrams",
@@ -561,7 +572,7 @@ CROSS_CUTTING_AREAS: tuple[str, ...] = (
     "prompts",
 )
 
-#: The 13 language-aware domains (every whole-body domain except `feat`).
+#: The 14 language-aware domains (every whole-body domain except `feat`).
 LANGUAGE_DOMAINS: tuple[str, ...] = tuple(domain for domain in DOMAINS if domain != "feat")
 
 #: The tools that only read: the `transports` area may call nothing else.
@@ -605,7 +616,7 @@ class TestFullOwnership(_PlansCase):
         self.assertEqual(result.problems, [])
         self.assertEqual({kind: items for kind, items in result.unowned.items() if items}, {})
         self.assertEqual(set(owners), registered)
-        self.assertEqual(len(registered), 216)
+        self.assertEqual(len(registered), 229)
 
     def test_each_cross_cutting_area_owns_what_the_design_notes_assign_to_it(self) -> None:
         owners = self.plan_set.owners()
@@ -696,6 +707,10 @@ class TestI18nPlan(_PlansCase):
         steps = self.steps("i18n")
         for domain in LANGUAGE_DOMAINS:
             with self.subTest(domain):
+                if domain == "svg":
+                    # an svg image has no headings: only its root title is German
+                    self.assertIn("<title>Kontextdiagramm des Partnerportals</title>", steps["create-svg"].instruction)
+                    continue
                 headings = re.findall(r"^#{2,6} (.+)$", steps[f"create-{domain}"].instruction, re.MULTILINE)
                 translated = [heading for heading in headings if heading in table]
                 self.assertGreaterEqual(len(translated), 1)
@@ -717,6 +732,35 @@ class TestI18nPlan(_PlansCase):
                 self.assertTrue(steps[name].expects_error)
                 self.assertIn("feat documents are always English", _operand(steps[name], "contains"))
         self.assertEqual(steps["no-variant-left"].kind, "shell")
+
+    def test_every_variant_path_names_the_shard_of_its_seed_document(self) -> None:
+        # review finding G1: two checks per language-aware domain (the listed path and the deleted path)
+        steps = self.steps("i18n")
+        for domain in LANGUAGE_DOMAINS:
+            with self.subTest(domain):
+                shard = f"{{{{seed.{domain}_main.shard}}}}"
+                listed = _operand(steps[f"list-de-{domain}"], expressions.OP_CONTAINS, "results.0.path")
+                deleted = _operand(steps[f"delete-{domain}"], expressions.OP_REGEX, "")
+
+                self.assertEqual(listed, f"{{{{run.docs_dir}}}}/{domain}/de/{shard}/{{{{seed.{domain}_main}}}}-")
+                self.assertTrue(
+                    deleted.startswith(f"^{{{{run.docs_dir}}}}/{domain}/de/{shard}/{{{{seed.{domain}_main}}}}-"),
+                    deleted,
+                )
+                self.assertTrue(deleted.endswith(f"\\{SUFFIXES[domain]}$"), deleted)
+        texts = "\n".join(str(item.value) for step in steps.values() for item in step.expect)
+
+        def contained(step: plans.Step) -> str:
+            return " ".join(str(item.value) for item in step.expect if item.operator == expressions.OP_CONTAINS)
+
+        # plus the variant path of `languages` and the existing-variant error of `create-existing` (both dec)
+        self.assertIn(
+            "{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-", contained(steps["languages"])
+        )
+        self.assertIn(
+            "{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-", contained(steps["create-existing"])
+        )
+        self.assertEqual(texts.count(".shard}}"), 2 * len(LANGUAGE_DOMAINS) + 2)
 
     def test_no_i18n_step_changes_an_english_seed_document(self) -> None:
         for step in self.plan_set.plan("i18n").steps:
@@ -743,6 +787,22 @@ class TestReferencesDiagramsPlan(_PlansCase):
         self.assertTrue(steps["broken-rm"].command.startswith("rm {{run."))
         self.assertEqual(_operand(steps["broken-list-after"], "equals", "total"), 2)
 
+    def test_every_fixture_path_is_in_the_english_shard_of_the_broken_use_case(self) -> None:
+        # review finding G1: the sharded paths of feat-245 (Task 270.110)
+        steps = self.steps("references-diagrams")
+        name = _fixture_path("uc").name
+        target = f"{{{{run.docs_dir}}}}/uc/en/ba/{name}"
+        paths = [str(item.value) for step in steps.values() for item in step.expect if item.path == "path"]
+
+        self.assertEqual(
+            steps["broken-cp"].command,
+            f"mkdir -p {{{{run.docs_dir}}}}/uc/en/ba && cp {{{{run.fixtures}}}}/parse-failure/uc/{name} "
+            "{{run.docs_dir}}/uc/en/ba/",
+        )
+        self.assertEqual(steps["broken-rm"].command, f"rm {target}")
+        self.assertGreaterEqual(len(paths), 3)
+        self.assertEqual(set(paths), {target})
+
 
 class TestGeneralPlan(_PlansCase):
     def test_the_generic_tools_work_on_an_own_document_that_is_deleted_again(self) -> None:
@@ -758,6 +818,14 @@ class TestGeneralPlan(_PlansCase):
         self.assertIs(_operand(steps["mdformat-changed"], "equals", ""), True)
         self.assertIs(_operand(steps["mdformat-unchanged"], "equals", ""), False)
         self.assertTrue(steps["format-rm"].command.startswith("rm {{run.dir}}/"))
+
+    def test_the_deleted_document_path_is_checked_in_the_shard_of_its_id(self) -> None:
+        # review finding G1: the created-document regex of Task 270.140
+        operand = _operand(self.steps("general")["delete"], expressions.OP_REGEX, "")
+
+        self.assertEqual(
+            operand, "^{{run.docs_dir}}/txt/en/([0-9a-f]{2})/\\1[0-9a-f-]{34}-agent-test-general-notes\\.md$"
+        )
 
 
 class TestSimilarityPlan(_PlansCase):
@@ -800,7 +868,10 @@ class TestResourcesPlan(_PlansCase):
         for domain in DOMAINS:
             with self.subTest(domain):
                 base = _operand(step, "equals", f"domains.{domain}.base_dir")
-                self.assertTrue(base.startswith(("{{run.docs_dir}}/", "{{run.feat_dir}}")), base)
+                # review finding G1: the English base directory of feat-245, not only the prefix
+                expected = "{{run.feat_dir}}" if domain == "feat" else f"{{{{run.docs_dir}}}}/{domain}/en"
+                self.assertEqual(base, expected)
+        self.assertEqual(_operand(step, "length", "domains"), len(DOMAINS))
         self.assertEqual(_operand(step, "equals", "plantuml.selected"), "url")
         self.assertIs(_operand(step, "equals", "similarity.disabled"), False)
 
@@ -887,6 +958,20 @@ class TestHarnessPlan(_PlansCase):
         for entry in bundle["files"]:
             with self.subTest(entry["path"]):
                 self.assertIn(re.escape(f"./{entry['path']}"), listed)
+
+
+class TestPromptsRepairPlan(_PlansCase):
+    def test_the_repair_step_copies_the_fixture_into_the_english_shard_of_its_id(self) -> None:
+        # review finding G1: the server sees the copied fixture only in the sharded layout (Task 270.120)
+        step = self.steps("prompts")["repair"]
+        identifier = "baddc0de-0277-4000-8000-0000000000f1"
+        target = "{{run.docs_dir}}/req/en/ba/baddc0de-0277-4000-8000-0000000000f1-broken-requirement-fixture.md"
+
+        self.assertTrue(step.arguments.startswith(f"req {identifier} "), step.arguments[:60])
+        self.assertIn(
+            f"mkdir -p {{{{run.docs_dir}}}}/req/en/ba && cp {{{{run.fixtures}}}}/req-broken.md {target}", step.arguments
+        )
+        self.assertEqual(identifier[:SHARD_DIGITS], "ba")
 
 
 class TestPromptsPlan(_PlansCase):

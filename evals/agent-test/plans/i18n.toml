@@ -1,19 +1,20 @@
-# The `i18n` area: language variants of the 13 language-aware domains (feat-197-i18n, DEC 38efdb66).
+# The `i18n` area: language variants of the 14 language-aware domains (feat-197-i18n, DEC 38efdb66).
 #
-# For each of the 13 domains the area creates the German (`de`) variant of the seed document `<d>_main`
+# For each of the 14 domains the area creates the German (`de`) variant of the seed document `<d>_main`
 # with `create_<d>(language="de", id=<the EN id>)`: the whole text of the variant is in the step; its
 # fixed-text headings are translated with the shipped `de` heading table (read first through the
 # resource template `specmgr://i18n/headings/de`; `txt` translates only `## Updates`, the headings of its
-# opaque body stay as they are), its title is German, the prose stays English. Then, per domain, the
+# opaque body stay as they are; `svg` has no headings, only its root title is German), its title is German,
+# the prose stays English. Then, per domain, the
 # variant is read with `get_<d>(language="de")` (the parsed model has the canonical keys) and listed with
 # `list_<d>(language="de")`, and the English listing is checked to still show the two seed documents only.
 # Then `list_languages`, `check_translation_drift` (clean, and with drift after an `edit` with `language`),
 # the other generic tools with `language`, the guard errors (a wrong language shape, a language without a
 # table, a variant without its EN source, an existing variant, `feat` is always English), and at the end the
-# 13 variants are deleted with `delete(language="de")`, so no variant is left (a `find` proves it).
+# 14 variants are deleted with `delete(language="de")`, so no variant is left (a `find` proves it).
 # The seed documents themselves are never changed: a variant is its own file under `docs/<d>/de/`.
 area = 'i18n'
-description = 'the language variants (de) of the 13 language-aware domains, the language tools, and the feat rejection.'
+description = 'the language variants (de) of the 14 language-aware domains, the language tools, and the feat rejection.'
 
 [owns]
 tools = ["list_languages", "check_translation_drift"]
@@ -874,6 +875,37 @@ expect = [
 ]
 
 [[step]]
+id = 'i18n.create-svg'
+kind = 'tool'
+item = 'create_svg'
+instruction = '''
+Call the tool create_svg with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "de"
+- id: "{{seed.svg_main}}"
+<<<BEGIN CONTENT
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+<title>Kontextdiagramm des Partnerportals</title>
+<desc>The partner portal and the key service. Shows REQ {{seed.req_main}}: API key issuance latency, and DEC {{seed.dec_main}}: Use an API gateway for key issuance.</desc>
+<rect x="10" y="30" width="120" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="70" y="65" font-family="sans-serif" font-size="13" text-anchor="middle">Partnerportal</text>
+<rect x="190" y="30" width="120" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="250" y="65" font-family="sans-serif" font-size="13" text-anchor="middle">Schluesseldienst</text>
+<line x1="130" y1="60" x2="190" y2="60" stroke="#333333"/>
+</svg>
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the German variant: the same id as the English seed document, the type svg, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.svg_main}}' },
+  { path = 'type', equals = 'svg' },
+  { path = 'status', equals = 'draft' },
+  { path = 'version', equals = '1.0.0' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
 id = 'i18n.get-req'
 kind = 'tool'
 item = 'get_req'
@@ -1521,6 +1553,56 @@ expect = [
   { contains = '"title":"{{seed.set_main.title}}"' },
   { not_contains = 'Basislinie des Partnerportals' },
   { not_contains = '/set/de/' },
+]
+
+[[step]]
+id = 'i18n.get-svg'
+kind = 'tool'
+item = 'get_svg'
+instruction = '''
+Call the tool get_svg with exactly these arguments and no other argument:
+- id: "{{seed.svg_main}}"
+- language: "de"
+'''
+expected = 'the parsed German variant: the shared id and the German root title.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.svg_main}}' },
+  { path = 'frontmatter.type', equals = 'svg' },
+  { path = 'title', equals = 'Kontextdiagramm des Partnerportals' },
+]
+
+[[step]]
+id = 'i18n.list-de-svg'
+kind = 'tool'
+item = 'list_svg'
+instruction = '''
+Call the tool list_svg with exactly these arguments and no other argument:
+- language: "de"
+'''
+expected = 'the German listing with exactly one row: the variant, with the German title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.svg_main}}' },
+  { path = 'results.0.title', equals = 'Kontextdiagramm des Partnerportals' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/svg/de/{{seed.svg_main.shard}}/{{seed.svg_main}}-' },
+]
+
+[[step]]
+id = 'i18n.list-en-svg'
+kind = 'tool'
+item = 'list_svg'
+instruction = 'Call the tool list_svg without arguments.'
+expected = 'the English listing with the two seed documents only (the variant is not listed).'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.svg_main.title}}"' },
+  { not_contains = 'Kontextdiagramm des Partnerportals' },
+  { not_contains = '/svg/de/' },
 ]
 
 [[step]]
@@ -2346,6 +2428,22 @@ expect = [
 ]
 
 [[step]]
+id = 'i18n.delete-svg'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "svg"
+- id: "{{seed.svg_main}}"
+- language: "de"
+'''
+expected = 'the path of the deleted German variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/svg/de/{{seed.svg_main.shard}}/{{seed.svg_main}}-[a-z0-9-]+\.svg$' },
+]
+
+[[step]]
 id = 'i18n.languages-after'
 kind = 'tool'
 item = 'list_languages'
@@ -2379,7 +2477,7 @@ expect = [
 [[step]]
 id = 'i18n.no-variant-left'
 kind = 'shell'
-command = "find {{run.docs_dir}} -regex '{{run.docs_dir}}/[^/]*/de/.*' -name '*.md'"
+command = "find {{run.docs_dir}} -regex '{{run.docs_dir}}/[^/]*/de/.*' -type f"
 expected = 'the exit code 0 and no output: no variant file is left.'
 expect = [
   { exit_code = 0 },

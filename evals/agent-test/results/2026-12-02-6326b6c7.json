@@ -1854,7 +1854,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "~/src/biz.dfch.LlmOps.tree/feat-11/.specmgr/feat/feat-11-opencode-container-fleet-parallel-sessions-in-docker/config/golden (from the remote ~/.bashrc)"
+      "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
     },
     {
       "name": "opencode_launch",
@@ -1954,7 +1954,7 @@
   "opencode": {
     "status": "ok",
     "reason": "",
-    "oc_host": "jsys0",
+    "oc_host": "<oc-host>",
     "commit_sha": "6326b6c733dd693da1aeb00dc92cdb47b1448da5",
     "instance": {
       "launch_image": {
@@ -1963,7 +1963,7 @@
       },
       "id": "314cdc65-627e-4d3f-b636-43fb1fb68f63",
       "container": "oc-314cdc65-627e-4d3f-b636-43fb1fb68f63",
-      "clone": "~/src/oc-farm/runs/314cdc65-627e-4d3f-b636-43fb1fb68f63/src/biz.dfch.SpecMgr",
+      "clone": "<oc-farm>/runs/314cdc65-627e-4d3f-b636-43fb1fb68f63/src/biz.dfch.SpecMgr",
       "api_up_after_s": 25.5,
       "api_polls": 3,
       "checkout_epoch": 1796214449.0
@@ -2057,7 +2057,7 @@
       {
         "name": "opencode_golden_dir",
         "status": "ok",
-        "detail": "~/src/biz.dfch.LlmOps.tree/feat-11/.specmgr/feat/feat-11-opencode-container-fleet-parallel-sessions-in-docker/config/golden (from the remote ~/.bashrc)"
+        "detail": "<oc-golden-dir> (from the remote ~/.bashrc)"
       },
       {
         "name": "opencode_launch",

@@ -70,6 +70,14 @@
   "get_set_template",
   "list_set",
   "parse_set",
+  "adopt_svg",
+  "create_svg",
+  "get_svg",
+  "get_svg_example",
+  "get_svg_schema",
+  "get_svg_template",
+  "list_svg",
+  "parse_svg",
   "create_uc",
   "get_uc",
   "get_uc_diagram",
@@ -146,6 +154,9 @@
   "specmgr://txt/template",
   "specmgr://set/example",
   "specmgr://set/template",
+  "specmgr://svg/example",
+  "specmgr://svg/rules",
+  "specmgr://svg/template",
   "specmgr://uc/example",
   "specmgr://uc/plantuml",
   "specmgr://uc/plantuml-example",
@@ -417,6 +428,25 @@
   },
   {
    "name": "update_set",
+   "arguments": [
+    "id",
+    "instructions"
+   ],
+   "required": [
+    "id"
+   ]
+  },
+  {
+   "name": "create_svg",
+   "arguments": [
+    "topic"
+   ],
+   "required": [
+    "topic"
+   ]
+  },
+  {
+   "name": "update_svg",
    "arguments": [
     "id",
     "instructions"

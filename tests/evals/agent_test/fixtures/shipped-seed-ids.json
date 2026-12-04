@@ -138,5 +138,15 @@
   "seed.set_second.id": "f0de0162-e250-4f89-a8ae-c9a8bc690e3d",
   "seed.set_second.path": "/run-dir/data/docs/set/en/f0/f0de0162-e250-4f89-a8ae-c9a8bc690e3d-key-service-baseline.md",
   "seed.set_second.title": "Key service baseline",
-  "seed.set_second.shard": "f0"
+  "seed.set_second.shard": "f0",
+  "seed.svg_main": "6c9644db-382d-4d35-a0d3-aa5c6bd69f8a",
+  "seed.svg_main.id": "6c9644db-382d-4d35-a0d3-aa5c6bd69f8a",
+  "seed.svg_main.path": "/run-dir/data/docs/svg/en/6c/6c9644db-382d-4d35-a0d3-aa5c6bd69f8a-partner-portal-context-diagram.svg",
+  "seed.svg_main.title": "Partner portal context diagram",
+  "seed.svg_main.shard": "6c",
+  "seed.svg_second": "2b8293b9-11e7-492b-b5cb-413c7bbf8cfb",
+  "seed.svg_second.id": "2b8293b9-11e7-492b-b5cb-413c7bbf8cfb",
+  "seed.svg_second.path": "/run-dir/data/docs/svg/en/2b/2b8293b9-11e7-492b-b5cb-413c7bbf8cfb-key-service-deployment-diagram.svg",
+  "seed.svg_second.title": "Key service deployment diagram",
+  "seed.svg_second.shard": "2b"
 }

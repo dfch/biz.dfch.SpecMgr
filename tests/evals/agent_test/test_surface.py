@@ -338,6 +338,17 @@ class TestSeedIds(unittest.TestCase):
 
         self.assertEqual(result["seed.dec_main.shard"], "ab")
 
+    def test_a_feat_seed_has_no_shard(self) -> None:
+        # review finding S2: a feature's id is its folder name, not a sharded file name
+        host = FakeHost()
+        row = {"id": "feat-0-agent-test-a", "title": "A feature", "path": "/run-dir/data/feat/feat-0-agent-test-a"}
+        host.tool_answers["list_feat"] = _listing([row])
+
+        result = seeds.resolve_seed_values(self._client(host), (SeedDocument("feat_main", "feat", "A feature"),))
+
+        self.assertEqual(result["seed.feat_main"], "feat-0-agent-test-a")
+        self.assertNotIn("seed.feat_main.shard", result)
+
     def test_no_documents_means_no_client_run(self) -> None:
         host = FakeHost()
 

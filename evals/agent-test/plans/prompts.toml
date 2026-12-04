@@ -39,6 +39,7 @@ prompts = [
   "create_risk",
   "create_set",
   "create_sop",
+  "create_svg",
   "create_sysrs",
   "create_task",
   "create_txt",
@@ -61,6 +62,7 @@ prompts = [
   "update_risk",
   "update_set",
   "update_sop",
+  "update_svg",
   "update_sysrs",
   "update_task",
   "update_txt",
@@ -353,6 +355,26 @@ id = 'prompts.update_set'
 kind = 'prompt'
 item = 'update_set'
 arguments = "by-title items The id argument above is the placeholder word by-title: first call list_set, take the id of the one row whose title is exactly 'Agent prompt set', and use that id everywhere instead of the placeholder. The requested change: add the item 'DEC {{seed.dec_main}}: {{seed.dec_main.title}}' (exactly this line). There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the set once with get_set to confirm it, then delete it with the tool delete (type set, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+
+[[step]]
+id = 'prompts.create_svg'
+kind = 'prompt'
+item = 'create_svg'
+arguments = "prompt-image The answers: the image is the SVG file {{run.fixtures}}/prompt-image.svg (an absolute path; another tool produced it, it has no root title); the artifact title is 'Agent prompt image'. If list_svg shows a similar document, it is not this one: store a new svg document. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not change the fixture file. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. End your answer with exactly one line of the form 'RESULT: <id> created', with the id of the new svg document."
+expect = [
+  { is_error = false },
+  { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+
+[[step]]
+id = 'prompts.update_svg'
+kind = 'prompt'
+item = 'update_svg'
+arguments = "by-title status-review The id argument above is the placeholder word by-title: first call list_svg, take the id of the one row whose title is exactly 'Agent prompt image', and use that id everywhere instead of the placeholder. The requested change: set the status of the document to review. There is no user in this run: do not ask any question (the question tool does not exist here); every answer is given in this text. Use only the specmgr tools and Bash. Do not commit and do not change any git repository except the scratch repository {{run.agent_cwd}}, and never change a file under /run-dir/checkout or /run-dir/cli-checkout. When the change is written, read the document once with get_svg to confirm it, then delete it with the tool delete (type svg, the id): it exists only for this test. End your answer with exactly one line of the form 'RESULT: <id> updated and deleted'."
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },

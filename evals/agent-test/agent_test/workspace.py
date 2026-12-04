@@ -49,6 +49,13 @@ CHECKOUT_NAME: str = "checkout"
 CLI_CHECKOUT_NAME: str = "cli-checkout"
 DATA_DOCS_PATH: tuple[str, str] = ("data", "docs")
 DATA_FEAT_PATH: tuple[str, str] = ("data", "feat")
+
+#: The number of leading id characters that name a document's shard
+#: directory in the sharded layout of feat-245
+#: (`docs/<type>/<language>/<shard>/<id>-<slug>.<suffix>`). The one
+#: definition of the shard width: the placement rule of the data-directory
+#: checks and the `{{seed.<name>.shard}}` placeholder both use it.
+SHARD_DIGITS: int = 2
 FIXTURES_NAME: str = "fixtures"
 AGENT_CWD_NAME: str = "agent-cwd"
 HARNESS_SETUP_NAME: str = "harness-setup"

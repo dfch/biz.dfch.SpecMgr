@@ -8,7 +8,7 @@
 # come from a real run at the commit of Phase 230: no unused code; some symbols are referenced only from the
 # tests, so `--test --strict` exits 1; the count is a regex because it changes with every test); `req-parse` on a
 # valid and a broken fixture; `mdformat` with `--dry-run` (exit 1, the file unchanged) and without (exit 1, then
-# exit 0) on a copy of the non-canonical fixture; `lint --all` over the seed data (28 documents), path mode on a
+# exit 0) on a copy of the non-canonical fixture; `lint --all` over the seed data (30 documents), path mode on a
 # broken fixture whose directory names its type (exit 1 and the repair pointer with the id), `--type` on a broken
 # fixture in a directory without a type name (exit 1 and the repair pointer without an id), and that path without
 # `--type` (exit 2); `diagram uc all` and `diagram refs all` with `--out` under `{{run.diagrams}}` and then
@@ -103,6 +103,7 @@ expect = [
   { exit_code = 0 },
   { contains = '{{run.cli_checkout}}/docs/req_schema.json (unchanged)' },
   { contains = '{{run.cli_checkout}}/docs/set_schema.json (unchanged)' },
+  { contains = '{{run.cli_checkout}}/docs/svg_schema.json (unchanged)' },
 ]
 
 [[step]]
@@ -120,10 +121,10 @@ id = 'cli.harness-bundle'
 kind = 'cli'
 item = 'harness-bundle'
 command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr harness-bundle 2>&1'
-expected = 'the exit code 0 and the summary line with 32 files.'
+expected = 'the exit code 0 and the summary line with 34 files.'
 expect = [
   { exit_code = 0 },
-  { regex = 'Wrote 32 harness file\(s\) \(\d+ bytes\) to {{run.cli_checkout}}/src/biz/dfch/specmgr/general/data/general_harness_bundle\.json' },
+  { regex = 'Wrote 34 harness file\(s\) \(\d+ bytes\) to {{run.cli_checkout}}/src/biz/dfch/specmgr/general/data/general_harness_bundle\.json' },
 ]
 
 [[step]]
@@ -293,10 +294,10 @@ id = 'cli.lint-all'
 kind = 'cli'
 item = 'lint'
 command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint --all 2>&1'
-expected = 'the exit code 0: all 28 seed documents parse.'
+expected = 'the exit code 0: all 30 seed documents parse (28 markdown documents and the 2 svg images).'
 expect = [
   { exit_code = 0 },
-  { contains = 'summary: linted=28 failed=0 skipped=0 layout=0' },
+  { contains = 'summary: linted=30 failed=0 skipped=0 layout=0' },
 ]
 
 [[step]]
@@ -309,6 +310,19 @@ expect = [
   { exit_code = 1 },
   { contains = '{{run.fixtures}}/parse-failure/tsk/baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md (tsk): Task > TaskItem: expected list[TaskItem], found no match' },
   { contains = 'repair via: /repair tsk baddc0de-0277-4000-8000-000000000003' },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
+]
+
+[[step]]
+id = 'cli.lint-path-broken-svg'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/parse-failure/svg/baddc0de-0277-4000-8000-000000000015-broken-svg-fixture-of-the-agent-test.svg 2>&1'
+expected = 'the exit code 1, the parse error of the broken svg image (the event handler), the repair pointer with its id, and the summary.'
+expect = [
+  { exit_code = 1 },
+  { contains = '{{run.fixtures}}/parse-failure/svg/baddc0de-0277-4000-8000-000000000015-broken-svg-fixture-of-the-agent-test.svg (svg): svg: the attribute `onclick` of the `rect` element is an event handler (its name starts with `on`) (file line 14)' },
+  { contains = 'repair via: /repair svg baddc0de-0277-4000-8000-000000000015' },
   { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
 ]
 

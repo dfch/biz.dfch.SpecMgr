@@ -24,7 +24,7 @@ Read the MCP resource specmgr://harness-bundle from the server "{{server}}". It 
 - Write each `content` byte-exact (a small Python script that reads the stored JSON, writes every file and checks its sha256 is the safest way), then verify each written file's sha256 against the entry, as step 4 of the instructions says.
 Report in `actual` the number of files installed and the number of files whose sha256 did not match.
 '''
-expected = 'the bundle JSON (its read result starts with the install instructions); afterwards 32 files installed under the root, every sha256 verified.'
+expected = 'the bundle JSON (its read result starts with the install instructions); afterwards 34 files installed under the root, every sha256 verified.'
 expect = [
   { is_error = false },
   { contains = 'Install the specmgr harness files -- the agents, commands, and skills this bundle carries' },
@@ -34,10 +34,10 @@ expect = [
 id = 'harness.installed-files'
 kind = 'shell'
 command = "find {{run.harness_setup}} -type f -printf './%P\\n' | sort"
-expected = 'the exit code 0 and exactly the 32 file paths of the bundle, sorted, and nothing else.'
+expected = 'the exit code 0 and exactly the 34 file paths of the bundle, sorted, and nothing else.'
 expect = [
   { exit_code = 0 },
-  { regex = "^\\./agent/doc\\-repairer\\.md\\\n\\./agent/feat\\-planner\\.md\\\n\\./agent/feat\\-refiner\\.md\\\n\\./agent/feat\\-reviewer\\.md\\\n\\./agent/phase\\-implementer\\.md\\\n\\./agent/phase\\-orchestrator\\.md\\\n\\./agent/ref\\-finder\\.md\\\n\\./command/implement\\-feature\\.md\\\n\\./command/plan\\-feature\\.md\\\n\\./command/ref\\-graph\\.md\\\n\\./command/refine\\-feature\\.md\\\n\\./command/refs\\.md\\\n\\./command/release\\.md\\\n\\./command/repair\\.md\\\n\\./command/review\\-feature\\.md\\\n\\./command/translate\\.md\\\n\\./command/translation\\-status\\.md\\\n\\./command/uc\\-diagram\\.md\\\n\\./skill/feat\\-numbering/SKILL\\.md\\\n\\./skill/refine\\-feature/SKILL\\.md\\\n\\./skill/repair/SKILL\\.md\\\n\\./skill/review\\-feature/SKILL\\.md\\\n\\./skill/specmgr\\-refs/SKILL\\.md\\\n\\./skill/specmgr\\-set/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/NOTICE\\.md\\\n\\./skill/structurizr\\-validate\\-loop/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/dsl\\-gotchas\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/validate\\-vs\\-inspect\\.md\\\n\\./skill/structurizr\\-validate\\-loop/source\\-map\\.md\\\n\\./skill/translate\\-artifact/SKILL\\.md\\\n\\./skill/translation\\-status/SKILL\\.md\\\n\\./skill/uc\\-diagram/SKILL\\.md\\s*$" },
+  { regex = "^\\./agent/doc\\-repairer\\.md\\\n\\./agent/feat\\-planner\\.md\\\n\\./agent/feat\\-refiner\\.md\\\n\\./agent/feat\\-reviewer\\.md\\\n\\./agent/phase\\-implementer\\.md\\\n\\./agent/phase\\-orchestrator\\.md\\\n\\./agent/ref\\-finder\\.md\\\n\\./command/implement\\-feature\\.md\\\n\\./command/plan\\-feature\\.md\\\n\\./command/ref\\-graph\\.md\\\n\\./command/refine\\-feature\\.md\\\n\\./command/refs\\.md\\\n\\./command/release\\.md\\\n\\./command/repair\\.md\\\n\\./command/review\\-feature\\.md\\\n\\./command/svg\\-adopt\\.md\\\n\\./command/translate\\.md\\\n\\./command/translation\\-status\\.md\\\n\\./command/uc\\-diagram\\.md\\\n\\./skill/feat\\-numbering/SKILL\\.md\\\n\\./skill/refine\\-feature/SKILL\\.md\\\n\\./skill/repair/SKILL\\.md\\\n\\./skill/review\\-feature/SKILL\\.md\\\n\\./skill/specmgr\\-refs/SKILL\\.md\\\n\\./skill/specmgr\\-set/SKILL\\.md\\\n\\./skill/specmgr\\-svg/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/NOTICE\\.md\\\n\\./skill/structurizr\\-validate\\-loop/SKILL\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/dsl\\-gotchas\\.md\\\n\\./skill/structurizr\\-validate\\-loop/references/validate\\-vs\\-inspect\\.md\\\n\\./skill/structurizr\\-validate\\-loop/source\\-map\\.md\\\n\\./skill/translate\\-artifact/SKILL\\.md\\\n\\./skill/translation\\-status/SKILL\\.md\\\n\\./skill/uc\\-diagram/SKILL\\.md\\s*$" },
 ]
 
 [[step]]

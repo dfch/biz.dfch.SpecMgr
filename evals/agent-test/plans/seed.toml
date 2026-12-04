@@ -1,5 +1,5 @@
 # The seed area: it runs first and creates the documents that the later areas use.
-# Two documents per whole-body domain (28), with references between them, and then one
+# Two documents per whole-body domain (30), with references between them, and then one
 # list_references call per domain that proves that the references resolve.
 #
 # Rules for the later areas: never change or delete a seed document, and leave every
@@ -19,6 +19,7 @@
 #   sysrs_main -> gol_main, prb_main, qa_main, uc_main, dec_main, rsk_main, req_main, vcr_main
 #   sysrs_second -> gol_second, req_second, sysrs_main
 #   set_main -> one document of each of the 11 reference tags           set_second -> req_second, dec_second
+#   svg_main -> req_main, dec_main (in its root desc)                   svg_second -> svg_main
 # gol_main and uc_main refer to nothing. A document is created before the documents that
 # cite it; a step that cites an earlier document carries the id from that step's result.
 area = 'seed'
@@ -163,6 +164,16 @@ title = 'Partner portal baseline'
 name = 'set_second'
 type = 'set'
 title = 'Key service baseline'
+
+[[document]]
+name = 'svg_main'
+type = 'svg'
+title = 'Partner portal context diagram'
+
+[[document]]
+name = 'svg_second'
+type = 'svg'
+title = 'Key service deployment diagram'
 
 [[step]]
 id = 'seed.gol_main'
@@ -1854,6 +1865,59 @@ expect = [
 ]
 
 [[step]]
+id = 'seed.svg_main'
+kind = 'tool'
+item = 'create_svg'
+instruction = '''
+Call the tool create_svg with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+<title>Partner portal context diagram</title>
+<desc>The partner portal and the key service. Shows REQ <ID-OF seed.req_main>: API key issuance latency, and DEC <ID-OF seed.dec_main>: Use an API gateway for key issuance.</desc>
+<rect x="10" y="30" width="120" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="70" y="65" font-family="sans-serif" font-size="13" text-anchor="middle">Partner portal</text>
+<rect x="190" y="30" width="120" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="250" y="65" font-family="sans-serif" font-size="13" text-anchor="middle">Key service</text>
+<line x1="130" y1="60" x2="190" y2="60" stroke="#333333"/>
+</svg>
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Partner portal context diagram", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'svg' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
+id = 'seed.svg_second'
+kind = 'tool'
+item = 'create_svg'
+instruction = '''
+Call the tool create_svg with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+The text has tokens in angle brackets that start with `ID-OF` and name an earlier step. Replace each token (with its angle brackets) with the `id` that the named step returned, so that the line reads, for example, `REQ 1b2c3d4e-0000-4000-8000-000000000000: title`. Change nothing else.
+<<<BEGIN CONTENT
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+<title>Key service deployment diagram</title>
+<desc>The deployment of the key service. Refines SVG <ID-OF seed.svg_main>: Partner portal context diagram.</desc>
+<rect x="100" y="30" width="120" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="160" y="65" font-family="sans-serif" font-size="13" text-anchor="middle">Key service</text>
+</svg>
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the new document "Key service deployment diagram", with an id and the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'type', equals = 'svg' },
+  { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
+  { path = 'status', equals = 'draft' },
+]
+
+[[step]]
 id = 'seed.refs-gol'
 kind = 'tool'
 item = 'list_references'
@@ -2196,4 +2260,45 @@ expect = [
   { path = 'results.10.type', equals = 'feat' },
   { path = 'results.10.title', equals = 'Partner portal key self-service' },
   { path = 'results.10.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-svg'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "svg"
+- id: the `id` that step seed.svg_main returned
+'''
+expected = '2 reference row(s) of the document "Partner portal context diagram", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'results', length = 2 },
+  { path = 'results.0.type', equals = 'req' },
+  { path = 'results.0.title', equals = 'API key issuance latency' },
+  { path = 'results.0.error', is_null = true },
+  { path = 'results.1.type', equals = 'dec' },
+  { path = 'results.1.title', equals = 'Use an API gateway for key issuance' },
+  { path = 'results.1.error', is_null = true },
+]
+
+[[step]]
+id = 'seed.refs-svg-second'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "svg"
+- id: the `id` that step seed.svg_second returned
+'''
+expected = '1 reference row(s) of the document "Key service deployment diagram", each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'results', length = 1 },
+  { path = 'results.0.type', equals = 'svg' },
+  { path = 'results.0.title', equals = 'Partner portal context diagram' },
+  { path = 'results.0.error', is_null = true },
 ]

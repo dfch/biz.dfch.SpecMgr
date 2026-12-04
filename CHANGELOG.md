@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `uv run --frozen python evals/agent-test/run.py --ref <commit>`: Claude
   Code, run headless in a hardened rootless-Docker container (egress
   allowlist, no capabilities, resource limits, the subscription token as its
-  only secret), works through a scripted plan of 25 areas against a commit
+  only secret), works through a scripted plan of 26 areas against a commit
   that is not yet released (every MCP tool, resource, resource template and
   prompt, every CLI command, the harness install, the `similarity` extra, a
   real PlantUML backend and the `sse`/`streamable-http` transports). The

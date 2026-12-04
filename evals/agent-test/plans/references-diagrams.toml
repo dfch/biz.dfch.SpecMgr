@@ -153,7 +153,7 @@ expected = 'the PlantUML component diagram of the seed feature with depth 1: the
 expect = [
   { is_error = false },
   { path = '', regex = "^@startuml Partner portal key self-service\n" },
-  { path = '', contains = "@startuml Partner portal key self-service\n\nskinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
+  { path = '', contains = "@startuml Partner portal key self-service\n\nskinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<SVG>> Plum\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
   { path = '', contains = "component \"REQ\" {\ncomponent \"{{seed.req_main.title}}\" as [REQ-{{seed.req_main}}] <<REQ>>\n}\n" },
   { path = '', contains = "component \"DEC\" {\ncomponent \"{{seed.dec_main.title}}\" as [DEC-{{seed.dec_main}}] <<DEC>>\n}\n" },
   { path = '', contains = "component \"FEAT\" {\ncomponent \"Partner key rotation\" as [feat-0-agent-test-key-rotation] <<FEAT>>\ncomponent \"Partner portal key self-service\" as [feat-0-agent-test-partner-portal] <<FEAT>>\n}\n" },
@@ -297,7 +297,7 @@ expected = 'the diagram of the whole registry with the title Reference Graph: ev
 expect = [
   { is_error = false },
   { path = '', regex = "^@startuml Reference Graph\n" },
-  { path = '', contains = "skinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
+  { path = '', contains = "skinparam component {\n  backgroundColor<<REQ>> LightBlue\n  backgroundColor<<UC>> Pink\n  backgroundColor<<TSK>> Honeydew\n  backgroundColor<<QA>> LemonChiffon\n  backgroundColor<<PRB>> LightCoral\n  backgroundColor<<GOL>> Lavender\n  backgroundColor<<RSK>> Orange\n  backgroundColor<<DEC>> LightGreen\n  backgroundColor<<SOP>> PowderBlue\n  backgroundColor<<FEAT>> PaleTurquoise\n  backgroundColor<<VCR>> Khaki\n  backgroundColor<<SYSRS>> Thistle\n  backgroundColor<<TXT>> LightGrey\n  backgroundColor<<SET>> Wheat\n  backgroundColor<<SVG>> Plum\n  backgroundColor<<UNRESOLVED>> DarkRed\n}\n\nleft to right direction\n" },
   { path = '', contains = "\ncomponent \"00000000-0000-4000-8000-00000000dead\" as [REQ-00000000-0000-4000-8000-00000000dead] <<UNRESOLVED>>\n" },
   { path = '', contains = "component \"{{seed.uc_main.title}}\" as [UC-{{seed.uc_main}}] <<UC>>\n" },
   { path = '', contains = "component \"{{seed.sop_second.title}}\" as [SOP-{{seed.sop_second}}] <<SOP>>\n" },
@@ -306,6 +306,9 @@ expect = [
   { path = '', contains = "[feat-0-agent-test-partner-portal] -[#red]-> [feat-0-agent-test-key-rotation]\n" },
   { path = '', contains = "[SOP-{{seed.sop_second}}] --> [RSK-{{seed.rsk_second}}]\n" },
   { path = '', contains = "[UC-{{seed.uc_second}}] --> [UC-{{seed.uc_main}}]\n" },
+  { path = '', contains = "component \"{{seed.svg_main.title}}\" as [SVG-{{seed.svg_main}}] <<SVG>>\n" },
+  { path = '', contains = "[SVG-{{seed.svg_second}}] --> [SVG-{{seed.svg_main}}]\n" },
+  { path = '', contains = "[SVG-{{seed.svg_main}}] --> [REQ-{{seed.req_main}}]\n" },
   { path = '', regex = "\n@enduml\n$" },
 ]
 

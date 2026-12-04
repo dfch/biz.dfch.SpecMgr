@@ -86,6 +86,7 @@ from .workspace import (
     DATA_DOCS_PATH,
     DATA_FEAT_PATH,
     HARNESS_SETUP_NAME,
+    SHARD_DIGITS,
 )
 
 #: The inputs of the OpenCode part inside the results directory (written by
@@ -135,6 +136,11 @@ CONTAINER_DATA_DIR: str = f"{CONTAINER_RUN_DIR}/data"
 #: The directory of the parse-failure fixtures (one broken document per domain).
 PARSE_FAILURE_DIR_NAME: str = "parse-failure"
 
+#: A type directory under `data/docs/` (a document type name, as in a plan's
+#: `type`). `feat` documents live under `data/feat/`, never under `data/docs/`.
+_TYPE_DIR = re.compile(r"[a-z]+")
+_UNSHARDED_TYPE: str = "feat"
+
 #: A language directory inside a domain's base directory.
 _LANGUAGE_DIR = re.compile(r"[a-z]{2}")
 
@@ -145,14 +151,24 @@ ENGLISH_LANGUAGE: str = "en"
 #: lower-case hex digits of the document id).
 _SHARD_DIR = re.compile(r"[0-9a-f]{2}")
 
-#: The number of leading id characters that name a document's shard directory.
-SHARD_DIGITS: int = 2
-
-#: The file suffix of a document.
+#: The file suffix of a document, and the types with another suffix
+#: (feat-275: `svg` documents are `.svg` files; every other type is markdown).
 DOCUMENT_SUFFIX: str = ".md"
+DOCUMENT_SUFFIXES: dict[str, str] = {"svg": ".svg"}
+
+
+def document_suffix(document_type: str) -> str:
+    """Return the file suffix of a document of a type (`.md`, `.svg` for `svg`)."""
+    assert isinstance(document_type, str), type(document_type)
+    result = DOCUMENT_SUFFIXES.get(document_type, DOCUMENT_SUFFIX)
+    return result
+
 
 #: The frontmatter id line of a fixture.
 _ID_LINE = re.compile(r"^id:\s*['\"]?([^'\"\s]+)['\"]?\s*$", re.MULTILINE)
+
+#: The text of a layout-violation line of `specmgr lint` (`✗ <path> (<type>): layout violation: ...`).
+_LAYOUT_VIOLATION: str = "): layout violation: "
 
 #: The summary line of `specmgr lint`.
 _LINT_SUMMARY = re.compile(r"summary: linted=(\d+) failed=(\d+) skipped=(\d+)(?: layout=(\d+))?")
@@ -516,27 +532,51 @@ class DataFiles:
         return result
 
 
-def is_sharded_placement(relative: tuple[str, ...]) -> bool:
-    """Return True for a document path in the sharded layout of feat-245.
+def is_language_directory(relative: tuple[str, ...]) -> bool:
+    """Return True for a `<type>/<language>` directory of the sharded layout of feat-245.
 
-    The harness's own rule, independent of specmgr's layout code (the
-    harness judges the commit under test and must see a file the server
-    hides): `<type>/<language>/<shard>/<file>.md` relative to `data/docs/`,
-    the language two lower-case letters, the shard two lower-case hex
-    digits, and the file name starting with the shard (the id's first two
-    characters).
+    The type is a type name other than `feat` (which lives under
+    `data/feat/`), the language two lower-case letters. The one
+    classification of the type and language segments: `is_sharded_placement`
+    builds on it, and `data_files` takes the empty language directories
+    from it.
 
     Args:
         relative: The path parts relative to `data/docs/`.
     """
     assert isinstance(relative, tuple), type(relative)
-    if len(relative) != 4:
+    if len(relative) != 2:
         return False
-    _, language, shard, name = relative
+    document_type, language = relative
     result = (
-        _LANGUAGE_DIR.fullmatch(language) is not None
-        and _SHARD_DIR.fullmatch(shard) is not None
-        and name.endswith(DOCUMENT_SUFFIX)
+        _TYPE_DIR.fullmatch(document_type) is not None
+        and document_type != _UNSHARDED_TYPE
+        and _LANGUAGE_DIR.fullmatch(language) is not None
+    )
+    return result
+
+
+def is_sharded_placement(relative: tuple[str, ...]) -> bool:
+    """Return True for a document path in the sharded layout of feat-245.
+
+    The harness's own rule, independent of specmgr's layout code (the
+    harness judges the commit under test and must see a file the server
+    hides): `<type>/<language>/<shard>/<file><suffix>` relative to
+    `data/docs/`, the type and the language as `is_language_directory`
+    classifies them, the shard two lower-case hex digits, the file name
+    starting with the shard (the id's first two characters), and the
+    suffix the one of the type (`.svg` for `svg`, else `.md`).
+
+    Args:
+        relative: The path parts relative to `data/docs/`.
+    """
+    assert isinstance(relative, tuple), type(relative)
+    if len(relative) != 4 or not is_language_directory(relative[:2]):
+        return False
+    document_type, _, shard, name = relative
+    result = (
+        _SHARD_DIR.fullmatch(shard) is not None
+        and name.endswith(document_suffix(document_type))
         and name[:SHARD_DIGITS] == shard
     )
     return result
@@ -546,7 +586,8 @@ def data_files(run_dir: Path) -> DataFiles:
     """List every file of the data directory (`data/docs/` and `data/feat/`), at any depth.
 
     The layout is feat-245's: `data/docs/<type>/<language>/<shard>/<file>.md`
-    for English (`en/`) and for every language variant. A sharded file
+    (`.svg` for `svg`) for English (`en/`) and for every language variant.
+    A sharded file
     under `en/` is English, one under another two-letter directory is a
     variant of that language; every other file under `data/docs/` is
     misplaced (it is still counted, so a check can name it). Every file
@@ -559,8 +600,9 @@ def data_files(run_dir: Path) -> DataFiles:
     docs = run_dir.joinpath(*DATA_DOCS_PATH)
     for type_dir in sorted(docs.iterdir()) if docs.is_dir() else []:
         for entry in sorted(type_dir.iterdir()) if type_dir.is_dir() else []:
-            if entry.is_dir() and _LANGUAGE_DIR.fullmatch(entry.name) and entry.name != ENGLISH_LANGUAGE:
-                variants.setdefault((type_dir.name, entry.name), [])
+            key = (type_dir.name, entry.name)
+            if entry.is_dir() and is_language_directory(key) and entry.name != ENGLISH_LANGUAGE:
+                variants.setdefault(key, [])
     for path in sorted(docs.rglob("*")) if docs.is_dir() else []:
         if not path.is_file():
             continue
@@ -709,6 +751,8 @@ def check_lint(context: CheckContext) -> CheckOutcome:
     code, output = _exec(context, LINT_COMMAND, LINT_TIMEOUT_S)
     match = _LINT_SUMMARY.search(output)
     failures = [line for line in output.splitlines() if line.startswith("✗")]
+    violations = [line for line in failures if _LAYOUT_VIOLATION in line]
+    parse_failures = [line for line in failures if _LAYOUT_VIOLATION not in line]
     variant_files = expected - len(files.english)
     data: dict[str, object] = {
         "command": " ".join(LINT_COMMAND),
@@ -727,11 +771,11 @@ def check_lint(context: CheckContext) -> CheckOutcome:
     else:
         linted, failed, layout = int(match.group(1)), int(match.group(2)), match.group(4)
         if failed:
-            problems.append(f"{failed} documents failed to lint: {named(failures)}")
+            problems.append(f"{failed} documents failed to lint: {named(parse_failures)}")
         if layout is None:
             problems.append(f"the lint summary has no layout counter: {match.group(0)}")
         elif int(layout):
-            problems.append(f"{layout} layout violations: {named(failures)}")
+            problems.append(f"{layout} layout violations: {named(violations)}")
         if linted != expected:
             problems.append(
                 f"lint took {linted} documents, the data directory has {expected} "
