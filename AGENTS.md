@@ -1542,9 +1542,12 @@ Three guards protect it:
   render), scans `src/` (AST) so only `_markdown._render` calls
   `mdformat.text`, checks that `consume_leading_lines` with `dedent=0` equals
   its pre-fix definition (a case table, a fixed-seed property test, every
-  hand-off of the corpus up to 10,000 bytes), and parses whole documents --
-  among them the
-  three reviews' inputs -- identically with a cold cache, a warm cache, a
+  hand-off of the corpus up to 10,000 bytes; since feat-288 a list-item
+  hand-off of the corpus is compared with the pre-fix render of its dedented
+  rest, and with the undedented pre-fix result, which the dedent does not
+  change for any corpus hand-off), checks `dedent` on its own case table and a
+  model-level property test of notes under wide markers, and parses whole
+  documents -- among them the three reviews' inputs -- identically with a cold cache, a warm cache, a
   one-character bound and eight threads.
 - `tests/test_parse_perf_golden.py` pins the parse results of all 50
   `tests/fixtures/parse-perf/` documents: per-node `_path`/`_line`/`_value`,

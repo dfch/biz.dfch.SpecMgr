@@ -4,7 +4,7 @@ created: '2026-12-04T08:08:57.965+01:00'
 id: feat-288-md-wide-marker-notes
 status: progress
 type: feat
-updated: '2026-12-04T12:30:00.000+01:00'
+updated: '2026-12-04T13:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -167,18 +167,22 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 #### Phase 130: Review and Close
 
-- [ ] Task 130.100: Run a `feat-reviewer` review and fix its findings.
+- [x] Task 130.100: Run a `feat-reviewer` review and fix its findings.
 - [ ] Task 130.110: Open the PR and close issue #288.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. Next: Phase 130 (review and close).
+**As of 2026-12-04**: Phase 120 (Verification and Documentation) is done. The feat-286 goldens are unchanged (REQ-005), the new model-level property test `TestWideMarkerNotesProperty` (seeds 1 and 2, 40 normalized documents each) passes, the full quality gate is green, and DEC 3c744957, the feat-286 plan, AGENTS.md and CHANGELOG.md record the fix. ACC-001 to ACC-012 are met. The `feat-reviewer` review (Task 130.100) found no errors; its documentation findings and I1 are fixed. Next: Task 130.110 (PR and issue close), and the owner's decision on REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 (stale "Today" sentence and the Task 100.130 citation; a `do-not-edit` test document).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 12:00:00.000Z - Phase 130: review done, findings fixed
+
+A `feat-reviewer` review of `dev...HEAD` found no errors: the fix and the tests are correct, and a narrowed fix (dedent only at offsets of four or more) fails 13 tests. Fixed: D2 (the AGENTS.md feat-286 guard bullet now says that a corpus list-item hand-off is compared with the dedented pre-fix render, and names the `dedent` case table and the model-level property test), D3 (dated note on feat-286 Task 129.150), D4 (`MarkdownListItem.__str__` docstring says content offset, not marker width; no generated file embeds it), and I1 (`TestHandOffsOnTheCorpus` also asserts that the dedent changes no corpus hand-off, which pins the Task 100.120 result). Left: the review's D1, REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 still says "Today" about the fixed comment defect (owner decision, `do-not-edit`, together with the Task 100.130 citation); I2 (the property test discards about a third of its tries on tight nested ordered lists that do not start at 1; harmless, the checked count is asserted); I3 (a pre-existing `splitlines()` issue with U+2028, `\x0c` and `\x85` in list-item notes, same on `dev`; follow-up issue candidate).
 
 #### 2026-12-04 11:30:00.000Z - Phase 120 done: verification and documentation
 

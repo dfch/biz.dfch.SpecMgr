@@ -285,10 +285,10 @@ class MarkdownListItem(MarkdownStr):
 
         Composite case: re-indents `super().__str__()`'s children output (the
         declared fields' own rendering, dedented since `from_text`) by this
-        item's own marker width, derived from `_value`'s first line, then
-        recombines it with `_value` -- mirroring `MarkdownSection.__str__`'s
-        composite reconstruction, just with a marker-width indent instead of
-        a heading prefix. The indent is the same `_content_offset` that
+        item's content offset (its marker plus the one following space),
+        derived from `_value`'s first line, then recombines it with `_value`
+        -- mirroring `MarkdownSection.__str__`'s composite reconstruction,
+        just with a content-offset indent instead of a heading prefix. The indent is the same `_content_offset` that
         `from_text` dedented the children by.
         """
         if not self._get_field_names():

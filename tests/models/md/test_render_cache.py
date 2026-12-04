@@ -1014,7 +1014,8 @@ class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
     """Every hand-off of a corpus parse equals the pre-fix definition with an uncached render.
 
     A list item's hand-off passes its content offset as `dedent` (feat-288); it is compared with the
-    pre-fix render of the D2-dedented rest (`_pre_fix_consume_dedented`).
+    pre-fix render of the D2-dedented rest (`_pre_fix_consume_dedented`), and with the undedented
+    pre-fix result (`_pre_fix_consume`), since the dedent changes no hand-off of the corpus.
     """
 
     def _check(self, name: str) -> None:
@@ -1029,6 +1030,8 @@ class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
         def checking_hand_off(source: str, count: int, *, dedent: int = 0) -> tuple[str, int]:
             result = original_hand_off(source, count, dedent=dedent)
             self.assertEqual(_pre_fix_consume_dedented(source, count, dedent), result, f"{name}: hand-off differs")
+            # The dedent changes no corpus hand-off (feat-288 D3 experiment, Task 100.120): pin it.
+            self.assertEqual(_pre_fix_consume(source, count), result, f"{name}: dedent changed a hand-off")
             hand_offs["count"] += 1
             return result
 
