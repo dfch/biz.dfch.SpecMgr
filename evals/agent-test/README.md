@@ -84,18 +84,16 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --
 
 ### Duration and cost
 
-From the real full runs (Claude Code 2.1.326, model `claude-sonnet-5-5`, 62
-agent calls, 836 steps): 50 to 70 minutes, almost all of it in the agent
-calls (`2026-11-29-fc0ed3fd.json`: 2954 s without the OpenCode part;
-`2026-11-30-923d3f44.json` and `2026-11-30-53985ca7.json`: 4059 s and 4062 s
-with it, of which 3523 s and 3692 s in agent calls; the OpenCode part itself
-takes about 1.5 minutes). Each full run used about 51 million tokens (about
-95 % of them cache reads) on the subscription; the cost figure that Claude
-Code reports for the 62 calls added up to 11 to 14 USD. A `--area` run of
-one domain or of `transports` takes 7 to 9 minutes (about 3 minutes of it in
-agent calls, the rest is the setup, the discovery and the checks); `--area
-harness` with the OpenCode part also about 9 minutes. There is no time or
-cost limit.
+From the real full run of the current record (`results/2026-12-04-6090cb70.json`:
+Claude Code 2.1.326, model `claude-sonnet-5-5`, 26 areas, 65 agent calls, 891
+steps): 3696 s, about 62 minutes, of which 3325 s in the agent calls and about 2
+minutes in the OpenCode part; earlier full runs took 50 to 80 minutes. The run
+used about 57 million tokens (about 96 % of them cache reads) on the
+subscription; the cost figure that Claude Code reports for the 65 calls added
+up to about 16 USD. A `--area` run of one domain takes about 7 minutes (about
+3.5 minutes of it in agent calls, the rest is the setup, the discovery and the
+checks); `--area harness` with the OpenCode part about 9 minutes. There is no
+time or cost limit.
 
 ## Reading the result
 

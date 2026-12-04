@@ -1,11 +1,11 @@
 {
   "schema": "agent-test-run-record/1",
-  "run_id": "20261202T110948Z",
+  "run_id": "20261204T082143Z",
   "verdict": "pass",
   "scope": {
     "full_run": true,
     "area": null,
-    "statement": "full run: all 25 areas",
+    "statement": "full run: all 26 areas",
     "areas_run": [
       "seed",
       "req",
@@ -22,6 +22,7 @@
       "sysrs",
       "txt",
       "set",
+      "svg",
       "i18n",
       "references-diagrams",
       "general",
@@ -35,13 +36,13 @@
     ],
     "ownership_enforced": true
   },
-  "ref": "6326b6c733dd693da1aeb00dc92cdb47b1448da5",
-  "commit_sha": "6326b6c733dd693da1aeb00dc92cdb47b1448da5",
-  "started_utc": "2026-12-02T11:09:48Z",
-  "ended_utc": "2026-12-02T12:28:40Z",
+  "ref": "6090cb7036f7b378392d6672149a69cd60a977e6",
+  "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
+  "started_utc": "2026-12-04T08:21:43Z",
+  "ended_utc": "2026-12-04T09:23:19Z",
   "wall_time_s": {
-    "total": 4732.0,
-    "agent_calls": 4245.0
+    "total": 3696.4,
+    "agent_calls": 3325.4
   },
   "versions": {
     "python": "3.13.13",
@@ -153,29 +154,29 @@
     }
   ],
   "surface": {
-    "tool": 120,
-    "resource": 43,
+    "tool": 128,
+    "resource": 46,
     "resource_template": 1,
-    "prompt": 37,
+    "prompt": 39,
     "cli": 15
   },
   "coverage": {
     "scope": "all",
     "counts": {
-      "in_scope": 216,
-      "covered": 216,
+      "in_scope": 229,
+      "covered": 229,
       "missing": 0,
       "failing": 0
     },
     "per_kind": {
       "tool": {
-        "registered": 120,
-        "in_scope": 120,
+        "registered": 128,
+        "in_scope": 128,
         "missing": []
       },
       "resource": {
-        "registered": 43,
-        "in_scope": 43,
+        "registered": 46,
+        "in_scope": 46,
         "missing": []
       },
       "resource_template": {
@@ -184,8 +185,8 @@
         "missing": []
       },
       "prompt": {
-        "registered": 37,
-        "in_scope": 37,
+        "registered": 39,
+        "in_scope": 39,
         "missing": []
       },
       "cli": {
@@ -198,8 +199,8 @@
   },
   "steps": {
     "judged": true,
-    "total": 836,
-    "passed": 836,
+    "total": 891,
+    "passed": 891,
     "review": 0,
     "failed": 0,
     "disagreements": 0,
@@ -211,13 +212,13 @@
     {
       "area": "seed",
       "calls": 1,
-      "turns": 44,
-      "wall_time_s": 128.6,
-      "tokens": 2525424,
+      "turns": 48,
+      "wall_time_s": 120.8,
+      "tokens": 2872236,
       "status": "pass",
       "reason": "",
-      "steps": 42,
-      "passed": 42,
+      "steps": 46,
+      "passed": 46,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -226,8 +227,8 @@
       "area": "req",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 118.9,
-      "tokens": 1822110,
+      "wall_time_s": 83.9,
+      "tokens": 1855352,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -240,8 +241,8 @@
       "area": "uc",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 116.5,
-      "tokens": 2011620,
+      "wall_time_s": 82.3,
+      "tokens": 2088249,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -254,8 +255,8 @@
       "area": "tsk",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 87.6,
-      "tokens": 1696017,
+      "wall_time_s": 80.8,
+      "tokens": 1720230,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -268,8 +269,8 @@
       "area": "qa",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 98.2,
-      "tokens": 2111257,
+      "wall_time_s": 87.9,
+      "tokens": 2141622,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -282,8 +283,8 @@
       "area": "prb",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 84.6,
-      "tokens": 1820489,
+      "wall_time_s": 79.1,
+      "tokens": 1844353,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -296,8 +297,8 @@
       "area": "gol",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 94.8,
-      "tokens": 1766685,
+      "wall_time_s": 80.2,
+      "tokens": 1798214,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -310,8 +311,8 @@
       "area": "rsk",
       "calls": 1,
       "turns": 40,
-      "wall_time_s": 192.1,
-      "tokens": 1931799,
+      "wall_time_s": 85.6,
+      "tokens": 2019206,
       "status": "pass",
       "reason": "",
       "steps": 38,
@@ -324,8 +325,8 @@
       "area": "dec",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 165.9,
-      "tokens": 2116981,
+      "wall_time_s": 83.3,
+      "tokens": 2208282,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -338,8 +339,8 @@
       "area": "sop",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 113.4,
-      "tokens": 2106274,
+      "wall_time_s": 82.8,
+      "tokens": 2141318,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -352,8 +353,8 @@
       "area": "feat",
       "calls": 1,
       "turns": 42,
-      "wall_time_s": 131.6,
-      "tokens": 2286685,
+      "wall_time_s": 88.0,
+      "tokens": 2316876,
       "status": "pass",
       "reason": "",
       "steps": 40,
@@ -366,8 +367,8 @@
       "area": "vcr",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 136.7,
-      "tokens": 1903300,
+      "wall_time_s": 79.1,
+      "tokens": 1933516,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -380,8 +381,8 @@
       "area": "sysrs",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 192.0,
-      "tokens": 2090901,
+      "wall_time_s": 86.1,
+      "tokens": 2121498,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -394,8 +395,8 @@
       "area": "txt",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 105.0,
-      "tokens": 1671284,
+      "wall_time_s": 79.6,
+      "tokens": 1693497,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -408,8 +409,8 @@
       "area": "set",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 94.5,
-      "tokens": 1582279,
+      "wall_time_s": 82.1,
+      "tokens": 1656469,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -419,15 +420,29 @@
       "disagreements": 0
     },
     {
-      "area": "i18n",
+      "area": "svg",
       "calls": 1,
-      "turns": 94,
-      "wall_time_s": 253.1,
-      "tokens": 9204539,
+      "turns": 45,
+      "wall_time_s": 97.1,
+      "tokens": 2215066,
       "status": "pass",
       "reason": "",
-      "steps": 89,
-      "passed": 89,
+      "steps": 43,
+      "passed": 43,
+      "review": 0,
+      "failed": 0,
+      "disagreements": 0
+    },
+    {
+      "area": "i18n",
+      "calls": 1,
+      "turns": 101,
+      "wall_time_s": 242.9,
+      "tokens": 10628873,
+      "status": "pass",
+      "reason": "",
+      "steps": 94,
+      "passed": 94,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -436,8 +451,8 @@
       "area": "references-diagrams",
       "calls": 1,
       "turns": 33,
-      "wall_time_s": 107.3,
-      "tokens": 1286544,
+      "wall_time_s": 85.9,
+      "tokens": 1330523,
       "status": "pass",
       "reason": "",
       "steps": 31,
@@ -450,8 +465,8 @@
       "area": "general",
       "calls": 1,
       "turns": 41,
-      "wall_time_s": 201.3,
-      "tokens": 1586484,
+      "wall_time_s": 108.2,
+      "tokens": 1628295,
       "status": "pass",
       "reason": "",
       "steps": 39,
@@ -464,8 +479,8 @@
       "area": "similarity",
       "calls": 1,
       "turns": 12,
-      "wall_time_s": 110.8,
-      "tokens": 284174,
+      "wall_time_s": 56.4,
+      "tokens": 286264,
       "status": "pass",
       "reason": "",
       "steps": 10,
@@ -478,8 +493,8 @@
       "area": "plantuml",
       "calls": 1,
       "turns": 13,
-      "wall_time_s": 37.7,
-      "tokens": 345920,
+      "wall_time_s": 38.4,
+      "tokens": 348461,
       "status": "pass",
       "reason": "",
       "steps": 11,
@@ -492,8 +507,8 @@
       "area": "resources",
       "calls": 1,
       "turns": 15,
-      "wall_time_s": 81.3,
-      "tokens": 569564,
+      "wall_time_s": 54.7,
+      "tokens": 461055,
       "status": "pass",
       "reason": "",
       "steps": 13,
@@ -506,8 +521,8 @@
       "area": "transports",
       "calls": 2,
       "turns": 16,
-      "wall_time_s": 79.1,
-      "tokens": 390415,
+      "wall_time_s": 55.4,
+      "tokens": 395509,
       "status": "pass",
       "reason": "",
       "steps": 12,
@@ -519,13 +534,13 @@
     {
       "area": "cli",
       "calls": 1,
-      "turns": 40,
-      "wall_time_s": 336.9,
-      "tokens": 1127199,
+      "turns": 41,
+      "wall_time_s": 183.1,
+      "tokens": 1177999,
       "status": "pass",
       "reason": "",
-      "steps": 39,
-      "passed": 39,
+      "steps": 40,
+      "passed": 40,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -534,8 +549,8 @@
       "area": "harness",
       "calls": 1,
       "turns": 6,
-      "wall_time_s": 22.2,
-      "tokens": 128534,
+      "wall_time_s": 23.2,
+      "tokens": 128146,
       "status": "pass",
       "reason": "",
       "steps": 3,
@@ -546,14 +561,14 @@
     },
     {
       "area": "prompts",
-      "calls": 37,
-      "turns": 277,
-      "wall_time_s": 1154.9,
-      "tokens": 6479980,
+      "calls": 39,
+      "turns": 291,
+      "wall_time_s": 1098.5,
+      "tokens": 7661351,
       "status": "pass",
       "reason": "",
-      "steps": 37,
-      "passed": 37,
+      "steps": 39,
+      "passed": 39,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -566,15 +581,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 44,
-      "wall_time_s": 128.6,
-      "duration_ms": 125220,
+      "num_turns": 48,
+      "wall_time_s": 120.8,
+      "duration_ms": 117215,
       "tokens": {
-        "input_tokens": 90,
-        "output_tokens": 13609,
-        "cache_creation_input_tokens": 56577,
-        "cache_read_input_tokens": 2455148,
-        "total": 2525424
+        "input_tokens": 96,
+        "output_tokens": 14874,
+        "cache_creation_input_tokens": 21628,
+        "cache_read_input_tokens": 2835638,
+        "total": 2872236
       }
     },
     {
@@ -584,14 +599,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 118.9,
-      "duration_ms": 114038,
+      "wall_time_s": 83.9,
+      "duration_ms": 80537,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5771,
-        "cache_creation_input_tokens": 43930,
-        "cache_read_input_tokens": 1772333,
-        "total": 1822110
+        "output_tokens": 5817,
+        "cache_creation_input_tokens": 44831,
+        "cache_read_input_tokens": 1804628,
+        "total": 1855352
       }
     },
     {
@@ -601,14 +616,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 116.5,
-      "duration_ms": 111150,
+      "wall_time_s": 82.3,
+      "duration_ms": 79226,
       "tokens": {
-        "input_tokens": 76,
-        "output_tokens": 6074,
-        "cache_creation_input_tokens": 51425,
-        "cache_read_input_tokens": 1954045,
-        "total": 2011620
+        "input_tokens": 78,
+        "output_tokens": 5898,
+        "cache_creation_input_tokens": 51877,
+        "cache_read_input_tokens": 2030396,
+        "total": 2088249
       }
     },
     {
@@ -618,14 +633,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 87.6,
-      "duration_ms": 84708,
+      "wall_time_s": 80.8,
+      "duration_ms": 77639,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5851,
-        "cache_creation_input_tokens": 39871,
-        "cache_read_input_tokens": 1650219,
-        "total": 1696017
+        "output_tokens": 5803,
+        "cache_creation_input_tokens": 40670,
+        "cache_read_input_tokens": 1673681,
+        "total": 1720230
       }
     },
     {
@@ -635,14 +650,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 98.2,
-      "duration_ms": 95327,
+      "wall_time_s": 87.9,
+      "duration_ms": 84755,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 6205,
-        "cache_creation_input_tokens": 55079,
-        "cache_read_input_tokens": 2049897,
-        "total": 2111257
+        "output_tokens": 6237,
+        "cache_creation_input_tokens": 55958,
+        "cache_read_input_tokens": 2079351,
+        "total": 2141622
       }
     },
     {
@@ -652,14 +667,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 84.6,
-      "duration_ms": 81635,
+      "wall_time_s": 79.1,
+      "duration_ms": 76004,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5732,
-        "cache_creation_input_tokens": 44586,
-        "cache_read_input_tokens": 1770095,
-        "total": 1820489
+        "output_tokens": 5762,
+        "cache_creation_input_tokens": 45132,
+        "cache_read_input_tokens": 1793383,
+        "total": 1844353
       }
     },
     {
@@ -669,14 +684,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 94.8,
-      "duration_ms": 91782,
+      "wall_time_s": 80.2,
+      "duration_ms": 76938,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5736,
-        "cache_creation_input_tokens": 42243,
-        "cache_read_input_tokens": 1718630,
-        "total": 1766685
+        "output_tokens": 5705,
+        "cache_creation_input_tokens": 43208,
+        "cache_read_input_tokens": 1749225,
+        "total": 1798214
       }
     },
     {
@@ -686,14 +701,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 40,
-      "wall_time_s": 192.1,
-      "duration_ms": 181206,
+      "wall_time_s": 85.6,
+      "duration_ms": 82566,
       "tokens": {
-        "input_tokens": 78,
-        "output_tokens": 6208,
-        "cache_creation_input_tokens": 48047,
-        "cache_read_input_tokens": 1877466,
-        "total": 1931799
+        "input_tokens": 80,
+        "output_tokens": 6203,
+        "cache_creation_input_tokens": 48974,
+        "cache_read_input_tokens": 1963949,
+        "total": 2019206
       }
     },
     {
@@ -703,14 +718,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 165.9,
-      "duration_ms": 152496,
+      "wall_time_s": 83.3,
+      "duration_ms": 80008,
       "tokens": {
-        "input_tokens": 74,
-        "output_tokens": 6055,
-        "cache_creation_input_tokens": 56000,
-        "cache_read_input_tokens": 2054852,
-        "total": 2116981
+        "input_tokens": 76,
+        "output_tokens": 5977,
+        "cache_creation_input_tokens": 13404,
+        "cache_read_input_tokens": 2188825,
+        "total": 2208282
       }
     },
     {
@@ -720,14 +735,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 113.4,
-      "duration_ms": 108745,
+      "wall_time_s": 82.8,
+      "duration_ms": 79627,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5855,
-        "cache_creation_input_tokens": 53945,
-        "cache_read_input_tokens": 2046398,
-        "total": 2106274
+        "output_tokens": 5951,
+        "cache_creation_input_tokens": 54751,
+        "cache_read_input_tokens": 2080540,
+        "total": 2141318
       }
     },
     {
@@ -737,14 +752,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 42,
-      "wall_time_s": 131.6,
-      "duration_ms": 128297,
+      "wall_time_s": 88.0,
+      "duration_ms": 84996,
       "tokens": {
         "input_tokens": 84,
-        "output_tokens": 6436,
-        "cache_creation_input_tokens": 51438,
-        "cache_read_input_tokens": 2228727,
-        "total": 2286685
+        "output_tokens": 6313,
+        "cache_creation_input_tokens": 52273,
+        "cache_read_input_tokens": 2258206,
+        "total": 2316876
       }
     },
     {
@@ -754,14 +769,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 136.7,
-      "duration_ms": 133713,
+      "wall_time_s": 79.1,
+      "duration_ms": 75957,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5899,
-        "cache_creation_input_tokens": 47073,
-        "cache_read_input_tokens": 1850252,
-        "total": 1903300
+        "output_tokens": 5942,
+        "cache_creation_input_tokens": 47954,
+        "cache_read_input_tokens": 1879544,
+        "total": 1933516
       }
     },
     {
@@ -771,14 +786,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 192.0,
-      "duration_ms": 181220,
+      "wall_time_s": 86.1,
+      "duration_ms": 83059,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5976,
-        "cache_creation_input_tokens": 58576,
-        "cache_read_input_tokens": 2026273,
-        "total": 2090901
+        "output_tokens": 6282,
+        "cache_creation_input_tokens": 59634,
+        "cache_read_input_tokens": 2055506,
+        "total": 2121498
       }
     },
     {
@@ -788,14 +803,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 105.0,
-      "duration_ms": 100730,
+      "wall_time_s": 79.6,
+      "duration_ms": 76457,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5571,
-        "cache_creation_input_tokens": 38939,
-        "cache_read_input_tokens": 1626698,
-        "total": 1671284
+        "output_tokens": 5703,
+        "cache_creation_input_tokens": 39782,
+        "cache_read_input_tokens": 1647936,
+        "total": 1693497
       }
     },
     {
@@ -805,14 +820,31 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 94.5,
-      "duration_ms": 91341,
+      "wall_time_s": 82.1,
+      "duration_ms": 79044,
       "tokens": {
-        "input_tokens": 74,
-        "output_tokens": 5956,
-        "cache_creation_input_tokens": 38021,
-        "cache_read_input_tokens": 1538228,
-        "total": 1582279
+        "input_tokens": 76,
+        "output_tokens": 5841,
+        "cache_creation_input_tokens": 38807,
+        "cache_read_input_tokens": 1611745,
+        "total": 1656469
+      }
+    },
+    {
+      "name": "svg",
+      "area": "svg",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 45,
+      "wall_time_s": 97.1,
+      "duration_ms": 93894,
+      "tokens": {
+        "input_tokens": 90,
+        "output_tokens": 7157,
+        "cache_creation_input_tokens": 51644,
+        "cache_read_input_tokens": 2156175,
+        "total": 2215066
       }
     },
     {
@@ -821,15 +853,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 94,
-      "wall_time_s": 253.1,
-      "duration_ms": 249946,
+      "num_turns": 101,
+      "wall_time_s": 242.9,
+      "duration_ms": 239743,
       "tokens": {
-        "input_tokens": 192,
-        "output_tokens": 19500,
-        "cache_creation_input_tokens": 109854,
-        "cache_read_input_tokens": 9074993,
-        "total": 9204539
+        "input_tokens": 198,
+        "output_tokens": 21868,
+        "cache_creation_input_tokens": 118520,
+        "cache_read_input_tokens": 10488287,
+        "total": 10628873
       }
     },
     {
@@ -839,14 +871,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 33,
-      "wall_time_s": 107.3,
-      "duration_ms": 104269,
+      "wall_time_s": 85.9,
+      "duration_ms": 82770,
       "tokens": {
         "input_tokens": 66,
-        "output_tokens": 5119,
-        "cache_creation_input_tokens": 38863,
-        "cache_read_input_tokens": 1242496,
-        "total": 1286544
+        "output_tokens": 5146,
+        "cache_creation_input_tokens": 40334,
+        "cache_read_input_tokens": 1284977,
+        "total": 1330523
       }
     },
     {
@@ -856,14 +888,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 41,
-      "wall_time_s": 201.3,
-      "duration_ms": 195387,
+      "wall_time_s": 108.2,
+      "duration_ms": 105014,
       "tokens": {
         "input_tokens": 82,
-        "output_tokens": 6824,
-        "cache_creation_input_tokens": 30726,
-        "cache_read_input_tokens": 1548852,
-        "total": 1586484
+        "output_tokens": 7187,
+        "cache_creation_input_tokens": 31835,
+        "cache_read_input_tokens": 1589191,
+        "total": 1628295
       }
     },
     {
@@ -873,14 +905,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 12,
-      "wall_time_s": 110.8,
-      "duration_ms": 104417,
+      "wall_time_s": 56.4,
+      "duration_ms": 53230,
       "tokens": {
         "input_tokens": 26,
-        "output_tokens": 1915,
-        "cache_creation_input_tokens": 12250,
-        "cache_read_input_tokens": 269983,
-        "total": 284174
+        "output_tokens": 1725,
+        "cache_creation_input_tokens": 12465,
+        "cache_read_input_tokens": 272048,
+        "total": 286264
       }
     },
     {
@@ -890,14 +922,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 13,
-      "wall_time_s": 37.7,
-      "duration_ms": 34794,
+      "wall_time_s": 38.4,
+      "duration_ms": 35298,
       "tokens": {
         "input_tokens": 28,
-        "output_tokens": 1793,
-        "cache_creation_input_tokens": 21661,
-        "cache_read_input_tokens": 322438,
-        "total": 345920
+        "output_tokens": 1817,
+        "cache_creation_input_tokens": 21864,
+        "cache_read_input_tokens": 324752,
+        "total": 348461
       }
     },
     {
@@ -907,14 +939,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 15,
-      "wall_time_s": 81.3,
-      "duration_ms": 78337,
+      "wall_time_s": 54.7,
+      "duration_ms": 51337,
       "tokens": {
-        "input_tokens": 32,
-        "output_tokens": 1891,
-        "cache_creation_input_tokens": 46747,
-        "cache_read_input_tokens": 520894,
-        "total": 569564
+        "input_tokens": 28,
+        "output_tokens": 1962,
+        "cache_creation_input_tokens": 49062,
+        "cache_read_input_tokens": 410003,
+        "total": 461055
       }
     },
     {
@@ -924,14 +956,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 43.6,
-      "duration_ms": 42525,
+      "wall_time_s": 35.0,
+      "duration_ms": 33783,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 968,
-        "cache_creation_input_tokens": 13341,
-        "cache_read_input_tokens": 181419,
-        "total": 195746
+        "output_tokens": 976,
+        "cache_creation_input_tokens": 13707,
+        "cache_read_input_tokens": 183634,
+        "total": 198335
       }
     },
     {
@@ -941,14 +973,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 35.5,
-      "duration_ms": 24316,
+      "wall_time_s": 20.4,
+      "duration_ms": 13092,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 968,
-        "cache_creation_input_tokens": 13202,
-        "cache_read_input_tokens": 180481,
-        "total": 194669
+        "output_tokens": 956,
+        "cache_creation_input_tokens": 13560,
+        "cache_read_input_tokens": 182640,
+        "total": 197174
       }
     },
     {
@@ -957,15 +989,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 40,
-      "wall_time_s": 336.9,
-      "duration_ms": 334009,
+      "num_turns": 41,
+      "wall_time_s": 183.1,
+      "duration_ms": 179840,
       "tokens": {
-        "input_tokens": 78,
-        "output_tokens": 6050,
-        "cache_creation_input_tokens": 20553,
-        "cache_read_input_tokens": 1100518,
-        "total": 1127199
+        "input_tokens": 80,
+        "output_tokens": 6369,
+        "cache_creation_input_tokens": 21495,
+        "cache_read_input_tokens": 1150055,
+        "total": 1177999
       }
     },
     {
@@ -975,14 +1007,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 22.2,
-      "duration_ms": 17962,
+      "wall_time_s": 23.2,
+      "duration_ms": 19606,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 920,
-        "cache_creation_input_tokens": 9998,
-        "cache_read_input_tokens": 117602,
-        "total": 128534
+        "output_tokens": 847,
+        "cache_creation_input_tokens": 9782,
+        "cache_read_input_tokens": 117503,
+        "total": 128146
       }
     },
     {
@@ -992,14 +1024,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 20.4,
-      "duration_ms": 16740,
+      "wall_time_s": 18.5,
+      "duration_ms": 14609,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 546,
-        "cache_creation_input_tokens": 21108,
-        "cache_read_input_tokens": 92389,
-        "total": 114051
+        "output_tokens": 545,
+        "cache_creation_input_tokens": 27280,
+        "cache_read_input_tokens": 104739,
+        "total": 132572
       }
     },
     {
@@ -1009,14 +1041,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 29.0,
-      "duration_ms": 25656,
+      "wall_time_s": 26.9,
+      "duration_ms": 23461,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 827,
-        "cache_creation_input_tokens": 17645,
-        "cache_read_input_tokens": 174252,
-        "total": 192738
+        "output_tokens": 842,
+        "cache_creation_input_tokens": 18369,
+        "cache_read_input_tokens": 177775,
+        "total": 197000
       }
     },
     {
@@ -1025,15 +1057,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 9,
-      "wall_time_s": 35.0,
-      "duration_ms": 31776,
+      "num_turns": 8,
+      "wall_time_s": 27.9,
+      "duration_ms": 24505,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 1408,
-        "cache_creation_input_tokens": 36304,
-        "cache_read_input_tokens": 190196,
-        "total": 227922
+        "input_tokens": 12,
+        "output_tokens": 1282,
+        "cache_creation_input_tokens": 31640,
+        "cache_read_input_tokens": 150031,
+        "total": 182965
       }
     },
     {
@@ -1043,14 +1075,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 39.9,
-      "duration_ms": 36729,
+      "wall_time_s": 35.0,
+      "duration_ms": 31756,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 1367,
-        "cache_creation_input_tokens": 24332,
-        "cache_read_input_tokens": 234968,
-        "total": 260685
+        "output_tokens": 1529,
+        "cache_creation_input_tokens": 32034,
+        "cache_read_input_tokens": 280345,
+        "total": 313926
       }
     },
     {
@@ -1059,15 +1091,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 6,
-      "wall_time_s": 30.6,
-      "duration_ms": 27474,
+      "num_turns": 7,
+      "wall_time_s": 21.7,
+      "duration_ms": 18395,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 784,
-        "cache_creation_input_tokens": 23112,
-        "cache_read_input_tokens": 128707,
-        "total": 152615
+        "output_tokens": 818,
+        "cache_creation_input_tokens": 28934,
+        "cache_read_input_tokens": 140008,
+        "total": 169772
       }
     },
     {
@@ -1077,14 +1109,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 55.0,
-      "duration_ms": 51898,
+      "wall_time_s": 40.2,
+      "duration_ms": 36899,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1172,
-        "cache_creation_input_tokens": 22850,
-        "cache_read_input_tokens": 156500,
-        "total": 180536
+        "output_tokens": 1052,
+        "cache_creation_input_tokens": 27111,
+        "cache_read_input_tokens": 173163,
+        "total": 201340
       }
     },
     {
@@ -1094,14 +1126,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 47.6,
-      "duration_ms": 44334,
+      "wall_time_s": 33.6,
+      "duration_ms": 30078,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1080,
-        "cache_creation_input_tokens": 15064,
-        "cache_read_input_tokens": 159095,
-        "total": 175253
+        "output_tokens": 1006,
+        "cache_creation_input_tokens": 28328,
+        "cache_read_input_tokens": 225727,
+        "total": 255075
       }
     },
     {
@@ -1111,14 +1143,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 27.9,
-      "duration_ms": 23495,
+      "wall_time_s": 22.0,
+      "duration_ms": 18587,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 748,
-        "cache_creation_input_tokens": 23045,
-        "cache_read_input_tokens": 128804,
-        "total": 152609
+        "output_tokens": 833,
+        "cache_creation_input_tokens": 25806,
+        "cache_read_input_tokens": 137022,
+        "total": 163673
       }
     },
     {
@@ -1127,15 +1159,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 7,
-      "wall_time_s": 32.8,
-      "duration_ms": 29612,
+      "num_turns": 10,
+      "wall_time_s": 38.3,
+      "duration_ms": 34962,
       "tokens": {
-        "input_tokens": 10,
-        "output_tokens": 1722,
-        "cache_creation_input_tokens": 23004,
-        "cache_read_input_tokens": 130205,
-        "total": 154941
+        "input_tokens": 14,
+        "output_tokens": 2441,
+        "cache_creation_input_tokens": 27908,
+        "cache_read_input_tokens": 204442,
+        "total": 234805
       }
     },
     {
@@ -1145,14 +1177,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 31.1,
-      "duration_ms": 27956,
+      "wall_time_s": 28.7,
+      "duration_ms": 25282,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 1134,
-        "cache_creation_input_tokens": 14444,
-        "cache_read_input_tokens": 131096,
-        "total": 146686
+        "input_tokens": 14,
+        "output_tokens": 950,
+        "cache_creation_input_tokens": 15368,
+        "cache_read_input_tokens": 160358,
+        "total": 176690
       }
     },
     {
@@ -1162,14 +1194,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 31.5,
-      "duration_ms": 28121,
+      "wall_time_s": 27.2,
+      "duration_ms": 23663,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 1048,
-        "cache_creation_input_tokens": 27853,
-        "cache_read_input_tokens": 134026,
-        "total": 162939
+        "output_tokens": 1009,
+        "cache_creation_input_tokens": 30474,
+        "cache_read_input_tokens": 142017,
+        "total": 173512
       }
     },
     {
@@ -1179,14 +1211,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 32.6,
-      "duration_ms": 29457,
+      "wall_time_s": 29.5,
+      "duration_ms": 26006,
       "tokens": {
-        "input_tokens": 16,
-        "output_tokens": 931,
-        "cache_creation_input_tokens": 25454,
-        "cache_read_input_tokens": 208375,
-        "total": 234776
+        "input_tokens": 18,
+        "output_tokens": 955,
+        "cache_creation_input_tokens": 28450,
+        "cache_read_input_tokens": 261896,
+        "total": 291319
       }
     },
     {
@@ -1196,14 +1228,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 27.7,
-      "duration_ms": 24378,
+      "wall_time_s": 22.8,
+      "duration_ms": 19436,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 758,
-        "cache_creation_input_tokens": 22344,
-        "cache_read_input_tokens": 127039,
-        "total": 150153
+        "output_tokens": 947,
+        "cache_creation_input_tokens": 25178,
+        "cache_read_input_tokens": 135473,
+        "total": 161610
       }
     },
     {
@@ -1213,14 +1245,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 31.7,
-      "duration_ms": 28388,
+      "wall_time_s": 29.6,
+      "duration_ms": 25897,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 874,
-        "cache_creation_input_tokens": 14621,
-        "cache_read_input_tokens": 157652,
-        "total": 173161
+        "input_tokens": 12,
+        "output_tokens": 969,
+        "cache_creation_input_tokens": 15039,
+        "cache_read_input_tokens": 132580,
+        "total": 148600
       }
     },
     {
@@ -1230,14 +1262,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 24.4,
-      "duration_ms": 21151,
+      "wall_time_s": 24.5,
+      "duration_ms": 21085,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 770,
-        "cache_creation_input_tokens": 24678,
-        "cache_read_input_tokens": 132973,
-        "total": 158433
+        "output_tokens": 908,
+        "cache_creation_input_tokens": 27452,
+        "cache_read_input_tokens": 141253,
+        "total": 169625
       }
     },
     {
@@ -1247,14 +1279,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 30.5,
-      "duration_ms": 27122,
+      "wall_time_s": 27.9,
+      "duration_ms": 24600,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 782,
-        "cache_creation_input_tokens": 18637,
-        "cache_read_input_tokens": 179336,
-        "total": 198769
+        "output_tokens": 830,
+        "cache_creation_input_tokens": 19351,
+        "cache_read_input_tokens": 182809,
+        "total": 203004
       }
     },
     {
@@ -1264,14 +1296,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 28.2,
-      "duration_ms": 25153,
+      "wall_time_s": 24.3,
+      "duration_ms": 20585,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 997,
-        "cache_creation_input_tokens": 25269,
-        "cache_read_input_tokens": 134113,
-        "total": 160391
+        "output_tokens": 1074,
+        "cache_creation_input_tokens": 27413,
+        "cache_read_input_tokens": 141145,
+        "total": 169644
       }
     },
     {
@@ -1281,14 +1313,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 30.0,
-      "duration_ms": 26724,
+      "wall_time_s": 29.6,
+      "duration_ms": 26278,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 885,
-        "cache_creation_input_tokens": 14878,
-        "cache_read_input_tokens": 161305,
-        "total": 177082
+        "output_tokens": 887,
+        "cache_creation_input_tokens": 15221,
+        "cache_read_input_tokens": 163018,
+        "total": 179140
       }
     },
     {
@@ -1298,14 +1330,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 19.4,
-      "duration_ms": 16092,
+      "wall_time_s": 20.8,
+      "duration_ms": 17172,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 827,
-        "cache_creation_input_tokens": 22156,
-        "cache_read_input_tokens": 94475,
-        "total": 117466
+        "output_tokens": 793,
+        "cache_creation_input_tokens": 28317,
+        "cache_read_input_tokens": 106765,
+        "total": 135883
       }
     },
     {
@@ -1315,14 +1347,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 28.4,
-      "duration_ms": 25102,
+      "wall_time_s": 29.1,
+      "duration_ms": 25687,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 765,
-        "cache_creation_input_tokens": 18224,
-        "cache_read_input_tokens": 177236,
-        "total": 196239
+        "output_tokens": 792,
+        "cache_creation_input_tokens": 18877,
+        "cache_read_input_tokens": 180543,
+        "total": 200226
       }
     },
     {
@@ -1332,14 +1364,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 19.5,
-      "duration_ms": 16284,
+      "wall_time_s": 17.0,
+      "duration_ms": 13609,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 607,
-        "cache_creation_input_tokens": 20349,
-        "cache_read_input_tokens": 91465,
-        "total": 112429
+        "output_tokens": 555,
+        "cache_creation_input_tokens": 26480,
+        "cache_read_input_tokens": 103802,
+        "total": 130845
       }
     },
     {
@@ -1349,14 +1381,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 25.3,
-      "duration_ms": 21810,
+      "wall_time_s": 25.7,
+      "duration_ms": 22169,
       "tokens": {
-        "input_tokens": 10,
-        "output_tokens": 989,
-        "cache_creation_input_tokens": 17428,
-        "cache_read_input_tokens": 113024,
-        "total": 131451
+        "input_tokens": 14,
+        "output_tokens": 905,
+        "cache_creation_input_tokens": 22650,
+        "cache_read_input_tokens": 160018,
+        "total": 183587
       }
     },
     {
@@ -1366,14 +1398,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 28.9,
-      "duration_ms": 25607,
+      "wall_time_s": 26.8,
+      "duration_ms": 23270,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 1142,
-        "cache_creation_input_tokens": 21602,
-        "cache_read_input_tokens": 191808,
-        "total": 214566
+        "input_tokens": 18,
+        "output_tokens": 912,
+        "cache_creation_input_tokens": 28203,
+        "cache_read_input_tokens": 261848,
+        "total": 290981
       }
     },
     {
@@ -1383,14 +1415,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 15.3,
-      "duration_ms": 12170,
+      "wall_time_s": 17.9,
+      "duration_ms": 14105,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 528,
-        "cache_creation_input_tokens": 20718,
-        "cache_read_input_tokens": 92148,
-        "total": 113402
+        "output_tokens": 502,
+        "cache_creation_input_tokens": 26880,
+        "cache_read_input_tokens": 104482,
+        "total": 131872
       }
     },
     {
@@ -1400,14 +1432,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 28.6,
-      "duration_ms": 25360,
+      "wall_time_s": 30.4,
+      "duration_ms": 26979,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 1194,
-        "cache_creation_input_tokens": 21318,
-        "cache_read_input_tokens": 219683,
-        "total": 242213
+        "output_tokens": 1193,
+        "cache_creation_input_tokens": 25539,
+        "cache_read_input_tokens": 244850,
+        "total": 271600
       }
     },
     {
@@ -1417,14 +1449,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 38.1,
-      "duration_ms": 34991,
+      "wall_time_s": 33.9,
+      "duration_ms": 30622,
       "tokens": {
         "input_tokens": 12,
         "output_tokens": 1201,
-        "cache_creation_input_tokens": 31767,
-        "cache_read_input_tokens": 144373,
-        "total": 177353
+        "cache_creation_input_tokens": 34571,
+        "cache_read_input_tokens": 152715,
+        "total": 188499
       }
     },
     {
@@ -1434,14 +1466,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 35.0,
-      "duration_ms": 31718,
+      "wall_time_s": 29.9,
+      "duration_ms": 26407,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 940,
-        "cache_creation_input_tokens": 15268,
-        "cache_read_input_tokens": 162738,
-        "total": 178960
+        "output_tokens": 915,
+        "cache_creation_input_tokens": 16085,
+        "cache_read_input_tokens": 164893,
+        "total": 181907
       }
     },
     {
@@ -1451,14 +1483,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 20.4,
-      "duration_ms": 16970,
+      "wall_time_s": 18.7,
+      "duration_ms": 15372,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 548,
-        "cache_creation_input_tokens": 23383,
-        "cache_read_input_tokens": 97401,
-        "total": 121340
+        "output_tokens": 649,
+        "cache_creation_input_tokens": 25927,
+        "cache_read_input_tokens": 102503,
+        "total": 129087
       }
     },
     {
@@ -1467,15 +1499,49 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
+      "num_turns": 8,
+      "wall_time_s": 29.7,
+      "duration_ms": 26525,
+      "tokens": {
+        "input_tokens": 18,
+        "output_tokens": 1100,
+        "cache_creation_input_tokens": 28589,
+        "cache_read_input_tokens": 264242,
+        "total": 293949
+      }
+    },
+    {
+      "name": "prompts.create_svg",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
+      "num_turns": 4,
+      "wall_time_s": 17.8,
+      "duration_ms": 14286,
+      "tokens": {
+        "input_tokens": 8,
+        "output_tokens": 522,
+        "cache_creation_input_tokens": 25405,
+        "cache_read_input_tokens": 103182,
+        "total": 129117
+      }
+    },
+    {
+      "name": "prompts.update_svg",
+      "area": "prompts",
+      "server": "specmgr",
+      "ran": true,
+      "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 29.9,
-      "duration_ms": 26443,
+      "wall_time_s": 22.9,
+      "duration_ms": 19574,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1270,
-        "cache_creation_input_tokens": 14555,
-        "cache_read_input_tokens": 159446,
-        "total": 175285
+        "output_tokens": 706,
+        "cache_creation_input_tokens": 25839,
+        "cache_read_input_tokens": 216493,
+        "total": 243052
       }
     },
     {
@@ -1484,15 +1550,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 6,
-      "wall_time_s": 25.9,
-      "duration_ms": 22659,
+      "num_turns": 7,
+      "wall_time_s": 30.2,
+      "duration_ms": 26944,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 975,
-        "cache_creation_input_tokens": 23838,
-        "cache_read_input_tokens": 132991,
-        "total": 157816
+        "input_tokens": 14,
+        "output_tokens": 1558,
+        "cache_creation_input_tokens": 27374,
+        "cache_read_input_tokens": 180600,
+        "total": 209546
       }
     },
     {
@@ -1502,14 +1568,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 5,
-      "wall_time_s": 19.4,
-      "duration_ms": 16324,
+      "wall_time_s": 22.1,
+      "duration_ms": 18729,
       "tokens": {
         "input_tokens": 10,
-        "output_tokens": 625,
-        "cache_creation_input_tokens": 13768,
-        "cache_read_input_tokens": 104463,
-        "total": 118866
+        "output_tokens": 595,
+        "cache_creation_input_tokens": 20385,
+        "cache_read_input_tokens": 123622,
+        "total": 144612
       }
     },
     {
@@ -1518,15 +1584,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 11,
-      "wall_time_s": 46.8,
-      "duration_ms": 43706,
+      "num_turns": 10,
+      "wall_time_s": 36.6,
+      "duration_ms": 33327,
       "tokens": {
-        "input_tokens": 18,
-        "output_tokens": 2660,
-        "cache_creation_input_tokens": 23024,
-        "cache_read_input_tokens": 248506,
-        "total": 274208
+        "input_tokens": 16,
+        "output_tokens": 2246,
+        "cache_creation_input_tokens": 24727,
+        "cache_read_input_tokens": 229164,
+        "total": 256153
       }
     },
     {
@@ -1535,15 +1601,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 10,
-      "wall_time_s": 37.6,
-      "duration_ms": 34101,
+      "num_turns": 9,
+      "wall_time_s": 30.1,
+      "duration_ms": 26764,
       "tokens": {
-        "input_tokens": 16,
-        "output_tokens": 1351,
-        "cache_creation_input_tokens": 23062,
-        "cache_read_input_tokens": 194273,
-        "total": 218702
+        "input_tokens": 12,
+        "output_tokens": 1251,
+        "cache_creation_input_tokens": 24434,
+        "cache_read_input_tokens": 171913,
+        "total": 197610
       }
     },
     {
@@ -1553,14 +1619,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 25.3,
-      "duration_ms": 21893,
+      "wall_time_s": 21.3,
+      "duration_ms": 17916,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 1181,
-        "cache_creation_input_tokens": 13036,
-        "cache_read_input_tokens": 76921,
-        "total": 91146
+        "output_tokens": 1197,
+        "cache_creation_input_tokens": 11933,
+        "cache_read_input_tokens": 77122,
+        "total": 90260
       }
     },
     {
@@ -1570,14 +1636,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 34.8,
-      "duration_ms": 31669,
+      "wall_time_s": 33.8,
+      "duration_ms": 30431,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1638,
-        "cache_creation_input_tokens": 13228,
-        "cache_read_input_tokens": 123278,
-        "total": 138158
+        "output_tokens": 1785,
+        "cache_creation_input_tokens": 13841,
+        "cache_read_input_tokens": 124589,
+        "total": 140229
       }
     },
     {
@@ -1586,15 +1652,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 9,
-      "wall_time_s": 37.7,
-      "duration_ms": 34463,
+      "num_turns": 10,
+      "wall_time_s": 39.7,
+      "duration_ms": 36298,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1563,
-        "cache_creation_input_tokens": 16120,
-        "cache_read_input_tokens": 165913,
-        "total": 183610
+        "output_tokens": 2121,
+        "cache_creation_input_tokens": 19264,
+        "cache_read_input_tokens": 181022,
+        "total": 202421
       }
     },
     {
@@ -1603,109 +1669,109 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 13,
-      "wall_time_s": 52.7,
-      "duration_ms": 49561,
+      "num_turns": 12,
+      "wall_time_s": 55.9,
+      "duration_ms": 52498,
       "tokens": {
-        "input_tokens": 18,
-        "output_tokens": 2632,
-        "cache_creation_input_tokens": 38977,
-        "cache_read_input_tokens": 301403,
-        "total": 343030
+        "input_tokens": 16,
+        "output_tokens": 2356,
+        "cache_creation_input_tokens": 54480,
+        "cache_read_input_tokens": 328791,
+        "total": 385643
       }
     }
   ],
   "tokens": {
-    "input_tokens": 2186,
-    "output_tokens": 183351,
-    "cache_creation_input_tokens": 1829408,
-    "cache_read_input_tokens": 48831513,
-    "total": 50846458
+    "input_tokens": 2326,
+    "output_tokens": 197049,
+    "cache_creation_input_tokens": 2024307,
+    "cache_read_input_tokens": 54448778,
+    "total": 56672460
   },
   "stages": [
     {
       "name": "preflight",
       "status": "ok",
-      "wall_time_s": 1.9,
-      "detail": "commit 6326b6c733dd693da1aeb00dc92cdb47b1448da5"
+      "wall_time_s": 1.4,
+      "detail": "commit 6090cb7036f7b378392d6672149a69cd60a977e6"
     },
     {
       "name": "prepare_run",
       "status": "ok",
-      "wall_time_s": 20.3,
-      "detail": "<run> at 6326b6c733dd693da1aeb00dc92cdb47b1448da5"
+      "wall_time_s": 10.1,
+      "detail": "<run> at 6090cb7036f7b378392d6672149a69cd60a977e6"
     },
     {
       "name": "build_image",
       "status": "skipped",
-      "wall_time_s": 0.6,
+      "wall_time_s": 0.1,
       "detail": "--build-image not given; sha256:46fc2310d8d22b977697c63751799f50cfe3dfda93743204ed9693a76f427a29"
     },
     {
       "name": "start_environment",
       "status": "ok",
-      "wall_time_s": 47.0,
-      "detail": "specmgr-agent-test-20261202T110948Z-claude up, 13 variables checked, 3 configs"
+      "wall_time_s": 40.4,
+      "detail": "specmgr-agent-test-20261204T082143Z-claude up, 13 variables checked, 3 configs"
     },
     {
       "name": "discover_surface",
       "status": "ok",
-      "wall_time_s": 79.2,
-      "detail": "120 tools, 43 resources, 1 resource templates, 37 prompts, 15 CLI commands"
+      "wall_time_s": 48.4,
+      "detail": "128 tools, 46 resources, 1 resource templates, 39 prompts, 15 CLI commands"
     },
     {
       "name": "load_plans",
       "status": "ok",
       "wall_time_s": 0.1,
-      "detail": "25 plans, 830 steps"
+      "detail": "26 plans, 885 steps"
     },
     {
       "name": "seed_call",
       "status": "ok",
-      "wall_time_s": 128.6,
-      "detail": "44 turns, 125220 ms"
+      "wall_time_s": 120.8,
+      "detail": "48 turns, 117215 ms"
     },
     {
       "name": "resolve_seed_ids",
       "status": "ok",
-      "wall_time_s": 75.5,
-      "detail": "28 seed documents resolved, 61 area calls planned"
+      "wall_time_s": 21.6,
+      "detail": "30 seed documents resolved, 64 area calls planned"
     },
     {
       "name": "area_calls",
       "status": "ok",
-      "wall_time_s": 4116.7,
-      "detail": "61 calls"
+      "wall_time_s": 3205.0,
+      "detail": "64 calls"
     },
     {
       "name": "coverage",
       "status": "ok",
       "wall_time_s": 0.1,
-      "detail": "216 of 216 items covered (scope: all)"
+      "detail": "229 of 229 items covered (scope: all)"
     },
     {
       "name": "checks",
       "status": "ok",
-      "wall_time_s": 125.2,
+      "wall_time_s": 129.1,
       "detail": "19 checks: 19 ok"
     },
     {
       "name": "teardown",
       "status": "ok",
-      "wall_time_s": 1.2,
-      "detail": "removed specmgr-agent-test-20261202T110948Z-*"
+      "wall_time_s": 1.4,
+      "detail": "removed specmgr-agent-test-20261204T082143Z-*"
     },
     {
       "name": "opencode_check",
       "status": "ok",
-      "wall_time_s": 135.2,
-      "detail": "specmgr-test connected, 43 resources, 37 prompts, installed commands/agents/skills listed, 0 sessions; instance 314cdc65-627e-4d3f-b636-43fb1fb68f63 removed"
+      "wall_time_s": 117.6,
+      "detail": "specmgr-test connected, 46 resources, 39 prompts, installed commands/agents/skills listed, 0 sessions; instance 11bf247d-b746-49d6-8a90-b206aafcf358 removed"
     },
     {
       "name": "final_checks",
       "status": "ok",
       "wall_time_s": 0.1,
-      "detail": "1242 files under docs and .specmgr unchanged"
+      "detail": "1383 files under docs and .specmgr unchanged"
     }
   ],
   "checks": [
@@ -1714,42 +1780,42 @@
       "status": "ok",
       "area": null,
       "where": "transcripts",
-      "detail": "836 of 836 steps passed, 0 to review, 0 failed, 0 disagreements"
+      "detail": "891 of 891 steps passed, 0 to review, 0 failed, 0 disagreements"
     },
     {
       "name": "mcp_connected",
       "status": "ok",
       "area": null,
       "where": "transcripts",
-      "detail": "62 calls, each with its server entry connected"
+      "detail": "65 calls, each with its server entry connected"
     },
     {
       "name": "seed_set",
       "status": "ok",
       "area": null,
       "where": "server",
-      "detail": "28 seed documents exist and parse; the data directory holds nothing else"
+      "detail": "30 seed documents exist and parse; the data directory holds nothing else"
     },
     {
       "name": "leftover_fixtures",
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "none of the 14 parse-failure fixtures is left"
+      "detail": "none of the 15 parse-failure fixtures is left"
     },
     {
       "name": "lint",
       "status": "ok",
       "area": null,
       "where": "container",
-      "detail": "summary: linted=28 failed=0 skipped=0 layout=0 over 28 English and 0 variant documents, exit 0"
+      "detail": "summary: linted=30 failed=0 skipped=0 layout=0 over 30 English and 0 variant documents, exit 0"
     },
     {
       "name": "language_variants",
       "status": "ok",
       "area": null,
       "where": "server",
-      "detail": "no language variant is left in the data directory (13 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
+      "detail": "no language variant is left in the data directory (14 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
     },
     {
       "name": "checkouts",
@@ -1770,14 +1836,14 @@
       "status": "ok",
       "area": null,
       "where": "server",
-      "detail": "14 base directories, each inside /run-dir/data/"
+      "detail": "15 base directories, each inside /run-dir/data/"
     },
     {
       "name": "data_location",
       "status": "ok",
       "area": null,
       "where": "server",
-      "detail": "421 reported paths and 28 listing rows, all inside /run-dir/data/"
+      "detail": "450 reported paths and 30 listing rows, all inside /run-dir/data/"
     },
     {
       "name": "versions",
@@ -1826,7 +1892,7 @@
       "status": "ok",
       "area": "harness",
       "where": "host",
-      "detail": "32 bundle files installed, every sha256 matches"
+      "detail": "34 bundle files installed, every sha256 matches"
     },
     {
       "name": "container_inspect",
@@ -1847,7 +1913,7 @@
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "bundle 19595867 bytes at 6326b6c7, 32 setup files, no token in the 34 files to copy"
+      "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
     },
     {
       "name": "opencode_golden_dir",
@@ -1861,42 +1927,42 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "instance 314cdc65-627e-4d3f-b636-43fb1fb68f63, container oc-314cdc65-627e-4d3f-b636-43fb1fb68f63"
+      "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
     },
     {
       "name": "opencode_checkout",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "biz.dfch.SpecMgr at 6326b6c7 (detached, from the bundle), the installed setup in place: 32 files, every sha256 matches"
+      "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
     },
     {
       "name": "opencode_mcp",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "specmgr-test connected after 47.4 s (1 polls)"
+      "detail": "specmgr-test connected after 40.5 s (1 polls)"
     },
     {
       "name": "opencode_resources",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "43 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+      "detail": "46 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
     },
     {
       "name": "opencode_prompts",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "every one of the 37 prompts is the command specmgr-test:<prompt>, no other"
+      "detail": "every one of the 39 prompts is the command specmgr-test:<prompt>, no other"
     },
     {
       "name": "opencode_harness",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "every installed command, agent and skill is listed: 11 commands, 7 agents, 10 skills"
+      "detail": "every installed command, agent and skill is listed: 12 commands, 7 agents, 11 skills"
     },
     {
       "name": "opencode_sessions",
@@ -1910,7 +1976,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "2 specmgr mcp processes, all started after the checkout of 6326b6c7"
+      "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
     },
     {
       "name": "opencode_inspect",
@@ -1924,24 +1990,24 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "removed 314cdc65-627e-4d3f-b636-43fb1fb68f63: not in oc-farm list, no container, no network, no run directory"
+      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
     },
     {
       "name": "host_repository",
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "1242 files under docs and .specmgr unchanged"
+      "detail": "1383 files under docs and .specmgr unchanged"
     }
   ],
   "token_scan": {
     "name": "token_scan",
     "status": "ok",
-    "detail": "the token is in none of the 212 files",
+    "detail": "the token is in none of the 220 files",
     "area": null,
     "where": "host",
     "data": {
-      "scanned_files": 212,
+      "scanned_files": 220,
       "files_with_the_token": {}
     }
   },
@@ -1955,24 +2021,24 @@
     "status": "ok",
     "reason": "",
     "oc_host": "<oc-host>",
-    "commit_sha": "6326b6c733dd693da1aeb00dc92cdb47b1448da5",
+    "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
     "instance": {
       "launch_image": {
         "ref": "oc-farm:2.2.5",
         "id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23"
       },
-      "id": "314cdc65-627e-4d3f-b636-43fb1fb68f63",
-      "container": "oc-314cdc65-627e-4d3f-b636-43fb1fb68f63",
-      "clone": "<oc-farm>/runs/314cdc65-627e-4d3f-b636-43fb1fb68f63/src/biz.dfch.SpecMgr",
-      "api_up_after_s": 25.5,
+      "id": "11bf247d-b746-49d6-8a90-b206aafcf358",
+      "container": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
+      "clone": "<oc-farm>/runs/11bf247d-b746-49d6-8a90-b206aafcf358/src/biz.dfch.SpecMgr",
+      "api_up_after_s": 24.2,
       "api_polls": 3,
-      "checkout_epoch": 1796214449.0
+      "checkout_epoch": 1796376142.0
     },
     "mcp": {
       "entry": "specmgr-test",
       "status": "connected",
       "error": null,
-      "waited_s": 47.4,
+      "waited_s": 40.5,
       "polls": 1,
       "entries": {
         "asdste100": "connected",
@@ -1985,18 +2051,18 @@
       "started_after_checkout": true
     },
     "counts": {
-      "resources_expected": 43,
-      "resources_served": 43,
+      "resources_expected": 46,
+      "resources_served": 46,
       "templates_expected": 1,
       "templates_served": 1,
-      "prompts_expected": 37,
-      "prompts_served": 37,
-      "commands_expected": 11,
-      "commands_listed": 11,
+      "prompts_expected": 39,
+      "prompts_served": 39,
+      "commands_expected": 12,
+      "commands_listed": 12,
       "agents_expected": 7,
       "agents_listed": 7,
-      "skills_expected": 10,
-      "skills_listed": 10
+      "skills_expected": 11,
+      "skills_listed": 11
     },
     "sessions": 0,
     "inspect": {
@@ -2017,7 +2083,7 @@
       "cpus": 8.0,
       "pids": 4096,
       "published_ports": [],
-      "network_mode": "oc-314cdc65-627e-4d3f-b636-43fb1fb68f63",
+      "network_mode": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
       "env_names": [
         "GIT_TOKEN",
         "GIT_USERNAME",
@@ -2037,22 +2103,22 @@
     },
     "cleanup": {
       "list_before_rm": {
-        "314cdc65-627e-4d3f-b636-43fb1fb68f63": "01    314cdc65-627e-4d3f-b636-43fb1fb68f63  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
+        "11bf247d-b746-49d6-8a90-b206aafcf358": "01    11bf247d-b746-49d6-8a90-b206aafcf358  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
       },
       "rm_output": {
-        "314cdc65-627e-4d3f-b636-43fb1fb68f63": "rm 314cdc65-627e-4d3f-b636-43fb1fb68f63: done (purge=yes, forced=yes)"
+        "11bf247d-b746-49d6-8a90-b206aafcf358": "rm 11bf247d-b746-49d6-8a90-b206aafcf358: done (purge=yes, forced=yes)"
       },
       "status": "ok",
-      "detail": "removed 314cdc65-627e-4d3f-b636-43fb1fb68f63: not in oc-farm list, no container, no network, no run directory",
+      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory",
       "instances": [
-        "314cdc65-627e-4d3f-b636-43fb1fb68f63"
+        "11bf247d-b746-49d6-8a90-b206aafcf358"
       ]
     },
     "checks": [
       {
         "name": "opencode_inputs",
         "status": "ok",
-        "detail": "bundle 19595867 bytes at 6326b6c7, 32 setup files, no token in the 34 files to copy"
+        "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
       },
       {
         "name": "opencode_golden_dir",
@@ -2062,32 +2128,32 @@
       {
         "name": "opencode_launch",
         "status": "ok",
-        "detail": "instance 314cdc65-627e-4d3f-b636-43fb1fb68f63, container oc-314cdc65-627e-4d3f-b636-43fb1fb68f63"
+        "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
       },
       {
         "name": "opencode_checkout",
         "status": "ok",
-        "detail": "biz.dfch.SpecMgr at 6326b6c7 (detached, from the bundle), the installed setup in place: 32 files, every sha256 matches"
+        "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
       },
       {
         "name": "opencode_mcp",
         "status": "ok",
-        "detail": "specmgr-test connected after 47.4 s (1 polls)"
+        "detail": "specmgr-test connected after 40.5 s (1 polls)"
       },
       {
         "name": "opencode_resources",
         "status": "ok",
-        "detail": "43 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
+        "detail": "46 resources and 1 resource templates of specmgr-test, equal to the discovered surface"
       },
       {
         "name": "opencode_prompts",
         "status": "ok",
-        "detail": "every one of the 37 prompts is the command specmgr-test:<prompt>, no other"
+        "detail": "every one of the 39 prompts is the command specmgr-test:<prompt>, no other"
       },
       {
         "name": "opencode_harness",
         "status": "ok",
-        "detail": "every installed command, agent and skill is listed: 11 commands, 7 agents, 10 skills"
+        "detail": "every installed command, agent and skill is listed: 12 commands, 7 agents, 11 skills"
       },
       {
         "name": "opencode_sessions",
@@ -2097,7 +2163,7 @@
       {
         "name": "opencode_server_process",
         "status": "ok",
-        "detail": "2 specmgr mcp processes, all started after the checkout of 6326b6c7"
+        "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
       },
       {
         "name": "opencode_inspect",
@@ -2107,7 +2173,7 @@
       {
         "name": "opencode_cleanup",
         "status": "ok",
-        "detail": "removed 314cdc65-627e-4d3f-b636-43fb1fb68f63: not in oc-farm list, no container, no network, no run directory"
+        "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
       }
     ]
   },
