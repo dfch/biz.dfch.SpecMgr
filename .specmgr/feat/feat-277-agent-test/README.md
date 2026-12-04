@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: review
 type: feat
-updated: '2026-12-03T10:51:22.000+01:00'
+updated: '2026-12-04T08:22:18.000+01:00'
 version: 1.0.0
 ---
 
@@ -238,7 +238,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-03**: implementation complete, ready for review. Phases 100 to 270 are done; `dev` is merged and the harness runs on the sharded layout of feat-245. The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is committed (`8c8acd91`). `--area harness` against `dev` fails on `opencode_harness` only, the `doc-repairer` defect this branch fixes. Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03); the follow-ups are Phase 400. Since that run only the no-table steps changed (`fr` to `zz`, `37efa0fb`), checked by the unit tests and in-process against the merged server, not yet by a real run.
+**As of 2026-12-03**: implementation complete, ready for review. Phases 100 to 270 are done; `dev` is merged and the harness runs on the sharded layout of feat-245. The full run against `6326b6c7` ended `pass` (836 of 836 steps, 216 of 216 items, 32 of 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-02-6326b6c7.json` is committed (`8c8acd91`). `--area harness` against `dev` fails on `opencode_harness` only, the `doc-repairer` defect this branch fixes. Every open choice is confirmed or decided by the owner (Decisions Made, 2026-12-03); the follow-ups are Phase 400. Since that run only the no-table steps changed (`fr` to `zz`, `37efa0fb`); `--area i18n` and `--area resources` against `2189c0d3` both passed (records in this feature folder, `2060f533`).
 
 ### Blockers
 
@@ -247,6 +247,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 07:22:18.000Z - The zz no-table steps verified by real runs
+
+`run.py --ref 2189c0d3 --skip-opencode`: `--area i18n` (`20261204T065740Z`): pass, exit 0, 649 s, 131 of 131 steps, 0 disagreements, coverage 2 of 2, 15 checks ok, 5 skipped; `--area resources` (`20261204T070830Z`): pass, exit 0, 516 s, 55 of 55 steps, 0 disagreements, coverage 10 of 10, 15 checks ok, 5 skipped. Both `zz` no-table steps passed; host repository unchanged, no Docker object left. The two records are committed in this feature folder (`2060f533`, owner decision).
 
 #### 2026-12-03 09:51:22.000Z - Owner decisions recorded; feature back to review
 
