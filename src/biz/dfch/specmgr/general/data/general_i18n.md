@@ -7,8 +7,10 @@ first).
 
 ## 1. Scope
 
-- **In scope (thirteen domains):** `req`, `uc`, `tsk`, `qa`, `prb`, `gol`,
-  `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`.
+- **In scope (fourteen domains):** `req`, `uc`, `tsk`, `qa`, `prb`, `gol`,
+  `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`, `svg`. `svg` is the one
+  image domain: a variant is an SVG file, and section 5.3 replaces the
+  heading rules for it.
 - **Out of scope, permanently:** `feat` (always English, no language
   variants, no `language` parameter on any `feat` surface). A non-default
   `language` passed to a generic tool for that type is a `ValueError`.
@@ -26,7 +28,8 @@ first).
   the first two hex digits of the document's id. An omitted `language` and
   an explicit `language="en"` both mean the `docs/{type}/en/` directory.
 - **The variant's file name is byte-identical to the EN source's file
-  name.** Every file is named `<id>-<slug>.md` (no type prefix); the slug
+  name.** Every file is named `<id>-<slug>.md` (no type prefix;
+  `<id>-<slug>.svg` for `svg`); the slug
   always derives from the EN title, never from the translated title.
   Re-titling or translating a document never moves a variant's file.
 - **The `id` is shared.** Every language variant of one artifact carries the
@@ -35,9 +38,9 @@ first).
   schema (field names, `id`, `type`, `status`, `version`, ...) is the same
   in every language.
 - A variant can only be created when its EN source (same `id`) exists.
-- Only `.md` files take part. The EN-only consumers (`find_related`,
-  `find_similar_text`, `list_references`, `get_reference_diagram`,
-  `get_reference_diagram_all`) never see a language variant: the EN scan
+- Only `.md` files take part (`.svg` files for `svg`). The EN-only
+  consumers (`find_related`, `find_similar_text`, `list_references`,
+  `get_reference_diagram`, `get_reference_diagram_all`) never see a language variant: the EN scan
   is re-rooted at the `en/` directory, so every reference and similarity
   hit resolves to the EN variant.
 
@@ -90,7 +93,8 @@ first).
 | surgical change of a variant's body | `edit(type, id, old_str, new_str, language=L)` |
 | other generic tools | `set_status`, `set_classification`, `delete` also accept `language=L` and act on the variant only |
 | which languages an artifact exists in | `list_languages(type, id)` (read-only; `en` first when the EN source exists) |
-| is a variant in sync with its source | `check_translation_drift(type, id, language, source_language="en")` (read-only; structural drift and staleness; no tool translates) |
+| is a variant in sync with its source | `check_translation_drift(type, id, language, source_language="en")` (read-only; structural drift and staleness; for `svg` staleness and `unparseable` only, structure is not compared; no tool translates) |
+| create or re-import an `svg` variant from a file | `adopt_svg(path, language=L, id=<shared EN id>)` (creates the variant when it does not exist, imports the file again when it does) |
 
 - The generic dry-run `validate` tool has **no** `language` parameter. It
   validates canonical (English-heading) content only, so a translated body
@@ -122,7 +126,7 @@ tokens are identifiers other artifacts, tools, or readers depend on.
 - The structure: heading levels (`#` counts), heading order, blank lines,
   list markers, numbered-list numbers.
 - Cross-reference lines `<TAG> <uuid>: <title>` with the tags `GOL`, `PRB`,
-  `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `FEAT`:
+  `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `FEAT`:
   the tag word, the uuid, and the `: <title>` text stay exactly as in the
   source (the title is the title of the referenced document). Only the
   paraphrase prose of a reference (the notes paragraph under it) is
@@ -152,13 +156,40 @@ tokens are identifiers other artifacts, tools, or readers depend on.
 | `vcr` | `## Coverage` word: `full`, `partial`, `none`; the `### AC-<NNN> (<Method>): <text>` heading token (`AC-`, the 3-digit number, and the DTAIS method word `Demonstration`, `Test`, `Analysis`, `Inspection`, `Special`, see `specmgr://dtais`; the text after the colon is prose); the `## Verifies` line `REQ|UC <uuid>: <title>`; the update-entry heading timestamp | |
 | `sysrs` | the H1 prefix `System Requirements Specification: ` (only the title after it is prose and is translated); the type-tagged cross-reference bullets (`GOL`, `PRB`, `QA`, `UC`, `DEC`, `RSK`, `REQ`, `VCR` per section); the update-entry heading timestamp | the acronym term in `## Definitions and Acronyms` bullets (`**AC** -- ...`) |
 | `txt` | the update-entry heading timestamp (the shared `## Updates` entry shape, section 5.1); the `## Updates` heading itself is a table-mapped fixed-text heading (the only one of this domain) | the headings of the opaque body (free text, not schema headings: the parser never rewrites them and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift); the free-floating cross-reference lines in the body (`<TAG> <uuid>: <title>`: the tag word, the uuid, and the `: <title>` text stay exactly as in the source) |
-| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 11 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts them verbatim and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift, the `txt` opaque-body rule) |
+| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 12 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts them verbatim and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift, the `txt` opaque-body rule) |
+| `svg` | the specmgr block (`<metadata id="specmgr">` and the frontmatter inside it: tools manage it, never copy, edit or translate it); every `id` attribute and every `href`/`url(#...)` fragment that points at one; the structure of the image (element names, nesting, attributes, coordinates, styles) | see section 5.3 |
 
 The fixed-text headings of every domain (for example `## More Information`,
 `## Tags`, `## Source`, the RASCI headings `### Accountable`/`### Responsible`/
 `### Support`/`### Consulted`/`### Informed`, `#### Test Steps`, the seven
 `prb` 5W2H question headings) are translated only through the table, never
 freely.
+
+### 5.3 `svg` images
+
+An `svg` document is an SVG image, not markdown: it has no headings and no
+heading table applies to it (a language code is still valid only when its
+heading table exists, the same check as for every other domain).
+
+- **Translate:** the root `title` (the artifact title, the first `title`
+  child of the root `svg` element), the root `desc`, and the visible text of
+  the image (the character data of `text`/`tspan` labels and of nested
+  `title`/`desc` tooltips). Keep the file name: it derives from the EN title.
+- **Never translate:** the specmgr block (the `metadata` element with
+  `id="specmgr"`: the tools write it, and a block inside submitted content is
+  removed unread), `id` attributes and the fragments that point at them
+  (`href="#..."`, `url(#...)`), element and attribute names, the structure,
+  coordinates, sizes, styles and every other attribute value.
+- **How:** the text is usually too large to pass as a tool argument, so a
+  translated file is stored with `adopt_svg(path, language=L, id=<shared EN
+  id>)` (it creates the variant when none exists and imports the file again
+  when one does); `create_svg(content, language=L, id=<shared EN id>)`,
+  `update` and `edit` with `language=L` work as for every other domain.
+  The same security profile applies (`specmgr://svg/rules`).
+- **Drift:** `check_translation_drift(type="svg", ...)` reports staleness
+  and an `unparseable` finding for a side that fails to parse, never a
+  `missing`, `extra` or `reordered` finding: structure is not compared for an
+  image.
 
 ## 6. How to translate headings
 

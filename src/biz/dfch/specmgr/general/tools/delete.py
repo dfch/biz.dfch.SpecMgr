@@ -21,7 +21,7 @@
 
 The generic, cross-domain hard-delete tool for the whole-body
 document types (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/
-``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_delete_<d>``), each of which
 resolves the document by ``id`` through the domain's own ``load_by_id``
 (guaranteeing a valid, parseable document of that domain with that exact
@@ -30,7 +30,7 @@ the path is needed), takes the domain's own per-id lock around the whole
 resolve-then-delete sequence (the very lock the generic ``update`` and
 ``set_status`` tools take for the same id, so a concurrent same-id mutation
 cannot interleave with the delete), and hard-deletes the document from
-disk: the single ``*.md`` file for every single-file domain (i.e. every
+disk: the single ``*.md`` file (``*.svg`` for ``svg``) for every single-file domain (i.e. every
 whole-body domain except ``feat``)
 (``Path.unlink``), or the entire ``<base>/<id>/`` folder for ``feat``
 (``shutil.rmtree`` -- deleting ``README.md``, any ``history.md``, and any
@@ -122,6 +122,10 @@ from ...set.tools._cache import invalidate_set_cache
 from ...set.tools._io import load_by_id as load_set_by_id
 from ...set.tools._lock import set_lock, set_lock_key
 from ...set.tools._paths import set_base_dir
+from ...svg.tools._cache import invalidate_svg_cache
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._lock import svg_lock, svg_lock_key
+from ...svg.tools._paths import svg_base_dir
 from ...uc.tools._cache import invalidate_uc_cache
 from ...uc.tools._io import load_by_id as load_uc_by_id
 from ...uc.tools._lock import uc_lock, uc_lock_key
@@ -519,6 +523,35 @@ def _delete_set(id_: str, language: str = DEFAULT_LANGUAGE) -> str:
     return str(path)  # REQ-001
 
 
+def _delete_svg(id_: str, language: str = DEFAULT_LANGUAGE) -> str:
+    """Hard-delete the SVG document ``id_`` from disk (REQ-001/004/005/006; feat-275-svg Task 160.100).
+
+    Same resolve/lock/safety semantics as :func:`_delete_req`: the id is resolved by the
+    content-based ``svg`` lookup (``svg.tools._io.load_by_id``, which parses the file and so
+    guarantees a valid ``svg`` document with that ``id``), the per-id ``svg`` lock is held around
+    the whole resolve-then-delete sequence, the resolved path is confined to the language's
+    ``svg`` base directory, and the single ``*.svg`` file is removed. On success the document cache
+    entry and the ``(svg, path)`` embedding-cache entry are invalidated, like every other adapter.
+
+    **Language variants (feat-197-i18n, feat-275-svg REQ-019).** ``language`` (the caller's
+    already-guarded value; default ``"en"``) selects the variant file: the id is scanned for in
+    ``svg_base_dir(language)``, the lock is the variant's own (``svg_lock(svg_lock_key(id_,
+    language))``), and only that one variant file is unlinked -- the EN document is never touched by
+    a non-default ``language`` call.
+    """
+    base_dir = svg_base_dir(language)
+    with svg_lock(svg_lock_key(id_, language)):  # REQ-004
+        path, _existing = load_svg_by_id(base_dir, id_)  # resolves + SvgNotFoundError
+        assert_within(base_dir, path)  # REQ-003 defense-in-depth
+        try:
+            path.unlink()  # REQ-006
+        except OSError as ex:
+            raise DeleteError(f"failed to delete {path}: {ex}") from ex  # REQ-005
+        invalidate_svg_cache(path)  # feat-107-doc-cache, REQ-004
+        invalidate_embedding_cache("svg", path)  # feat-134 Phase 3, Task 3.6, REQ-008
+    return str(path)  # REQ-001
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str], str]] = {
     "req": _delete_req,
@@ -535,6 +568,7 @@ _ADAPTERS: dict[str, Callable[[str], str]] = {
     "sysrs": _delete_sysrs,
     "txt": _delete_txt,
     "set": _delete_set,
+    "svg": _delete_svg,
 }
 
 assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
@@ -560,6 +594,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str], str]] = {
     "sysrs": _delete_sysrs,
     "txt": _delete_txt,
     "set": _delete_set,
+    "svg": _delete_svg,
 }
 
 assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
@@ -575,8 +610,8 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
         "Permanently delete an existing document from disk across the whole-body "
         f"domains (`type` is one of {', '.join(WHOLE_BODY_DOMAINS)}). Resolves "
         "the document by `id`, takes the domain lock, "
-        "and removes it: the single `*.md` file for every single-file domain (every whole-body domain "
-        "except `feat`), or the entire "
+        "and removes it: the single `*.md` file (`*.svg` for `svg`) for every single-file domain (every "
+        "whole-body domain except `feat`), or the entire "
         "`<base>/<id>/` folder for `feat`. Returns the deleted path as a string. "
         "An invalid `id` (path-injection attempt or wrong format) is a `ValueError` "
         "raised before any file access; a missing document is the domain's own "
@@ -601,12 +636,12 @@ def delete(
 
     Cross-domain generic for every whole-body document type
     (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/
-    ``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+    ``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``); dispatches on ``type`` to the domain's own
     private adapter (same id resolution via the domain's ``load_by_id``,
     same per-id domain lock around the whole resolve-then-delete sequence,
     same domain not-found error). Every single-file domain (every whole-body domain
     except ``feat``) removes its single
-    ``*.md`` file; ``feat`` removes its entire ``<base>/<id>/`` folder
+    ``*.md`` file (``*.svg`` for ``svg``); ``feat`` removes its entire ``<base>/<id>/`` folder
     (``README.md``, any ``history.md``, any session transcripts --
     folder-per-document, DEC 8cf940c5). An emptied shard or language
     directory is left in place (expected and harmless -- see the module
@@ -627,7 +662,7 @@ def delete(
     type:
         The document type / domain: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     language:
         The language variant to delete (feat-197-i18n Phase 120, DEC
         38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -645,7 +680,7 @@ def delete(
     Returns
     -------
     str
-        The deleted path: the ``*.md`` file path for every single-file domain
+        The deleted path: the ``*.md`` (``*.svg`` for ``svg``) file path for every single-file domain
         (every whole-body domain except ``feat``), the folder path for ``feat``.
 
     Raises
@@ -660,7 +695,8 @@ def delete(
     ReqNotFoundError / UcNotFoundError / TskNotFoundError /
     QaNotFoundError / PrbNotFoundError / GolNotFoundError /
     RskNotFoundError / DecNotFoundError / SopNotFoundError /
-    FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError
+    FeatNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+    TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         No document of the dispatched ``type`` has this id -- the
         domain's own not-found error, propagated unchanged from the
         domain's own ``load_by_id``.

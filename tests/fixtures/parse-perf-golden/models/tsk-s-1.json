@@ -1,0 +1,23 @@
+{
+ "name": "tsk-s-1",
+ "fixture_sha256": "458ccf7322f3e18c82da8c4da24afc89feeda10e82df761cbc51ba98db1fcdee",
+ "model_dump_sha256": "860adc4ea10fd8c95cc6e2ee9073159c940a97e32c1cb59bde6ffb58eff638a4",
+ "render_sha256": "c0946e69b45ed252bc5d62efaa1b44d63830b68fb0dc34498564e68a0a99d132",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.tsk.models.v1.document.TskDocument",null,null,null,null],
+  ["biz.dfch.specmgr.tsk.models.v1.frontmatter.TskFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.tsk.models.v1.body.Task","Task",1,63,"a67bf553e09656b8ad4fba8e867c8057f4a31471818f57e27113fa9faf73f4ce"],
+  ["biz.dfch.specmgr.models.md.markdown_comment.MarkdownComment","Task > comment",3,231,"ad6b2b5dc5b59507e0ef8d050252d8a30dbe17fb573647fa27dc72aa7d03b057"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",5,202,"a41caefad3d7d1d38864b8cfd5b9c2d0bc47304b862cbf045a4207e01e304663"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",6,231,"51118cd5ff9b27c3df5060b6ba1846b8375ff83f20db8f64363c7aea3697e5f4"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",7,320,"b30fee21093b0a9538a3f83cc6aceb981b984cb5529b83b6e3fce83ebefd3091"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",8,182,"47572d0ecc6f45fda7b9ed3d2a5796eb6b9290462596b37cd320c99cb6a1d62c"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",9,206,"41990110c43b52f792e336994d554d3b4e109d4430efb609b7ed2aea3454c4bd"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",10,389,"d98a0a8981d326556e672e149065630c030aedb58d74f8183754c789112ffaf0"],
+  ["biz.dfch.specmgr.tsk.models.v1.task_item.TaskItem","Task > TaskItem",11,153,"93f2b87abfdead6194ababe4f09fc521333cc7d09be13045d12b067a37a2ec57"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.RecentUpdates","Task > RecentUpdates",13,14,"da10570b7e4211b29291d3db9b9840d7e14e61bd70304ca3c64530736d79355d"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntry","Task > RecentUpdates > UpdateEntry",15,34,"67f1c71c828bb0abfc6b669baa5af367541100eb5c69ee45b9976ff96d834566"],
+  ["biz.dfch.specmgr.tsk.models.v1.body.UpdateEntryContent","Task > RecentUpdates > UpdateEntry > UpdateEntryContent",17,202,"fc238d69c2a6ce133afb9d20ea62de5f6f5acb5cbe7a63039f9392a98bc7674a"]
+ ]
+}

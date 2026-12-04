@@ -92,6 +92,14 @@ from ...general.tools._domains import WHOLE_BODY_DOMAINS
 from ...general.tools._packaged_data import read_packaged_text
 from ...server import mcp
 
+#: The domains whose instructions carry a type-specific route section between steps 1 and 2, by the
+#: stem of the packaged data file that holds it (feat-275-svg Task 160.110: an ``svg`` block defect
+#: is repaired with ``adopt_svg``, never by hand). Every other domain substitutes an empty string, so
+#: its rendered text is byte-identical to the text before the section existed.
+_TYPE_ROUTES: dict[str, str] = {"svg": "repair_svg_instructions"}
+
+assert set(_TYPE_ROUTES) <= set(WHOLE_BODY_DOMAINS), sorted(set(_TYPE_ROUTES) - set(WHOLE_BODY_DOMAINS))
+
 #: The literal placeholder substituted for ``$id`` when no ``id`` was given;
 #: the instructions branch on whether the rendered text is a real id or this
 #: placeholder (referenced in the packaged file by its "(not given --" prefix).
@@ -120,7 +128,11 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "which is structurally unable to repair a document that fails to parse), then confirm the "
         "repair against the file as it now exists on disk with one more real get_<d>(id)/list_<d>() "
         "call (success: the parsed document, not an error-carrying result). Degrades to diagnose-only "
-        "on a host without file read/write tools."
+        "on a host without file read/write tools. For svg, a missing or invalid specmgr block is "
+        "repaired with adopt_svg(path, id=...) on the stored file, never by writing a block by hand; more "
+        'than one block, id="specmgr" on another element (both rejected by adopt_svg) and a defect in the '
+        "body go through the host-native raw-file repair with the "
+        'validate(type="svg", full=True) loop.'
     ),
 )
 def repair(type: str, id: str | None = None) -> str:
@@ -131,7 +143,7 @@ def repair(type: str, id: str | None = None) -> str:
     type:
         The document domain to repair: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set`` (matched case-insensitively);
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg`` (matched case-insensitively);
         any other value is rejected with an actionable error.
     id:
         The failing document's id, when known. When absent, the returned
@@ -164,9 +176,12 @@ def repair(type: str, id: str | None = None) -> str:
         raise ValueError(
             f"repair() does not support type {normalized_type!r}; expected one of {'/'.join(WHOLE_BODY_DOMAINS)}."
         )
+    route_stem = _TYPE_ROUTES.get(normalized_type)
+    type_route = "" if route_stem is None else read_packaged_text("general", route_stem, "md")
     template = Template(read_packaged_text("general", "repair_instructions", "md"))
     result = template.substitute(
         type=normalized_type,
         id=id or _ID_NOT_GIVEN_TEMPLATE.format(t=normalized_type),
+        type_route=type_route,
     )
     return result

@@ -1,0 +1,46 @@
+{
+  "task": "070-100",
+  "slug": "census",
+  "utc": "20261128T063723Z",
+  "totals": {
+    "corpus-generated": 20,
+    "corpus-local": 14,
+    "corpus-synthetic": 26
+  },
+  "per_corpus": {
+    "corpus-generated": {
+      "root-unprefixed": 20,
+      "title-missing": 20,
+      "has-data-uri": 4,
+      "size<=64KiB": 20
+    },
+    "corpus-local": {
+      "root-unprefixed": 14,
+      "title-missing": 13,
+      "size<=64KiB": 14,
+      "title-present": 1,
+      "has-data-uri": 5
+    },
+    "corpus-synthetic": {
+      "root-unprefixed": 23,
+      "title-present": 17,
+      "size<=64KiB": 24,
+      "bom": 1,
+      "crlf": 1,
+      "has-style-element": 2,
+      "has-data-uri": 2,
+      "title-missing": 6,
+      "desc-present": 1,
+      "xml-declaration": 5,
+      "REJECTED-PRECHECK: contains <!DOCTYPE": 2,
+      "has-foreignObject": 1,
+      "id-specmgr-already-used": 1,
+      "has-metadata": 1,
+      "root-prefixed": 1,
+      "root-self-closing": 1,
+      "title-empty": 1,
+      "title-with-child-markup": 1
+    }
+  },
+  "result": "INFO see the counts per corpus"
+}

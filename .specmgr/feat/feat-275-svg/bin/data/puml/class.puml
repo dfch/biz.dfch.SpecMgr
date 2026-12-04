@@ -1,0 +1,17 @@
+@startuml
+title Document model
+class SvgDocument {
+  +frontmatter : SvgFrontmatter
+  +title : str
+  +body : str
+}
+class SvgFrontmatter {
+  +id : UUID
+  +status : draft | review | final
+  +version : str
+}
+abstract class MarkdownFrontmatter
+MarkdownFrontmatter <|-- SvgFrontmatter
+SvgDocument *-- SvgFrontmatter
+note bottom of SvgDocument : body = file without the block
+@enduml

@@ -17,6 +17,9 @@
 
 """Markdown shared instance."""
 
+import threading
+import types
+from collections import OrderedDict
 from itertools import zip_longest
 
 import frontmatter
@@ -54,7 +57,9 @@ _ALLOWED_RAW_HTML_PREFIX = "<!--"
 #: implementation asserts would hold, but only by *destroying* the original
 #: sequential numbers on the very first normalization pass. It has no effect
 #: on bullet lists, headings, or paragraphs.
-_MDFORMAT_OPTIONS = {"number": True}
+#: Read-only (feat-286): the render cache below keys on the input text alone, so the
+#: options must never change after import.
+_MDFORMAT_OPTIONS = types.MappingProxyType({"number": True})
 
 #: `mdformat.parser_extension` plugins enabled for every normalization call
 #: across `models/md/`. `"simple_breaks"` (package `mdformat-simple-breaks`,
@@ -63,7 +68,149 @@ _MDFORMAT_OPTIONS = {"number": True}
 #: executablebooks/mdformat#69) so a thematic break renders as a literal
 #: `---` instead, regardless of whether the source used `---`, `***`, or
 #: `___` (GitHub issue #47).
-_MDFORMAT_EXTENSIONS = {"simple_breaks"}
+#: Read-only (feat-286) for the same reason as `_MDFORMAT_OPTIONS`.
+_MDFORMAT_EXTENSIONS = frozenset({"simple_breaks"})
+
+#: Upper bound, in characters, of the text held by the render cache (see
+#: `format_text`): every key plus every value, a value that is its own key
+#: counted once. When an insert pushes the total past it, the least recently
+#: used entries are evicted; an entry larger than the bound is not stored at
+#: all, so the bound holds without exception. The cache only ever holds text,
+#: never parsed objects.
+#:
+#: Chosen by measurement (feat-286 Task 131.120, bounds of 0 to 32 million
+#: characters on the frozen parse-performance corpus): 4 million is the
+#: smallest bound whose speed lies within the +/-2% noise band of the best
+#: bound, both for a whole-corpus pass without clearing (as a server runs) and
+#: for every document parsed from an empty cache. Smaller bounds are slower
+#: because the rest of a large document plus its render no longer fit (a
+#: 279 KB feature README hands on rests of up to about 280,000 characters).
+_RENDER_CACHE_MAX_CHARS = 4_000_000
+
+
+class _TextLru:
+    """A least-recently-used map of text to text, bounded by the total number of characters it holds.
+
+    Not thread-safe on its own: every access goes through `_render_cache_lock`.
+
+    Attributes:
+        max_chars: the bound; an insert that pushes `chars` past it evicts
+            the least recently used entries until `chars` is within it again.
+            An entry that alone exceeds the bound is not stored at all, so
+            `chars` never exceeds it.
+        entries: the entries, least recently used first.
+        chars: the number of characters held: every key plus every value,
+            a value that is its own key (the same object) counted once.
+    """
+
+    def __init__(self, max_chars: int) -> None:
+        """Create an empty map.
+
+        Args:
+            max_chars: the bound, in characters; must be positive.
+        """
+        assert isinstance(max_chars, int), type(max_chars)
+        assert max_chars > 0, max_chars
+        self.max_chars: int = max_chars
+        self.entries: OrderedDict[str, str] = OrderedDict()
+        self.chars: int = 0
+
+    @staticmethod
+    def size(key: str, value: str) -> int:
+        """Return the number of characters one entry holds.
+
+        Args:
+            key: the entry's key.
+            value: the entry's value.
+
+        Returns:
+            `len(key) + len(value)`, or `len(key)` when `value` is `key` itself.
+        """
+        result = len(key) + (0 if value is key else len(value))
+        return result
+
+    def get(self, key: str) -> str | None:
+        """Return the value of `key`, marked as most recently used, or `None` when `key` is absent.
+
+        Args:
+            key: the key to look up.
+
+        Returns:
+            The value, or `None`.
+        """
+        result = self.entries.get(key)
+        if result is not None:
+            self.entries.move_to_end(key)
+        return result
+
+    def put(self, key: str, value: str) -> None:
+        """Store `key -> value` as most recently used, then evict past the bound.
+
+        An existing entry is only marked as most recently used: its value is
+        the render of its key, which never changes. An entry larger than
+        `max_chars` is not stored and evicts nothing: keeping it would let one
+        oversized text exceed the bound.
+
+        Args:
+            key: the key.
+            value: its value (`key` itself when the render equals the key).
+        """
+        if key in self.entries:
+            self.entries.move_to_end(key)
+            return
+        size = self.size(key, value)
+        if size > self.max_chars:
+            return
+        self.entries[key] = value
+        self.chars += size
+        while self.chars > self.max_chars:
+            evicted_key, evicted_value = self.entries.popitem(last=False)
+            self.chars -= self.size(evicted_key, evicted_value)
+
+    def clear(self) -> None:
+        """Remove every entry."""
+        self.entries.clear()
+        self.chars = 0
+
+
+#: `input -> mdformat render of that exact input` (feat-286, DEC
+#: 3c744957-494c-4afe-8490-f28c867357d7). Every value was computed by
+#: `_render` from its own key; nothing else is ever stored (no render output
+#: is assumed to be normalized, `mdformat` is not idempotent on every input).
+#: A render is a pure function of its input, so an entry can never become
+#: stale. An input whose render equals it is stored with the input object
+#: itself as the value (the same object, counted once). The key is the input
+#: alone, so the cache relies on `_MDFORMAT_OPTIONS`, `_MDFORMAT_EXTENSIONS`
+#: (both read-only) and the installed `mdformat` plugins staying fixed for the
+#: life of the process.
+_render_cache = _TextLru(_RENDER_CACHE_MAX_CHARS)
+
+#: Guards `_render_cache`: it is process-wide, and tool calls run in worker threads.
+_render_cache_lock = threading.Lock()
+
+
+def clear_normalization_cache() -> None:
+    """Empty the render cache of `format_text`.
+
+    Results never depend on the cache (see `format_text`), only the cost of
+    the next parse does: benchmarks and tests call this to start from a cold
+    state.
+    """
+    with _render_cache_lock:
+        _render_cache.clear()
+
+
+def _render(text: str) -> str:
+    """Render `text` with `mdformat` and the shared options; the one place that calls `mdformat.text`.
+
+    Args:
+        text: Markdown source to normalize.
+
+    Returns:
+        The `mdformat`-normalized text.
+    """
+    result = mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
+    return result
 
 
 def format_text(text: str) -> str:
@@ -75,14 +222,28 @@ def format_text(text: str) -> str:
     precondition would otherwise fail as soon as two call sites disagreed on
     options.
 
+    Results are memoized (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7):
+    an input rendered before is answered from the bounded render cache
+    (`_render_cache`) without rendering it again. The cache maps an input
+    only to the render computed from that exact input, so the result is
+    always the string an uncached render returns, whatever the cache holds;
+    nothing about `mdformat` output (such as idempotence) is assumed.
+
     Args:
         text: Markdown source to normalize.
 
     Returns:
-        The `mdformat`-normalized text.
+        The `mdformat`-normalized text (`text` itself when the render equals it).
     """
     assert isinstance(text, str), type(text)
-    return mdformat.text(text, options=_MDFORMAT_OPTIONS, extensions=_MDFORMAT_EXTENSIONS)
+    with _render_cache_lock:
+        result = _render_cache.get(text)
+    if result is None:
+        rendered = _render(text)
+        result = text if rendered == text else rendered
+        with _render_cache_lock:
+            _render_cache.put(text, result)
+    return result
 
 
 def consume_leading_lines(text: str, count: int) -> tuple[str, int]:

@@ -90,11 +90,13 @@ __all__ = ["find_related"]
         "Find the documents most semantically related to an existing document, given its `type`/`id`, "
         "ranked by cosine similarity of local sentence embeddings (`fastembed`/`bge-small`, the "
         "`similarity` extra). By default every whole-body domain is searched (req, uc, tsk, qa, prb, "
-        "gol, rsk, dec, sop, feat, vcr, sysrs, txt, set) -- restrict with "
+        "gol, rsk, dec, sop, feat, vcr, sysrs, txt, set, svg; an `svg` image is matched on its root "
+        "`title` and root `desc` text only) -- restrict with "
         "`target_types`; the source document itself is excluded from the results. Returns up to "
         "`top_k` (default 10, validated 1..100) hits as `{type, id, title, status, path, score}` rows, "
         "sorted by `score` descending; `min_score` (default: no filter) is an inclusive cosine lower "
-        "bound. An unparseable candidate still appears, embedded from its full raw text, with "
+        "bound. An unparseable candidate still appears, embedded from its full raw text (an `svg` file "
+        "from the marker only), with "
         "`id = null` and the `<failed to parse>` marker title/status. When the embedding feature is "
         "unavailable (`SPECMGR_SIMILARITY_DISABLED` present, or the backend/model fails to load), "
         "returns the structured `{available: false, reason, message}` result instead of raising. A "
@@ -115,7 +117,7 @@ def find_related(
     path-safety guards included), embeds it through the
     content-hash-validated embedding cache, and ranks every candidate
     document across the target whole-body domains (all of
-    req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set by default,
+    req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg by default,
     or the caller-supplied ``target_types`` subset) against the source's own
     vector by cosine similarity (dot product on L2-normalized vectors),
     excluding the source document itself from the results (by
@@ -138,7 +140,7 @@ def find_related(
     type:
         The source document's type / domain: one of ``req``, ``uc``,
         ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``,
-        ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``).
+        ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``).
     id:
         The source document's specmgr-assigned identifier: a canonical
         lowercase-hex UUID for every domain other than ``feat``, a
@@ -146,7 +148,7 @@ def find_related(
     target_types:
         The domains to search (each one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``), in the order to enumerate them in;
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``), in the order to enumerate them in;
         ``None`` (the default) means every whole-body domain.
     top_k:
         The maximum number of hits to return (1..100, default 10).

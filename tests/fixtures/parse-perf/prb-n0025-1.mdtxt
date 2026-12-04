@@ -1,0 +1,129 @@
+---
+created: '2025-08-04T11:23:56.407Z'
+id: 00000000-0000-4000-8286-000000000011
+status: active
+type: prb
+updated: '2025-08-17T08:14:39.052Z'
+version: 1.0.0
+---
+
+# Widget Registry Migration Rollback Failures
+
+<!-- Captured during the platform team's weekly incident review. The lead sentence follows the fixed template `[Current state] is causing [specific issue], for [stakeholder] because [underlying cause].` -- only the four bracketed blanks are filled in, the surrounding wording and punctuation stay verbatim. -->
+
+The migration tool's lack of a rollback step is causing widgets to become
+half-migrated, for the on-call platform engineer because the
+WidgetRegistryV1 de-registration call sometimes fails after the
+WidgetRegistryV2 write succeeds.
+
+## Current State
+
+### Summary
+
+Widget migrations from WidgetRegistryV1 to WidgetRegistryV2 occasionally
+leave a widget in a half-migrated state when the migration tool fails
+partway through, because the tool has no rollback step. This has happened
+three times in the last two weeks, each time requiring a platform engineer
+to manually restore the widget's registration by hand from a backup.
+
+### What Is the Problem?
+
+The migration tool does not roll back a widget's registration if any step
+of the migration to WidgetRegistryV2 fails, leaving the widget registered
+in neither registry cleanly.
+
+### Why Is It a Problem?
+
+A half-migrated widget is invisible to both registries' health checks,
+which silently drops traffic for that widget until an engineer notices and
+intervenes manually.
+
+### Where Is the Problem Observed?
+
+In the `widget-migrate` CLI tool's `migrate_one_widget` step, specifically
+when the WidgetRegistryV2 write succeeds but the subsequent
+WidgetRegistryV1 de-registration call fails.
+
+### Who Is Impacted?
+
+The on-call platform engineer (who has to perform the manual restore), and
+any consumer service that depends on the affected widget's registration
+during the outage window.
+
+### When Was the Problem First Observed?
+
+First observed on 2026-08-11, during the initial production rollout of the
+migration tool.
+
+### How Is the Problem Observed?
+
+Via a PagerDuty alert firing on the "widget registration missing" health
+check, followed by a platform engineer confirming the widget is absent from
+both WidgetRegistryV1 and WidgetRegistryV2 simultaneously.
+
+### How Often Is the Problem Observed?
+
+Three times in the two weeks since rollout, roughly once every four to five
+migration batches.
+
+## Gap
+
+The migration tool currently completes a partial migration with no
+rollback step in 100% of cases where the de-registration call fails
+(3 of roughly 60 widgets migrated so far); the expected behavior is zero
+widgets left in a half-migrated state, regardless of where a migration
+step fails.
+
+## Impact
+
+Each incident costs the on-call engineer 30-45 minutes of manual recovery
+time and causes a brief registration outage for the affected widget,
+visible to at least one downstream consumer service in every occurrence so
+far.
+
+## Future State
+
+The migration tool automatically rolls back a widget to its original
+WidgetRegistryV1 registration if any step of its migration to
+WidgetRegistryV2 fails, so no widget is ever left in an inconsistent,
+half-migrated state, and no manual recovery is required.
+
+## References
+
+- `synthetic_reference_0000.md`: synthetic reference document 0000.
+- `synthetic_reference_0001.md`: synthetic reference document 0001.
+- `synthetic_reference_0002.md`: synthetic reference document 0002.
+- `synthetic_reference_0003.md`: synthetic reference document 0003.
+- `synthetic_reference_0004.md`: synthetic reference document 0004.
+- `synthetic_reference_0005.md`: synthetic reference document 0005.
+- `synthetic_reference_0006.md`: synthetic reference document 0006.
+- `synthetic_reference_0007.md`: synthetic reference document 0007.
+- `synthetic_reference_0008.md`: synthetic reference document 0008.
+- `synthetic_reference_0009.md`: synthetic reference document 0009.
+- `synthetic_reference_0010.md`: synthetic reference document 0010.
+- `synthetic_reference_0011.md`: synthetic reference document 0011.
+- `synthetic_reference_0012.md`: synthetic reference document 0012.
+- `synthetic_reference_0013.md`: synthetic reference document 0013.
+- `synthetic_reference_0014.md`: synthetic reference document 0014.
+- `synthetic_reference_0015.md`: synthetic reference document 0015.
+- `synthetic_reference_0016.md`: synthetic reference document 0016.
+- `synthetic_reference_0017.md`: synthetic reference document 0017.
+- `synthetic_reference_0018.md`: synthetic reference document 0018.
+- `synthetic_reference_0019.md`: synthetic reference document 0019.
+- `synthetic_reference_0020.md`: synthetic reference document 0020.
+- `synthetic_reference_0021.md`: synthetic reference document 0021.
+- `synthetic_reference_0022.md`: synthetic reference document 0022.
+- `synthetic_reference_0023.md`: synthetic reference document 0023.
+- `synthetic_reference_0024.md`: synthetic reference document 0024.
+- `tsk_reference.md`: "Migrate Widgets to the New Registry" task list.
+- `qa_reference.md`: the original requirements-elicitation interview,
+  which already anticipated this failure mode in its "Functional
+  Suitability" section.
+
+## More Information
+
+This problem statement was drafted after the third rollback incident, once
+a clear pattern across all three occurrences had emerged. No `## Root Cause`
+section exists; the lead sentence above carries the best-known cause by
+design. Formal root-cause analysis remains a separate, later activity,
+tracked internally and will be linked from `References` once complete.

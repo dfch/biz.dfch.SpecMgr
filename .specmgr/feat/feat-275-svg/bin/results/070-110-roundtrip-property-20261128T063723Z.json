@@ -1,0 +1,20 @@
+{
+  "task": "070-110",
+  "slug": "roundtrip-property",
+  "utc": "20261128T063723Z",
+  "counts": {
+    "P1 ok": 56,
+    "P2 ok": 440,
+    "P3 ok": 440,
+    "P2 block already canonical": 110,
+    "P2 block normalized by the write": 330
+  },
+  "rejected": {
+    "P1 rejected: contains <!DOCTYPE": 2,
+    "P1 rejected: the body already carries a specmgr block": 1,
+    "P1 rejected: self-closing root element": 1,
+    "P2/P3 rejected: 0 specmgr blocks": 55
+  },
+  "failures": [],
+  "result": "PASS the properties hold for every accepted input"
+}

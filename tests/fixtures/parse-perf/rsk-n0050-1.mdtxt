@@ -1,0 +1,167 @@
+---
+created: '2025-10-03T06:52:47.365Z'
+id: 00000000-0000-4000-8286-000000000019
+status: open
+type: rsk
+updated: '2025-10-16T20:19:11.708Z'
+version: 1.0.0
+---
+
+# Untrusted File Uploads Parsed by an Unmaintained Parser Library
+
+<!-- Risk entry for the document-processing subsystem's upload pipeline (issue #15's worked example). -->
+
+## Cause
+
+The parser library has no security updates since 2021.
+
+## Trigger
+
+An uploaded file exploits a known format flaw.
+
+## Consequence
+
+Remote code execution in the document-processing subsystem; other subsystems
+unaffected (isolated network zone).
+
+## Scope
+
+- document-processing subsystem
+
+## Initial Assessment
+
+### Probability 4
+
+### Impact 3
+
+## Strategy
+
+reduce
+
+## Mitigation
+
+Replace the parser with a maintained library; restrict uploads to a format whitelist.
+
+## Residual Assessment
+
+### Probability 2
+
+### Impact 3
+
+## Owner
+
+Ronald Rink
+
+## Tags
+
+- synthetic tag 0000
+
+- synthetic tag 0001
+
+- synthetic tag 0002
+
+- synthetic tag 0003
+
+- synthetic tag 0004
+
+- synthetic tag 0005
+
+- synthetic tag 0006
+
+- synthetic tag 0007
+
+- synthetic tag 0008
+
+- synthetic tag 0009
+
+- synthetic tag 0010
+
+- synthetic tag 0011
+
+- synthetic tag 0012
+
+- synthetic tag 0013
+
+- synthetic tag 0014
+
+- synthetic tag 0015
+
+- synthetic tag 0016
+
+- synthetic tag 0017
+
+- synthetic tag 0018
+
+- synthetic tag 0019
+
+- synthetic tag 0020
+
+- synthetic tag 0021
+
+- synthetic tag 0022
+
+- synthetic tag 0023
+
+- synthetic tag 0024
+
+- synthetic tag 0025
+
+- synthetic tag 0026
+
+- synthetic tag 0027
+
+- synthetic tag 0028
+
+- synthetic tag 0029
+
+- synthetic tag 0030
+
+- synthetic tag 0031
+
+- synthetic tag 0032
+
+- synthetic tag 0033
+
+- synthetic tag 0034
+
+- synthetic tag 0035
+
+- synthetic tag 0036
+
+- synthetic tag 0037
+
+- synthetic tag 0038
+
+- synthetic tag 0039
+
+- synthetic tag 0040
+
+- synthetic tag 0041
+
+- synthetic tag 0042
+
+- synthetic tag 0043
+
+- synthetic tag 0044
+
+- synthetic tag 0045
+
+- synthetic tag 0046
+
+- synthetic tag 0047
+
+- synthetic tag 0048
+
+- synthetic tag 0049
+
+- security
+
+- upload pipeline
+
+## Source
+
+QA interview 2026-09-17 -- risk elicitation for the document-processing upload pipeline (issue #15's worked example).
+
+## More Information
+
+Tracked in the incident-response backlog; revisit at the next library audit.

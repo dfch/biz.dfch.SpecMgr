@@ -1,0 +1,6 @@
+@startuml
+title Links and tooltips
+rectangle "specmgr [[https://example.org/specmgr{Open the project page}]]" as a
+rectangle "docs" as b
+a --> b : [[https://example.org/docs writes]]
+@enduml

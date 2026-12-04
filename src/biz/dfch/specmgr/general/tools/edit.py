@@ -22,7 +22,7 @@
 The generic, cross-domain, surgical exact-match string-replacement tool for
 the frontmatter-stripped body of the whole-body document types
 (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-``feat``/``vcr``/``sysrs``/``txt``/``set``). It dispatches on the explicit ``type``
+``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``). It dispatches on the explicit ``type``
 parameter to a private per-domain adapter (``_edit_<d>``), each mirroring
 the generic ``update`` tool's own adapter shape (same domain lock, same
 ``load_by_id``, same frontmatter carry-over with only ``updated`` bumped,
@@ -39,6 +39,17 @@ every other domain's identical shape in how it resolves ``id``: via
 ``feat.tools._paths``'s bespoke folder-per-document shortcut, not a
 file-per-document directory scan (see
 ``.specmgr/feat/feat-31-feature/README.md`` Design Notes, "Addressing").
+
+The ``svg`` adapter (``_edit_svg``, feat-275-svg Task 150.110) has the shape of
+every UUID domain's adapter, but the body it matches against is the SVG file
+without the specmgr ``metadata`` block (the text ``get_svg(raw=True)``
+returns), so ``old_str`` never matches inside the block (``old_str=
+'id="specmgr"'`` finds no match); stage 2 removes one block the replacement
+may have brought in unread (feat-275 REQ-012), composes the edited body with
+the carried-over frontmatter in the canonical block and validates the complete
+text in full (a result without a root ``title`` is a ``ValidateResult``), and
+only then is the file replaced atomically (feat-275 REQ-005, REQ-015,
+ACC-010).
 
 The signature and the stage-1 runtime error strings mirror the OpenCode
 ``edit`` tool (parity pinned to opencode dev commit
@@ -223,6 +234,12 @@ from ...sysrs.tools._io import read_sysrs
 from ...sysrs.tools._lock import sysrs_lock, sysrs_lock_key
 from ...sysrs.tools._paths import SysrsNotFoundError, sysrs_base_dir
 from ...sysrs.tools._write import write_sysrs_file
+from ...svg.models.v1 import SvgFrontmatter
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._io import read_svg
+from ...svg.tools._lock import svg_lock, svg_lock_key
+from ...svg.tools._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
+from ...svg.tools._write import compose_body, stored_body, submitted_body, write_svg_file
 from ...tsk.models.v1 import TskFrontmatter, parse_tsk_body
 from ...tsk.tools._io import load_by_id as load_tsk_by_id
 from ...tsk.tools._io import read_tsk
@@ -280,6 +297,7 @@ _EditFrontmatter = (
     | SysrsFrontmatter
     | TxtFrontmatter
     | SetFrontmatter
+    | SvgFrontmatter
     | ParseFailureResult
     | ValidateResult
 )
@@ -1001,6 +1019,60 @@ def _edit_set(
     return new_frontmatter
 
 
+def _edit_svg(
+    id_: str, old_str: str, new_str: str, replace_all: bool, language: str = DEFAULT_LANGUAGE
+) -> SvgFrontmatter | ParseFailureResult | ValidateResult:
+    """Surgically replace exact occurrences of ``old_str`` in the body of the ``svg`` document ``id_``.
+
+    The shape of :func:`_edit_set` (same lock, ``load_by_id``, ``ParseFailureResult`` channel,
+    stage-1 match, frontmatter carry-over with only ``updated`` bumped, ``ValidateResult``
+    channel, cache warming), with the differences the ``svg`` format forces (feat-275-svg Task
+    150.110, REQ-003, REQ-005, REQ-012, REQ-015): stage 1 matches against the stored body, the file
+    without its specmgr block (``svg.tools._write.stored_body``, the text ``get_svg(raw=True)``
+    returns), so ``old_str`` never matches inside the block; stage 2 removes one block the edited
+    body may hold unread (two blocks, or ``id="specmgr"`` on another element, are a content
+    failure, exactly as for ``update``), composes the body with the new frontmatter in the
+    canonical block and validates the complete text in full (``svg.tools._write.compose_body``);
+    only then is the file replaced atomically (``write_svg_file``). The file differs from its
+    previous text only in the block and in the replaced text (ACC-010).
+
+    **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+    value; default ``"en"``) selects the variant file: the id is scanned for in
+    ``svg_base_dir(language)``, the lock is the variant's own, the match runs against that
+    variant's body, and only that one file is written. ``svg`` applies no heading mapping.
+    """
+    base_dir = svg_base_dir(language)
+    with svg_lock(svg_lock_key(id_, language)):
+        try:
+            path, existing = load_svg_by_id(base_dir, id_)
+        except SvgNotFoundError:
+            parse_failure = find_parse_failure(base_dir, id_, read_svg, suffix=SVG_SUFFIX)
+            if parse_failure is None:
+                raise
+            failure_path, failure_error = parse_failure
+            assert_within(base_dir, failure_path)
+            return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
+        assert_within(base_dir, path)
+        stored = stored_body(path, id_)
+        if isinstance(stored, ParseFailureResult):
+            return stored
+        edited = _match_and_replace(stored, old_str, new_str, replace_all)
+        now = now_timestamp()
+        fm_data = existing.frontmatter.model_dump()
+        fm_data["updated"] = now
+        try:
+            with wrap_tool_errors(domain="svg", tool="edit", channel=BODY_CHANNEL):
+                new_frontmatter = SvgFrontmatter(**fm_data)
+                body, line_map = submitted_body(edited)
+                text = compose_body(body, new_frontmatter, line_map=line_map)
+        except _CAUGHT_EXCEPTIONS as ex:
+            message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
+            return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
+        write_svg_file(path, text)
+        read_svg(path)  # warm the cache with this write's own validated content
+    return new_frontmatter
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, str, str, bool], _EditFrontmatter]] = {
     "req": _edit_req,
@@ -1017,6 +1089,7 @@ _ADAPTERS: dict[str, Callable[[str, str, str, bool], _EditFrontmatter]] = {
     "sysrs": _edit_sysrs,
     "txt": _edit_txt,
     "set": _edit_set,
+    "svg": _edit_svg,
 }
 
 assert set(_ADAPTERS) == set(WHOLE_BODY_DOMAINS), (
@@ -1042,6 +1115,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str, bool, str], _EditFrontmat
     "sysrs": _edit_sysrs,
     "txt": _edit_txt,
     "set": _edit_set,
+    "svg": _edit_svg,
 }
 
 assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
@@ -1066,7 +1140,11 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
         "is written on any failure (the file stays byte-unchanged). An empty `new_str` is a pure deletion "
         "(legal iff stage 2 validates). Matching is pure byte-exact with no line-ending normalization (an "
         "`old_str` containing `\\n` will not match a CRLF body), no BOM handling, and no fuzzy/regex "
-        "fallback. A document that exists but fails to parse returns a `ParseFailureResult` "
+        "fallback. For `svg` the body is the SVG text of the file without its specmgr metadata block "
+        "(the text `get_svg(raw=True)` returns), so `old_str` never matches inside the block; one "
+        'specmgr block the replacement brings in is removed unread, two blocks or `id="specmgr"` on '
+        "another element are a content failure, and the edited result must keep a non-empty root "
+        "`title`. A document that exists but fails to parse returns a `ParseFailureResult` "
         "(`error`/`path`/`id`) instead of raising the domain's not-found error -- its `error` text "
         "is byte-identical to the domain's `list_<d>` failed row's `error` for the same file "
         "(identical field path and cause, including the trailing pydantic documentation line; "
@@ -1106,7 +1184,8 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
 
     Cross-domain generic for the whole-body document types
     (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/
-    ``feat``/``vcr``/``sysrs``/``txt``/``set``); dispatches on ``type`` to the domain's own
+    ``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``; for ``svg`` the body is the file without its
+    specmgr block, see the module docstring); dispatches on ``type`` to the domain's own
     private adapter (same lock, same id resolution, same frontmatter
     carry-over, same verbatim persistence, same domain not-found error).
     The signature and the stage-1 runtime error strings mirror the
@@ -1173,7 +1252,7 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     type:
         The document type / domain: one of ``req``, ``uc``, ``tsk``,
         ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-        ``vcr``, ``sysrs``, ``txt``, ``set``.
+        ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
     old_str:
         The exact text to find in the current frontmatter-stripped on-disk
         body (byte-exact, including whitespace, indentation, and line
@@ -1205,7 +1284,8 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
     -------
     ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
     GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-    VcrFrontmatter | SysrsFrontmatter | ParseFailureResult | ValidateResult
+    VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+    ParseFailureResult | ValidateResult
         On success, the updated document's frontmatter only (no body) of the
         dispatched domain type (``updated`` bumped); use the corresponding
         ``get_<d>`` tool to fetch the full document afterward. On a target
@@ -1248,7 +1328,8 @@ def edit(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         default ``language`` without a packaged heading-mapping table.
     ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
     PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+    FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+    TxtNotFoundError / SetNotFoundError / SvgNotFoundError
         The target id is truly absent (no file on disk matches it at all) --
         the domain's own not-found error, unchanged from the per-domain tools.
         An existing-but-broken document returns the non-raising

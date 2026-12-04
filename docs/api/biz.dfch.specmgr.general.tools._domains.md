@@ -22,10 +22,11 @@ this package (``update``'s/``set_status``'s/``set_classification``'s/
 the two new similarity tools (Phase 3) would have been the sixth and
 seventh copies.
 
-- :data:`WHOLE_BODY_DOMAINS` -- the 14-domain tuple itself: the only
+- :data:`WHOLE_BODY_DOMAINS` -- the 15-domain tuple itself: the only
   hand-listed tuple in the module, the whole-body document types in the
   canonical order ``req``, ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``,
-  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``.
+  ``rsk``, ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``,
+  ``svg``.
    Every other
    name-set constant is derived from it, never hand-listed a second
    time: :data:`WHOLE_BODY_NO_FEAT_DOMAINS` is the whole-body domains
@@ -41,7 +42,8 @@ seventh copies.
 - :class:`WholeBodyDomain` + the module-scope ``_DOMAINS`` mapping --
   the per-domain adapters every cross-domain consumer needs: the
   base-dir resolver, the path iterator, ``load_by_id``, and the pure
-  text parser (``parse_text``) -- the same per-domain adapter shape
+  text parser (``parse_text``), plus the document file suffix (``suffix``,
+  ``.md`` for every markdown domain, ``.svg`` for ``svg``, feat-275 Task 110.100) -- the same per-domain adapter shape
   ``general/tools/delete.py`` already imports at module level. ``feat``'s
   ``<base>/<id>/README.md`` folder shape is the one bespoke path iterator
   (``iter_feat_paths``); every other domain uses the shared sharded
@@ -82,7 +84,8 @@ Attributes:
     iter_paths:
         The domain's document path iterator: the shared sharded
         ``iter_doc_paths`` (the base directory's sharded ``*.md``
-        listing, sorted) for every domain other than ``feat``,
+        listing, sorted; ``*.svg`` for ``svg``) for every domain other
+        than ``feat``,
         ``iter_feat_paths`` (``<base>/<id>/README.md``, sorted by
         folder name) for ``feat`` -- the one bespoke,
         folder-per-document domain (DEC 8cf940c5).
@@ -108,9 +111,39 @@ Attributes:
         whose ``.frontmatter`` the feat-134 Phase 2 candidate
         extraction reads for the result-row ``id``/``status``);
         ``general/tools/_similarity_corpus.py`` is the first caller.
+    suffix:
+        The domain's document file suffix (feat-275, Task 110.100):
+        ``.md`` (``DEFAULT_DOC_SUFFIX``, the default) for every
+        markdown domain, ``feat`` included (its ``README.md``), and
+        ``.svg`` for ``svg``. The one place a domain's suffix is stated: ``specmgr lint`` reads
+        it for its root-name-independent sharded shape, its
+        ``--type``/``--all`` sweeps and its ``--dir`` classification
+        (the docs-anchored placement validator stays
+        suffix-independent), and the shared ``_doc_paths`` helpers
+        take it as their keyword-only ``suffix``.
 
 
 ## Functions
+
+### `_parse_svg_text(text: 'str', *, language: 'str | None' = None) -> 'Any'`
+
+The ``svg`` ``parse_text`` adapter: ``parse_svg(text)``, accepting and ignoring ``language`` (Task 130.100).
+
+``specmgr lint`` calls a domain's ``parse_text`` both as ``parse_text(text)`` and, for a
+language variant, as ``parse_text(text, language=...)`` (the markdown domains apply that
+language's heading mapping). ``svg`` applies no heading mapping, and ``parse_svg`` itself has
+no ``language`` parameter (it never sees anything but the text), so the keyword is accepted
+and ignored here.
+
+Args:
+    text:
+        The complete file text.
+    language:
+        The document language (ignored).
+
+Returns:
+    The parsed ``SvgDocument``.
+
 
 ### `whole_body_domain(name: 'str') -> 'WholeBodyDomain'`
 

@@ -60,7 +60,7 @@ ambiguous -- do not guess.
   `list_feat` row). If more than one row does, use the
   `question` tool to ask which document to repair -- do not guess.
 
-## 2. Read the raw file with your own file-read tool
+${type_route}## 2. Read the raw file with your own file-read tool
 
 Read the file at the document's on-disk `path` with your host's own
 file-read tool, not any specmgr MCP tool (see the note above -- none can
@@ -139,4 +139,4 @@ in step 1, (2) the exact fix you would apply per step 3, and (3) the file
 ## Scope
 
 - `type` is one of the whole-body specmgr domains:
-  req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set.
+  req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg.
