@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: progress
+status: review
 type: feat
-updated: '2026-12-04T10:32:16.000+01:00'
+updated: '2026-12-04T13:28:51.000+01:00'
 version: 1.0.0
 ---
 
@@ -259,6 +259,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 12:28:51.000Z - Phase 280 decisions confirmed; the last ssh alias removed; feature to review
+
+The owner confirmed the Phase 280 choices (Decisions Made 2026-12-04), including the merge commit `e6f2afed` made without the `pytest` and `coverage-badge` hooks. The ssh alias of the oc-farm host is removed from the last committed file, the QA document `aed61f42` (line 33). The host name `sys0` itself stays: it is already in about 100 files on `dev` (feat-128, feat-183, feat-189, feat-250, `evals/c4-skills/`, `tests/fixtures/harness-bundle/`), so removing it from this feature only would protect nothing. Status set to `review`.
 
 #### 2026-12-04 09:32:16.000Z - Phase 280 done: the svg port of dev, the review findings, the record scrubbing; the full run passes
 
@@ -534,7 +538,7 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-12-04 09:32:16.000Z - Phase 280 choices (owner to confirm)
+#### 2026-12-04 09:32:16.000Z - Phase 280 choices (owner confirmed 2026-12-04)
 
 - The merge commit `e6f2afed` was made with `SKIP=pytest,specmgr-coverage-badge`: after the merge only the harness's shipped-plan tests failed, every one for the `svg` area that the next commit `6090cb70` added (green with every hook). Owner to confirm.
 - The `svg` seed documents are cited by no other seed document (not by `set_main` either, although `SVG` is a reference tag now), so every listing and reference count of the other areas stays as it was; the `SVG` tag is proven by `svg_second -> svg_main` and the `diagram-all` step. Owner to confirm.
