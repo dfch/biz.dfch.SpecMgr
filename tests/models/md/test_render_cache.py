@@ -27,9 +27,12 @@ error text is the one of the engine before feat-286 (491b051d), whatever the cac
 
 The tests pin the cache mechanics (bound, eviction, oversize entries, thread accounting, no
 duplicate copy), that `mdformat.text` is called in exactly one place, that `consume_leading_lines`
-is exactly its pre-fix definition (a `format_text` render of the joined rest), and that whole
+with `dedent=0` is exactly its pre-fix definition (a `format_text` render of the joined rest) and
+with a `dedent` (feat-288) the render of the dedented rest, and that whole
 documents -- among them the inputs the three reviews of the withdrawn render-free hand-off found --
-parse identically with a cold cache, a warm cache, a one-character bound and concurrently.
+parse identically with a cold cache, a warm cache, a one-character bound and concurrently. A
+model-level property test (feat-288) parses generated lists with notes under markers of every
+width and checks every child `_line` and the round trip.
 """
 
 from __future__ import annotations
@@ -37,6 +40,7 @@ from __future__ import annotations
 import ast
 import json
 import random
+import re
 import threading
 import unittest
 from collections.abc import Callable
@@ -45,7 +49,15 @@ from unittest import mock
 
 import mdformat
 
-from biz.dfch.specmgr.models.md import _markdown
+from biz.dfch.specmgr.models.md import (
+    MarkdownCodeBlock,
+    MarkdownComment,
+    MarkdownListItem,
+    MarkdownListItemWithNotes,
+    MarkdownParagraph,
+    MarkdownStr,
+    _markdown,
+)
 from biz.dfch.specmgr.models.md._markdown import clear_normalization_cache, consume_leading_lines, format_text
 from tests.test_parse_perf_golden import _parse_fn
 from tests.test_parse_perf_golden import _walk as _golden_walk
@@ -81,6 +93,16 @@ def _pre_fix_consume(text: str, count: int) -> tuple[str, int]:
     """`consume_leading_lines` as defined before feat-286 (491b051d), with an uncached render."""
     lines = text.splitlines()
     rest_lines = lines[count:]
+    rest = _render("\n".join(rest_lines)) if rest_lines else ""
+    result = (rest, len(lines) - len(rest.splitlines()))
+    return result
+
+
+def _pre_fix_consume_dedented(text: str, count: int, dedent: int) -> tuple[str, int]:
+    """`_pre_fix_consume` of the rest after the feat-288 dedent rule (D2): up to `dedent` leading spaces go."""
+    lines = text.splitlines()
+    leading_spaces = re.compile(f"^ {{0,{dedent}}}")
+    rest_lines = [leading_spaces.sub("", line, count=1) for line in lines[count:]]
     rest = _render("\n".join(rest_lines)) if rest_lines else ""
     result = (rest, len(lines) - len(rest.splitlines()))
     return result
@@ -366,6 +388,110 @@ class TestConsumeLeadingLinesIsThePreFixDefinition(_ColdCacheTestCase):
         self.assertEqual([mock.call("\nParagraph.")], render.call_args_list)
 
 
+#: ``(name, text, count, dedent, expected)``: hand-offs with a `dedent` (feat-288, decisions D1/D2) as
+#: `MarkdownListItem.from_text` makes them, with the item's content offset as `dedent`. Without the
+#: dedent, the rows under a marker of three or more characters render the rest as a fenced block.
+_DEDENT_CASES: tuple[tuple[str, str, int, int, tuple[str, int]], ...] = (
+    ("10., one paragraph", "10. a\n\n    notes\n", 1, 4, ("notes\n", 2)),
+    ("99., one paragraph", "99. a\n\n    notes\n", 1, 4, ("notes\n", 2)),
+    ("100., one paragraph", "100. a\n\n     notes\n", 1, 5, ("notes\n", 2)),
+    ("10., two paragraphs", "10. a\n\n    notes\n\n    more\n", 1, 4, ("notes\n\nmore\n", 2)),
+    ("10., tight nested list (-1 without the dedent)", "10. a\n    - sub\n", 1, 4, ("- sub\n", 1)),
+    ("100., loose nested list", "100. a\n\n     - nested\n", 1, 5, ("- nested\n", 2)),
+    (
+        "100., fenced block with an info string and a whitespace-only line",
+        "100. a\n\n     ```text\n     x\n       \n     y\n     ```\n",
+        1,
+        5,
+        ("```text\nx\n  \ny\n```\n", 2),
+    ),
+    ("-, multi-line HTML comment", "- a\n\n  <!-- c\n    more -->\n", 1, 2, ("<!-- c\n  more -->\n", 2)),
+    ("1., multi-line HTML comment", "1. a\n\n   <!-- c\n     more -->\n", 1, 3, ("<!-- c\n  more -->\n", 2)),
+    ("10., multi-line HTML comment", "10. a\n\n    <!-- c\n      more -->\n", 1, 4, ("<!-- c\n  more -->\n", 2)),
+    (
+        "-, multi-line HTML block that is not a comment",
+        "- a\n\n  <div>\n    x\n  </div>\n",
+        1,
+        2,
+        ("<div>\n  x\n</div>\n", 2),
+    ),
+    ("10., a paragraph at margin 0 after the notes", "10. a\n\n    notes\n\nafter\n", 1, 4, ("notes\n\nafter\n", 2)),
+    ("a line indented by fewer spaces than the dedent", "- a\n\n  notes\n", 1, 4, ("notes\n", 2)),
+    ("1., one paragraph (unchanged by the dedent)", "1. a\n\n   notes\n", 1, 3, ("notes\n", 2)),
+    ("- [ ], one paragraph (unchanged by the dedent)", "- [ ] a\n\n  notes\n", 1, 2, ("notes\n", 2)),
+    ("10., empty rest", "10. a\n", 1, 4, ("", 1)),
+)
+
+
+class TestConsumeLeadingLinesDedent(_ColdCacheTestCase):
+    """`consume_leading_lines(..., dedent=n)` renders the D2-dedented rest with `format_text` (feat-288)."""
+
+    def test_cases_cold_and_warm(self) -> None:
+        """Each case has its expected value, equal to the uncached reference, with a cold and with a warm cache."""
+        for name, text, count, dedent, expected in _DEDENT_CASES:
+            with self.subTest(case=name):
+                self.assertEqual(text, _render(text), "the input must be normalized")
+                self.assertEqual(expected, _pre_fix_consume_dedented(text, count, dedent))
+                clear_normalization_cache()
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+
+    def test_cases_after_their_outputs_are_cached(self) -> None:
+        """Rendering every rest's own render and the undedented rest first changes nothing."""
+        for name, text, count, dedent, expected in _DEDENT_CASES:
+            with self.subTest(case=name):
+                clear_normalization_cache()
+                format_text(expected[0])
+                format_text(text)
+                consume_leading_lines(text, count)
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+
+    def test_dedent_zero_is_the_default(self) -> None:
+        """`dedent=0` is the pre-fix definition: every hand-off case is unchanged."""
+        for name, text, count in _HAND_OFF_CASES:
+            with self.subTest(case=name):
+                self.assertEqual(_pre_fix_consume(text, count), consume_leading_lines(text, count, dedent=0))
+                self.assertEqual(_pre_fix_consume_dedented(text, count, 0), _pre_fix_consume(text, count))
+
+    def test_dedent_is_keyword_only_and_not_negative(self) -> None:
+        """`dedent` cannot be passed by position and must not be negative."""
+        positional: tuple[str, int, int] = ("- a\n\n  notes\n", 1, 2)
+        with self.assertRaises(TypeError):
+            consume_leading_lines(*positional)
+        with self.assertRaises(AssertionError):
+            consume_leading_lines("- a\n\n  notes\n", 1, dedent=-1)
+
+    def test_rest_is_rendered_through_format_text(self) -> None:
+        """The dedented rest goes through `format_text` (and so through its cache)."""
+        with mock.patch.object(_markdown, "format_text", wraps=_markdown.format_text) as render:
+            consume_leading_lines("10. a\n\n    notes\n", 1, dedent=4)
+        self.assertEqual([mock.call("\nnotes")], render.call_args_list)
+
+    def test_concurrent_hand_offs_with_eviction(self) -> None:
+        """Eight threads making the dedent hand-offs with a small bound all get the expected values."""
+        errors: list[BaseException] = []
+
+        def work(seed: int) -> None:
+            try:
+                for index in range(60):
+                    _, text, count, dedent, expected = _DEDENT_CASES[(seed * 5 + index) % len(_DEDENT_CASES)]
+                    self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+                    self.assertEqual(_pre_fix_consume(text, count), consume_leading_lines(text, count))
+            except BaseException as error:  # pylint: disable=broad-exception-caught  # re-raised below
+                errors.append(error)
+
+        with mock.patch.object(_markdown._render_cache, "max_chars", 200):
+            threads = [threading.Thread(target=work, args=(seed,)) for seed in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            self.assertEqual([], errors)
+            cache = _markdown._render_cache
+            self.assertEqual(_held_chars(cache), cache.chars)
+            self.assertLessEqual(cache.chars, cache.max_chars)
+
+
 #: The inline pieces the generated paragraphs are built from: non-ASCII text, trailing spaces, an
 #: inline ``<``, tabs, escapes, a hard break, code, emphasis, entities, a reference link and an autolink.
 _WORDS = (
@@ -533,6 +659,214 @@ class TestHandOffProperty(_ColdCacheTestCase):
         self._run(2)
 
 
+class _GeneratedItem(MarkdownListItem):
+    """A composite item with every child kind the generated lists put in an item's notes, in field order."""
+
+    notes: list[MarkdownParagraph] | None = None
+    nested: list[MarkdownListItemWithNotes] | None = None
+    code: MarkdownCodeBlock | None = None
+    comment: MarkdownComment | None = None
+
+
+class _GeneratedList(MarkdownStr):
+    """A generated document: an optional lead paragraph, then one list of composite items."""
+
+    lead: MarkdownParagraph | None = None
+    items: list[_GeneratedItem]
+
+
+#: Fenced blocks of the generator's fenced kind that stay one block inside a list item.
+_ITEM_FENCES = (
+    "```\nx\n```",
+    "```python\na\n   \nb\n```",
+    "```\nx\n\n\ny\n```",
+    "```\n\tz\n  w\n```",
+    "```\n<div>\n```",
+    "```\n   lead\n```",
+)
+
+#: HTML comments of the generator's comment kind, plus the multi-line comment of REQ-007.
+_ITEM_COMMENTS = ("<!-- c -->", "<!--\nx\n   \ny\n-->", "<!--\n  indented\n-->", "<!-- c\n  more -->")
+
+#: One generated list item: ``(marker, lead text, children)``; a child is ``(kind, payload)``, where
+#: the kind is ``notes``, ``nested`` (payload: ``(tight, items)``), ``code`` or ``comment``.
+_Item = tuple[str, str, list[tuple[str, object]]]
+
+
+class _WideMarkerListGenerator(_DocumentGenerator):
+    """Builds normalized lists of composite items with notes, under markers of every width (feat-288).
+
+    Reuses the fixed-seed random source and the paragraphs of `_DocumentGenerator`. The markers are
+    written the way ``mdformat`` writes them (consecutive, zero-padded to the widest number of the
+    list), so the lists hold zero-padded items (``09.``, ``098.``) next to items numbered 10 or
+    higher (``10.``, ``100.``). `emit` writes a list and records, for every item and every child, the
+    1-based line on which it starts.
+    """
+
+    def note(self) -> str:
+        """A generated paragraph that renders alone as one paragraph and has no line break but ``\\n``."""
+        while True:
+            result = _render(self.paragraph()).rstrip("\n")
+            kinds = [token.type for token in _markdown.parse(result)]
+            if kinds == ["paragraph_open", "inline", "paragraph_close"] and result.split("\n") == result.splitlines():
+                return result
+
+    def markers(self, top_level: bool, interrupts_paragraph: bool = False) -> list[str]:
+        """Ordered markers as ``mdformat`` writes them, from 0 up to 110 (top level up to eleven items).
+
+        A list that directly follows its parent item's line (``interrupts_paragraph``: a nested list in
+        a tight top-level item) starts at 1: CommonMark lets only such an ordered list interrupt a
+        paragraph, so any other start would be paragraph text, which ``mdformat`` escapes (``98\\.``),
+        and the document would be skipped as not normalized. A nested list after a blank line (in a
+        loose top-level item, tight or loose itself) interrupts nothing and may start at any number.
+        """
+        start = 1 if interrupts_paragraph else self.random.choice([0, 1, 1, 7, 9, 10, 98, 99, 100])
+        count = self.random.choice([1, 2, 3, 10, 11]) if top_level else self.random.randint(1, 3)
+        width = len(str(start + count - 1))
+        result = [f"{number:0{width}d}." for number in range(start, start + count)]
+        return result
+
+    def nested_items(self, tight: bool, interrupts_paragraph: bool) -> list[_Item]:
+        """A nested bullet or ordered list; in a loose list, an item may carry one note.
+
+        ``interrupts_paragraph`` says whether the list directly follows its parent item's line (see
+        `markers`); ``tight`` decides the notes only.
+        """
+        markers = (
+            ["-"] * self.random.randint(1, 3)
+            if self.random.random() < 0.4
+            else self.markers(False, interrupts_paragraph)
+        )
+        result: list[_Item] = [
+            (marker, "n", [] if tight or self.random.random() < 0.5 else [("notes", self.note())]) for marker in markers
+        ]
+        return result
+
+    def items(self, tight: bool) -> list[_Item]:
+        """The items of a top-level list; a tight list holds at most one tight nested list per item."""
+        result: list[_Item] = []
+        for marker in self.markers(True):
+            children: list[tuple[str, object]] = []
+            if tight:
+                if self.random.random() < 0.5:
+                    children.append(("nested", (True, self.nested_items(True, True))))
+            else:
+                children += [("notes", self.note()) for _ in range(self.random.randint(0, 2))]
+                if self.random.random() < 0.3:
+                    nested_tight = self.random.random() < 0.5
+                    children.append(("nested", (nested_tight, self.nested_items(nested_tight, False))))
+                if self.random.random() < 0.3:
+                    children.append(("code", self.random.choice(_ITEM_FENCES)))
+                if self.random.random() < 0.3:
+                    children.append(("comment", self.random.choice(_ITEM_COMMENTS)))
+            result.append((marker, self.note(), children))
+        return result
+
+    @staticmethod
+    def emit(items: list[_Item], tight: bool, indent: str, lines: list[str], starts: list[int], loose: bool) -> None:
+        """Append a list to ``lines``; append to ``starts`` the line of every item and every child, in order.
+
+        A nested list is recorded through its items. A loose list separates its items and every child
+        by a blank line, a tight one (``tight``) by none; ``loose`` writes every list loose (the
+        round trip of a tight list, ACC-007).
+        """
+        tight = tight and not loose
+        for index, (marker, lead, children) in enumerate(items):
+            if index and not tight:
+                lines.append("")
+            starts.append(len(lines) + 1)
+            content = indent + " " * (len(marker) + 1)
+            lead_lines = lead.split("\n")
+            lines.extend([f"{indent}{marker} {lead_lines[0]}"] + [content + line for line in lead_lines[1:]])
+            for kind, payload in children:
+                if not tight:
+                    lines.append("")
+                if kind == "nested":
+                    assert isinstance(payload, tuple)
+                    nested_tight, nested_items = payload
+                    _WideMarkerListGenerator.emit(nested_items, nested_tight, content, lines, starts, loose)
+                    continue
+                assert isinstance(payload, str)
+                starts.append(len(lines) + 1)
+                lines.extend(content + line if line else "" for line in payload.split("\n"))
+
+
+def _parsed_starts(document: _GeneratedList) -> list[int]:
+    """The `_line` of every item and every child of a parsed list, in the order `emit` records them."""
+    result: list[int] = []
+
+    def visit(item: MarkdownListItem) -> None:
+        result.append(item._line)
+        for name in type(item)._get_field_names():
+            value = getattr(item, name)
+            for child in value if isinstance(value, list) else [] if value is None else [value]:
+                if isinstance(child, MarkdownListItem):
+                    visit(child)
+                else:
+                    result.append(child._line)
+
+    for item in document.items:
+        visit(item)
+    return result
+
+
+class TestWideMarkerNotesProperty(_ColdCacheTestCase):
+    """Generated lists with notes under markers of every width parse with exact lines and round-trip (feat-288).
+
+    Model-level, deterministic (fixed seeds; `DOCUMENTS` normalized documents per seed). Each document
+    is an optional lead paragraph and one list of composite items whose notes hold paragraphs, a
+    nested list (bullet or ordered, with its own notes), a fenced block and an HTML comment, under
+    markers from ``0.`` to ``110.``, zero-padded as ``mdformat`` writes them; the top-level list is
+    tight or loose. Oracles: every item's and child's `_line` is the line on which the generator wrote
+    its first line (REQ-002); the fenced block's and the comment's values are the generated ones
+    (REQ-003, REQ-007); and the round trip is the input byte for byte for a loose list and the
+    input's loose form for a tight one (ACC-007). `TestHandOffProperty` checks the hand-off itself.
+    """
+
+    #: Normalized documents checked per test method.
+    DOCUMENTS = 40
+
+    def _run(self, seed: int) -> None:
+        """Generate and check `DOCUMENTS` normalized documents from ``seed``."""
+        generator = _WideMarkerListGenerator(seed)
+        checked = wide_children = 0
+        for _ in range(2 * self.DOCUMENTS):
+            if checked == self.DOCUMENTS:
+                break
+            lead = ["Lead paragraph.", ""] if generator.random.random() < 0.5 else []
+            tight = generator.random.random() < 0.3
+            items = generator.items(tight)
+            lines, starts, loose_lines = list(lead), [], list(lead)
+            _WideMarkerListGenerator.emit(items, tight, "", lines, starts, False)
+            _WideMarkerListGenerator.emit(items, tight, "", loose_lines, [], True)
+            text, loose = "\n".join(lines) + "\n", "\n".join(loose_lines) + "\n"
+            if format_text(text) != text or format_text(loose) != loose:
+                continue  # context-dependent escaping of a generated paragraph (e.g. a trailing `*`)
+            clear_normalization_cache()
+            document = _GeneratedList.from_text(text)
+            self.assertEqual(starts, _parsed_starts(document), text)
+            for item, (marker, _, children) in zip(document.items, items):
+                payloads = dict(children)
+                if "code" in payloads:
+                    self.assertEqual(f"{payloads['code']}\n", item.code._value if item.code else None, text)
+                if "comment" in payloads:
+                    self.assertEqual(f"{payloads['comment']}\n", item.comment.text if item.comment else None, text)
+                if int(marker[:-1]) >= 10:
+                    wide_children += len(children)
+            self.assertEqual(loose, str(document), text)
+            checked += 1
+        self.assertEqual(self.DOCUMENTS, checked)
+        self.assertGreater(wide_children, self.DOCUMENTS)
+
+    def test_seed_1(self) -> None:
+        """Generated lists, seed 1."""
+        self._run(1)
+
+    def test_seed_2(self) -> None:
+        """Generated lists, seed 2."""
+        self._run(2)
+
+
 def _example(doc_type: str) -> str:
     """The packaged example document of a domain."""
     result = (_REPO_ROOT / f"src/biz/dfch/specmgr/{doc_type}/data/{doc_type}_example.md").read_text(encoding="utf-8")
@@ -692,7 +1026,12 @@ class TestResultsDoNotDependOnTheCache(_ColdCacheTestCase):
 
 
 class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
-    """Every hand-off of a corpus parse equals the pre-fix definition with an uncached render."""
+    """Every hand-off of a corpus parse equals the pre-fix definition with an uncached render.
+
+    A list item's hand-off passes its content offset as `dedent` (feat-288); it is compared with the
+    pre-fix render of the D2-dedented rest (`_pre_fix_consume_dedented`), and with the undedented
+    pre-fix result (`_pre_fix_consume`), since the dedent changes no hand-off of the corpus.
+    """
 
     def _check(self, name: str) -> None:
         """Parse one fixture with a checking wrapper around the hand-off."""
@@ -703,9 +1042,14 @@ class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
         hand_offs = {"count": 0}
         original_hand_off = _markdown.consume_leading_lines
 
-        def checking_hand_off(source: str, count: int) -> tuple[str, int]:
-            result = original_hand_off(source, count)
-            self.assertEqual(_pre_fix_consume(source, count), result, f"{name}: hand-off differs")
+        def checking_hand_off(source: str, count: int, *, dedent: int = 0) -> tuple[str, int]:
+            result = original_hand_off(source, count, dedent=dedent)
+            self.assertEqual(_pre_fix_consume_dedented(source, count, dedent), result, f"{name}: hand-off differs")
+            # The dedent changes no corpus hand-off (feat-288 D3 experiment, Task 100.120): pin it.
+            # This pins today's corpus (no wide-marker continuation, no multi-line comment in a list
+            # item); if such a fixture is ever added (a recorded decision, since the corpus bytes are
+            # pinned), drop this assertion rather than treat it as a regression.
+            self.assertEqual(_pre_fix_consume(source, count), result, f"{name}: dedent changed a hand-off")
             hand_offs["count"] += 1
             return result
 

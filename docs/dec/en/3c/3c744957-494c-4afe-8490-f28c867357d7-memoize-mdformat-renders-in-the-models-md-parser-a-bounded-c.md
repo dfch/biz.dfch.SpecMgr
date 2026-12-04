@@ -3,7 +3,7 @@ created: '2026-12-02T16:24:45.000+01:00'
 id: 3c744957-494c-4afe-8490-f28c867357d7
 status: accepted
 type: dec
-updated: '2026-12-03T17:51:52.000+01:00'
+updated: '2026-12-04T12:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -42,11 +42,11 @@ The parse stays O(nodes × length): every hand-off still renders the whole rest 
 
 The bound was chosen by measurement (feat-286 Task 131.120): bounds of 0 to 32 million characters, a whole-corpus pass without clearing and a cold pass per document; four million is the smallest bound within the ±2% noise band of the best bound on both passes (1 and 2 million are slower, because the rest of a large document plus its render no longer fit). After the whole corpus the cache holds 3.9 million characters, 7.9 MB (CPython stores a text with a non-ASCII character such as `—` at 2 bytes per character). The bound counts characters, not bytes: memory depends on the character width (up to 4 bytes per character for text with astral characters) and on the per-entry overhead, which the bound does not count; the fourth review measured worst cases of about 48 to 57 MB for a full cache of very many tiny or astral entries. The cache keys on the input alone, so `_MDFORMAT_OPTIONS` and `_MDFORMAT_EXTENSIONS` are read-only and the installed `mdformat` plugins must stay fixed for the life of the process. A cache that stores nothing reproduces the baseline (79.3 s).
 
-Known limitation, kept unchanged: the notes of an ordered list item numbered 10 or higher are indented by four, so the hand-off renders them as an indented code block and fences it, and the reported line delta is 2 short. The engine behaved the same before this decision; GitHub issue #288 tracks it.
+Known limitation, kept unchanged: the notes of an ordered list item numbered 10 or higher are indented by four, so the hand-off renders them as an indented code block and fences it, and the reported line delta is 2 short. The engine behaved the same before this decision; GitHub issue #288 tracks it. Fixed since by feat-288-md-wide-marker-notes: the list item passes its content offset as `dedent` to `consume_leading_lines` (see Updates, 2026-12-04).
 
 ### Confirmation
 
-`tests/test_parse_perf_golden.py` confirms the parse results stay byte-identical: model and error goldens recorded before any change. `tests/models/md/test_render_cache.py` checks the cache (bound, least-recently-used eviction, oversized entries, eight-thread accounting, a result always equal to an uncached render, a non-normalized text never passing the precondition, no duplicate copy), that only `_markdown._render` calls `mdformat.text` anywhere in `src/` (an AST scan), that `consume_leading_lines` equals its pre-fix definition on a table of cases, a fixed-seed property test and every hand-off of the corpus up to 60,000 bytes, and that whole documents, among them the three reviews' inputs, parse identically with a cold cache, a warm cache, a one-character bound and concurrently. The feat-286 verification scripts compare every repository document and the mutation sets with the pre-fix engine.
+`tests/test_parse_perf_golden.py` confirms the parse results stay byte-identical: model and error goldens recorded before any change. `tests/models/md/test_render_cache.py` checks the cache (bound, least-recently-used eviction, oversized entries, eight-thread accounting, a result always equal to an uncached render, a non-normalized text never passing the precondition, no duplicate copy), that only `_markdown._render` calls `mdformat.text` anywhere in `src/` (an AST scan), that `consume_leading_lines` with `dedent=0` equals its pre-fix definition on a table of cases, a fixed-seed property test and every hand-off of the corpus up to 10,000 bytes (since feat-288, a list-item hand-off of the corpus is compared with the pre-fix render of its dedented rest), and that whole documents, among them the three reviews' inputs, parse identically with a cold cache, a warm cache, a one-character bound and concurrently. The feat-286 verification scripts compare every repository document and the mutation sets with the pre-fix engine.
 
 ## Roles and Responsibilities
 
@@ -112,6 +112,10 @@ The measurements, scripts and goldens are in feat-286-md-parse-perf: the frozen 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-04 12:30:00.000+01:00 - Two parse results corrected by feat-288 (GitHub issue #288)
+
+feat-288-md-wide-marker-notes fixes the known limitation of the Consequences and changes two parse results on purpose. These two corrections are the deliberate exception to the byte-identity "by construction" that the title and the Decision Outcome claim; the decision itself is unchanged. (1) Notes under an ordered list item numbered 10 or higher (`10.`, `100.`): `consume_leading_lines` has a keyword-only `dedent` parameter, and `MarkdownListItem.from_text` passes the item's content offset (the marker plus one space), so the notes are no longer rendered as a fenced code block; a valid document with such notes, which was rejected, now parses, and every child line and error line is exact. (2) A multi-line HTML comment in a list item keeps only its own relative indentation, not the item's, and round-trips byte-identically (it widened by the item's indentation on every round trip). Every other result stays byte-identical: the feat-286 goldens (`tests/test_parse_perf_golden.py`) are unchanged, and with `dedent=0` (every other caller) `consume_leading_lines` is its pre-fix definition. The Confirmation now says `dedent=0` and corrects the checked corpus size to 10,000 bytes (`_MAX_CHECKED_BYTES`; 60,000 was a drift).
 
 ### 2026-12-03 17:51:52.000+01:00 - Fourth review: memory wording, read-only mdformat options
 
