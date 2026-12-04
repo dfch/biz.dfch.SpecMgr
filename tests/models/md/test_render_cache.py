@@ -27,7 +27,8 @@ error text is the one of the engine before feat-286 (491b051d), whatever the cac
 
 The tests pin the cache mechanics (bound, eviction, oversize entries, thread accounting, no
 duplicate copy), that `mdformat.text` is called in exactly one place, that `consume_leading_lines`
-is exactly its pre-fix definition (a `format_text` render of the joined rest), and that whole
+with `dedent=0` is exactly its pre-fix definition (a `format_text` render of the joined rest) and
+with a `dedent` (feat-288) the render of the dedented rest, and that whole
 documents -- among them the inputs the three reviews of the withdrawn render-free hand-off found --
 parse identically with a cold cache, a warm cache, a one-character bound and concurrently.
 """
@@ -37,6 +38,7 @@ from __future__ import annotations
 import ast
 import json
 import random
+import re
 import threading
 import unittest
 from collections.abc import Callable
@@ -81,6 +83,16 @@ def _pre_fix_consume(text: str, count: int) -> tuple[str, int]:
     """`consume_leading_lines` as defined before feat-286 (491b051d), with an uncached render."""
     lines = text.splitlines()
     rest_lines = lines[count:]
+    rest = _render("\n".join(rest_lines)) if rest_lines else ""
+    result = (rest, len(lines) - len(rest.splitlines()))
+    return result
+
+
+def _pre_fix_consume_dedented(text: str, count: int, dedent: int) -> tuple[str, int]:
+    """`_pre_fix_consume` of the rest after the feat-288 dedent rule (D2): up to `dedent` leading spaces go."""
+    lines = text.splitlines()
+    leading_spaces = re.compile(f"^ {{0,{dedent}}}")
+    rest_lines = [leading_spaces.sub("", line, count=1) for line in lines[count:]]
     rest = _render("\n".join(rest_lines)) if rest_lines else ""
     result = (rest, len(lines) - len(rest.splitlines()))
     return result
@@ -364,6 +376,110 @@ class TestConsumeLeadingLinesIsThePreFixDefinition(_ColdCacheTestCase):
             consume_leading_lines("# Title\n\nParagraph.\n", 1)
             consume_leading_lines("# Title\n\nParagraph.\n", 3)
         self.assertEqual([mock.call("\nParagraph.")], render.call_args_list)
+
+
+#: ``(name, text, count, dedent, expected)``: hand-offs with a `dedent` (feat-288, decisions D1/D2) as
+#: `MarkdownListItem.from_text` makes them, with the item's content offset as `dedent`. Without the
+#: dedent, the rows under a marker of three or more characters render the rest as a fenced block.
+_DEDENT_CASES: tuple[tuple[str, str, int, int, tuple[str, int]], ...] = (
+    ("10., one paragraph", "10. a\n\n    notes\n", 1, 4, ("notes\n", 2)),
+    ("99., one paragraph", "99. a\n\n    notes\n", 1, 4, ("notes\n", 2)),
+    ("100., one paragraph", "100. a\n\n     notes\n", 1, 5, ("notes\n", 2)),
+    ("10., two paragraphs", "10. a\n\n    notes\n\n    more\n", 1, 4, ("notes\n\nmore\n", 2)),
+    ("10., tight nested list (-1 without the dedent)", "10. a\n    - sub\n", 1, 4, ("- sub\n", 1)),
+    ("100., loose nested list", "100. a\n\n     - nested\n", 1, 5, ("- nested\n", 2)),
+    (
+        "100., fenced block with an info string and a whitespace-only line",
+        "100. a\n\n     ```text\n     x\n       \n     y\n     ```\n",
+        1,
+        5,
+        ("```text\nx\n  \ny\n```\n", 2),
+    ),
+    ("-, multi-line HTML comment", "- a\n\n  <!-- c\n    more -->\n", 1, 2, ("<!-- c\n  more -->\n", 2)),
+    ("1., multi-line HTML comment", "1. a\n\n   <!-- c\n     more -->\n", 1, 3, ("<!-- c\n  more -->\n", 2)),
+    ("10., multi-line HTML comment", "10. a\n\n    <!-- c\n      more -->\n", 1, 4, ("<!-- c\n  more -->\n", 2)),
+    (
+        "-, multi-line HTML block that is not a comment",
+        "- a\n\n  <div>\n    x\n  </div>\n",
+        1,
+        2,
+        ("<div>\n  x\n</div>\n", 2),
+    ),
+    ("10., a paragraph at margin 0 after the notes", "10. a\n\n    notes\n\nafter\n", 1, 4, ("notes\n\nafter\n", 2)),
+    ("a line indented by fewer spaces than the dedent", "- a\n\n  notes\n", 1, 4, ("notes\n", 2)),
+    ("1., one paragraph (unchanged by the dedent)", "1. a\n\n   notes\n", 1, 3, ("notes\n", 2)),
+    ("- [ ], one paragraph (unchanged by the dedent)", "- [ ] a\n\n  notes\n", 1, 2, ("notes\n", 2)),
+    ("10., empty rest", "10. a\n", 1, 4, ("", 1)),
+)
+
+
+class TestConsumeLeadingLinesDedent(_ColdCacheTestCase):
+    """`consume_leading_lines(..., dedent=n)` renders the D2-dedented rest with `format_text` (feat-288)."""
+
+    def test_cases_cold_and_warm(self) -> None:
+        """Each case has its expected value, equal to the uncached reference, with a cold and with a warm cache."""
+        for name, text, count, dedent, expected in _DEDENT_CASES:
+            with self.subTest(case=name):
+                self.assertEqual(text, _render(text), "the input must be normalized")
+                self.assertEqual(expected, _pre_fix_consume_dedented(text, count, dedent))
+                clear_normalization_cache()
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+
+    def test_cases_after_their_outputs_are_cached(self) -> None:
+        """Rendering every rest's own render and the undedented rest first changes nothing."""
+        for name, text, count, dedent, expected in _DEDENT_CASES:
+            with self.subTest(case=name):
+                clear_normalization_cache()
+                format_text(expected[0])
+                format_text(text)
+                consume_leading_lines(text, count)
+                self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+
+    def test_dedent_zero_is_the_default(self) -> None:
+        """`dedent=0` is the pre-fix definition: every hand-off case is unchanged."""
+        for name, text, count in _HAND_OFF_CASES:
+            with self.subTest(case=name):
+                self.assertEqual(_pre_fix_consume(text, count), consume_leading_lines(text, count, dedent=0))
+                self.assertEqual(_pre_fix_consume_dedented(text, count, 0), _pre_fix_consume(text, count))
+
+    def test_dedent_is_keyword_only_and_not_negative(self) -> None:
+        """`dedent` cannot be passed by position and must not be negative."""
+        positional: tuple[str, int, int] = ("- a\n\n  notes\n", 1, 2)
+        with self.assertRaises(TypeError):
+            consume_leading_lines(*positional)
+        with self.assertRaises(AssertionError):
+            consume_leading_lines("- a\n\n  notes\n", 1, dedent=-1)
+
+    def test_rest_is_rendered_through_format_text(self) -> None:
+        """The dedented rest goes through `format_text` (and so through its cache)."""
+        with mock.patch.object(_markdown, "format_text", wraps=_markdown.format_text) as render:
+            consume_leading_lines("10. a\n\n    notes\n", 1, dedent=4)
+        self.assertEqual([mock.call("\nnotes")], render.call_args_list)
+
+    def test_concurrent_hand_offs_with_eviction(self) -> None:
+        """Eight threads making the dedent hand-offs with a small bound all get the expected values."""
+        errors: list[BaseException] = []
+
+        def work(seed: int) -> None:
+            try:
+                for index in range(60):
+                    _, text, count, dedent, expected = _DEDENT_CASES[(seed * 5 + index) % len(_DEDENT_CASES)]
+                    self.assertEqual(expected, consume_leading_lines(text, count, dedent=dedent))
+                    self.assertEqual(_pre_fix_consume(text, count), consume_leading_lines(text, count))
+            except BaseException as error:  # pylint: disable=broad-exception-caught  # re-raised below
+                errors.append(error)
+
+        with mock.patch.object(_markdown._render_cache, "max_chars", 200):
+            threads = [threading.Thread(target=work, args=(seed,)) for seed in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            self.assertEqual([], errors)
+            cache = _markdown._render_cache
+            self.assertEqual(_held_chars(cache), cache.chars)
+            self.assertLessEqual(cache.chars, cache.max_chars)
 
 
 #: The inline pieces the generated paragraphs are built from: non-ASCII text, trailing spaces, an
@@ -692,7 +808,11 @@ class TestResultsDoNotDependOnTheCache(_ColdCacheTestCase):
 
 
 class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
-    """Every hand-off of a corpus parse equals the pre-fix definition with an uncached render."""
+    """Every hand-off of a corpus parse equals the pre-fix definition with an uncached render.
+
+    A list item's hand-off passes its content offset as `dedent` (feat-288); it is compared with the
+    pre-fix render of the D2-dedented rest (`_pre_fix_consume_dedented`).
+    """
 
     def _check(self, name: str) -> None:
         """Parse one fixture with a checking wrapper around the hand-off."""
@@ -703,9 +823,9 @@ class TestHandOffsOnTheCorpus(_ColdCacheTestCase):
         hand_offs = {"count": 0}
         original_hand_off = _markdown.consume_leading_lines
 
-        def checking_hand_off(source: str, count: int) -> tuple[str, int]:
-            result = original_hand_off(source, count)
-            self.assertEqual(_pre_fix_consume(source, count), result, f"{name}: hand-off differs")
+        def checking_hand_off(source: str, count: int, *, dedent: int = 0) -> tuple[str, int]:
+            result = original_hand_off(source, count, dedent=dedent)
+            self.assertEqual(_pre_fix_consume_dedented(source, count, dedent), result, f"{name}: hand-off differs")
             hand_offs["count"] += 1
             return result
 

@@ -28,11 +28,9 @@ Oracles: each child `_line` is the 1-based line of the input text on which the c
 stands, and the round trip (`str()`) equals the input byte for byte, except for a tight nested list,
 which round-trips to its loose form (ACC-007).
 
-Rows that fail before the fix carry `@unittest.expectedFailure` (ACC-012), applied by
-`_fails_before_fix` when the methods are generated: every row under a marker of three or more
-characters, and the multi-line comment row under every marker (REQ-007). The fix (Phase 110) removes
-the markers; pytest reports an unexpected success as a failure, so a marker left in place fails the
-suite.
+Before the fix (Phase 100) the rows that failed carried `@unittest.expectedFailure` (ACC-012): every
+row under a marker of three or more characters, and the multi-line comment row under every marker
+(REQ-007). The fix (Phase 110) removed every marker; no test of this file carries one.
 
 `TestWideMarkerRegressionDocuments` covers ACC-011 over the two test documents of the corpus
 (REQ 93ec3501-192d-4bf4-b884-741e4e2da510 and REQ e453d32c-70ba-4f11-a877-49ffb3adaf62). They are
@@ -125,7 +123,6 @@ class _Marker:
         offset: the item's content offset in spaces.
         others: the markers of the two other items of the three-item list.
         last: the item is the last of the three-item list (else the first).
-        fails_before_fix: every row of this marker fails before the fix.
     """
 
     name: str
@@ -133,19 +130,18 @@ class _Marker:
     offset: int
     others: tuple[str, str]
     last: bool
-    fails_before_fix: bool
 
 
 _MARKERS: tuple[_Marker, ...] = (
-    _Marker("bullet", "-", 2, ("-", "-"), False, False),
-    _Marker("checkbox_open", "- [ ]", 2, ("- [ ]", "- [ ]"), False, False),
-    _Marker("checkbox_done", "- [x]", 2, ("- [x]", "- [x]"), False, False),
-    _Marker("ordered_1", "1.", 3, ("2.", "3."), False, False),
-    _Marker("ordered_9", "9.", 3, ("7.", "8."), True, False),
-    _Marker("ordered_10", "10.", 4, ("11.", "12."), False, True),
-    _Marker("ordered_99", "99.", 4, ("97.", "98."), True, True),
-    _Marker("ordered_100", "100.", 5, ("101.", "102."), False, True),
-    _Marker("paren_10", "10)", 4, ("11)", "12)"), False, True),
+    _Marker("bullet", "-", 2, ("-", "-"), False),
+    _Marker("checkbox_open", "- [ ]", 2, ("- [ ]", "- [ ]"), False),
+    _Marker("checkbox_done", "- [x]", 2, ("- [x]", "- [x]"), False),
+    _Marker("ordered_1", "1.", 3, ("2.", "3."), False),
+    _Marker("ordered_9", "9.", 3, ("7.", "8."), True),
+    _Marker("ordered_10", "10.", 4, ("11.", "12."), False),
+    _Marker("ordered_99", "99.", 4, ("97.", "98."), True),
+    _Marker("ordered_100", "100.", 5, ("101.", "102."), False),
+    _Marker("paren_10", "10)", 4, ("11)", "12)"), False),
 )
 
 
@@ -201,7 +197,7 @@ def _check_code(value: str) -> Callable[[unittest.TestCase, MarkdownListItem], N
     return check
 
 
-#: The multi-line comment kind: it fails before the fix under every marker (REQ-007, ACC-010).
+#: The multi-line comment kind: its value keeps only its own indentation under every marker (REQ-007, ACC-010).
 _MULTI_LINE_COMMENT = "multi_line_comment"
 
 _KINDS: tuple[_Kind, ...] = (
@@ -239,12 +235,6 @@ _KINDS: tuple[_Kind, ...] = (
         _check_texts("<!-- c\n  more -->\n"),
     ),
 )
-
-
-def _fails_before_fix(marker: _Marker, kind: _Kind) -> bool:
-    """Whether a matrix row fails before the fix (Design Notes "Result today", ACC-012)."""
-    result = marker.fails_before_fix or kind.name == _MULTI_LINE_COMMENT
-    return result
 
 
 def _item_lines(marker: str, offset: int, continuation: tuple[str, ...]) -> list[str]:
@@ -324,15 +314,14 @@ class TestWideMarkerMatrix(unittest.TestCase):
 
 
 def _make_matrix_test(marker: _Marker, kind: _Kind, in_list: bool) -> Callable[[TestWideMarkerMatrix], None]:
-    """Build the test method of one matrix row, marked as an expected failure when it fails before the fix."""
+    """Build the test method of one matrix row."""
 
     def test(self: TestWideMarkerMatrix) -> None:
         self._check_row(marker, kind, in_list)
 
     shape = "in a three-item list" if in_list else "alone"
     test.__doc__ = f"Marker {marker.marker!r}, kind {kind.name}, {shape}: child lines, values and round trip."
-    result = unittest.expectedFailure(test) if _fails_before_fix(marker, kind) else test
-    return result
+    return test
 
 
 for _marker in _MARKERS:
@@ -384,7 +373,6 @@ class TestWideMarkerAnchors(unittest.TestCase):
             text = _ten_item_list(note_under)
             self.assertEqual(text, format_text(text))
 
-    @unittest.expectedFailure
     def test_acc_001_note_under_item_10(self) -> None:
         """ACC-001: `10. a` with a note parses into one notes paragraph at line 3."""
         item = MarkdownListItemWithNotes.from_text("10. a\n\n    notes\n")
@@ -392,7 +380,6 @@ class TestWideMarkerAnchors(unittest.TestCase):
         self.assertEqual(["notes"], [note.text for note in item.notes])
         self.assertEqual([3], [note._line for note in item.notes])
 
-    @unittest.expectedFailure
     def test_acc_002_ten_item_list_note_under_item_10(self) -> None:
         """ACC-002: in the ten-item list, item 10 is at line 19 and its note at line 21; the round trip is exact."""
         text = _ten_item_list(10)
@@ -433,8 +420,7 @@ def _invalid_child_test(marker: _Marker) -> Callable[[TestWideMarkerAnchors], No
         self.assertIn(f"{_LEFT_OVER}, starting at line 5 of the normalized body", str(context.exception))
 
     test.__doc__ = f"ACC-003, marker {marker.marker!r}: the invalid child is reported at line 5."
-    result = unittest.expectedFailure(test) if marker.fails_before_fix else test
-    return result
+    return test
 
 
 for _marker in _MARKERS:
@@ -445,7 +431,8 @@ for _marker in _MARKERS:
 _WIDE_MARKER_REQ_ID = "93ec3501-192d-4bf4-b884-741e4e2da510"
 _COMMENT_REQ_ID = "e453d32c-70ba-4f11-a877-49ffb3adaf62"
 
-#: The line of tag 10 of REQ 93ec3501-192d-4bf4-b884-741e4e2da510 and the note the tests add under it.
+#: The line of tag 10 of REQ 93ec3501-192d-4bf4-b884-741e4e2da510 and the note the stored copy carries under it
+#: (Task 110.130); the tests remove it in memory to build the variant without it.
 _TAG_10_LINE = "10. wide-marker\n"
 _TAG_10_NOTE = "\n    Tag 10 note: a note under an item numbered 10 or higher.\n"
 
@@ -462,6 +449,13 @@ def _req_text(doc_id: str) -> str:
     return result
 
 
+def _without(text: str, anchor: str, removed: str) -> str:
+    """`text` with `removed` taken out from directly after the only occurrence of `anchor`."""
+    assert text.count(anchor + removed) == 1, (anchor, removed, text.count(anchor + removed))
+    result = text.replace(anchor + removed, anchor, 1)
+    return result
+
+
 def _with_inserted(text: str, anchor: str, insert: str) -> str:
     """`text` with `insert` placed directly after the only occurrence of `anchor`."""
     assert text.count(anchor) == 1, (anchor, text.count(anchor))
@@ -473,21 +467,22 @@ class TestWideMarkerRegressionDocuments(unittest.TestCase):
     """ACC-011 over the two test documents of the corpus."""
 
     def test_stored_wide_marker_document_parses(self) -> None:
-        """REQ 93ec3501-192d-4bf4-b884-741e4e2da510 as stored parses, with a note under tag 1 at line 28 only."""
+        """REQ 93ec3501-192d-4bf4-b884-741e4e2da510 as stored parses: notes under tags 1 (line 28) and 10 (line 48)."""
         items = parse_req(_req_text(_WIDE_MARKER_REQ_ID)).body.tags.items
         self.assertEqual(11, len(items))
-        self.assertEqual([[28]] + [[]] * 10, [[note._line for note in item.notes or []] for item in items])
-
-    @unittest.expectedFailure
-    def test_wide_marker_document_with_tag_10_note_parses(self) -> None:
-        """REQ 93ec3501-192d-4bf4-b884-741e4e2da510 with a note under tag 10 parses, the note at line 48."""
-        text = _with_inserted(_req_text(_WIDE_MARKER_REQ_ID), _TAG_10_LINE, _TAG_10_NOTE)
-        items = parse_req(text).body.tags.items
+        expected = [[28]] + [[]] * 8 + [[48]] + [[]]
+        self.assertEqual(expected, [[note._line for note in item.notes or []] for item in items])
         self.assertEqual(46, items[9]._line)
         notes = items[9].notes
         assert notes is not None
-        self.assertEqual([48], [note._line for note in notes])
         self.assertEqual(["Tag 10 note: a note under an item numbered 10 or higher."], [note.text for note in notes])
+
+    def test_wide_marker_document_without_tag_10_note_parses(self) -> None:
+        """REQ 93ec3501-192d-4bf4-b884-741e4e2da510 without its tag 10 note parses, with a note under tag 1 only."""
+        text = _without(_req_text(_WIDE_MARKER_REQ_ID), _TAG_10_LINE, _TAG_10_NOTE)
+        items = parse_req(text).body.tags.items
+        self.assertEqual(11, len(items))
+        self.assertEqual([[28]] + [[]] * 10, [[note._line for note in item.notes or []] for item in items])
 
     def test_comment_document_with_comment_is_rejected_at_line_30(self) -> None:
         """REQ e453d32c-70ba-4f11-a877-49ffb3adaf62 with a comment in a tag note is rejected at line 30."""
@@ -496,7 +491,6 @@ class TestWideMarkerRegressionDocuments(unittest.TestCase):
             parse_req(text)
         self.assertIn(f"{_LEFT_OVER}, starting at line 30 of the normalized body", str(context.exception))
 
-    @unittest.expectedFailure
     def test_comment_document_error_quotes_comment_with_own_indentation(self) -> None:
         """The error quotes the comment's second line with its own indentation only (REQ-007)."""
         text = _with_inserted(_req_text(_COMMENT_REQ_ID), _TAG_NOTE_END, _COMMENT)

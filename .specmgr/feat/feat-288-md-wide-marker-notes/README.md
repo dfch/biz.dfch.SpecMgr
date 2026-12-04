@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-04T08:08:57.965+01:00'
 id: feat-288-md-wide-marker-notes
-status: planning
+status: progress
 type: feat
-updated: '2026-12-04T11:30:00.000+01:00'
+updated: '2026-12-04T12:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -154,10 +154,10 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 #### Phase 110: Fix
 
-- [ ] Task 110.100: Add the keyword-only `dedent` parameter to `consume_leading_lines` (decisions D1 and D2) with its own test cases, and pass the item's content offset from `MarkdownListItem.from_text` for every marker width (REQ-001 to REQ-003, REQ-007). In the same step, make `checking_hand_off` in `TestHandOffsOnTheCorpus._check` accept and forward `dedent` and compare against the pre-fix render of the D2-dedented rest (decision D1), add the `<div>` case of Design Notes "HTML blocks that are not comments" to the `dedent` cases, and remove `@unittest.expectedFailure` from every row the fix corrects, in the same commit (ACC-012; a marker left in place fails the suite as an unexpected success).
-- [ ] Task 110.110: Move the content-offset computation into one helper used by `from_text` and `__str__` (decision D3, REQ-004); verify the round trip.
-- [ ] Task 110.120: Update the docstrings: the `consume_leading_lines` parameter and line-count assumption, and the `MarkdownListItem` class and `from_text` docstrings (replace the claim that `mdformat` dedents an indented sub-block automatically). In the same commit, regenerate the files that embed these docstrings (Scope Included): `specmgr schema` for `docs/`, `specmgr schema --type <t> --output-dir src/biz/dfch/specmgr/<t>/data` for each of `dec`, `req`, `rsk`, `sop`, `sysrs`, `uc` and `vcr`, and `specmgr docs` for `docs/api/`; otherwise the `specmgr-schema*` and `specmgr-docs` pre-commit hooks reject the commit.
-- [ ] Task 110.130: After the fix, add the note under tag 10 to REQ 93ec3501-192d-4bf4-b884-741e4e2da510 itself ("Tag 10 note: a note under an item numbered 10 or higher.", indented by four), so the corpus copy carries the wide-marker case and the full lint sweep covers it. In the same commit (as REQ 93ec3501-192d-4bf4-b884-741e4e2da510 requires), change the ACC-011 test: it checks that the stored copy parses with notes under tags 1 and 10, and builds its variant without the tag 10 note by removing that note in memory, instead of adding it.
+- [x] Task 110.100: Add the keyword-only `dedent` parameter to `consume_leading_lines` (decisions D1 and D2) with its own test cases, and pass the item's content offset from `MarkdownListItem.from_text` for every marker width (REQ-001 to REQ-003, REQ-007). In the same step, make `checking_hand_off` in `TestHandOffsOnTheCorpus._check` accept and forward `dedent` and compare against the pre-fix render of the D2-dedented rest (decision D1), add the `<div>` case of Design Notes "HTML blocks that are not comments" to the `dedent` cases, and remove `@unittest.expectedFailure` from every row the fix corrects, in the same commit (ACC-012; a marker left in place fails the suite as an unexpected success).
+- [x] Task 110.110: Move the content-offset computation into one helper used by `from_text` and `__str__` (decision D3, REQ-004); verify the round trip.
+- [x] Task 110.120: Update the docstrings: the `consume_leading_lines` parameter and line-count assumption, and the `MarkdownListItem` class and `from_text` docstrings (replace the claim that `mdformat` dedents an indented sub-block automatically). In the same commit, regenerate the files that embed these docstrings (Scope Included): `specmgr schema` for `docs/`, `specmgr schema --type <t> --output-dir src/biz/dfch/specmgr/<t>/data` for each of `dec`, `req`, `rsk`, `sop`, `sysrs`, `uc` and `vcr`, and `specmgr docs` for `docs/api/`; otherwise the `specmgr-schema*` and `specmgr-docs` pre-commit hooks reject the commit.
+- [x] Task 110.130: After the fix, add the note under tag 10 to REQ 93ec3501-192d-4bf4-b884-741e4e2da510 itself ("Tag 10 note: a note under an item numbered 10 or higher.", indented by four), so the corpus copy carries the wide-marker case and the full lint sweep covers it. In the same commit (as REQ 93ec3501-192d-4bf4-b884-741e4e2da510 requires), change the ACC-011 test: it checks that the stored copy parses with notes under tags 1 and 10, and builds its variant without the tag 10 note by removing that note in memory, instead of adding it.
 
 #### Phase 120: Verification and Documentation
 
@@ -174,11 +174,15 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 ### Current Status
 
-**As of 2026-12-04**: Phase 100 (Analysis) is done. The survey (Task 100.110) finds no other affected hand-off site, so the scope exclusion stands; the corpus check (Task 100.120) finds no affected input. The test matrix and the ACC-011 tests are in `tests/models/md/test_markdown_list_item_wide_marker.py`: 182 tests, of which 90 carry `@unittest.expectedFailure` (all pass with the D3 patch). No code under `src/` has changed. Next: Phase 110 (the fix), which removes every marker.
+**As of 2026-12-04**: Phase 110 (Fix) is done. `consume_leading_lines` has the keyword-only `dedent` parameter (D1/D2), `MarkdownListItem.from_text` passes its content offset for every marker width, and `from_text` and `__str__` share the `_content_offset` helper (D3). All 90 former `expectedFailure` tests pass and no marker remains (182 tests, 0 xfailed); the feat-286 goldens are unchanged. REQ 93ec3501-192d-4bf4-b884-741e4e2da510 carries the note under tag 10. Next: Phase 120 (verification and documentation).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 11:00:00.000Z - Phase 110 done: the fix
+
+Task 110.100: `consume_leading_lines(text, count, *, dedent=0)` removes `min(dedent, leading spaces)` spaces from each line of the sliced-off rest before `format_text` (D2); `consumed` stays the measured delta, and `dedent=0` is the pre-fix definition (`TestConsumeLeadingLinesIsThePreFixDefinition` and `TestHandOffProperty` unchanged and green). `MarkdownListItem.from_text` passes the item's content offset. New class `TestConsumeLeadingLinesDedent` in `tests/models/md/test_render_cache.py` with 16 `_DEDENT_CASES` (explicit expected values, among them the `<div>` case `('<div>\n  x\n</div>\n', 2)` under `-` with `dedent=2`), checked cold, warm, after their outputs are cached and on eight threads with a 200-character bound, plus `dedent=0` equals the pre-fix definition on every `_HAND_OFF_CASES` row, keyword-only and non-negative checks, and the render through `format_text`. `checking_hand_off` in `TestHandOffsOnTheCorpus._check` accepts and forwards `dedent` and compares with `_pre_fix_consume_dedented` (the uncached render of the D2-dedented rest). The `fails_before_fix` flag, `_fails_before_fix` and the four direct decorators are removed from `tests/models/md/test_markdown_list_item_wide_marker.py`; before the removal, all 90 marked tests were reported as unexpected successes. Task 110.110: the shared helper `_content_offset` (`markdown_list_item.py`); the matrix round trips pass. Task 110.120: docstrings of `consume_leading_lines`, the `MarkdownListItem` class and `from_text` (the false "`mdformat` dedents automatically" claim replaced) and `__str__`; regenerated `docs/{dec,req,rsk,sop,sysrs,uc,vcr}_schema.json`, the seven packaged `*_schema.json` copies and `docs/api/` (11 pages, the inherited docstring embedded in 9 of them); a re-run of every generator leaves no diff. Task 110.130: REQ 93ec3501-192d-4bf4-b884-741e4e2da510 carries the tag 10 note; the ACC-011 tests check the stored copy (notes at lines 28 and 48, tag 10 at line 46) and build the variant without the tag 10 note in memory. Gate: ruff, vulture, full suite (7193 passed, 18 skipped, 0 xfailed), `check_generated_test_count.py`, `specmgr lint` on this plan and the REQ: all green. No golden changed (REQ-005).
 
 #### 2026-12-04 10:30:00.000Z - Phase 100 done: survey, corpus check and failing tests
 
@@ -228,6 +232,13 @@ Plan created from GitHub issue #288. The fix approach (dedent in the list item b
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-04 11:00:00.000Z - Phase 110 implementation details
+
+- The content offset is the module-level function `_content_offset(first_line, owner)` in `markdown_list_item.py` (next to `_MARKER_RE`), used by `from_text` and `__str__`; it keeps `__str__`'s assertion message.
+- The test reference for a dedented hand-off, `_pre_fix_consume_dedented`, states the D2 rule independently of the implementation (a `^ {0,n}` regular expression per line, then the uncached render); with `dedent=0` it equals `_pre_fix_consume` on every `_HAND_OFF_CASES` row (tested).
+- The `fails_before_fix` flag of `_Marker` and `_fails_before_fix` are removed, not set to `False`: after the fix they have no meaning.
+- REQ 93ec3501-192d-4bf4-b884-741e4e2da510: its More Information says nothing about `updated`, so the repository convention applies and `updated` is bumped. Two sentences of its Description that the fix made stale are reworded ("Tags 1 and 10 carry a note"; "Before the fix, such a document was rejected"); the requirement statement, the `## Tags` structure and More Information are unchanged.
 
 #### 2026-12-04 10:30:00.000Z - Test file and generated rows
 

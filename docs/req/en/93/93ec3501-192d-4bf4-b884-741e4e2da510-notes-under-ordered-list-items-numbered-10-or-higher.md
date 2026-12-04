@@ -4,7 +4,7 @@ created: '2026-12-04T09:07:06.635+01:00'
 id: 93ec3501-192d-4bf4-b884-741e4e2da510
 status: draft
 type: req
-updated: '2026-12-04T09:50:58.495+01:00'
+updated: '2026-12-04T12:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -14,9 +14,9 @@ WHEN a document holds an ordered list item numbered 10 or higher that has contin
 
 ## Description
 
-The `models/md` parser must accept the notes (continuation paragraphs) of an ordered list item with a marker of three or more characters (`10.`, `100.`) exactly like the notes of an item numbered 1 to 9, and every line it reports, in a parsed node and in an error message, must be the document line. Today such a document is rejected with "text left over after processing all fields", and the error names a line 2 too low (GitHub issue #288).
+The `models/md` parser must accept the notes (continuation paragraphs) of an ordered list item with a marker of three or more characters (`10.`, `100.`) exactly like the notes of an item numbered 1 to 9, and every line it reports, in a parsed node and in an error message, must be the document line. Before the fix, such a document was rejected with "text left over after processing all fields", and the error named a line 2 too low (GitHub issue #288).
 
-This requirement is also a test document: its own `## Tags` section is the test input. It is an ordered list of eleven items, so `mdformat` pads every marker to the width of `10.` and indents every note by four spaces. Tag 1 carries a note today; tag 10 gets its note once the parser is fixed (FEAT feat-288-md-wide-marker-notes, Task 110.130).
+This requirement is also a test document: its own `## Tags` section is the test input. It is an ordered list of eleven items, so `mdformat` pads every marker to the width of `10.` and indents every note by four spaces. Tags 1 and 10 carry a note; the note under tag 10 was added with the parser fix (FEAT feat-288-md-wide-marker-notes, Task 110.130).
 
 ## Characteristics
 
@@ -54,6 +54,8 @@ SRS
 09. regression
 
 10. wide-marker
+
+    Tag 10 note: a note under an item numbered 10 or higher.
 
 11. do-not-edit
 
