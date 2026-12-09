@@ -19,7 +19,7 @@ class "Perspective" as PSP <<RW, CAT>>
 class "Tactic" as TAC <<RW>>
 class "Scenario" as SCN <<RW>>
 abstract class "MatrixRow" as ROW <<CAT>>
-class "CrossView" as XV <<CAT>>
+class "System" as SY <<CAT>>
 class "Criterion" as CRI <<CAT>>
 class "MatrixCell" as CELL <<CAT>>
 class "Finding" as FND <<CAT>>
@@ -58,8 +58,8 @@ PSP "1" o-- "1..*" CN : addresses
 SCN "0..*" -- "1" PSP : exercises
 
 ROW <|-- VPT
-ROW <|-- XV
-XV "0..1" --> "1" AD : spans
+ROW <|-- SY
+SY "0..1" --> "1" AD : spans
 CELL "1" --> "1" ROW : row
 CELL "1" --> "1" PSP : column
 CRI "0..*" --> "1" CELL : home
@@ -93,8 +93,8 @@ note right of SCP
   default tailoring by system class
 end note
 
-note bottom of XV
-  not a viewpoint, row XV of the matrix
+note bottom of SY
+  not a viewpoint, row SY of the matrix
   holds criteria on the description
   as a whole (security target, hazard
   analysis, regulation register,
