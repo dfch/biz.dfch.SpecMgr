@@ -24,7 +24,7 @@ VOCABULARY_KEYS = (
     "failure.domain.zone",
     "failure.domain.region",
 )
-CRITERION_ID = re.compile(r"^(VP0[1-7]|XV)-[A-Z]{2}-\d{3}$")
+CRITERION_ID = re.compile(r"^(VP0[1-7]|SY)-[A-Z]{2}-\d{3}$")
 PLACEMENT_VALUES = {"fixed", "scheduler"}
 
 
