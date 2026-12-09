@@ -4,7 +4,7 @@ created: '2026-11-05T08:11:57.662+01:00'
 id: 25bd5b93-a228-4d6c-8b70-d143dfd39444
 status: draft
 type: qa
-updated: '2026-11-22T23:30:00.000+01:00'
+updated: '2026-12-09T10:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -457,6 +457,56 @@ Update 2026-11-22: done. The resource `specmgr://iso29148` exists (feat-173-req-
 > **0.0330**: How are the remaining primary cells expanded, and in which order?
 
 Decided on 2026-11-22 (issue 267) by the user. Order: (1) the home cells without criteria, XV x SE and XV x RS, each starting with its target criterion; (2) the primary cells where the validation found the real gaps: VP04 x RE, VP02 x SE, VP03 x MA, VP06 x FL; (3) the rest, one perspective at a time. Each step is its own feature or phase.
+
+Update 2026-12-06: step 1 is drafted, see 0.0720 (the row XV is now SY, 0.0710).
+
+> **0.0710**: What is the row XV CrossView called, and which code does it have?
+
+Decided on 2026-12-06 (issue 267) by the user: the row is renamed to SY System. "CrossView" suggests a view, and "Description" is too generic. SY is a row code and not a viewpoint ID: VP00 was considered and rejected, because VPnn stands for an R+W viewpoint and the row has no model kind, so VP00 would be read as an eighth viewpoint. The criteria are renamed with the row, once: XV-SA-090 to -140 and XV-RG-090 to -110 become SY-SA-090 to -140 and SY-RG-090 to -110 (checklist Draft 0.16, section 6.1). Applied to the checklist TXT, the Architecture Model TXT (Draft 0.9), metamodel diagram A and the probe. Earlier answers in this document, the validation records and the history entries keep the old name.
+
+> **0.0720**: Which criteria justify the home cells SY x SE and SY x RS?
+
+Decided on 2026-12-06 (issue 267) by the user: a primary cell without criteria has no justification, so both cells get criteria (checklist Draft 0.16, section 10). SY x SE: SY-SE-090 security target, -100 threat model, -110 allocation of security controls, -120 acceptance of residual security risks, -130 verification of security controls. SY x RS: SY-RS-090 constraint register, -100 fit to the build constraints, -110 cost over the lifetime, -120 critical suppliers and external components, -130 ownership. This is step 1 of the order of 0.0330.
+
+> **0.0730**: Which checks justify the secondary cell XV x RE?
+
+Decided on 2026-12-06 (issue 267) by the user: none, so the cell changes from S to X. The only check found, the trade-off between reliability and the safe state, belongs to the Safety home cell and becomes SY-SA-150. The other candidates (consistency of the availability targets, single points of failure in the risk register) repeat VP06-RE-090 and VP06-RE-160. Counts: 36 P, 42 S, 18 X.
+
+> **0.0740**: Where are the perspectives defined?
+
+Decided on 2026-12-06 (issue 267) by the user: in the Architecture Model TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 5, only. The checklist cites it and keeps only the legend of the matrix columns (checklist Draft 0.17, Architecture Model Draft 0.10). The two tables had drifted, for example the note on CO.
+
+> **0.0750**: How are tactics catalogued?
+
+Decided on 2026-12-06 (issue 267) by the user: tactics are entries of the generic library with permanent IDs, not DEC documents. A tactic belongs to one perspective, so its ID carries the perspective code: `TA-<code>-<NNN>`, for example `TA-RE-010`. Patterns get IDs `PA01` and following, next to the principles `PR01` to `PR18`. Fields: name, perspective, the quality property it improves, a short description, the trade-offs, the source. A DEC that applies a tactic cites its ID. Sources: R+W ch. 25 to 29, and Bass, Clements and Kazman, Software Architecture in Practice, which is missing (Architecture Model section 6.5). No entry is written yet.
+
+> **0.0760**: Do the nine ISO/IEC 25010 characteristics make sense as perspectives?
+
+Decided on 2026-12-06 (issue 267) by the user: yes, the nine ISO characteristics plus RG, LO and RS stay. ISO/IEC 25010 is a quality model for evaluation, and the checklist is an evaluation instrument; the R+W guidance stays reachable through the mapping (Architecture Model section 5.1). Traceability to requirements does not depend on the columns, because every criterion carries its ISO sub-characteristic. New column and cell rule (checklist section 5.2): a column or a cell is justified only by checks that no other column or cell holds; a column without checks after its expansion (0.0330, step 3) is removed, even if the ISO set is then incomplete. FS stays: planned checks are scope (VP01 x FS), allocation of functional requirements (VP02 x FS) and necessity of elements (VP02 x FS). FS, IC, FL and LO have no criteria yet.
+
+> **0.0770**: Is there a better name than "perspective" for the R+W concept?
+
+Decided on 2026-12-06 (issue 267) by the user: keep "perspective", the term of the book that the catalogue follows. Alternatives considered: quality attribute (SEI; excludes the constraints RG, LO and RS), cross-cutting concern (too vague, and "concern" has its own 42010 meaning), aspect (42010:2022, not checked, only the 2011 text is available). Naming rule (Architecture Model section 5): "perspective" alone is the catalogue sense; the Structurizr DSL feature is always written "Structurizr perspective", and what is stored in it is a "review result".
+
+> **0.0780**: Where does a reviewer find topics that have no perspective of their own?
+
+Decided on 2026-12-06 (issue 267) by the user: in the Architecture Model section 4.3, renamed from "Placement of other topics" to "Placement of topics". New rows: privacy (SE Confidentiality, RG for data protection law), energy use and sustainability (PE Resource Utilization, RS for cost; catalogue extension), cost (RS, AD14). The line references into the book for the new rows are still to be added: the markdown copy of the book was not available on 2026-12-06.
+
+> **0.0790**: Which secondary cells of the matrix are justified by a check of their own?
+
+Decided on 2026-12-09 (issue 267) by the user, cell by cell, under the column and cell rule of 0.0760. 33 of the 42 secondary cells stay S, each with one planned check (checklist Draft 0.18, section 5.4). Nine cells change to X, because another cell holds the check: VP01 x RG and VP02 x RG (SY-RG-100, SY-RG-110), VP01 x RS (SY-RS-120), VP02 x RS (SY-RS-100, SY-RS-130), VP03 x RS and VP06 x RS (SY-RS-110), VP04 x RS (no check found), VP04 x CO (VP06 x CO), VP04 x SE (VP02-SE-090, VP03-SE-090). One cell changes from X to S on the proposal of the user: VP06 x RG, with the check which third parties host or operate each deployment node (hosting provider, platform services, their sub-processors), in which jurisdiction, and which obligations cover each of them. Counts: 36 P, 34 S, 26 X. Decisions that differ from the first draft of the agent: VP01 x RE stays S (the availability that an external system offers, kept with VP01 x PE so that the report per perspective is complete); VP03 x IC stays S (information quality, as in R+W Usability); VP05 x IC stays S with a new check on the developer as user of the tool chain; VP05 x LO stays S with a check on the location of the development environment; VP06 x MA stays S (can an environment be rebuilt from its description). The last three are catalogue extensions or lines drawn by the user (Architecture Model Draft 0.11, section 7). The earlier confirmation of VP02 x RE, VP05 x RE and XV x RE as S (0.0530 follow-up, answered on 2026-11-22) is replaced for the row SY by 0.0730; the other two stay S.
+
+> **0.0800**: Which checks for primary cells came out of the pass over the secondary cells?
+
+Decided on 2026-12-09 (issue 267) by the user: three planned checks. VP04 x RE: which shared resource can one caller exhaust, and how is that limited (moved from VP04 x SE; the Architecture Model maps security availability to RE). VP05 x RS: how the module boundaries fit the team structure, including teams at several sites. VP07 x FL, sub-characteristic Installability: how the system is installed and upgraded, with the number of steps, the manual steps, the duration and the rollback; it depends on the check of VP06 x MA. Also decided: MA x VP01 Context stays X (checklist section 5.3); the sentence "every viewpoint and every perspective has at least one primary cell" is a rule; the note on provisional markings is replaced. Open for the pass over the primary cells: whether VP04 x FS, VP04 x SA, VP05 x SE and VP07 x SE become P.
+
+> **0.0810**: Which primary cells of the matrix hold a full set of criteria, and which secondary cells are main controls?
+
+Decided on 2026-12-09 (issue 267) by the user, viewpoint by viewpoint. Test: a primary cell holds the full criteria for the concerns of its viewpoint under one perspective, and each concern has one primary home. Three cells change from S to P, because their checks are a full set of main controls: VP04 x SA (reaction time, scheduling, watchdog and run-time separation of safety functions; the third cell of the kind that validation run 2 found, after VP02 x SA and VP06 x SA), VP05 x SE (secure development and the build supply chain) and VP07 x SE (security in operation). Two cells change from P to S, because one check was left: VP05 x FL (variants and target platforms in codeline and build) and VP07 x PE (performance monitoring). All other primary cells stay, with their planned criteria and the line to the nearest other cell in the checklist Draft 0.19, section 5.5. Counts: 37 P, 33 S, 26 X. Confirmed on purpose: VP01 x SE stays P next to the new SY x SE criteria (SY holds the model of the whole system, VP01 the controls of each external connection); VP02 x FL and VP02 x IC stay P (IC has no other primary cell); VP03 x RE stays P (consistency is a named concern of the view); VP05 x RS stays P next to SY-RS-100; VP04 x FS stays S (the synchronization criteria belong to VP04 x RE, ISO sub-characteristic Faultlessness). VP02 Functional and VP06 Deployment have seven primary cells each; no change was made for that. Open: the values of R+W Table 4-1 for the changed SE and FL cells (checklist section 5.3), because the copy of the book was not available.
+
+> **0.0820**: Is Replaceability the ISO sub-characteristic for lock-in?
+
+Decided on 2026-12-09 (issue 267) by the user: no. ISO/IEC 25010:2023 defines Replaceability as the capability of the product to replace another specified product, not as the capability of a part of the system to be replaced. Lock-in is placed under Adaptability (Architecture Model Draft 0.12, sections 4.3 and 5.1). No cell of the matrix changes.
 
 ## Functional Suitability
 

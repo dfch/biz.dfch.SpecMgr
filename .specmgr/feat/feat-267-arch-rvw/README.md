@@ -4,7 +4,7 @@ created: '2026-11-18T13:21:29.973+01:00'
 id: feat-267-arch-rvw
 status: planning
 type: feat
-updated: '2026-11-22T23:30:00.000+01:00'
+updated: '2026-12-09T10:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -101,11 +101,27 @@ GitHub issue #267. The architecture review checklist (TXT 23ded6d8-b184-4ef5-9fd
 
 ### Blockers
 
-- Missing sources: ISO/IEC/IEEE 42030, ATAM report, ISO/IEC 25010:2023 original text. Cited by the principle and pattern tags, with no markdown copy: Saltzer and Schroeder, Release It!, Enterprise Integration Patterns, GoF, POSA (PDF files exist, QA 0.0660).
+- Missing sources: ISO/IEC/IEEE 42030, ATAM report, ISO/IEC 25010:2023 original text. Cited by the principle and pattern tags, with no markdown copy: Saltzer and Schroeder, Release It!, Enterprise Integration Patterns, GoF, POSA (PDF files exist, QA 0.0660). Bass, Clements and Kazman, Software Architecture in Practice (the tactic source, QA 0.0750), no copy at all.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-09 09:30:00.000Z - Primary cells of the matrix
+
+User decisions, viewpoint by viewpoint, recorded in QA 25bd5b93 0.0810 and 0.0820. All primary cells were checked. S to P: VP04 x SA, VP05 x SE, VP07 x SE. P to S: VP05 x FL, VP07 x PE. Counts: 37 P, 33 S, 26 X. The checklist (Draft 0.19) has the planned criteria of all 37 primary cells in the new section 5.5. Lock-in moves from Replaceability to Adaptability (Architecture Model Draft 0.12). Open: the R+W Table 4-1 values of the changed cells, to be checked against the book.
+
+#### 2026-12-09 08:30:00.000Z - Secondary cells of the matrix
+
+User decisions, cell by cell, recorded in QA 25bd5b93 0.0790 and 0.0800. All 42 secondary cells were checked against the column and cell rule. 33 stay S, each with one planned check (checklist Draft 0.18, new section 5.4); nine change to X, and VP06 x RG changes from X to S (third parties that host or operate the deployment nodes). Counts: 36 P, 34 S, 26 X. Three planned checks for primary cells (VP04 x RE, VP05 x RS, VP07 x FL Installability). Two new catalogue extensions: VP05 x IC and VP05 x LO (Architecture Model Draft 0.11, section 7). Next: the pass over the primary cells, with four S cells as candidates for P.
+
+#### 2026-12-06 09:30:00.000Z - Perspectives
+
+User decisions, recorded in QA 25bd5b93 0.0740 to 0.0780. The perspectives are defined in the Architecture Model only (Draft 0.10); the checklist cites them (Draft 0.17). Tactics get IDs `TA-<code>-<NNN>`, patterns `PA01` and following (Architecture Model section 6.5). The nine ISO characteristics stay as perspectives, with a new column and cell rule (checklist section 5.2) and planned checks for FS. The name "perspective" stays, with a naming rule against the Structurizr perspective. Section 4.3 is now "Placement of topics", with privacy, energy use and sustainability, and cost.
+
+#### 2026-12-06 08:15:52.000Z - Row System, home cell criteria
+
+User decisions from the ARC design discussion (QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc), recorded in QA 25bd5b93 0.0710 to 0.0730. The matrix row XV CrossView is renamed to SY System, with its nine criteria (checklist Draft 0.16, Architecture Model Draft 0.9, metamodel diagram A re-rendered with `plantuml/plantuml` 1.2026.8, probe ID pattern). New criteria SY-SE-090 to -130 and SY-RS-090 to -130 for the two home cells without criteria (step 1 of QA 0.0330). SY x RE from S to X; its one check becomes SY-SA-150. Counts: 36 P, 42 S, 18 X. Validation records and history entries keep the old name.
 
 #### 2026-11-22 22:30:00.000Z - Open QA items
 
@@ -154,6 +170,10 @@ Feature created from the consolidation plan. Issue #267 opened.
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-06 08:15:52.000Z - Row code SY, not VP00
+
+The row for the system as a whole is SY System. VP00 was rejected: VPnn stands for an R+W viewpoint, and the row has no model kind, so VP00 would be read as an eighth viewpoint. A cell without criteria or checks has no justification (QA 25bd5b93 0.0720, 0.0730).
 
 #### 2026-11-18 15:00:00.000Z - Component means the C4 sense
 
