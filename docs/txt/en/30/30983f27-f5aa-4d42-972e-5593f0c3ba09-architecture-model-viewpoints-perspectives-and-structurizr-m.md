@@ -4,7 +4,7 @@ created: '2026-11-18T13:25:56.718+01:00'
 id: 30983f27-f5aa-4d42-972e-5593f0c3ba09
 status: draft
 type: txt
-updated: '2026-12-09T10:30:00.000+01:00'
+updated: '2026-12-09T11:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -136,7 +136,7 @@ This section is the index of topics that are neither a viewpoint nor a perspecti
 | Data migration and functional migration | Two concerns of VP07 with one Migration Model. Context lists data that will be migrated as part of the impact on the environment | L6345 to L6380, L4123 | Book |
 | Privacy | Perspective SE, sub-characteristic Confidentiality, for the protection of personal data. Perspective RG for the data protection law (R+W Regulation concern "privacy and data protection") | R+W, Regulation perspective; line reference to be added | Book, in a perspective |
 | Energy use and sustainability | Perspective PE, sub-characteristic Resource Utilization, for the use of energy and hardware. Perspective RS for the cost of energy over the lifetime | None | Catalogue extension. The book and ISO/IEC 25010 have no sustainability concern |
-| Cost | Perspective RS (time, cost, budgets), with the assessment dimension AD14 Economic viability. R+W Evolution: when to pay for change | R+W ch. 28 and the Development Resource perspective; line references to be added | Book, in a perspective |
+| Cost | Perspective RS (time, cost, budgets), criterion SY-RS-110. R+W Evolution: when to pay for change | R+W ch. 28 and the Development Resource perspective; line references to be added | Book, in a perspective |
 
 ## 5. Perspectives
 
@@ -169,9 +169,9 @@ This section is the only definition of the perspectives. The checklist cites it 
 
 Concerns in focus of the three added perspectives, from R+W:
 
-- RG Regulation: statutory and industry regulation, privacy and data protection, cross-border legal restrictions, data retention and accountability, compliance with organisational policy. RG carries the assessment dimension AD11 Compliance.
+- RG Regulation: statutory and industry regulation, privacy and data protection, cross-border legal restrictions, data retention and accountability, compliance with organisational policy. RG carries compliance, also with adopted principles; the assessment dimension AD11 Compliance is deprecated for that reason.
 - LO Location: time zones of operation, network link characteristics, resilience to link failure, wide-area interoperability, high-volume remote operations, intercountry concerns, use of the public Internet, physical variations between locations. It applies when elements or interacting systems are physically far from each other. A disaster recovery site counts.
-- RS Resources: time, cost, required skill sets, available resources, budgets, external dependencies. It covers whether the system can be designed, built, deployed and operated within known constraints of people, budget, time and materials. The book perspective Development Resource is centred on development; the re-scoping to the full lifecycle is the catalogue extension. RS carries the assessment dimensions AD14 Economic viability and AD15 Organisational fit.
+- RS Resources: time, cost, required skill sets, available resources, budgets, external dependencies. It covers whether the system can be designed, built, deployed and operated within known constraints of people, budget, time and materials. The book perspective Development Resource is centred on development; the re-scoping to the full lifecycle is the catalogue extension. RS carries economic viability and organisational fit; the assessment dimensions AD14 and AD15 are deprecated for that reason.
 
 Decisions on the other R+W perspectives:
 
@@ -205,7 +205,7 @@ The table maps the concerns of each R+W perspective, with the tactics and pitfal
 | Evolution | Changes driven by external factors | FL and RS | Adaptability and lock-in (section 4.3). External dependencies in RS |
 | Evolution | Development complexity, preservation of knowledge | MA | Modularity, Analysability |
 | Evolution | Reliability of change | MA | Modifiability, Testability. The mechanics are in VP05 |
-| Evolution | When to pay for change, product management | RS | Economic viability (AD14) |
+| Evolution | When to pay for change, product management | RS | Economic viability (SY-RS-110) |
 | Accessibility (ch. 29) | Types of disability, functional availability, disability regulation | IC and RG | Inclusivity. The legal part: Regulation |
 | Development Resource | Time, cost, skills, resources, budgets, external dependencies | RS | Book perspective, re-scoped to the full lifecycle (catalogue extension) |
 | Internationalization | Character sets, language needs, cultural norms | IC | Inclusivity |
@@ -367,6 +367,10 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 10:30:00.000Z - Draft 0.13
+
+Sections 4.3, 5 and 5.1: the references to the assessment dimensions AD11, AD14 and AD15 follow the checklist Draft 0.20, where they are deprecated in favour of the perspectives RG and RS. Issue 267. See QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0830.
 
 ### 2026-12-09 09:30:00.000Z - Draft 0.12
 
