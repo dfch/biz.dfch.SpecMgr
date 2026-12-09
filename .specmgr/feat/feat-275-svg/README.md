@@ -1,9 +1,9 @@
 ---
 created: '2026-11-26T15:04:57.925+01:00'
 id: feat-275-svg
-status: review
+status: done
 type: feat
-updated: '2026-12-02T14:33:03.696+01:00'
+updated: '2026-12-09T10:55:25.000+01:00'
 version: 1.0.0
 ---
 
@@ -363,7 +363,7 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 
 ### Current Status
 
-**As of 2026-12-02**: every phase (100 to 250) is done, committed and pushed, and every task and acceptance criterion is ticked. PR #276 against `dev` has green CI on 00a44245 (build 3.11/3.12/3.13, plantuml-parser, CodeQL) and is mergeable. Phase 250 is 3c4062e9; 00a44245 pins the clock in two block-size guard tests, which failed in CI because `now_timestamp()` renders `Z` under UTC. Six `feat-reviewer` passes on the security profile and two full-scope passes ran; the last of each found no bypass and no correctness bug. Follow-ups: #279 (uniform invalid-UTF-8 handling) and #280 (cold `list_svg`). Next: the owner's review and merge.
+**As of 2026-12-09**: Closed out, status `done`. PR #276 was merged to `dev` at 2026-12-02T15:14:25Z as `491b051d` (CI green on 00a44245: build 3.11/3.12/3.13, plantuml-parser, CodeQL). What shipped is the `svg` artifact type (issue #275): the first non-markdown domain (DEC 917cd16a), with the embedded specmgr block, the closed security allowlist, the generic-tool adapters, the i18n variants and the `specmgr lint` generalization. GitHub issue #275 was not closed by the merge (the PR body carries no closing keyword) and stays open as the tracking issue; the follow-ups #278 (misplaced-artifact relocation), #279 (uniform invalid-UTF-8 handling) and #280 (cold `list_svg`) are tracked on their own issues. The closeout satisfies the v0.39.0 release precheck's feat-closeout gate (feat-233-update-release). The historical record lives in the dated Updates entries below.
 
 ### Blockers
 
@@ -372,6 +372,15 @@ No test requires every domain package to be in the registry, so Phase 120 can re
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-09 10:55:25.000+01:00 - Closeout: PR #276 merged to dev, status review -> done
+
+Verified per SOP 1e6d965c:
+- `gh pr view 276`: state `MERGED` at 2026-12-02T15:14:25Z, merge commit `491b051d` on `dev`.
+- Issue #275 remains open (the PR body carries no closing keyword); follow-ups #278, #279 and #280 stay tracked on their own issues.
+- The branch name `feat-275-svg` equals the folder id, so the release precheck attributes the delivery to this feature.
+
+Every phase (100 to 250) and every acceptance criterion was ticked before the merge, and GitHub CI on PR #276 was green on 00a44245 (the 2026-12-02 Updates entries). The v0.39.0 release precheck's feat-closeout gate (feat-233-update-release) requires every feat with a merged delivery inside `v0.38.0..HEAD` to be `status: done`; this closeout satisfies it.
 
 #### 2026-12-02 14:33:03.696+01:00 - CI green on the final head, ACC-019 ticked
 
@@ -677,7 +686,7 @@ Settled with the user: type name `svg`; frontmatter in `metadata id="specmgr"` w
 
 - [Issue #275](https://github.com/dfch/biz.dfch.SpecMgr/issues/275): tracking issue for this feature.
 - [PR #266](https://github.com/dfch/biz.dfch.SpecMgr/pull/266): feat-245 uniform sharded layout (dependency).
-- [PR #276](https://github.com/dfch/biz.dfch.SpecMgr/pull/276): this feature against `dev`; CI green on bbf3df1f (build 3.11/3.12/3.13, plantuml-parser, CodeQL); Phases 190 to 250 fix the findings of the `feat-reviewer` passes on it.
+- [PR #276](https://github.com/dfch/biz.dfch.SpecMgr/pull/276): this feature against `dev`; CI green on bbf3df1f (build 3.11/3.12/3.13, plantuml-parser, CodeQL); Phases 190 to 250 fix the findings of the `feat-reviewer` passes on it; merged as `491b051d` at 2026-12-02T15:14:25Z.
 - Commits of the review phases: Phase 190 6efdf7dd (plan 9934318d); Phase 200 202e2f99 (plan fd8d76a7); Phase 210 92a2d205 (plan 1b9364d2); Phase 220 cde6aff1 (plan 3c548234); Phase 230 0e90f658 (plan 9d0e989c); Phase 240 8fdab835 (plan 0f4609f3); `dev` merged in as 63dec21d (docs only, no conflict); Phase 250 plan b0e66615, Phase 250 itself the next commit.
 - [Issue #279](https://github.com/dfch/biz.dfch.SpecMgr/issues/279): uniform handling of files with invalid UTF-8 bytes across all domains (follow-up of the alignment decision).
 - [Issue #278](https://github.com/dfch/biz.dfch.SpecMgr/issues/278): generic listing and relocation of misplaced artifacts (follow-up; may change how `adopt_svg` moves a file).
