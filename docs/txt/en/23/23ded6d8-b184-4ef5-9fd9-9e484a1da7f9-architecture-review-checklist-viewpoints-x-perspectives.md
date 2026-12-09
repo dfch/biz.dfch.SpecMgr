@@ -4,13 +4,13 @@ created: '2026-11-05T06:53:20.701+01:00'
 id: 23ded6d8-b184-4ef5-9fd9-9e484a1da7f9
 status: draft
 type: txt
-updated: '2026-12-09T10:30:00.000+01:00'
+updated: '2026-12-09T11:30:00.000+01:00'
 version: 1.0.0
 ---
 
 # Architecture Review Checklist: Viewpoints x Perspectives
 
-Reusable catalogue of review criteria for assessing a system architecture. It combines three lenses: architecture viewpoints (what is examined, in the sense of ISO/IEC/IEEE 42010, using the seven core viewpoints of Rozanski and Woods), perspectives (which property or constraint is judged: the nine ISO/IEC 25010:2023 product quality characteristics plus three perspectives from Rozanski and Woods), and assessment dimensions AD01 to AD15 (what kind of architectural merit is judged). Criteria are authored against the ISO/IEC/IEEE 29148 characteristics of a good requirement.
+Reusable catalogue of review criteria for assessing a system architecture. It combines three lenses: architecture viewpoints (what is examined, in the sense of ISO/IEC/IEEE 42010, using the seven core viewpoints of Rozanski and Woods), perspectives (which property or constraint is judged: the nine ISO/IEC 25010:2023 product quality characteristics plus three perspectives from Rozanski and Woods), and assessment dimensions (what kind of architectural merit is judged; ten of the IDs AD01 to AD15 are in use). Criteria are authored against the ISO/IEC/IEEE 29148 characteristics of a good requirement.
 
 This document is the template and catalogue. The criteria are general and indexed by viewpoint. A completed review is a separate document that copies the criteria it uses and records rating, evidence and findings for the views of one specific system. Status of this draft: structure, applicability matrix, one worked example (Reliability x Deployment) and a design proposal for a model generation agent (section 11). The remaining cells are to be expanded later.
 
@@ -34,8 +34,8 @@ This document is the template and catalogue. The criteria are general and indexe
 | ISO/IEC/IEEE 42030 | Architecture evaluation framework, possible alignment | Missing. The standard is not in the docs repository. It is only cited in the texts of 12207 and 15288 |
 | TOGAF 9.1 (The Open Group) | Business Architecture view and its artifacts (ch. 8, 35), architecture compliance reviews and compliance levels (ch. 48), the ACMM maturity model (ch. 51) | Checked against the markdown copy in the sibling docs repository (2026-11-22). Used for the Business/Capability note in section 4, the precondition on requester and sign-off in section 3, and the note in section 7.3 |
 | ISACA COBIT 2019 (COBIT 2019 Framework: Introduction and Methodology, section 6.4) | Process capability levels 0 to 5 for practice criteria, focus area maturity levels 0 to 5 for the capability profile, and the achievement rating Fully, Largely, Partially, Not (section 7.2) | Checked against the markdown copy in the sibling docs repository (2026-11-22), Figures 6.2 and 6.3. COBIT states that its scheme largely aligns to and extends CMMI Development V2.0. The CMMI model text itself is not in the docs repository. ISO/IEC 33020 is no longer used |
-| Assessment dimensions AD01 to AD12 | Tag on each criterion, plus an architecture-level pass | Draft list collected from several interviews. No single reference. Do not cite as ISO |
-| Assessment dimensions AD13 to AD15 | Necessity, economic viability, organisational fit | Added in this catalogue to close gaps in AD01 to AD12. AD14 and AD15 are carried by the Resources perspective (RS, section 5) |
+| Assessment dimensions AD01 to AD12 | Tag on each criterion, plus an architecture-level pass | Draft list collected from several interviews. No single reference. Do not cite as ISO. The nine dimensions that are independent of the perspectives resemble the characteristics of a requirement in ISO/IEC/IEEE 29148 (necessary, appropriate, complete, consistent, feasible, verifiable, correct, comprehensible); to be checked against the text of the standard |
+| Assessment dimensions AD13 to AD15 | Necessity, economic viability, organisational fit | Added in this catalogue to close gaps in AD01 to AD12. AD14 and AD15 are deprecated since 2026-12-09: the Resources perspective (RS) carries them |
 | Viewpoint list VP01 to VP07 | The seven core viewpoints of R+W, in the order of the book | Names and order checked against R+W. The concern lists are the book's and are in the Architecture Model TXT, section 4.1. 42010 defines no viewpoint catalogue. The earlier list VP01 to VP13 (Draft 0.7 and before) was compiled from several practice sources and is mapped in section 4.1 |
 | Perspective list FS to RS | The nine ISO/IEC 25010:2023 characteristics plus Regulation, Location and Resources from R+W | The three added perspectives are the ones that ISO/IEC 25010 cannot express. Other R+W perspectives are mapped in section 5 |
 | Martin, Clean Architecture, Pearson, 2018 (Martin) | The principle tags PR09 to PR12: the Dependency Rule (ch. 22), the component principles and their metrics (ch. 14), policy and level (ch. 19 and 20), boundaries and details (ch. 17, 18 and 30 to 32). Also treated there: PR01 (ch. 7), PR02 (ch. 14 and 16), PR03 (ch. 8), PR05 (ch. 15 and 16) | Checked against the markdown copy in the sibling docs repository (2026-11-18). The chapter numbers are those of the book. The line references are in the Architecture Model TXT, sections 3.3, 3.4 and 6.1. Martin states the principles as his own approach. They are not part of an ISO standard. His metrics are indicators and not thresholds. The tags PR09 to PR12 are a library and not adopted principles (section 9) |
@@ -327,7 +327,7 @@ Each criterion is one record with these fields, each on one physical line.
 - ID: viewpoint ID (VP01 to VP07, or SY for the row System), perspective code and a three-digit number, for example VP06-RE-090. Numbers start at 090 and run in steps of 10 within each viewpoint and perspective pair. Numbers are permanent. They are never renumbered or reused. A retired criterion is marked deprecated. The viewpoint IDs themselves were renumbered once, in Draft 0.8 (section 4.1), and the row ID XV CrossView was renamed once to SY System, in Draft 0.16, with its criteria (SY-SA-090 became SY-SA-090, and so on). From then on they are permanent as well.
 - Viewpoint and perspective: with the ISO/IEC 25010:2023 sub-characteristic where one applies. For RG, LO and RS the R+W concern takes its place.
 - Type: design or practice. A design criterion asks about a property of the architecture or its description. A practice criterion asks how the organisation works, for example how often a failover is tested.
-- Primary assessment dimension: one AD tag (AD01 to AD15).
+- Primary assessment dimension: one AD tag that is in use (section 6.3).
 - Principle tags: zero or more PR tags from section 9.
 - Question: phrased as "How", "Where" or "Show", not as a yes or no question.
 - Expected evidence: the artefact types that answer the question.
@@ -373,42 +373,45 @@ Additional authoring rules:
 
 ### 6.3 Assessment dimensions
 
-The AD list is a draft collected from interviews. AD13 to AD15 were added in this catalogue. Each criterion carries one primary AD tag.
+A perspective says which quality of the system a criterion is about. An assessment dimension says what is judged about the answer of the architecture to it: is the answer complete, correct, verifiable, needed? The two are independent. The same cell can hold criteria of several dimensions, for example in VP06 x RE: where the availability target is stated (AD07), and which nodes have no redundant counterpart (AD12).
 
-| ID | Dimension | Question |
-|----|-----------|----------|
-| AD01 | Completeness | Does the architecture address all relevant stakeholder concerns and requirements? |
-| AD02 | Consistency | Are architectural elements, decisions and views consistent with each other? |
-| AD03 | Correctness | Does the architecture correctly address the intended requirements and constraints? |
-| AD04 | Feasibility | Can it be implemented within technical, organisational and financial constraints? |
-| AD05 | Appropriateness | Is the solution appropriate for the system's context and complexity? |
-| AD06 | Traceability | Can decisions be traced to requirements, concerns and constraints? |
-| AD07 | Verifiability | Can architectural properties and claims be objectively verified? |
-| AD08 | Modularity (deprecated) | Deprecated on 2026-11-22. The Maintainability perspective (MA, sub-characteristic Modularity) carries it. Not used for new criteria, never reused |
-| AD09 | Understandability | Is the architecture understandable to its intended stakeholders? |
-| AD10 | Extensibility (deprecated) | Deprecated on 2026-11-22. The Flexibility perspective (FL, sub-characteristic Adaptability) carries it. Not used for new criteria, never reused |
-| AD11 | Compliance | Does it comply with applicable standards, regulations and principles? |
-| AD12 | Risk management | Are architectural risks identified and adequately addressed? |
-| AD13 | Necessity | Is every significant element and decision needed, with a stakeholder need or constraint behind it? |
-| AD14 | Economic viability | Is the architecture economically viable over its life, including build, run and change cost? |
-| AD15 | Organisational fit | Does the architecture fit the skills, structure and capacity of the organisation that builds and operates it? |
+Purpose of the tag. Each criterion carries one primary AD tag. The tag tells the author which kind of question the criterion asks, and a review report gives the count of findings per dimension next to the count per perspective. No rating rule uses the tag.
 
-How the new dimensions differ from existing ones:
+The list is a draft collected from interviews. AD13 to AD15 were added in this catalogue. A deprecated ID is not used for new criteria and is never reused.
+
+| ID | Dimension | About | Question |
+|----|-----------|-------|----------|
+| AD01 | Completeness | Solution and description | Does the architecture address all relevant stakeholder concerns and requirements? |
+| AD02 | Consistency | Description | Are architectural elements, decisions and views consistent with each other? |
+| AD03 | Correctness | Solution | Does the architecture correctly address the intended requirements and constraints? |
+| AD04 | Feasibility | Solution | Can it be implemented and run within technical, organisational and financial constraints? |
+| AD05 | Appropriateness | Solution | Is the solution appropriate for the system's context and complexity? |
+| AD06 | Traceability | Description | Can decisions be traced to requirements, concerns and constraints? |
+| AD07 | Verifiability | Description | Can architectural properties and claims be objectively verified? |
+| AD08 | Modularity (deprecated) | | Deprecated on 2026-11-22. The Maintainability perspective (MA, sub-characteristic Modularity) carries it |
+| AD09 | Understandability | Description | Is the architecture understandable to its intended stakeholders? |
+| AD10 | Extensibility (deprecated) | | Deprecated on 2026-11-22. The Flexibility perspective (FL, sub-characteristic Adaptability) carries it |
+| AD11 | Compliance (deprecated) | | Deprecated on 2026-12-09. The Regulation perspective (RG) carries it, including compliance with organisational policy and with adopted principles |
+| AD12 | Risk management | Solution | Is this risk identified and treated? |
+| AD13 | Necessity | Solution | Is every significant element and decision needed, with a stakeholder need or constraint behind it? |
+| AD14 | Economic viability (deprecated) | | Deprecated on 2026-12-09. The Resources perspective (RS) carries it, with the criterion SY-RS-110 |
+| AD15 | Organisational fit (deprecated) | | Deprecated on 2026-12-09. The Resources perspective (RS) carries it, with the criteria SY-RS-100 and SY-RS-130 |
+
+Rule for AD12. Use AD12 only when the criterion asks whether a risk is identified and treated (for example a single point of failure, a hazard, a threat, a residual risk). A criterion that asks how a design property is reached carries AD03. Until 2026-12-09, AD12 was on 14 of 35 criteria and told nothing apart.
+
+How the dimensions differ from each other:
 
 - AD13 asks per element and decision whether it is needed. AD05 asks whether the solution as a whole is right-sized. AD06 is the mechanism: an element that traces to nothing is a candidate for removal.
-- AD14 asks whether the architecture is worth building and running. AD04 asks only whether it can be built within the constraints.
-- AD15 asks whether the organisation can build and operate it. The capability profile (section 7.3) supplies the evidence.
+- AD04 covers what AD14 and AD15 asked: whether the architecture can be built and run with the money, the people and the skills that exist. The capability profile (section 7.3) supplies evidence.
 
-Resolved overlaps with ISO/IEC 25010 (QA 0.0250):
+Resolved overlaps with the perspectives (QA 0.0250 and 0.0830):
 
 - AD01, AD03 and AD05 share names with the Functional Suitability sub-characteristics. Read them here as properties of the architecture, not of the product functions.
-- AD08 Modularity and AD10 Extensibility restated the perspectives Maintainability and Flexibility. They are deprecated; a criterion names the perspective instead.
-
-Relation of the dimensions to the perspectives: a perspective says which property or constraint is judged. A dimension says what kind of merit is judged. They are independent axes. Two dimensions have a natural home perspective: AD11 Compliance in Regulation (RG), and AD14 Economic viability and AD15 Organisational fit in Resources (RS). A criterion in another perspective can carry these tags too.
+- A dimension that names a topic and not a kind of merit repeats a perspective. Five were deprecated for that: AD08 Modularity (MA), AD10 Extensibility (FL), AD11 Compliance (RG), AD14 Economic viability and AD15 Organisational fit (RS). A criterion names the perspective instead.
 
 ### 6.4 Architecture-level pass
 
-Run this short pass once per review, over the architecture description as a whole. A tag on a criterion cannot test these dimensions. For AD14 and AD15 the Resources perspective holds the criteria on single views. This pass checks them once for the whole description.
+Run this short pass once per review, over the architecture description as a whole. A tag on a criterion cannot test these dimensions: they are about the quality of the description, which is not a perspective and has no column in the matrix. Cost and organisational fit for the whole system are the criteria SY-RS-100, SY-RS-110 and SY-RS-130.
 
 | Dimension | Check |
 |-----------|-------|
@@ -418,8 +421,6 @@ Run this short pass once per review, over the architecture description as a whol
 | AD07 Verifiability | Does each quality claim name how it will be checked? |
 | AD09 Understandability | Can a stakeholder from each audience find and read the views meant for them? |
 | AD13 Necessity | Which elements and decisions have no stakeholder need or constraint behind them, and why do they remain? |
-| AD14 Economic viability | Where are build cost, run cost, licence cost and cost of change estimated, and compared with the alternatives considered? |
-| AD15 Organisational fit | Where are the skills, team ownership, governance and operating capacity needed for this architecture described, and how do they compare with what exists? |
 
 ## 7. Rating Scale
 
@@ -490,7 +491,7 @@ Each review records one capability profile. It is required. It rates the organis
 | 3 | Defined | Organisation-wide standards guide the work |
 | 4 | Quantitative | The organisation is data driven, with quantitative performance improvement |
 | 5 | Optimizing | The organisation is focused on continuous improvement |
- Do not average the levels. Report the profile as a list. The profile is the main evidence for AD15 Organisational fit.
+ Do not average the levels. Report the profile as a list. The profile is the main evidence for the organisational fit (SY-RS-100, and the Resources perspective in general).
 
 A practice area is a COBIT focus area: a set of governance and management objectives (COBIT 2019 Framework: Introduction and Methodology, section 6.4.3). The objectives column makes the profile traceable to COBIT. The list of practice areas is still a proposal; candidate additions are in QA 0.0230. TOGAF 9.1 (ch. 51) names the ACMM as a related architecture maturity model. Its nine elements can cross-check the list, but its level names differ from COBIT and it averages the levels, so it is not used for rating.
 
@@ -550,7 +551,7 @@ A practice area is a COBIT focus area: a set of governance and management object
 
 Principles are tags on criteria, not a separate axis. The original list of twelve principles is merged here, because several overlap.
 
-Status of this table: it is a generic tag vocabulary for criteria. It is a library of well-known principles from the sources named in the table. Nobody has decided that an organisation or a system applies them. A principle that is adopted for a system or an organisation is a DEC document, one for each principle. The DEC states the principle (Decision Outcome), the rationale (Context), the implications (Consequences) and how to test it (Confirmation). It carries the tag `arch.principle`. The tag PR18 is the link: a review refers to the adopted principles through PR18 and AD11. The definitions and the way to find the adopted principles are in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 6. Patterns are handled in the same way, with the tag `arch.pattern`.
+Status of this table: it is a generic tag vocabulary for criteria. It is a library of well-known principles from the sources named in the table. Nobody has decided that an organisation or a system applies them. A principle that is adopted for a system or an organisation is a DEC document, one for each principle. The DEC states the principle (Decision Outcome), the rationale (Context), the implications (Consequences) and how to test it (Confirmation). It carries the tag `arch.principle`. The tag PR18 is the link: a review refers to the adopted principles through PR18, under the perspective RG. The definitions and the way to find the adopted principles are in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 6. Patterns are handled in the same way, with the tag `arch.pattern`.
 
 | Tag | Principle | Origin and note |
 |-----|-----------|-----------------|
@@ -571,7 +572,7 @@ Status of this table: it is a generic tag vocabulary for criteria. It is a libra
 | PR15 | Simplicity, no speculative generality | Counterweight to PR05. Tie the tension to AD05 Appropriateness and AD13 Necessity |
 | PR16 | Observability | Operational concern |
 | PR17 | Single source of truth, explicit data ownership | Data concern |
-| PR18 | Project-specific principles | Slot for the organisation's own architecture principles, referenced by AD11 |
+| PR18 | Project-specific principles | Slot for the organisation's own architecture principles. Compliance with them is judged under the perspective RG |
 
 Pattern sources by viewpoint, for use as reference points and not as requirements:
 
@@ -636,7 +637,7 @@ Cell type: primary. Sub-characteristics in focus: Availability, Fault Tolerance,
 
 - Type: design.
 - Sub-characteristic: Fault Tolerance.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR14, PR02.
 - Question: Which external systems must be available for the system to meet its target, and how does the deployment behave when each one is unavailable?
 - Expected evidence: interface catalogue, timeout and retry configuration, degradation design.
@@ -730,7 +731,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Safe Integration.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR06.
 - Depends on: SY-SA-120.
 - Question: How is each safety function kept independent of the mission function that it protects against, and which elements do both share?
@@ -750,7 +751,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Fail Safe.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD06 Traceability.
 - Principle tags: none.
 - Depends on: SY-SA-110.
 - Question: Where do reliability (keep running) and safety (stop in the safe state) conflict, and where is each conflict recorded as a trade-off point with its resolution?
@@ -761,7 +762,7 @@ Practice criterion:
 
 - Type: design.
 - R+W concern: Regulation.
-- Primary AD: AD11 Compliance.
+- Primary AD: AD01 Completeness.
 - Principle tags: PR18.
 - Question: Where is the register of the laws, regulations and policies that apply, and which obligations must the subject meet itself and which must it enable for its operator?
 - Expected evidence: regulation register, legal assessment, conformity statements.
@@ -781,7 +782,7 @@ Practice criterion:
 
 - Type: design.
 - R+W concern: Regulation.
-- Primary AD: AD11 Compliance.
+- Primary AD: AD03 Correctness.
 - Principle tags: none.
 - Depends on: SY-RG-090.
 - Question: In which countries is the system used or sold, and how does the architecture handle the legal differences between them (for example radio licences, data residency, export control)?
@@ -851,7 +852,7 @@ Practice criterion:
 
 - Type: design.
 - R+W concern: Resources.
-- Primary AD: AD15 Organisational fit.
+- Primary AD: AD04 Feasibility.
 - Principle tags: PR15.
 - Depends on: SY-RS-090.
 - Question: Show how the architecture fits the size, the skills and the schedule of the team that builds it, for example the number of technologies compared with the skills available.
@@ -861,7 +862,7 @@ Practice criterion:
 
 - Type: design.
 - R+W concern: Resources.
-- Primary AD: AD14 Economic viability.
+- Primary AD: AD04 Feasibility.
 - Principle tags: none.
 - Depends on: SY-RS-090.
 - Question: How large are the cost of operation and the cost of change over the lifetime, and who funds and staffs them?
@@ -881,7 +882,7 @@ Practice criterion:
 
 - Type: design.
 - R+W concern: Resources.
-- Primary AD: AD15 Organisational fit.
+- Primary AD: AD01 Completeness.
 - Principle tags: none.
 - Question: Show the team that owns each container and each shared element, for build and for operation.
 - Expected evidence: ownership list, architecture model with an ownership property (key to be confirmed, Architecture Model TXT, section 8.2).
@@ -900,7 +901,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Authenticity, Integrity.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR07, PR13.
 - Applicability: only if the scope is multi-tenant (section 3).
 - Question: How does the system decide which tenant a request belongs to, and how is it prevented that a user selects or switches to a tenant that is not theirs (for example by a host name or a request parameter)?
@@ -910,7 +911,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Capacity, Resource Utilization.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR14.
 - Applicability: only if the scope is multi-tenant (section 3).
 - Question: Which runtime resources do tenants share, and how is the load of one tenant kept from reducing the performance of the others?
@@ -930,7 +931,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Integrity, Confidentiality.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR06, PR08.
 - Applicability: only if the scope has an extension interface (section 3).
 - Question: Which privileges does third-party extension code have inside the process, how is it isolated or reviewed, and how is its origin verified before it is loaded?
@@ -950,7 +951,7 @@ Practice criterion:
 
 - Type: design.
 - Sub-characteristic: Modularity, Modifiability.
-- Primary AD: AD12 Risk management.
+- Primary AD: AD03 Correctness.
 - Principle tags: PR02.
 - Applicability: only if the scope has an extension interface (section 3).
 - Question: How are extensions built, tested and released independently of the system, and which parts of the system must change when an extension changes?
@@ -1089,6 +1090,10 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 10:30:00.000Z - Draft 0.20
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0830). Section 6.3 rewritten: the difference between a perspective and an assessment dimension, the purpose of the tag (authoring aid and count of findings per dimension), a column "About" (solution or description). AD11 Compliance, AD14 Economic viability and AD15 Organisational fit are deprecated: the perspectives RG and RS carry them, as MA and FL carry AD08 and AD10. AD12 is narrowed to "is this risk identified and treated?". Twelve criteria re-tagged: VP06-RE-140, SY-SA-130, VP02-SE-090, VP06-PE-090, VP02-SE-100, VP05-MA-090 and SY-RG-110 to AD03; SY-SA-150 to AD06; SY-RG-090 and SY-RS-130 to AD01; SY-RS-100 and SY-RS-110 to AD04. Section 6.4: the rows AD14 and AD15 are removed (SY-RS-100, -110 and -130 hold them). Sources: the resemblance to the ISO/IEC/IEEE 29148 characteristics is noted, to be checked. Issue 267.
 
 ### 2026-12-09 09:30:00.000Z - Draft 0.19
 

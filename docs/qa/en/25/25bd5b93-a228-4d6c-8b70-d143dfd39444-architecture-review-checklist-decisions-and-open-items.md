@@ -4,7 +4,7 @@ created: '2026-11-05T08:11:57.662+01:00'
 id: 25bd5b93-a228-4d6c-8b70-d143dfd39444
 status: draft
 type: qa
-updated: '2026-12-09T10:30:00.000+01:00'
+updated: '2026-12-09T11:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -507,6 +507,10 @@ Decided on 2026-12-09 (issue 267) by the user, viewpoint by viewpoint. Test: a p
 > **0.0820**: Is Replaceability the ISO sub-characteristic for lock-in?
 
 Decided on 2026-12-09 (issue 267) by the user: no. ISO/IEC 25010:2023 defines Replaceability as the capability of the product to replace another specified product, not as the capability of a part of the system to be replaced. Lock-in is placed under Adaptability (Architecture Model Draft 0.12, sections 4.3 and 5.1). No cell of the matrix changes.
+
+> **0.0830**: What is the difference between an assessment dimension and a perspective, and which dimensions stay?
+
+Decided on 2026-12-09 (issue 267) by the user. A perspective says which quality of the system a criterion is about. An assessment dimension says what is judged about the answer of the architecture to it (complete, correct, verifiable, needed). It is the relation between the topic of a requirement and the ISO/IEC/IEEE 29148 characteristics of a good requirement. A dimension that names a topic repeats a perspective. So AD11 Compliance (RG), AD14 Economic viability and AD15 Organisational fit (RS) are deprecated, as AD08 and AD10 were in 0.0250. Ten dimensions stay: AD01 to AD07, AD09, AD12 and AD13. AD12 is narrowed to "is this risk identified and treated?"; it was on 14 of 35 criteria. Purpose of the tag: an authoring aid, and the count of findings per dimension in a report; no rating rule uses it. Twelve criteria are re-tagged (checklist Draft 0.20): to AD03 VP06-RE-140, SY-SA-130, VP02-SE-090, VP06-PE-090, VP02-SE-100, VP05-MA-090 and SY-RG-110; to AD06 SY-SA-150; to AD01 SY-RG-090 and SY-RS-130; to AD04 SY-RS-100 and SY-RS-110. This replaces the re-tagging of SY-SA-130 (then XV-SA-130) and VP05-MA-090 to AD12 in 0.0250. Use after the change: AD03 on 11 criteria, AD12 on 7, AD07 on 6, AD06 on 4, AD01 and AD04 on 3, AD02 on 1; AD05, AD09 and AD13 on none yet. The architecture-level pass (checklist section 6.4) loses the rows AD14 and AD15, which SY-RS-100, -110 and -130 hold. Open: the resemblance of the nine independent dimensions to the 29148 characteristics is to be checked against the standard.
 
 ## Functional Suitability
 

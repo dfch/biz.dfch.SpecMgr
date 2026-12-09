@@ -4,7 +4,7 @@ created: '2026-11-18T13:21:29.973+01:00'
 id: feat-267-arch-rvw
 status: planning
 type: feat
-updated: '2026-12-09T10:30:00.000+01:00'
+updated: '2026-12-09T11:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -106,6 +106,10 @@ GitHub issue #267. The architecture review checklist (TXT 23ded6d8-b184-4ef5-9fd
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-09 10:30:00.000Z - Assessment dimensions
+
+User decision, recorded in QA 25bd5b93 0.0830. AD11, AD14 and AD15 are deprecated (the perspectives RG and RS carry them); ten dimensions stay. AD12 is narrowed, and twelve criteria are re-tagged. The tag has a stated purpose. Checklist Draft 0.20 (sections 6.3 and 6.4), Architecture Model Draft 0.13.
 
 #### 2026-12-09 09:30:00.000Z - Primary cells of the matrix
 
