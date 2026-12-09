@@ -4,7 +4,7 @@ created: '2026-11-05T06:53:20.701+01:00'
 id: 23ded6d8-b184-4ef5-9fd9-9e484a1da7f9
 status: draft
 type: txt
-updated: '2026-11-22T23:30:00.000+01:00'
+updated: '2026-12-09T10:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -82,7 +82,7 @@ The defaults below come from the Phase 120 validation (issue 267). A review can 
 
 The viewpoints VP01 to VP07 are the seven core viewpoints of Rozanski and Woods (R+W), in the order of the book. The names are the R+W names. The earlier list of Draft 0.7 and before had thirteen viewpoints (VP01 to VP13). Section 4.1 maps the old IDs to the new ones. The IDs were renumbered once, in Draft 0.8, while the catalogue contained only one worked example.
 
-XV CrossView is not a viewpoint. It is a row of the matrix for criteria that no single view can hold, such as the security target and the threat model, the hazard analysis, the applicable regulations and the resource constraints. It is the home of the deep criteria of Security and Safety, which R+W treat as perspectives and not as viewpoints.
+SY System is not a viewpoint. It is a row of the matrix for criteria on the system as a whole that no single view can hold, such as the security target and the threat model, the hazard analysis, the applicable regulations and the resource constraints. It is the home of the deep criteria of Security and Safety, which R+W treat as perspectives and not as viewpoints.
 
 The concerns of each viewpoint are the concerns of the book. They are quoted in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09 (Architecture Model), section 4.1, and are not repeated here. The earlier paraphrases in this section differed from the book in six of the seven viewpoints. The topics that they added are placed in section 4.3 of that document. The stakeholder and model kind columns below are working lists of this catalogue. They are not quotations of the book.
 
@@ -95,7 +95,7 @@ The concerns of each viewpoint are the concerns of the book. They are quoted in 
 | VP05 | Development | Developers, testers, release engineers, production engineers | Module structure model, common design model, codeline model, build and pipeline description |
 | VP06 | Deployment | System administrators, infrastructure engineers, operations | Runtime platform model, network model, technology dependency model, deployment diagram, environment overview |
 | VP07 | Operational | System administrators, production engineers, support, service owners | Installation model, migration model, configuration management model, administration model, support model, runbooks, monitoring design |
-| XV | CrossView | Security officers, safety engineers, compliance, sponsors, architects | Security target, threat model, hazard analysis, safety concept, regulation register, resource and constraint overview |
+| SY | System | Security officers, safety engineers, compliance, sponsors, architects | Security target, threat model, hazard analysis, safety concept, regulation register, resource and constraint overview |
 
 Interfaces: both VP01 Context and VP02 Functional list interfaces among the book concerns. A criterion has one primary viewpoint. The catalogue rule is: a criterion about the external entity side (identity, responsibilities and nature of the interface to an entity outside the system boundary) belongs to VP01. A criterion about the connectors and the handling of interfaces between elements inside the system belongs to VP02. Both viewpoints keep "Interfaces" as a named concern group, so that interface criteria stay easy to find. How the deployment behaves when an external system is unavailable is assessed under VP06 x RE (see VP06-RE-140). The handling of input from outside the system boundary (authentication, authorisation, validation of input, protection against injection and forgery) is VP02 x SE, a primary cell. An extension interface for third-party code that runs inside the process is VP02, with SE as the deciding perspective.
 
@@ -126,11 +126,11 @@ Other viewpoints and topics are placed as follows:
 | VP06 | Integration/Interface | VP01 Context (external interfaces), VP02 Functional (internal interfaces and connectors), VP06 Deployment (behaviour when external systems fail) |
 | VP07 | Technology/Infrastructure | VP06 Deployment |
 | VP08 | Deployment | VP06 Deployment |
-| VP09 | Security | Perspective SE. The deep criteria are in XV x SE |
+| VP09 | Security | Perspective SE. The deep criteria are in SY x SE |
 | VP10 | Operational | VP07 Operational |
 | VP11 | Development/Construction | VP05 Development. Team ownership and skills are in perspective RS |
 | VP12 | Runtime/Process | VP04 Concurrency. Load behaviour is in perspective PE |
-| VP13 | Safety | Perspective SA. The deep criteria are in XV x SA |
+| VP13 | Safety | Perspective SA. The deep criteria are in SY x SA |
 
 ## 5. Applicability Matrix (Viewpoint x Perspective)
 
@@ -142,40 +142,7 @@ Coordination principle: a perspective can be relevant across several viewpoints,
 
 ### 5.1 Perspectives
 
-There are twelve perspectives. The first nine are the ISO/IEC 25010:2023 quality characteristics. They keep the ISO names, the ISO order and the ISO sub-characteristics. The last three are perspectives of R+W that ISO/IEC 25010 cannot express, because they describe constraints on the system and its environment and not properties of the product.
-
-| Code | Perspective | Basis | Maps to R+W perspective |
-|------|-------------|-------|-------------------------|
-| FS | Functional Suitability | ISO/IEC 25010 | None. In R+W this is a concern of the Functional viewpoint itself |
-| PE | Performance Efficiency | ISO/IEC 25010 | Performance and Scalability, without Scalability |
-| CO | Compatibility | ISO/IEC 25010 | None. R+W treat interoperability through the Context and Functional viewpoints, technology compatibility in Deployment, and wide-area interoperability in Location |
-| IC | Interaction Capability | ISO/IEC 25010 | Usability and Accessibility, and the language and culture part of Internationalization |
-| RE | Reliability | ISO/IEC 25010 | Availability and Resilience |
-| SE | Security | ISO/IEC 25010 | Security |
-| MA | Maintainability | ISO/IEC 25010 | Evolution, in part |
-| FL | Flexibility | ISO/IEC 25010 | Evolution, in part. Scalability of Performance and Scalability. The locale and unit adaptation part of Internationalization |
-| SA | Safety | ISO/IEC 25010 | None. R+W mention safety only under Regulation (health and safety law). This is an extension of R+W |
-| RG | Regulation | R+W | Regulation |
-| LO | Location | R+W | Location |
-| RS | Resources | R+W | Development Resource, re-scoped to the full lifecycle (catalogue extension) |
-
-Concerns in focus of the three added perspectives, from R+W:
-
-- RG Regulation: statutory and industry regulation, privacy and data protection, cross-border legal restrictions, data retention and accountability, compliance with organisational policy. RG carries the assessment dimension AD11 Compliance.
-- LO Location: time zones of operation, network link characteristics, resilience to link failure, wide-area interoperability, high-volume remote operations, intercountry concerns, use of the public Internet, physical variations between locations. It applies when elements or interacting systems are physically far from each other. A disaster recovery site counts.
-- RS Resources: time, cost, required skill sets, available resources, budgets, external dependencies. It covers whether the system can be designed, built, deployed and operated within known constraints of people, budget, time and materials. The R+W counterpart is the Development Resource perspective, development-view centric in the book; this catalogue re-scopes it to the full lifecycle, which is the catalogue extension recorded in the Architecture Model TXT. RS carries the assessment dimensions AD14 Economic viability and AD15 Organisational fit.
-
-Decisions on the other R+W perspectives:
-
-- Usability and Accessibility are part of IC. ISO Interaction Capability has the sub-characteristics Operability, Inclusivity, User Assistance and others.
-- Internationalization is not a separate perspective. Language and culture independence of the interaction is assessed under IC (sub-characteristic Inclusivity). Adaptation to other locales, currencies and units is assessed under FL (sub-characteristic Adaptability).
-- Scalability stays under Flexibility, as in ISO/IEC 25010. R+W group it with Performance. A review that follows R+W reads FL x Scalability together with PE.
-- Evolution is split into MA and FL, as in ISO/IEC 25010.
-- Each of RG, LO and RS has no ISO sub-characteristic. In a criterion record the R+W concern takes its place.
-
-Perspective codes follow this order: the nine ISO/IEC 25010:2023 characteristics in ISO order, then RG, LO, RS.
-
-Naming rule: the names of the viewpoints, of the row CrossView and of the perspectives added from R+W are single words without special characters (Concurrency, CrossView, Resources), so that they can be used in IDs, tags and tool properties. The nine ISO names are kept as ISO writes them. "Development Resource" is the name in the book.
+The twelve perspectives are defined in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09 (Architecture Model), section 5: codes, basis, R+W counterparts, the concerns of the three added perspectives and the naming rules. This checklist does not repeat the definitions. Legend of the matrix columns, in code order: FS Functional Suitability, PE Performance Efficiency, CO Compatibility, IC Interaction Capability, RE Reliability, SE Security, MA Maintainability, FL Flexibility, SA Safety, RG Regulation, LO Location, RS Resources.
 
 ### 5.2 Matrix
 
@@ -187,20 +154,28 @@ Cell values:
 
 | Viewpoint | FS | PE | CO | IC | RE | SE | MA | FL | SA | RG | LO | RS |
 |-----------|----|----|----|----|----|----|----|----|----|----|----|----|
-| VP01 Context | P | S | P | S | S | P | X | S | S | S | S | S |
-| VP02 Functional | P | S | P | P | S | P | P | P | P | S | X | S |
-| VP03 Information | S | S | P | S | P | P | P | S | S | P | S | S |
-| VP04 Concurrency | S | P | S | X | P | S | S | S | S | X | S | S |
-| VP05 Development | X | S | S | S | S | S | P | P | S | X | S | P |
-| VP06 Deployment | X | P | P | X | P | P | S | P | P | X | P | S |
-| VP07 Operational | X | P | S | S | P | S | P | P | S | S | S | P |
-| XV CrossView | X | X | X | X | S | P | X | X | P | P | X | P |
+| VP01 Context | P | S | P | S | S | P | X | S | S | X | S | X |
+| VP02 Functional | P | S | P | P | S | P | P | P | P | X | X | X |
+| VP03 Information | S | S | P | S | P | P | P | S | S | P | S | X |
+| VP04 Concurrency | S | P | X | X | P | X | S | S | P | X | S | X |
+| VP05 Development | X | S | S | S | S | P | P | S | S | X | S | P |
+| VP06 Deployment | X | P | P | X | P | P | S | P | P | S | P | X |
+| VP07 Operational | X | S | S | S | P | P | P | P | S | S | S | P |
+| SY System | X | X | X | X | X | P | X | X | P | P | X | P |
 
-Counts: 36 primary cells, 43 secondary cells and 17 cells without default criteria, 96 cells in total (eight rows and twelve columns). Every viewpoint and every perspective has at least one primary cell.
+Counts: 37 primary cells, 33 secondary cells and 26 cells without default criteria, 96 cells in total (eight rows and twelve columns). Rule: every viewpoint and every perspective has at least one primary cell that is justified by its checks. A perspective column without such a cell is removed (column and cell rule, below).
 
-Home cells are the primary cells of the row XV CrossView: XV x SE (Security), XV x SA (Safety), XV x RG (Regulation) and XV x RS (Resources). Home cells hold the deep criteria for that topic. Other viewpoints hold short cross-checks, for example Security x Context or Reliability x CrossView.
+Home cells are the primary cells of the row SY System: SY x SE (Security), SY x SA (Safety), SY x RG (Regulation) and SY x RS (Resources). Home cells hold the deep criteria for that topic. Other viewpoints hold short cross-checks, for example Security x Context. SY x RE has no default criteria: the only check found for it, the trade-off between reliability and the safe state, belongs to the Safety home cell (SY-SA-150), and the other candidates repeat VP06 x RE.
 
-How the matrix was derived. The starting point was the matrix of Draft 0.7 (nine columns, thirteen rows), merged by the mapping of section 4.1. A mechanical merge, where the highest value wins, would have made VP02 Functional primary in seven of the nine ISO columns. It was not used. Each cell was decided again under the rule "one primary location for each concern". The derivation is our interpretation. The R+W per-view tables (R+W Tables 25-1, 26-1, 27-1, 28-1 and 29-1 to 29-6) hold prose and no ratings. Where R+W give such a table for a perspective, it was used as the guide: P where the viewpoint is the place where the concern is specified, S where it is a cross-check, X where R+W state little or no impact. FS, CO and SA have no R+W table. Their cells follow the earlier matrix. The cell by cell reasons are in the linked QA. After the validation against four systems (Phase 120, issue 267), four cells changed from S to P: VP02 x SE (the main input-handling controls landed in an S cell in three of four systems), VP03 x MA (the shared data model is the strongest coupling of an enterprise application), and VP02 x SA and VP06 x SA (the safety design of a cyber-physical system). VP03 x FL stays S: scalability by data volume or by instances depends on the system class (section 3.1).
+How the matrix was derived. The starting point was the matrix of Draft 0.7 (nine columns, thirteen rows), merged by the mapping of section 4.1. A mechanical merge, where the highest value wins, would have made VP02 Functional primary in seven of the nine ISO columns. It was not used. Each cell was decided again under the rule "one primary location for each concern". The derivation is our interpretation. The R+W per-view tables (R+W Tables 25-1, 26-1, 27-1, 28-1 and 29-1 to 29-6) hold prose and no ratings. Where R+W give such a table for a perspective, it was used as the guide: P where the viewpoint is the place where the concern is specified, S where it is a cross-check, X where R+W state little or no impact. FS, CO and SA have no R+W table. Their cells follow the earlier matrix. The cell by cell reasons are in the linked QA. After the validation against four systems (Phase 120, issue 267), four cells changed from S to P: VP02 x SE (the main input-handling controls landed in an S cell in three of four systems), VP03 x MA (the shared data model is the strongest coupling of an enterprise application), and VP02 x SA and VP06 x SA (the safety design of a cyber-physical system). VP03 x FL stays S: scalability by data volume or by instances depends on the system class (section 3.1). On 2026-12-09 every secondary and every primary cell was checked against the column and cell rule (sections 5.4 and 5.5). Three cells changed from S to P, because their checks are a full set of main controls: VP04 x SA, VP05 x SE and VP07 x SE. Two cells changed from P to S, because one check was left: VP05 x FL and VP07 x PE.
+
+Column and cell rule: a column or a cell is justified only by checks that no other column or cell holds. A cell without such checks is X (for example SY x RE, Draft 0.16). A perspective column that still has no checks after its expansion (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0330, step 3) is removed, even if the nine ISO/IEC 25010 characteristics are then incomplete. Traceability to requirements does not depend on the columns, because every criterion carries its ISO sub-characteristic.
+
+Columns without criteria today: FS, IC, FL and LO. They are expanded in step 3. Planned checks for FS, to be written as criteria then:
+
+- VP01 x FS, scope: which functions belong to the system and which to external systems, and does that agree with the requirements?
+- VP02 x FS, allocation: show for each functional requirement or use case the element that realises it (AD06 Traceability).
+- VP02 x FS, necessity: which elements realise no requirement (AD13 Necessity)?
 
 Rules for tailoring:
 
@@ -212,7 +187,7 @@ Rules for tailoring:
 - Regulation applies to any system that can be subject to law, regulation or organisational policy. If none applies within the review scope, mark the perspective inapplicable once, with one scope-level justification.
 - Resources applies to every software project, because R+W state that all of them are constrained by time and cost. It covers build and operating constraints. Its depth depends on the review type, for example a periodic health check puts more weight on operating capacity than on build constraints.
 - Safety gate: the Safety perspective is opt-in. The review scope must state "safety relevant" or "not safety relevant", each with a one-line justification.
-  - If safety relevant: the SA column is included, with its home cell XV x SA. Primary and secondary cells are assessed as the matrix shows. Removing an individual primary cell needs a justification.
+  - If safety relevant: the SA column is included, with its home cell SY x SA. Primary and secondary cells are assessed as the matrix shows. Removing an individual primary cell needs a justification.
   - If not safety relevant: the SA column is excluded. The justification is recorded at review-scope level.
   - Safety relevance is not decided only by direct control of physical equipment. Software that influences decisions or actions with possible safety consequences can be safety relevant.
   - A system that emits or controls energy that can harm people is safety relevant: radio frequency, electrical, thermal or mechanical energy.
@@ -221,7 +196,7 @@ Rules for tailoring:
   - If SA is included, a conflict between RE and SA (keep running against stop safely) is recorded as a trade-off point (section 8.1). SA wins, unless a recorded decision says otherwise.
   - A later change of the decision needs a new documented decision.
 - The word inapplicable in this section describes a cell or perspective for a review scope. The applicability value Inapplicable (section 7.1) applies to a single criterion.
-- Cell counts and markings are a first judgement. They stay provisional until the validation against three architectures is done.
+- The cell markings were validated against four systems (Phase 120, issue 267), and every secondary cell was checked against the column and cell rule (Draft 0.18, section 5.4). A marking changes when the rule requires it, for example when the criteria of a cell are written.
 
 ### 5.3 Comparison with R+W Table 4-1
 
@@ -233,15 +208,115 @@ The P, S and X values are our interpretation. R+W give no rating for every cell.
 | SE | VP03 Information | Medium | P | Sensitive data. Same reason |
 | SE | VP06 Deployment | High | P | Same |
 | PE | VP05 Development | Low | S | Taken from the R+W text on performance guidelines for developers |
-| PE | VP07 Operational | Low | P | The book concern Performance monitoring is in VP07 |
+| PE | VP07 Operational | Low | S | S since 2026-12-09: the book concern Performance monitoring is one check, a cross-check of VP04 x PE and VP06 x PE |
+| SE | VP04 Concurrency, VP05 Development, VP07 Operational | To be checked | X, P and P | Changed on 2026-12-09. The values of Table 4-1 for these cells are to be checked: the copy of the book was not available |
+| MA and FL (Evolution) | VP05 Development | To be checked | P and S | FL is S since 2026-12-09. Same note |
 | RE | VP01, VP02, VP05 | Low | S | Cross-checks from the R+W text (external availability, offline operation, start and stop for failover) |
 | RE | VP03 Information | Low | P | Backup, recovery and consistency. Judgement call |
 | MA and FL (Evolution) | VP03 Information | High | P and S | Decided after the validation (Phase 120): MA became P (shared data model). FL stays S, because scalability depends on the system class |
 | FL (Evolution, Scalability) | VP06 Deployment | Low | P | Scalability and installability sit in FL. The book groups scalability with Performance |
 | MA and FL (Evolution) | VP07 Operational | Low | P and P | Installation, upgrade and migration are Operational concerns in the book |
-| MA | VP01 Context | Medium | X | FL is S for the same view. Check if MA needs an S |
+| MA | VP01 Context | Medium | X | Stays X (decided on 2026-12-09). A change of an external interface is judged under CO and FL of the same view; no check was found that only MA holds |
 
-All other cells of the four perspectives agree with the ordering of the book (High corresponds to P or S, Low to S or X). The check is part of the validation of QA 25bd5b93, items 0.0340, 0.0350 and 0.0550.
+All other cells of the four perspectives agreed with the ordering of the book (High corresponds to P or S, Low to S or X) before the changes of 2026-12-09; the rows marked "to be checked" are open. The check is part of the validation of QA 25bd5b93, items 0.0340, 0.0350 and 0.0550.
+
+### 5.4 Checks of the secondary cells
+
+Every secondary cell was checked against the column and cell rule (section 5.2) on 2026-12-09. A cell stays S only with a check that no other cell holds. The checks below are planned checks. They become criteria when the cell is expanded (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0330).
+
+| Cell | Planned check | Line to the nearest other cell |
+|------|---------------|--------------------------------|
+| VP01 x PE | Which load, volume and response time is agreed for each external interface, in both directions? | Input for the P cells VP04, VP06 and VP07 x PE |
+| VP01 x IC | Show every user group at the system boundary, including operators and non-human users | VP02 x IC judges the interaction design |
+| VP01 x RE | Which availability does each external system offer, and which does the system assume? | VP06-RE-140 asks how the system behaves when a dependency fails |
+| VP01 x FL | Which external systems or interfaces are expected to change or to be replaced, and how is the system shielded from that? | SY-RS-120 asks for the commercial dependence |
+| VP01 x SA | Which external systems and persons take part in a hazard or in a safety function, and what happens when one sends wrong data? | SY-SA-090 and SY-SA-120 hold the hazards and the allocation |
+| VP01 x LO | Where are the external systems and the users, and which link characteristics apply between them and the system? | VP06 x LO holds the sites of the system itself |
+| VP02 x PE | Which elements are on the critical path of each performance scenario, and which share of the time budget does each get? | VP04 x PE holds the concurrency design |
+| VP02 x RE | Which functions continue in a degraded mode when an element fails? | VP06-RE-120 asks for failover or the safe state of nodes |
+| VP03 x FS | Show for each information requirement the entity that holds it | VP02 x FS allocates functions |
+| VP03 x PE | Which data volumes and growth are expected, and how do the access paths handle them at the expected volume? | VP03 x FL asks what happens beyond the expected volume |
+| VP03 x IC | How are timeliness, accuracy and consistency of the information that users see ensured? | R+W Usability, information quality. VP03 x RE holds the consistency of the stored data |
+| VP03 x FL | How does the data model scale beyond the expected volume? | VP03 x PE, VP03 x MA (change of the schema) |
+| VP03 x SA | Which data is safety relevant (limits, calibration, configuration), and how is its integrity protected? | SY-SA-120 allocates safety functions to elements |
+| VP03 x LO | Where is data stored and replicated, and which delay and consistency apply between sites? | Data residency by law is RG |
+| VP04 x FS | Which functions must give the same result under concurrent execution (order, duplicates), and how is that ensured? | VP04 x RE holds the behaviour under faults |
+| VP04 x MA | How are concurrency defects found: analysis, tests, tools? | VP05 x MA holds testability in general |
+| VP04 x FL | Which shared state or locks limit scaling out? | VP04 x PE (contention), VP06 x FL (scaling by instances) |
+| VP04 x LO | How do delay, clock differences and link loss between sites affect coordination? | VP01 x LO, VP03 x LO |
+| VP05 x PE | Which performance rules and performance tests bind the developers? | VP07 x PE holds performance monitoring |
+| VP05 x CO | How is compatibility of libraries, versions and interface standards kept in the build? | VP05 x MA (dependencies), VP06 x CO (runtime technology) |
+| VP05 x IC | How long does a new developer need to build, run and test the system locally, and which tools and documents support that? | Catalogue extension: the developer as user of the tool chain. VP05 x MA judges the structure of the code. Where developers are the users of the product (SDK, API, platform), VP02 x IC applies |
+| VP05 x FL | How are variants and target platforms handled in the codeline and the build? | S since 2026-12-09. VP02 x FL holds the design of variation points, VP05-MA-090 the independent release |
+| VP05 x RE | Which common rules for error handling, timeouts and retries apply to all modules? | VP06 x RE holds the stability criteria |
+| VP05 x SA | Which development standard and tool qualification apply to safety-relevant software? | SY-SA-140 verifies the safety functions |
+| VP05 x LO | Where are the codeline, the build and the test environments, and which delay or access limits apply for each development site? | Catalogue extension: Location applied to the development environment. The fit of modules to teams at several sites is VP05 x RS |
+| VP06 x MA | Can an environment be rebuilt and changed from its description? | VP07 x MA and VP07 x FL ask how installation and upgrade are carried out |
+| VP06 x RG | Which third parties host or operate each deployment node (hosting provider, platform services, their sub-processors), in which jurisdiction, and which obligations cover each of them: processing agreement, certification, audit right? | Activated from X on 2026-12-09. SY-RG-100 starts from the obligation, SY-RS-120 asks for the commercial dependence. Suppliers of software and libraries are VP05 x SE and SY-RS-120 |
+| VP07 x PE | Which performance measures are monitored against which targets, and how is the trend used for capacity planning? | S since 2026-12-09. A cross-check of VP04 x PE and VP06 x PE |
+| VP07 x CO | How does the system fit the operations tooling of the organisation, and how do the old and the new system run in parallel during migration? | VP07 x MA and VP07 x FL hold migration itself |
+| VP07 x IC | How usable are the operator and administration interfaces? | VP02 x IC holds the user interfaces |
+| VP07 x SA | Which procedures cover maintenance, the bypass of a safety function and periodic proof tests? | SY-SA-140 asks how often a safety function is verified |
+| VP07 x RG | Which operational obligations apply: retention, reporting duties, records? | SY-RG-100 allocates obligations to elements, not to procedures |
+| VP07 x LO | How are operation and support organised across time zones and remote sites? | None |
+
+Cells changed from S to X, because another cell holds the check:
+
+| Cell | Held by |
+|------|---------|
+| VP01 x RG, VP02 x RG | SY-RG-100 and SY-RG-110 |
+| VP01 x RS | SY-RS-120 |
+| VP02 x RS | SY-RS-100 and SY-RS-130 |
+| VP03 x RS, VP06 x RS | SY-RS-110 |
+| VP04 x RS | No check found |
+| VP04 x CO | VP06 x CO (co-existence on a platform) |
+| VP04 x SE | VP02-SE-090 and VP03-SE-090 (isolation of sessions and tenants). The exhaustion of a shared resource by one caller goes to VP04 x RE |
+
+The planned criteria of the primary cells are in section 5.5.
+
+### 5.5 Planned criteria of the primary cells
+
+Every primary cell was checked on 2026-12-09: a primary cell holds the full criteria for the concerns of its viewpoint under one perspective, and each concern has one primary home. The entries below are planned criteria. They are written as criterion records when the cell is expanded (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0330). Criteria that exist are named by their ID.
+
+| Cell | Planned criteria | Line to the nearest other cell |
+|------|------------------|--------------------------------|
+| VP01 x FS | Scope: which functions belong to the system and which to external systems. Responsibilities between the system and each external entity. Impact of the system on its environment | VP02 x FS allocates functions to elements |
+| VP01 x CO | Catalogue of the external interfaces (partner, direction, protocol, data, owner). Contract: who may change an interface, versioning. Meaning of the exchanged data | VP02 x CO holds connectors and the internal handling (Architecture Model TXT, section 4.3) |
+| VP01 x SE | Trust in each external entity. Authentication, authorisation and protection of each external connection. Exposure of the interfaces. Classes of data that cross the boundary | SY x SE holds the model of the whole system. VP01 is rated once per connection |
+| VP02 x FS | Allocation of each functional requirement or use case to an element. Elements that realise no requirement. Stated and non-overlapping responsibilities | VP01 x FS holds the scope |
+| VP02 x CO | Each connector: style, protocol, data. Versioning of internal and extension interfaces (VP02-CO-090). Internal handling of external interfaces | VP01 x CO, VP06 x CO |
+| VP02 x IC | Which elements offer a user interface, to which user group. Consistency across interfaces. Protection against user error and user assistance. Accessibility | The only primary cell of IC. Limited to what the architecture decides |
+| VP02 x SE | Where access is decided and enforced. Input handling at each entry. Tenant resolution (VP02-SE-090), privilege of extension code (VP02-SE-100). Audit logging | SY-SE-110 says which element has a control. VP02 judges the design of the control |
+| VP02 x MA | Coupling and cohesion of the runtime elements. Dependency cycles. Size and responsibilities of an element | VP05 x MA. Rated once where the runtime structure is the source structure |
+| VP02 x FL | Expected changes and the extension or variation point that absorbs each. Elements that can be replaced, and elements that bind the system to one product. Change by configuration | VP02 x MA judges change by developers |
+| VP02 x SA | The inner design of each safety function: sensing, decision, action. Diagnostics. Behaviour on its own failure | SY x SA holds the safety case: hazards, targets, allocation, verification |
+| VP03 x CO | Shared data and its master system. Mapping of identifiers between systems. Exchange formats and their versions | VP01 x CO asks per interface |
+| VP03 x RE | Consistency that each class of data needs, and how it is reached. Recovery point of each class | VP06-RE-130 (recovery on the platform), VP07 x RE (procedure and tests) |
+| VP03 x SE | Classification of the information. Access rules per class. Protection of stored data. Separation of tenant data (VP03-SE-090) | SY-SE-090 names the assets |
+| VP03 x MA | Ownership: which element writes each entity. Schema change and what it affects. Coupling through shared stored data | VP03 x RE holds consistency |
+| VP03 x RG | Personal and regulated data. Retention period and deletion per class. Place of storage required by law | SY-RG-100 (allocation), VP07 x RG (procedure) |
+| VP04 x PE | Task structure and the mapping of elements to tasks. Contention: shared resources, locks, pools, queue limits. Cost of communication between processes | VP06 x PE holds sizing |
+| VP04 x RE | Task failure. Order of startup and shutdown. Synchronization, deadlock and starvation. Delivery guarantees, duplicates, compensation. Exhaustion of a shared resource by one caller | VP06 x RE is about nodes. ISO sub-characteristic Faultlessness |
+| VP04 x SA | Reaction time of each safety function. Priority and scheduling of safety tasks. Watchdog. Separation of safety tasks from mission tasks at run time | P since 2026-12-09. SY-SA-130 holds independence at system level |
+| VP05 x SE | Secure coding rules. Scanning of dependencies and the list of components. Secrets in code and pipeline. Integrity of the build pipeline. Security tests in the build | P since 2026-12-09. SY-SE-130 verifies the controls of the system |
+| VP05 x MA | Module structure and dependency rules. Test strategy and testability. Common design rules and common processing. Instrumentation. VP05-MA-090 | VP02 x MA |
+| VP05 x RS | Fit of modules to teams, including teams at several sites. Capacity and cost of the build and test environments. Make or buy per module | SY-RS-100 holds the constraints and the fit of the whole system |
+| VP06 x PE | Sizing of hardware or hosting against the load. Network capacity. Limits and headroom. VP06-PE-090 | VP04 x PE |
+| VP06 x CO | Compatibility of platform, third-party software and system by version. Co-existence with other software on the platform. Requirements of third-party software | VP05 x CO holds the build |
+| VP06 x RE | VP06-RE-090 to VP06-RE-170 | VP04 x RE |
+| VP06 x SE | Network zones, trust boundaries and crossings. Hardening of nodes and platform. Keys and secrets on the platform. Exposure of management interfaces | VP07 x SE (operation over time), VP01 x SE (external connections) |
+| VP06 x FL | Scaling by instances: which elements, to which limit, automatic or by hand. Moving to another platform or hosting, and what binds the system to this one | VP07 x FL holds installation |
+| VP06 x SA | Placement and physical separation of the elements of each safety function. State of the platform after loss of power or network. Physical and environmental limits | VP06-RE-120. Safety wins in a conflict (section 5.2) |
+| VP06 x LO | Site or region of each node. Links between sites: delay, capacity, failure. Distance and independence of the disaster recovery site | The only primary cell of LO |
+| VP07 x RE | Monitoring and alerting for failures. Backup and restore with restore tests. Incident handling and recovery analysis. Operational control | VP03 x RE, VP06-RE-130 |
+| VP07 x SE | Privileged access of operators. Patch and vulnerability management. Rotation of keys and secrets. Security monitoring and incident response. Protection of backups | P since 2026-12-09. VP06 x SE (platform design), SY-SE-130 |
+| VP07 x MA | Configuration management. Diagnosis in operation. Support model and escalation | VP05 x MA produces the instrumentation |
+| VP07 x FL | Installation and upgrade: steps, manual steps, duration, rollback (ISO sub-characteristic Installability; depends on the check of VP06 x MA). Functional and data migration. Operation in third-party environments | VP06 x FL |
+| VP07 x RS | Operating staff, skills and support hours. Who operates the system and under which agreement. Operating effort against what is funded | SY-RS-110 holds the total cost |
+| SY x SE | SY-SE-090 to SY-SE-130 | VP01, VP02, VP03, VP05, VP06 and VP07 x SE |
+| SY x SA | SY-SA-090 to SY-SA-150 | VP02, VP04 and VP06 x SA |
+| SY x RG | SY-RG-090 to SY-RG-110 | VP03 x RG |
+| SY x RS | SY-RS-090 to SY-RS-130 | VP05 x RS, VP07 x RS |
 
 ## 6. Criterion Record
 
@@ -249,7 +324,7 @@ All other cells of the four perspectives agree with the ordering of the book (Hi
 
 Each criterion is one record with these fields, each on one physical line.
 
-- ID: viewpoint ID (VP01 to VP07, or XV for CrossView), perspective code and a three-digit number, for example VP06-RE-090. Numbers start at 090 and run in steps of 10 within each viewpoint and perspective pair. Numbers are permanent. They are never renumbered or reused. A retired criterion is marked deprecated. The viewpoint IDs themselves were renumbered once, in Draft 0.8 (section 4.1). From then on they are permanent as well.
+- ID: viewpoint ID (VP01 to VP07, or SY for the row System), perspective code and a three-digit number, for example VP06-RE-090. Numbers start at 090 and run in steps of 10 within each viewpoint and perspective pair. Numbers are permanent. They are never renumbered or reused. A retired criterion is marked deprecated. The viewpoint IDs themselves were renumbered once, in Draft 0.8 (section 4.1), and the row ID XV CrossView was renamed once to SY System, in Draft 0.16, with its criteria (SY-SA-090 became SY-SA-090, and so on). From then on they are permanent as well.
 - Viewpoint and perspective: with the ISO/IEC 25010:2023 sub-characteristic where one applies. For RG, LO and RS the R+W concern takes its place.
 - Type: design or practice. A design criterion asks about a property of the architecture or its description. A practice criterion asks how the organisation works, for example how often a failover is tested.
 - Primary assessment dimension: one AD tag (AD01 to AD15).
@@ -421,14 +496,14 @@ A practice area is a COBIT focus area: a set of governance and management object
 
 | Practice area | Related viewpoint | COBIT 2019 objectives | Level (0 to 5) | Evidence |
 |---------------|-------------------|-----------------------|----------------|----------|
-| Architecture governance | XV | APO03 Managed Enterprise Architecture, EDM01 Ensured Governance Framework Setting and Maintenance | | |
-| Decision management and decision records | XV | No direct counterpart. Nearest: EDM01.01 (decision-making model), BAI08 Managed Knowledge | | |
-| Traceability from requirements to architecture | XV | BAI02 Managed Requirements Definition, BAI03.09 (changes to requirements) | | |
+| Architecture governance | SY | APO03 Managed Enterprise Architecture, EDM01 Ensured Governance Framework Setting and Maintenance | | |
+| Decision management and decision records | SY | No direct counterpart. Nearest: EDM01.01 (decision-making model), BAI08 Managed Knowledge | | |
+| Traceability from requirements to architecture | SY | BAI02 Managed Requirements Definition, BAI03.09 (changes to requirements) | | |
 | Architecture evaluation and conformance checking | VP05 | APO03.05 (architecture services and compliance), MEA04 Managed Assurance | | |
-| Security engineering practice | XV (SE) | APO13 Managed Security, DSS05 Managed Security Services | | |
+| Security engineering practice | SY (SE) | APO13 Managed Security, DSS05 Managed Security Services | | |
 | Operations and incident learning | VP07 | DSS02 Managed Service Requests and Incidents, DSS03 Managed Problems | | |
 | Change, release and deployment | VP07 | BAI06 Managed IT Changes, BAI07 Managed IT Change Acceptance and Transitioning | | |
-| Skills and ownership | XV (RS) | APO07 Managed Human Resources | | |
+| Skills and ownership | SY (RS) | APO07 Managed Human Resources | | |
 
 ## 8. Findings and Evidence
 
@@ -506,7 +581,7 @@ Pattern sources by viewpoint, for use as reference points and not as requirement
 
 Anti-pattern checks, used as prompts in the relevant cells: big ball of mud, distributed monolith, shared-database integration, god component, vendor lock-in, golden hammer, pattern overuse.
 
-## 10. Criteria: Deployment x Reliability (worked example), CrossView x Safety, CrossView x Regulation, Multi-Tenancy, Extension Interfaces
+## 10. Criteria: Deployment x Reliability (worked example), System x Safety, System x Regulation, System x Security, System x Resources, Multi-Tenancy, Extension Interfaces
 
 Cell type: primary. Sub-characteristics in focus: Availability, Fault Tolerance, Recoverability. This example replaces the single-point-of-failure question that was originally filed under Performance Efficiency. Criterion numbers start at 090 and run in steps of 10.
 
@@ -611,7 +686,7 @@ Practice criterion:
 - Maturity: capability level 1, Fully. The practice more or less achieves its purpose, informally (section 7.2).
 - Finding F-05: weakness, minor. Failover tests have no schedule and no owner.
 
-### XV-SA-090 Hazard identification
+### SY-SA-090 Hazard identification
 
 - Type: design.
 - Sub-characteristic: Risk Identification.
@@ -621,57 +696,68 @@ Practice criterion:
 - Expected evidence: hazard analysis, hazard log.
 - Note: the first criterion of the home cell. Without it no other SA criterion can be rated.
 
-### XV-SA-100 Safety targets and integrity
+### SY-SA-100 Safety targets and integrity
 
 - Type: design.
 - Sub-characteristic: Operational Constraint.
 - Primary AD: AD07 Verifiability.
 - Principle tags: none.
-- Depends on: XV-SA-090.
+- Depends on: SY-SA-090.
 - Question: Which safety target or integrity level is stated for each hazard, and against which standard?
 - Expected evidence: safety requirements, safety integrity assessment.
 
-### XV-SA-110 Safety functions and safe states
+### SY-SA-110 Safety functions and safe states
 
 - Type: design.
 - Sub-characteristic: Fail Safe, Hazard Warning.
 - Primary AD: AD03 Correctness.
 - Principle tags: PR07.
-- Depends on: XV-SA-090.
+- Depends on: SY-SA-090.
 - Question: Which safety function reduces each hazard, what is its defined safe state, and how is the operator warned?
 - Expected evidence: list of safety functions, safety concept.
 
-### XV-SA-120 Allocation of safety functions
+### SY-SA-120 Allocation of safety functions
 
 - Type: design.
 - Sub-characteristic: Safe Integration.
 - Primary AD: AD06 Traceability.
 - Principle tags: none.
-- Depends on: XV-SA-110.
+- Depends on: SY-SA-110.
 - Question: Show for each safety function the hardware and software elements that implement it, end to end.
 - Expected evidence: allocation table, architecture model with the `safety.function` property (Architecture Model TXT, section 8.3).
 
-### XV-SA-130 Independence from the mission function
+### SY-SA-130 Independence from the mission function
 
 - Type: design.
 - Sub-characteristic: Safe Integration.
 - Primary AD: AD12 Risk management.
 - Principle tags: PR06.
-- Depends on: XV-SA-120.
+- Depends on: SY-SA-120.
 - Question: How is each safety function kept independent of the mission function that it protects against, and which elements do both share?
 - Expected evidence: allocation table, common cause analysis.
 
-### XV-SA-140 Verification of safety functions
+### SY-SA-140 Verification of safety functions
 
 - Type: practice.
 - Sub-characteristic: Fail Safe.
 - Primary AD: AD07 Verifiability.
 - Principle tags: none.
-- Depends on: XV-SA-110.
+- Depends on: SY-SA-110.
 - Question: How is each safety function verified on the real element, how often, and with what result?
 - Expected evidence: safety function test reports, test code that calls the real element (section 8.2, object of the evidence).
 
-### XV-RG-090 Applicable obligations
+### SY-SA-150 Trade-off between reliability and the safe state
+
+- Type: design.
+- Sub-characteristic: Fail Safe.
+- Primary AD: AD12 Risk management.
+- Principle tags: none.
+- Depends on: SY-SA-110.
+- Question: Where do reliability (keep running) and safety (stop in the safe state) conflict, and where is each conflict recorded as a trade-off point with its resolution?
+- Expected evidence: trade-off points, decision records, safety concept.
+- Note: moved here from the former secondary cell XV x RE (Draft 0.16). Safety wins, unless a recorded decision says otherwise (section 5.2, Safety gate).
+
+### SY-RG-090 Applicable obligations
 
 - Type: design.
 - R+W concern: Regulation.
@@ -681,25 +767,124 @@ Practice criterion:
 - Expected evidence: regulation register, legal assessment, conformity statements.
 - Note: the first criterion of the home cell.
 
-### XV-RG-100 Allocation of obligations
+### SY-RG-100 Allocation of obligations
 
 - Type: design.
 - R+W concern: Regulation.
 - Primary AD: AD06 Traceability.
 - Principle tags: none.
-- Depends on: XV-RG-090.
+- Depends on: SY-RG-090.
 - Question: Show for each obligation the requirement, the architectural element and the evidence that meets it.
 - Expected evidence: compliance matrix, requirements, architecture model.
 
-### XV-RG-110 Differences between countries
+### SY-RG-110 Differences between countries
 
 - Type: design.
 - R+W concern: Regulation.
 - Primary AD: AD11 Compliance.
 - Principle tags: none.
-- Depends on: XV-RG-090.
+- Depends on: SY-RG-090.
 - Question: In which countries is the system used or sold, and how does the architecture handle the legal differences between them (for example radio licences, data residency, export control)?
 - Expected evidence: regulation register per country, deployment and configuration options.
+
+### SY-SE-090 Security target
+
+- Type: design.
+- Sub-characteristic: Confidentiality, Integrity.
+- Primary AD: AD01 Completeness.
+- Principle tags: none.
+- Question: Where is the security target: the assets, the security objectives for each asset, the protected parties, the assumptions and what is out of scope?
+- Expected evidence: security target, protection needs analysis.
+- Note: the first criterion of the home cell. Without it no other SE criterion of the row can be rated.
+
+### SY-SE-100 Threat model
+
+- Type: design.
+- Sub-characteristic: Resistance.
+- Primary AD: AD12 Risk management.
+- Principle tags: PR06.
+- Depends on: SY-SE-090.
+- Question: Show the threat model of the whole system: trust boundaries, entry points, threat actors, threats and their rating.
+- Expected evidence: threat model, risk register, architecture model with the `trust.boundary` property (Architecture Model TXT, section 8.3).
+
+### SY-SE-110 Allocation of security controls
+
+- Type: design.
+- Sub-characteristic: Resistance.
+- Primary AD: AD06 Traceability.
+- Principle tags: PR06, PR08.
+- Depends on: SY-SE-100.
+- Question: Show for each threat the control that counters it, the element that implements the control and the evidence that it works.
+- Expected evidence: control allocation table, requirements, architecture model.
+
+### SY-SE-120 Acceptance of residual security risks
+
+- Type: design.
+- Sub-characteristic: Resistance.
+- Primary AD: AD12 Risk management.
+- Principle tags: none.
+- Depends on: SY-SE-100.
+- Question: Who accepted the residual security risks, on what basis, and where is the acceptance recorded?
+- Expected evidence: risk register with residual assessment, decision records.
+
+### SY-SE-130 Verification of security controls
+
+- Type: practice.
+- Sub-characteristic: Resistance.
+- Primary AD: AD07 Verifiability.
+- Principle tags: none.
+- Depends on: SY-SE-110.
+- Question: How and how often are the security controls verified (review, static analysis, penetration test), and with what result?
+- Expected evidence: security test reports, review records, analysis reports.
+
+### SY-RS-090 Constraint register
+
+- Type: design.
+- R+W concern: Resources.
+- Primary AD: AD04 Feasibility.
+- Principle tags: none.
+- Question: Where are the binding constraints of time, budget, staff, skills and external dependencies, and who owns each of them?
+- Expected evidence: constraint register, project plan, budget.
+- Note: the first criterion of the home cell.
+
+### SY-RS-100 Fit to the build constraints
+
+- Type: design.
+- R+W concern: Resources.
+- Primary AD: AD15 Organisational fit.
+- Principle tags: PR15.
+- Depends on: SY-RS-090.
+- Question: Show how the architecture fits the size, the skills and the schedule of the team that builds it, for example the number of technologies compared with the skills available.
+- Expected evidence: technology list, skills inventory, staffing plan.
+
+### SY-RS-110 Cost over the lifetime
+
+- Type: design.
+- R+W concern: Resources.
+- Primary AD: AD14 Economic viability.
+- Principle tags: none.
+- Depends on: SY-RS-090.
+- Question: How large are the cost of operation and the cost of change over the lifetime, and who funds and staffs them?
+- Expected evidence: cost model, operating budget, staffing plan.
+
+### SY-RS-120 Critical suppliers and external components
+
+- Type: design.
+- R+W concern: Resources.
+- Primary AD: AD12 Risk management.
+- Principle tags: none.
+- Depends on: SY-RS-090.
+- Question: Which suppliers, licences and external components is the system bound to, and what is the plan if one of them is no longer available?
+- Expected evidence: dependency and licence list, supplier assessment, exit plan.
+
+### SY-RS-130 Ownership
+
+- Type: design.
+- R+W concern: Resources.
+- Primary AD: AD15 Organisational fit.
+- Principle tags: none.
+- Question: Show the team that owns each container and each shared element, for build and for operation.
+- Expected evidence: ownership list, architecture model with an ownership property (key to be confirmed, Architecture Model TXT, section 8.2).
 
 ### VP03-SE-090 Separation of tenant data
 
@@ -850,7 +1035,7 @@ The mapping of viewpoints and perspectives to C4 views and Structurizr construct
 
 What the agent must keep in mind from it:
 
-- C4 has no native construct for VP03 Information. The row XV CrossView is not modelled. VP05 Development and VP07 Operational are covered in part only. VP04 Concurrency is covered only between processes, not inside a process.
+- C4 has no native construct for VP03 Information. The row SY System is not modelled. VP05 Development and VP07 Operational are covered in part only. VP04 Concurrency is covered only between processes, not inside a process.
 - Quality targets, ratings, maturity levels and the capability profile are not modelled. The agent can reference such evidence through properties. It does not create it.
 - Properties appear only in the JSON export. A query script over the JSON export is the authoritative reader.
 - Structurizr does not check property values. The check script of section 11.8 reports values that occur once and conflicts between a parent and a child.
@@ -887,7 +1072,7 @@ The checks of phase 5 support the architecture-level pass of section 6.4. They h
 | Decisions of the system, checked over the decision store with list_dec and list_references, not with the Structurizr inspection. The inspection "missing decisions" is set off, because Structurizr reads decisions only from files named `NNNN-*.md` and cannot tell a system with decisions in another format from a system without decisions | AD06 |
 | Software system or container without documentation | AD09 |
 | Container without technology, relationship without description | AD07 |
-| Property check over the JSON export: shared failure domains, boundary crossings, unset values, values that occur once, parent and child conflicts, group name against `trust.boundary`, elements per `safety.function` (gaps in the chain) | VP06 failure domains, XV x SE trust boundaries, XV-SA-120, AD02 |
+| Property check over the JSON export: shared failure domains, boundary crossings, unset values, values that occur once, parent and child conflicts, group name against `trust.boundary`, elements per `safety.function` (gaps in the chain) | VP06 failure domains, SY x SE trust boundaries, SY-SA-120, AD02 |
 | Sample of facts compared with the source | Correctness of the extraction, not of the architecture |
 
 - The default severity of the inspections is error. Set the severity per inspection before the run. Set the decision inspection off (see the table).
@@ -904,6 +1089,22 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 09:30:00.000Z - Draft 0.19
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0810). Every primary cell was checked against the column and cell rule. S to P: VP04 x SA, VP05 x SE and VP07 x SE. P to S: VP05 x FL and VP07 x PE. Counts: 37 P, 33 S, 26 X. New section 5.5 with the planned criteria of all 37 primary cells and the line to the nearest other cell; section 5.4 updated for the five changed cells. Section 5.3: VP07 x PE is S, and the Table 4-1 values of the changed SE and FL cells are marked "to be checked". Issue 267.
+
+### 2026-12-09 08:30:00.000Z - Draft 0.18
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0790 and 0.0800). Every secondary cell was checked against the column and cell rule. Nine cells change from S to X: VP01 x RG, VP01 x RS, VP02 x RG, VP02 x RS, VP03 x RS, VP04 x CO, VP04 x SE, VP04 x RS and VP06 x RS. 33 cells stay S, each with one planned check (new section 5.4). One cell changes from X to S: VP06 x RG, with a check on the third parties that host or operate the deployment nodes. Counts: 36 P, 34 S, 26 X. Planned checks for the primary cells VP04 x RE, VP05 x RS and VP07 x FL. Section 5.2: the sentence on at least one primary cell is now a rule, and the note on provisional markings is replaced. Section 5.3: MA x VP01 stays X. Issue 267.
+
+### 2026-12-06 09:30:00.000Z - Draft 0.17
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0740 to 0.0780). Section 5.1 cites the perspective definitions in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 5, and keeps only the legend of the matrix columns; the CO note, the concerns of RG, LO and RS, the decisions on the other R+W perspectives, the code order and the naming rule moved there. Section 5.2: the column and cell rule, and the planned checks for FS. No criterion, cell or count changed. Issue 267.
+
+### 2026-12-06 08:15:52.000Z - Draft 0.16
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0710 to 0.0730). The row XV CrossView is renamed to SY System; its criteria are renamed with it (XV-SA-090 to -140 and XV-RG-090 to -110 become SY-SA-090 to -140 and SY-RG-090 to -110), a one-time change recorded in section 6.1. SY is a row code and not a viewpoint ID, so that the row is not read as an eighth viewpoint. New criteria for the home cells without criteria: SY-SE-090 to -130 (Security) and SY-RS-090 to -130 (Resources). The cell SY x RE changes from S to X, because no check was found that does not repeat VP06 x RE; its one check moves to SY-SA-150 (trade-off between reliability and the safe state). Counts: 36 P, 42 S, 18 X. Issue 267.
 
 ### 2026-11-22 22:30:00.000Z - Draft 0.15
 

@@ -4,7 +4,7 @@ created: '2026-11-18T13:25:56.718+01:00'
 id: 30983f27-f5aa-4d42-972e-5593f0c3ba09
 status: draft
 type: txt
-updated: '2026-11-22T23:30:00.000+01:00'
+updated: '2026-12-09T10:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -34,6 +34,7 @@ This document holds definitions. The review criteria, the applicability matrix, 
 | ISO/IEC/IEEE 42030 | Architecture evaluation framework | Missing. Only cited in the texts of 12207 and 15288 |
 | TOGAF 9.1 | Business Architecture view, architecture compliance review, ACMM | Checked against the markdown copy in the sibling docs repository (2026-11-22). TOGAF gives view guidelines and artifacts, not formal viewpoints (ch. 35), so the viewpoint set of section 4 is unchanged |
 | ATAM report of the SEI | Possible alignment of the review method | Missing |
+| Bass, Clements and Kazman, Software Architecture in Practice | Tactics by quality attribute (section 6.5) | Missing |
 
 ## 3. Metamodel
 
@@ -61,7 +62,7 @@ Both files parse and render with PlantUML (checked with a local jar during autho
 | Decision, rationale | A choice with significance for the architecture, and the reason for it | 42010, R+W ch. 8 and 13 |
 | Scenario | A description of a use of the system or of a quality situation. It is a technique and not a viewpoint | R+W ch. 10 |
 | Criterion, MatrixCell, Finding | Catalogue concepts of the review checklist. A cell is the crossing of a matrix row and a perspective | Catalogue extension |
-| MatrixRow, CrossView | A matrix row is a viewpoint or the row XV CrossView. CrossView is not a viewpoint. It holds the criteria on the architecture description as a whole: security target, hazard analysis, regulation register, resource constraints | Catalogue extension |
+| MatrixRow, System | A matrix row is a viewpoint or the row SY System. System is not a viewpoint. It holds the criteria on the system and its architecture description as a whole: security target, hazard analysis, regulation register, resource constraints | Catalogue extension |
 
 ### 3.2 Relations that matter
 
@@ -69,7 +70,7 @@ Both files parse and render with PlantUML (checked with a local jar during autho
 - Perspectives are orthogonal to viewpoints. A perspective is applied to some or all views (R+W ch. 4). The applicability matrix of the checklist is the record of this application.
 - A principle guides concerns and is followed by decisions. The chain concern, principle, decision is the traceability line of R+W ch. 8.
 - A decision follows principles and applies patterns and tactics. A tactic belongs to a perspective.
-- A matrix row is a viewpoint or CrossView. CrossView spans the architecture description, not a view. In 42010 the description itself holds the stakeholders, concerns, decisions and rationale outside any view. The criteria of XV are about these items.
+- A matrix row is a viewpoint or the row System. System spans the architecture description, not a view. In 42010 the description itself holds the stakeholders, concerns, decisions and rationale outside any view. The criteria of SY are about these items.
 - Scenarios exercise perspectives. They state quality targets.
 
 ### 3.3 Terms used in two senses
@@ -111,9 +112,9 @@ The earlier draft of the checklist paraphrased these lists, and its lists differ
 
 The typical stakeholders and the typical model kinds are working lists of the checklist, section 4. They are not quotations of the book. The model kinds that the book names are: Context Model; Functional Structure Model; Information Structure, Ownership, Flow and Lifecycle Models; Concurrency Model; Module Structure, Common Design and Codeline Models; Runtime Platform, Network and Technology Dependency Models; Installation, Migration, Configuration Management, Administration and Support Models.
 
-### 4.3 Placement of other topics
+### 4.3 Placement of topics
 
-The earlier viewpoint definitions of the checklist listed topics that are not concern headings in the book. Each one has a place. "Book" means that the book treats the topic in that place. "Catalogue extension" means that the book has no home for it and the catalogue decides.
+This section is the index of topics that are neither a viewpoint nor a perspective of their own: the topics that the earlier viewpoint definitions of the checklist listed and that are not concern headings in the book, and the topics that a reviewer looks for by name but that are split over perspectives. Each one has a place. "Book" means that the book treats the topic in that place. "Catalogue extension" means that the book has no home for it and the catalogue decides.
 
 | Topic | Placement | Basis | Label |
 |-------|-----------|-------|-------|
@@ -121,7 +122,7 @@ The earlier viewpoint definitions of the checklist listed topics that are not co
 | Layering | VP05 Module Structure Model, concern Module organization | L5762 | Book |
 | Dependencies between runtime elements | VP02 concern Internal structure, and the design philosophy characteristics coupling and interdependency | L4393 | Book |
 | External and internal interfaces | VP01 holds the external entity side: identity, responsibilities and nature of the external interface. VP02 holds the connectors and the internal handling. A criterion has one primary viewpoint by this rule | L4072, L4373 | Catalogue rule. The book lists external interfaces in both viewpoints |
-| Lock-in | Perspective FL, sub-characteristic Replaceability. Also the Evolution pitfall "Overreliance on Specific Hardware or Software" | L9146 | Book, in a perspective |
+| Lock-in | Perspective FL, sub-characteristic Adaptability (the system can be moved to other hardware, software or environments). Not Replaceability: ISO/IEC 25010:2023 defines Replaceability as the capability of the product to replace another product, not as the capability of a part to be replaced. Also the Evolution pitfall "Overreliance on Specific Hardware or Software" | L9146 | Book, in a perspective |
 | Nodes, environments, topology | VP06 concerns Runtime platform required and Network requirements. They are contents of the Runtime Platform Model and the Network Model | L6013, L6039, L6073 | Book |
 | Redundancy, failover | Perspective RE (fault tolerance, recoverability). R+W: Availability and Resilience tactics. The Deployment view shows the result | L8555 to L8627 | Book, in a perspective |
 | Scaling | Perspective FL, sub-characteristic Scalability, with PE. R+W: Performance and Scalability tactics. VP04 holds the concern Supporting scalability | L8073, L5462 | Book, with the ISO split |
@@ -133,6 +134,9 @@ The earlier viewpoint definitions of the checklist listed topics that are not co
 | Failure domains | Perspective RE. The nearest book items are Single Point of Failure, Cascading Failure and Disaster Recovery | L8651 to L8682 | Catalogue term |
 | Observability | VP07 concerns Operational monitoring and control, Alerting and Performance monitoring, enabled by VP05 Instrumentation | L6381 to L6412 | Book. The word does not occur in the book |
 | Data migration and functional migration | Two concerns of VP07 with one Migration Model. Context lists data that will be migrated as part of the impact on the environment | L6345 to L6380, L4123 | Book |
+| Privacy | Perspective SE, sub-characteristic Confidentiality, for the protection of personal data. Perspective RG for the data protection law (R+W Regulation concern "privacy and data protection") | R+W, Regulation perspective; line reference to be added | Book, in a perspective |
+| Energy use and sustainability | Perspective PE, sub-characteristic Resource Utilization, for the use of energy and hardware. Perspective RS for the cost of energy over the lifetime | None | Catalogue extension. The book and ISO/IEC 25010 have no sustainability concern |
+| Cost | Perspective RS (time, cost, budgets), with the assessment dimension AD14 Economic viability. R+W Evolution: when to pay for change | R+W ch. 28 and the Development Resource perspective; line references to be added | Book, in a perspective |
 
 ## 5. Perspectives
 
@@ -142,7 +146,7 @@ There are 12 perspectives. The first nine are the ISO/IEC 25010:2023 product qua
 |------|-------------|-------|-----------------|
 | FS | Functional Suitability | ISO | None. A concern of the Functional viewpoint in R+W |
 | PE | Performance Efficiency | ISO | Performance and Scalability, without Scalability |
-| CO | Compatibility | ISO | None |
+| CO | Compatibility | ISO | None. R+W treat interoperability through the Context and Functional viewpoints, technology compatibility in Deployment, and wide-area interoperability in Location |
 | IC | Interaction Capability | ISO | Usability, Accessibility, and the language and culture part of Internationalization |
 | RE | Reliability | ISO | Availability and Resilience |
 | SE | Security | ISO | Security |
@@ -161,13 +165,32 @@ Costs of this choice, accepted:
 - Evolution is split into MA and FL. Usability and Accessibility are merged into IC. Internationalization has no perspective of its own. IC (Inclusivity) and FL (Adaptability) share it.
 - In the book a perspective is a package of concerns, activities, tactics and pitfalls. Our perspectives are the ISO names and the matrix. The mapping in section 5.1 keeps the book guidance reachable.
 
+This section is the only definition of the perspectives. The checklist cites it and does not repeat it. Perspective codes follow this order: the nine ISO/IEC 25010:2023 characteristics in ISO order, then RG, LO, RS. Each of RG, LO and RS has no ISO sub-characteristic; in a criterion record the R+W concern takes its place.
+
+Concerns in focus of the three added perspectives, from R+W:
+
+- RG Regulation: statutory and industry regulation, privacy and data protection, cross-border legal restrictions, data retention and accountability, compliance with organisational policy. RG carries the assessment dimension AD11 Compliance.
+- LO Location: time zones of operation, network link characteristics, resilience to link failure, wide-area interoperability, high-volume remote operations, intercountry concerns, use of the public Internet, physical variations between locations. It applies when elements or interacting systems are physically far from each other. A disaster recovery site counts.
+- RS Resources: time, cost, required skill sets, available resources, budgets, external dependencies. It covers whether the system can be designed, built, deployed and operated within known constraints of people, budget, time and materials. The book perspective Development Resource is centred on development; the re-scoping to the full lifecycle is the catalogue extension. RS carries the assessment dimensions AD14 Economic viability and AD15 Organisational fit.
+
+Decisions on the other R+W perspectives:
+
+- Usability and Accessibility are part of IC (sub-characteristics Operability, Inclusivity, User Assistance and others).
+- Internationalization is not a perspective of its own. Language and culture independence of the interaction is assessed under IC (Inclusivity). Adaptation to other locales, currencies and units is assessed under FL (Adaptability).
+
+Why ISO/IEC 25010 fits a review: ISO/IEC 25010 is a quality model for the specification and the evaluation of a product. It names qualities and gives no guidance. An R+W perspective is a design aid with guidance. A review is an evaluation, so the ISO names fit it, and section 5.1 keeps the R+W guidance reachable. ISO/IEC 25010 describes qualities of the product, not of the architecture, and the architecture affects them unevenly: much for RE, PE and SE, less for FS and IC. Traceability to requirements does not depend on the columns of the matrix, because every criterion carries its ISO sub-characteristic. Which perspectives stay columns of the matrix is decided by the column rule of the checklist (section 5.2): a column needs checks that no other column holds.
+
+Naming rule: the word "perspective" alone always means a perspective of this catalogue, in the sense of R+W. Structurizr has a DSL feature `perspectives` on elements and relationships. This catalogue always writes it "Structurizr perspective", and what it stores there is a "review result" (section 8.2).
+
+The names of the viewpoints, of the row System and of the perspectives added from R+W are single words without special characters (Concurrency, System, Resources), so that they can be used in IDs, tags and tool properties. The nine ISO names are kept as ISO writes them. "Development Resource" is the name in the book.
+
 ### 5.1 Mapping of R+W perspective guidance to the 12 codes
 
 The table maps the concerns of each R+W perspective, with the tactics and pitfalls that the book names for them, to the codes of this catalogue. It cites chapters and uses no copied text. A tactic or pitfall is a reference point for a criterion, not a requirement.
 
 | R+W perspective | R+W concern | Our code | Note |
 |-----------------|-------------|----------|------|
-| Security (ch. 25) | Resources, principals, policies, threats | SE | Context for the security target (XV x SE) |
+| Security (ch. 25) | Resources, principals, policies, threats | SE | Context for the security target (SY x SE) |
 | Security | Confidentiality, integrity, accountability | SE | Same-named ISO sub-characteristics. Audit logging: Accountability |
 | Security | Availability | RE | Security availability is judged under Availability |
 | Security | Detection and recovery, security mechanisms | SE | Tactics: recognized security principles, compartmentalisation |
@@ -179,7 +202,7 @@ The table maps the concerns of each R+W perspective, with the tactics and pitfal
 | Availability and Resilience | Disaster recovery | RE and LO | RE for the recovery, LO when the recovery site is far away |
 | Availability and Resilience | Pitfalls: single point of failure, cascading failure | RE | Used for VP06-RE-100 and VP06-RE-140 |
 | Evolution (ch. 28) | Magnitude, dimensions, likelihood and timescale of change | FL | Adaptability |
-| Evolution | Changes driven by external factors | FL and RS | Replaceability and lock-in. External dependencies in RS |
+| Evolution | Changes driven by external factors | FL and RS | Adaptability and lock-in (section 4.3). External dependencies in RS |
 | Evolution | Development complexity, preservation of knowledge | MA | Modularity, Analysability |
 | Evolution | Reliability of change | MA | Modifiability, Testability. The mechanics are in VP05 |
 | Evolution | When to pay for change, product management | RS | Economic viability (AD14) |
@@ -206,7 +229,7 @@ The table maps the concerns of each R+W perspective, with the tactics and pitfal
 | Level | What | Home |
 |-------|------|------|
 | Definition | What a principle, pattern, tactic and decision are, and how they relate | This document, sections 3 and 6 |
-| Generic library | The tags PR01 to PR18 for criteria, and the pattern sources by viewpoint | The checklist, section 9. It is a tag vocabulary. Nobody decided these tags |
+| Generic library | The tags PR01 to PR18 for criteria, and the pattern sources by viewpoint. Tactics with IDs (section 6.5) | The checklist, section 9. It is a tag vocabulary. Nobody decided these tags. The home of the library is open (QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc, 0.0170) |
 | Adopted | A principle or a pattern that an organisation or a system has decided to apply | One DEC document for each principle and each pattern |
 
 ### 6.3 An adopted principle as a DEC
@@ -215,7 +238,7 @@ The table maps the concerns of each R+W perspective, with the tactics and pitfal
 - The rationale is the Context and Problem Statement.
 - The implications are the Consequences.
 - The test that makes the principle testable is the Confirmation.
-- A pattern DEC records the decision to adopt the pattern. The definition of the pattern stays in its source and is named in the section Source. Tactics are no DEC documents. They are generic knowledge of a perspective.
+- A pattern DEC records the decision to adopt the pattern. The definition of the pattern stays in its source and is named in the section Source. Tactics are no DEC documents. They are generic knowledge of a perspective, catalogued with IDs (section 6.5).
 
 ### 6.4 How to find the principles that apply
 
@@ -227,17 +250,27 @@ A tag alone is not enough. list_dec filters only by identifier, and the tags are
 
 Follow-up outside this document: a tag filter in list_dec would remove the need for the hub in simple cases.
 
+
+### 6.5 Tactics and their IDs
+
+A tactic is an entry of the generic library with a permanent ID. An ID is never renumbered or reused. A tactic belongs to exactly one perspective, so its ID carries the perspective code: `TA-<code>-<NNN>`, for example `TA-RE-010`. Patterns get IDs too, `PA01` and following, like the principles `PR01` to `PR18`. The entries are written in the generic library; none exists yet.
+
+Fields of a tactic entry: name, perspective, the quality property it improves, a short description, the trade-offs (for example "replication costs consistency"), and the source.
+
+A decision that applies a tactic cites its ID, as a DEC cites a principle. Sources: R+W ch. 25 to 29 and Bass, Clements and Kazman, Software Architecture in Practice (missing, section 2). Entries paraphrase their source and cite it.
 ## 7. Deviations from the Book
 
 | Deviation | Reason | Label |
 |-----------|--------|-------|
-| Row XV CrossView in the matrix | Criteria that no single view can hold: security target, hazard analysis, regulation register, resource constraints | Catalogue extension |
+| Row SY System in the matrix | Criteria that no single view can hold: security target, hazard analysis, regulation register, resource constraints | Catalogue extension |
 | Safety (SA) as a perspective | ISO/IEC 25010:2023 has Safety. R+W have no safety perspective | Catalogue extension |
 | Nine ISO characteristics as perspectives | Match with the requirement model of the repository | Catalogue extension |
 | Terms trust boundary and failure domain | Needed for Structurizr properties and for review criteria | Catalogue extension |
 | External interfaces in VP01 as primary | One primary viewpoint for each criterion. Both viewpoints keep the book concern | Catalogue rule |
 | Applicability matrix P, S, X | The per-view tables of R+W (Tables 25-1 to 29-6) are prose. The only rating grid is Table 4-1, for four perspectives. See the checklist, section 5.3 | Our interpretation |
 | Viewpoint IDs VP01 to VP07 | The book has no IDs | Catalogue extension |
+| Interaction Capability applied to developers (VP05 x IC) | The developer is the user of the build, the local run and the test setup. The checklist tailoring rule names maintenance interfaces | Catalogue extension |
+| Location applied to the development environment (VP05 x LO) | R+W Location is about the elements of the delivered system. The codeline, the build and the test environments have a location too, and it matters for teams at several sites | Catalogue extension |
 | Component means the C4 sense, a Martin component is a deployable unit | Martin and Brown use the word in two senses (section 3.3) | Catalogue rule |
 | System class, subject and operating profile as preconditions, with default tailoring by class | The validation against four systems showed that tailoring depends on the class (checklist, section 3.1) | Catalogue extension |
 | Martin's decoupling modes mapped to C4 containers and components | Martin has no C4 mapping. Brown (ch. 34) links his components to C4 but does not map the decoupling modes (section 8.5) | Our interpretation |
@@ -259,7 +292,7 @@ Coverage values: full (the viewpoint concerns can be read from the model), parti
 | VP05 Development | Component view and technology as module structure. Documentation sections | partial | Common processing, standardization of design and testing, instrumentation, codeline organization. The dependency metrics I, A and D of Martin (section 6.1) and the direction of source dependencies (section 3.4) |
 | VP06 Deployment | Deployment view: nested deployment nodes, infrastructure nodes, container instances with instance count and health checks. Properties for failure domains and trust boundaries | full for structure | Hardware specification, network capacity, third-party software requirements beyond technology |
 | VP07 Operational | Deployment view: health checks, infrastructure nodes. Documentation sections. Monitoring design: monitoring containers plus a relationship tag for telemetry flows (tag name to be confirmed), excluded from VP02 views so that telemetry does not swamp them | partial | Installation, migration, configuration management, support, backup and restore. Health check details and alert rules stay text |
-| XV CrossView | Not modelled. Properties can reference the evidence | none | Security target, threat model, hazard analysis, regulation register, resource constraints |
+| SY System | Not modelled. Properties can reference the evidence | none | Security target, threat model, hazard analysis, regulation register, resource constraints |
 
 The early chat sessions mapped Information to container and component views, and Development to the C4 code level. This catalogue does not do that. C4 has no Information construct, and the model generation agent does not model code level.
 
@@ -280,7 +313,7 @@ The early chat sessions mapped Information to container and component views, and
 | LO | Sites and regions of deployment nodes | `failure.domain.region`. A separate site key is to be confirmed |
 | RS | A reference to team ownership. Not modelled | Property reference. Key to be confirmed |
 
-A review result can be attached to an element with the Structurizr perspective feature. Proposed use: one perspective for each criterion. Perspective name = the criterion ID (for example VP06-RE-100), value = the rating word, description = the evidence level and the finding summary (for example "Documented. Host A has no replica."). The perspective code is part of the criterion ID. Verified with the parse tool (QA 25bd5b93, 0.0680): a perspective name must be unique on an element, and a second perspective with the same name is a parse error. So a name per perspective code (for example Reliability) holds only one result per element, but one deployment node is subject to several criteria. Properties are no alternative: a repeated key is overwritten without a warning. A style on a perspective value works only in the Structurizr renderer, not in the PlantUML export. A style selector names one perspective, so a style per criterion ID is needed, or the review report holds the coloured view. Rating and evidence: the rating of a criterion sits on the top deployment node of the environment, or on the software system for a criterion outside VP06. A perspective with the same name on a lower node or element is evidence for that rating, not a second rating.
+A review result can be attached to an element with a Structurizr perspective. Proposed use: one Structurizr perspective for each criterion. Its name = the criterion ID (for example VP06-RE-100), value = the rating word, description = the evidence level and the finding summary (for example "Documented. Host A has no replica."). The perspective code is part of the criterion ID. Verified with the parse tool (QA 25bd5b93, 0.0680): a perspective name must be unique on an element, and a second perspective with the same name is a parse error. So a name per perspective code (for example Reliability) holds only one result per element, but one deployment node is subject to several criteria. Properties are no alternative: a repeated key is overwritten without a warning. A style on a perspective value works only in the Structurizr renderer, not in the PlantUML export. A style selector names one perspective, so a style per criterion ID is needed, or the review report holds the coloured view. Rating and evidence: the rating of a criterion sits on the top deployment node of the environment, or on the software system for a criterion outside VP06. A perspective with the same name on a lower node or element is evidence for that rating, not a second rating.
 
 ### 8.3 Property conventions
 
@@ -334,6 +367,22 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 09:30:00.000Z - Draft 0.12
+
+Sections 4.3 and 5.1: lock-in is placed under the ISO sub-characteristic Adaptability, not Replaceability. ISO/IEC 25010:2023 defines Replaceability as the capability of the product to replace another product (checked against specmgr://iso25010). No cell of the matrix changes. Issue 267. See QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0820.
+
+### 2026-12-09 08:30:00.000Z - Draft 0.11
+
+Section 7: two deviation rows for the checks of VP05 x IC (the developer as user of the tool chain) and VP05 x LO (the location of the development environment), following the checklist Draft 0.18, section 5.4. Issue 267. See QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0790.
+
+### 2026-12-06 09:30:00.000Z - Draft 0.10
+
+Decisions of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0740 to 0.0780). Section 5 is the only definition of the perspectives: the CO note, the concerns of RG, LO and RS, the decisions on the other R+W perspectives, the code order and the naming rule moved here from the checklist. Section 5 also states why ISO/IEC 25010 fits a review and points to the column rule of the checklist. Naming rule: "perspective" alone is the catalogue sense, "Structurizr perspective" the DSL feature (section 8.2 aligned). New section 6.5: tactics get IDs `TA-<code>-<NNN>`, patterns `PA01` and following. Section 4.3 renamed to "Placement of topics", with the new topics privacy, energy use and sustainability, and cost. Bass, Clements and Kazman added to the missing sources. Issue 267.
+
+### 2026-12-06 08:15:52.000Z - Draft 0.9
+
+The row XV CrossView is renamed to SY System (sections 3.1, 3.2, 5.1, 7 and 8.1), following the checklist Draft 0.16. SY is a row code and not a viewpoint ID. Metamodel diagram A follows. Issue 267. See QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0710.
 
 ### 2026-11-22 22:30:00.000Z - Draft 0.8
 
