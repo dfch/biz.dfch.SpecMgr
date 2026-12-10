@@ -1,3 +1,15 @@
+# pre-commit configuration (https://pre-commit.com).
+#
+# Set up once per clone (see AGENTS.md):
+#   uv run --frozen pre-commit install
+#
+# `pre-commit install` installs the hook types in
+# `default_install_hook_types`: `pre-commit` for the file hooks and
+# `commit-msg` for the commit-message hook (feat-297). A clone (or the main
+# repository whose .git/hooks the worktrees share) installed before
+# feat-297 must re-run the install once to get the commit-msg hook.
+default_install_hook_types: [pre-commit, commit-msg]
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.1
@@ -13,6 +25,21 @@ repos:
 
   - repo: local
     hooks:
+      # Block a Co-authored-by trailer for Claude in the commit message
+      # (feat-297). Git and GitHub read trailer names without regard to case
+      # ("Co-Authored-By", "Co-authored-by"), so the check ignores case.
+      # It checks only trailer lines: a line that starts with
+      # "co-authored-by:" followed by "claude". Other co-authors and other
+      # mentions (for example CLAUDE.md) are not blocked. pygrep fails the
+      # hook on any matching line. `stages: [commit-msg]` keeps it out of
+      # the file-hook run (`pre-commit run --all-files`).
+      - id: no-claude-co-author
+        name: no Co-authored-by trailer for Claude
+        language: pygrep
+        entry: '^\s*co-authored-by:\s*claude'
+        args: [--ignore-case]
+        stages: [commit-msg]
+
       - id: vulture
         name: vulture
         description: >-

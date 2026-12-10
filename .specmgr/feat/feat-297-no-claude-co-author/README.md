@@ -1,0 +1,147 @@
+---
+created: '2026-12-10T06:47:33.405Z'
+id: feat-297-no-claude-co-author
+status: progress
+type: feat
+updated: '2026-12-10T07:04:10.332Z'
+version: 1.0.0
+---
+
+# Feature: Block Co-authored-by Claude Trailers in Commit Messages
+
+## Plan
+
+### Overview
+
+Nothing in this repository checks commit messages. `.pre-commit-config.yaml` holds only file hooks (no `commit-msg` stage), the installed hooks are `pre-commit` only, and CI has no commit-message step. The only thing that keeps a `Co-authored-by: Claude ...` trailer out of a commit is a per-user Claude Code setting (`attribution.commit = ""` in `~/.claude/settings.json`), which the repository does not enforce.
+
+Trailers got through: the squash-merge commits `c93ac0ce` (PR #287, six trailers) and `9365f156` (PR #268, two trailers) on `dev` carry them, in both spellings (`Co-Authored-By`, `Co-authored-by`) and with the names `Claude` and `Claude Opus 5.5`. A squash merge copies the branch commits' messages into the merge commit, so a PR-only check is not enough.
+
+This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.SpecVwr`: the `no-claude-co-author` hook in `.pre-commit-config.yaml`, `scripts/check-commit-messages.sh`, `.github/workflows/commit-messages.yml`) and adapts it to this repository (pre-commit is a `uv` dev dependency here, not a `uv tool`).
+
+### Requirements
+
+- REQ-001: A local `commit-msg` pre-commit hook `no-claude-co-author` rejects a commit message that holds a line matching `^\s*co-authored-by:\s*claude`, case-insensitive (`language: pygrep`, `args: [--ignore-case]`, `stages: [commit-msg]`).
+- REQ-002: `.pre-commit-config.yaml` sets `default_install_hook_types: [pre-commit, commit-msg]`, so one `pre-commit install` installs both hook types and the existing file hooks stay installed.
+- REQ-003: `scripts/check-commit-messages.sh <revision range>` runs the commit-msg hooks of `.pre-commit-config.yaml` over the message of every commit in the range, reports each failing commit (short SHA, subject, hook output) and one summary line, and exits non-zero if any commit fails. It is the single implementation the CI check uses, so local and CI checks cannot drift.
+- REQ-004: A CI workflow `.github/workflows/commit-messages.yml` runs the script on `pull_request` (range `base..head`) and on `push` to `dev` and `main` (range `before..after`; only the pushed commit for a new branch, where `before` is all zeros). The push check covers the squash-merge commit message, which the PR check never sees.
+- REQ-005: The check blocks only Claude co-author trailers: other co-authors (`Ronald Rink`, `dependabot[bot]`, a future bot identity per feat-148 whose name does not start with `claude`) and other mentions of the word (`CLAUDE.md`, `claude` in the subject or body prose) pass.
+- REQ-006: The existing history on `dev` (including `c93ac0ce` and `9365f156`) is never re-checked, and history is not rewritten.
+- REQ-007: AGENTS.md and README.md say that every clone, and the main repository whose `.git/hooks` the worktrees share, must re-run `uv run --frozen pre-commit install` once to get the `commit-msg` hook.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `pre-commit run --hook-stage commit-msg --commit-msg-filename <file>` fails for messages holding `Co-authored-by: Claude <noreply@anthropic.com>`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, `CO-AUTHORED-BY: claude`, and an indented trailer, and passes for `Co-authored-by: Ronald Rink <...>`, `Co-authored-by: dependabot[bot] <...>`, a message mentioning `CLAUDE.md`, and a message without trailers (REQ-001, REQ-005).
+- [ ] ACC-002: After `uv run --frozen pre-commit install`, `.git/hooks/commit-msg` exists and `.git/hooks/pre-commit` still runs the file hooks; a real `git commit` with a Claude trailer is rejected (REQ-001, REQ-002).
+- [ ] ACC-003: `scripts/check-commit-messages.sh` on a throwaway range holding one good and one bad commit exits 1 and names the bad commit; on `origin/dev~5..origin/dev` (after this feature merges) it exits 0 (REQ-003, REQ-006).
+- [ ] ACC-004: The workflow passes on this feature's own PR, and a test push of a bad commit to a scratch PR branch makes it fail (REQ-004).
+- [ ] ACC-005: A pytest test pins the hook (id, entry, args, stage, `default_install_hook_types`) and runs the pygrep regex over the ACC-001 message table, so a config edit that weakens the rule fails the suite (REQ-001, REQ-002, REQ-005).
+- [ ] ACC-006: AGENTS.md (Developer Commands and the pre-commit paragraph) and README.md (contributor setup) document the hook, the script, the workflow and the one-time re-install (REQ-007).
+
+### Scope
+
+#### Included
+
+- The `no-claude-co-author` commit-msg hook and `default_install_hook_types`.
+- `scripts/check-commit-messages.sh`.
+- `.github/workflows/commit-messages.yml`.
+- A pytest test for the hook config and regex.
+- AGENTS.md, README.md and CHANGELOG.md `[Unreleased]` updates.
+
+#### Explicitly Out Of Scope
+
+- Rewriting history to remove the trailers from `c93ac0ce` and `9365f156`.
+- Checking PR titles/bodies through the GitHub API (the squash-merge commit is checked on push instead).
+- Other commit-message rules (Conventional Commits format, sign-off); the hook layout leaves room for them later.
+- The feat-148 agent identity work (bot account, `GH_TOKEN`).
+- Repository rulesets / branch protection that make the new check required (a manual GitHub setting; noted as a follow-up for the owner).
+
+### Dependencies
+
+#### Depends On
+
+- The sibling repository SpecVwr's implementation as the reference (read-only).
+
+#### Blocks
+
+- None.
+
+### Design Notes
+
+- **Regex**: `^\s*co-authored-by:\s*claude` with `--ignore-case`. Git and GitHub read trailer keys case-insensitively, so both observed spellings must be caught. Anchoring at line start limits the match to trailer lines; prose such as `CLAUDE.md` passes. pygrep fails the hook on any match.
+- **pre-commit version**: this repository locks pre-commit 4.6.1 (`uv.lock`), SpecVwr pins 4.7.0. `commit-msg` stages and `default_install_hook_types` exist since 2.x, so no upgrade is needed; set `minimum_pre_commit_version` only if a 4.7-only feature is used.
+- **CI install**: use the repository's own locked pre-commit (`uv sync --frozen` then `uv run --frozen pre-commit`), not `uv tool install`, consistent with `ci.yml`. Pin `actions/checkout`/`astral-sh/setup-uv` to the same commit SHAs `ci.yml` uses, `persist-credentials: false`, `permissions: contents: read`, `fetch-depth: 0` (the range needs history).
+- **Known commits**: SpecVwr's `--allow-known` list exists for pre-hook commits on an open PR. This repository has no such open PR, and `dev`'s old commits are never in a checked range (PR: `base..head`; push: `before..after`), so the script starts without a `KNOWN` list. Add the option only if an open PR turns out to need it at implementation time (check `gh pr list` then).
+- **Shared hooks across worktrees**: worktrees share the main repository's `.git/hooks`. Per AGENTS.md, a dangling `INSTALL_PYTHON` must not be repaired from within a worktree; the re-install is a step for the owner in the main repository (`~/src/biz.dfch.SpecMgr`, `dev`).
+- **Hook placement**: put the hook first in the local repo block (it runs only at the `commit-msg` stage, so it does not slow the file hooks; `stages: [commit-msg]` keeps it out of `pre-commit run --all-files`).
+
+### Related Decisions
+
+- DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73: enforce checks locally via pre-commit hook, not just CI.
+- feat-148-agent-identity Task 110.120: an optional bot `Co-authored-by:` trailer must not start with `claude`.
+
+### Task List
+
+#### Phase 100: Local commit-msg hook
+
+- [x] Task 100.100: Add `default_install_hook_types: [pre-commit, commit-msg]` and the `no-claude-co-author` pygrep hook (with an explanatory comment) to `.pre-commit-config.yaml`.
+- [x] Task 100.110: Add a pytest test (`tests/test_commit_msg_hook.py`) that loads `.pre-commit-config.yaml`, pins the hook fields and `default_install_hook_types`, and runs the entry regex over the ACC-001 message table (ACC-005).
+- [x] Task 100.120: Verify ACC-001 with `pre-commit run --hook-stage commit-msg --commit-msg-filename` over the message table.
+
+#### Phase 110: Range check script and CI workflow
+
+- [ ] Task 110.100: Add `scripts/check-commit-messages.sh` (executable, `set -euo pipefail`, temp dir with trap, `git rev-list <range>`, per-commit `pre-commit run --hook-stage commit-msg`, `::error::` annotations, summary line, exit status) running pre-commit via `uv run --frozen`.
+- [ ] Task 110.110: Add `.github/workflows/commit-messages.yml` (PR and push to `dev`/`main` triggers, SHA-pinned actions as in `ci.yml`, `fetch-depth: 0`, `persist-credentials: false`, `permissions: contents: read`, range selection incl. the new-branch case).
+- [ ] Task 110.120: Verify ACC-003 on a throwaway local branch with one good and one bad commit; delete the branch afterwards.
+
+#### Phase 120: Documentation
+
+- [ ] Task 120.100: Update AGENTS.md (Developer Commands, the pre-commit paragraph: the new hook, the script, the workflow, the one-time re-install incl. the shared-worktree-hooks note).
+- [ ] Task 120.110: Update README.md's contributor setup near `uv run --frozen pre-commit install`.
+- [ ] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry; regenerate `docs/GENERATED.md` (`specmgr docs`) for the new test file count.
+
+#### Phase 130: Verification and rollout
+
+- [ ] Task 130.100: Run the full quality gate (ruff, vulture, pytest, pre-commit on all files).
+- [ ] Task 130.110: Open the PR; confirm the new workflow passes on it (ACC-004) and that the squash-merge commit message holds no Claude trailer.
+- [ ] Task 130.120: Owner step after merge: re-run `uv run --frozen pre-commit install` in the main repository; verify ACC-002; optionally add the check to the `dev`/`main` ruleset as a required status.
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-10**: Phase 100 done (local commit-msg hook, pin test, ACC-001 verified with real `pre-commit run`). `docs/GENERATED.md` regenerated for the new test file (the 120.120 regeneration step, done early because the `specmgr-docs-test-count` hook needs it). Next: Phase 110 (range check script and CI workflow). `pre-commit install` not run (owner step, Task 130.120).
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 07:04:10.332Z - Phase 100 done: local commit-msg hook
+
+- `.pre-commit-config.yaml`: a header comment, top-level `default_install_hook_types: [pre-commit, commit-msg]`, and the `no-claude-co-author` pygrep hook (entry `^\s*co-authored-by:\s*claude`, `args: [--ignore-case]`, `stages: [commit-msg]`, SpecVwr comment adapted) as the first hook of the local repo block. No `minimum_pre_commit_version`.
+- `tests/test_commit_msg_hook.py` (ACC-005): pins id/language/entry/args/stages, no file filter on the hook, and `default_install_hook_types`; applies the configured entry with pygrep's per-line semantics over the ACC-001 table.
+- ACC-001 verified with `uv run --frozen pre-commit run --hook-stage commit-msg --commit-msg-filename <tmpfile>` (config staged in a temporary `GIT_INDEX_FILE` copy, the real index untouched): the four Claude-trailer messages fail the hook (exit 1), the four other messages pass (exit 0).
+- `docs/GENERATED.md` regenerated (`specmgr docs`, test files 546 -> 547; part of Task 120.120, done now for the `specmgr-docs-test-count` hook).
+- Observation: the existing hooks have no `stages`, so they are also eligible at the `commit-msg` stage. The file-filtered hooks skip (the message file matches no pattern), but `specmgr-docs-test-count` (`always_run`) runs a second time at that stage. Harmless (cheap, same result); a top-level `default_stages: [pre-commit]` would remove it -- left open for the owner.
+- Gate: ruff format/check, vulture, the new test, and the full suite (`pytest -n auto`: 7203 passed, 18 skipped) green.
+
+#### 2026-12-10 06:47:33.405Z - Created
+
+Plan created from the analysis of the missing commit-message check and the SpecVwr reference implementation.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 06:47:33.405Z - Check the push to dev, not only the PR
+
+Squash merges copy branch commit messages into the merge commit (the origin of the trailers in `c93ac0ce` and `9365f156`), so the workflow also runs on push to `dev`/`main`, as in SpecVwr.
+
+### Related PRs / Commits
+
+- Issue #297.
+- `c93ac0ce` (PR #287) and `9365f156` (PR #268): the commits on `dev` that carry the trailer.
+
+### More Information
+
+Reference implementation: SpecVwr `.pre-commit-config.yaml` (hook `no-claude-co-author`), `scripts/check-commit-messages.sh`, `.github/workflows/commit-messages.yml`.
