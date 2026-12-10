@@ -10,6 +10,12 @@
 # feat-297 must re-run the install once to get the commit-msg hook.
 default_install_hook_types: [pre-commit, commit-msg]
 
+# Hooks without their own `stages` run at the `pre-commit` stage only
+# (feat-297). Without this, pre-commit also considers every file hook when
+# it checks a commit message, and the `always_run` hook
+# `specmgr-docs-test-count` would run a second time on every commit.
+default_stages: [pre-commit]
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.1

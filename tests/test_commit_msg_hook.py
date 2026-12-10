@@ -46,6 +46,7 @@ _EXPECTED_ENTRY: str = r"^\s*co-authored-by:\s*claude"
 """The pygrep pattern the hook must carry (REQ-001)."""
 
 _EXPECTED_INSTALL_HOOK_TYPES: list[str] = ["pre-commit", "commit-msg"]
+_EXPECTED_DEFAULT_STAGES: list[str] = ["pre-commit"]
 """The hook types one ``pre-commit install`` must install (REQ-002)."""
 
 _MESSAGES_REJECTED: dict[str, str] = {
@@ -114,6 +115,10 @@ class TestNoClaudeCoAuthorHookConfig(unittest.TestCase):
 
     def test_default_install_hook_types_install_both_stages(self) -> None:
         self.assertEqual(self.config.get("default_install_hook_types"), _EXPECTED_INSTALL_HOOK_TYPES)
+
+    def test_default_stages_keep_file_hooks_out_of_commit_msg(self) -> None:
+        """Hooks without ``stages`` run at ``pre-commit`` only, not again at ``commit-msg``."""
+        self.assertEqual(self.config.get("default_stages"), _EXPECTED_DEFAULT_STAGES)
 
     def test_hook_is_pygrep(self) -> None:
         self.assertEqual(self.hook.get("language"), "pygrep")

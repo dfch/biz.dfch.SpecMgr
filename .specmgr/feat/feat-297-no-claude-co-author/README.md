@@ -3,7 +3,7 @@ created: '2026-12-10T06:47:33.405Z'
 id: feat-297-no-claude-co-author
 status: progress
 type: feat
-updated: '2026-12-10T07:04:10.332Z'
+updated: '2026-12-10T07:14:52.667Z'
 version: 1.0.0
 ---
 
@@ -88,6 +88,11 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 - [x] Task 100.110: Add a pytest test (`tests/test_commit_msg_hook.py`) that loads `.pre-commit-config.yaml`, pins the hook fields and `default_install_hook_types`, and runs the entry regex over the ACC-001 message table (ACC-005).
 - [x] Task 100.120: Verify ACC-001 with `pre-commit run --hook-stage commit-msg --commit-msg-filename` over the message table.
 
+#### Phase 105: Keep file hooks out of the commit-msg stage
+
+- [x] Task 105.100: Add top-level `default_stages: [pre-commit]` (with an explanatory comment) to `.pre-commit-config.yaml`, so hooks without their own `stages` (notably the `always_run` hook `specmgr-docs-test-count`) no longer run again at the `commit-msg` stage.
+- [x] Task 105.110: Pin `default_stages` in `tests/test_commit_msg_hook.py`, and verify with `pre-commit run --hook-stage commit-msg` that only `no-claude-co-author` runs at that stage.
+
 #### Phase 110: Range check script and CI workflow
 
 - [ ] Task 110.100: Add `scripts/check-commit-messages.sh` (executable, `set -euo pipefail`, temp dir with trap, `git rev-list <range>`, per-commit `pre-commit run --hook-stage commit-msg`, `::error::` annotations, summary line, exit status) running pre-commit via `uv run --frozen`.
@@ -110,11 +115,17 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 ### Current Status
 
-**As of 2026-12-10**: Phase 100 done (local commit-msg hook, pin test, ACC-001 verified with real `pre-commit run`). `docs/GENERATED.md` regenerated for the new test file (the 120.120 regeneration step, done early because the `specmgr-docs-test-count` hook needs it). Next: Phase 110 (range check script and CI workflow). `pre-commit install` not run (owner step, Task 130.120).
+**As of 2026-12-10**: Phases 100 and 105 done (local commit-msg hook, `default_stages: [pre-commit]`, pin test, ACC-001 verified with real `pre-commit run`). `docs/GENERATED.md` regenerated for the new test file (the 120.120 regeneration step, done early because the `specmgr-docs-test-count` hook needs it). Next: Phase 110 (range check script and CI workflow). `pre-commit install` not run (owner step, Task 130.120).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 07:14:52.667Z - Phase 105 done: default_stages
+
+- `.pre-commit-config.yaml`: top-level `default_stages: [pre-commit]` with a comment, closing the open observation of Phase 100.
+- `tests/test_commit_msg_hook.py`: a new test pins `default_stages` (9 passed).
+- Verified with `pre-commit run --hook-stage commit-msg` (temporary index): only `no-claude-co-author` runs at that stage; a `Ronald Rink` trailer passes, a `Claude` trailer fails.
 
 #### 2026-12-10 07:04:10.332Z - Phase 100 done: local commit-msg hook
 
@@ -132,6 +143,10 @@ Plan created from the analysis of the missing commit-message check and the SpecV
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 07:14:52.667Z - Set default_stages to pre-commit
+
+Departs from SpecVwr (which has only the commit-msg hook): this repository's file hooks have no `stages`, so with `commit-msg` installed they were also considered at that stage, and the `always_run` hook `specmgr-docs-test-count` ran twice per commit and could fail the message check on a stale count. Owner decision: add `default_stages: [pre-commit]` as its own mini phase (Phase 105).
 
 #### 2026-12-10 06:47:33.405Z - Check the push to dev, not only the PR
 
