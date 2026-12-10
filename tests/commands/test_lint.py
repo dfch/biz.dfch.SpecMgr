@@ -109,6 +109,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -129,6 +130,7 @@ from biz.dfch.specmgr.general.tools._domains import (
     WHOLE_BODY_DOMAINS,
     whole_body_domain,
 )
+from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from tests import conftest
 
@@ -240,13 +242,13 @@ def _broken_req_text() -> str:
     return broken
 
 
-def _de_variant_text(doc_type: str) -> str:
-    """The table-closed ``de`` variant of the packaged healthy document: every fixed-text
-    heading translated into German via the packaged ``de.json`` table's reverse direction
+def _variant_text(doc_type: str, language: str) -> str:
+    """The table-closed ``language`` variant of the packaged healthy document: every fixed-text
+    heading translated via the packaged ``<language>.json`` table's reverse direction
     (fence-aware -- the same helper shape ``tests/general/tools/test_i18n_all_domains.py``
     uses). Data-carrying headings hold no table entry and stay byte-identical; prose and
     frontmatter are never touched (REQ-010)."""
-    reverse = {canonical: translated for translated, canonical in load_heading_table("de").items()}
+    reverse = {canonical: translated for translated, canonical in load_heading_table(language).items()}
     pattern = re.compile(r"^(#{1,6}) (.*)$")
     out: list[str] = []
     in_fence = False
@@ -259,6 +261,11 @@ def _de_variant_text(doc_type: str) -> str:
         else:
             out.append(line)
     return "\n".join(out)
+
+
+def _de_variant_text(doc_type: str) -> str:
+    """The table-closed ``de`` variant of the packaged healthy document (see ``_variant_text``)."""
+    return _variant_text(doc_type, "de")
 
 
 def _hook_files_pattern(text: str) -> str | None:
@@ -1382,6 +1389,83 @@ class TestLintSweepAllLanguages(_LintTestBase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("summary: linted=2 failed=0 skipped=0 layout=0", result.stdout)
+
+
+class TestLintFrenchVariants(_LintTestBase):
+    """feat-298 Task 120.130 / ACC-004: documents under ``docs/<type>/fr/<xx>/`` lint like
+    ``de`` ones -- a well-formed French variant (its headings reverse-mapped from ``fr.json``)
+    of every markdown language-aware domain parses through the path-derived ``fr`` table and
+    lints clean; a broken one is a parse failure (exit 1) with its repair pointer; and the
+    ``--type`` sweep lints the ``fr`` directory next to ``en`` and ``de``."""
+
+    MARKDOWN_TYPES = tuple(d for d in LANGUAGE_AWARE_DOMAINS if whole_body_domain(d).suffix == ".md")
+
+    def _seed(self, doc_type: str, language: str, text: str) -> tuple[str, Path]:
+        """Write ``text`` at its sharded position; the file name carries a fixed canonical uuid (the packaged ``uc``
+        example's id is not one, and the path decides the placement and the repair pointer)."""
+        doc_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"feat-298/{doc_type}"))
+        path = self._write(f"docs/{doc_type}/{language}/{doc_id[:2]}/{doc_id}-variant.md", text)
+        return doc_id, path
+
+    def test_the_markdown_types_are_the_thirteen_language_aware_domains(self):
+        self.assertEqual(len(self.MARKDOWN_TYPES), 13)
+        self.assertNotIn("svg", self.MARKDOWN_TYPES)
+
+    def test_well_formed_fr_variants_lint_clean_for_every_markdown_domain(self):
+        paths = []
+        for doc_type in self.MARKDOWN_TYPES:
+            text = _variant_text(doc_type, "fr")
+            self.assertNotEqual(text, _healthy_whole_body_text(doc_type), doc_type)  # something was translated
+            paths.append(str(self._seed(doc_type, "fr", text)[1]))
+
+        result = self._invoke(*paths)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(f"summary: linted={len(paths)} failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_a_broken_fr_variant_is_a_parse_failure_for_every_markdown_domain(self):
+        seeded = []
+        for doc_type in self.MARKDOWN_TYPES:
+            text = _variant_text(doc_type, "fr").rstrip("\n") + "\n\n## BROKEN-HEADING\n\ntext\n"
+            seeded.append((doc_type, *self._seed(doc_type, "fr", text)))
+
+        result = self._invoke(*(str(path) for _doc_type, _doc_id, path in seeded))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        for doc_type, doc_id, path in seeded:
+            with self.subTest(doc_type=doc_type):
+                self.assertIn(str(path), result.stdout)
+                self.assertIn(f"repair via: /repair {doc_type} {doc_id}", result.stdout)
+        self.assertIn(f"summary: linted={len(seeded)} failed={len(seeded)} skipped=0 layout=0", result.stdout)
+
+    def test_a_german_body_in_the_fr_directory_is_a_parse_failure(self):
+        """The language is the path's: a ``de`` body under ``fr/`` is parsed through ``fr.json`` and fails."""
+        _doc_id, path = self._seed("dec", "fr", _de_variant_text("dec"))
+
+        result = self._invoke(str(path))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
+
+    def test_type_sweep_lints_en_de_and_fr(self):
+        self._seed("dec", "en", _healthy_whole_body_text("dec"))
+        self._seed("dec", "de", _de_variant_text("dec"))
+        self._seed("dec", "fr", _variant_text("dec", "fr"))
+
+        with mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: str(self.tmp / "docs")}):
+            result = self._invoke("--type", "dec")
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=3 failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_a_flat_fr_file_is_a_layout_violation_keeping_the_fr_directory(self):
+        doc_type = "dec"
+        path = self._write(f"docs/{doc_type}/fr/foo.md", _variant_text(doc_type, "fr"))
+
+        result = self._invoke(str(path))
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn(f"correct path: docs/{doc_type}/fr/<2-hex-shard>/foo.md", result.stdout)
 
 
 class TestLintDocsAnchorIsRooted(_LintTestBase):

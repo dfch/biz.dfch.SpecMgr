@@ -433,22 +433,25 @@ class TestResultChannels(_SvgBodyTestCase):
 
 
 class TestLanguageVariants(_SvgBodyTestCase):
-    """REQ-019: a variant is changed alone; a language without a table is rejected before any file access."""
+    """REQ-019: a variant is changed alone (per variant language)."""
+
+    #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
+    language = "de"
 
     def test_a_variant_is_changed_and_the_en_document_is_not(self) -> None:
-        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=SAMPLE_ID, language="de")
+        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=SAMPLE_ID, language=self.language)
         self.assertIsInstance(variant, SvgFrontmatter)
-        variant_path = self.stored_files("de")[0]
+        variant_path = self.stored_files(self.language)[0]
         self.assertEqual(variant_path.name, self.path.name)
         en_before = self.path.read_bytes()
         calls = {
             "update (whole body)": lambda: update(
-                id=SAMPLE_ID, type=_SVG, content=PLAIN_BODY.replace("Order flow", "Neu"), language="de"
+                id=SAMPLE_ID, type=_SVG, content=PLAIN_BODY.replace("Order flow", "Neu"), language=self.language
             ),
             "update (range)": lambda: update(
-                id=SAMPLE_ID, type=_SVG, content="  <title>Neuer</title>", offset=2, limit=1, language="de"
+                id=SAMPLE_ID, type=_SVG, content="  <title>Neuer</title>", offset=2, limit=1, language=self.language
             ),
-            "edit": lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="Neuer", new_str="Neuester", language="de"),
+            "edit": lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="Neuer", new_str="Neuester", language=self.language),
         }
         for name, call in calls.items():
             with self.subTest(tool=name):
@@ -456,27 +459,14 @@ class TestLanguageVariants(_SvgBodyTestCase):
 
                 self.assertNotIsInstance(result, (ValidateResult, ParseFailureResult))
                 self.assertEqual(self.path.read_bytes(), en_before)
-        self.assertEqual(get_svg(SAMPLE_ID, language="de").title, "Neuester")
+        self.assertEqual(get_svg(SAMPLE_ID, language=self.language).title, "Neuester")
         self.assertEqual(get_svg(SAMPLE_ID).title, "Order flow")
 
     def test_a_missing_variant_raises_the_not_found_error(self) -> None:
         with self.assertRaises(SvgNotFoundError):
-            update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language="de")
+            update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language=self.language)
         with self.assertRaises(SvgNotFoundError):
-            edit(id=SAMPLE_ID, type=_SVG, old_str="Order", new_str="Shop", language="de")
-
-    def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
-        before = snapshot(self.docs_root)
-        for language in ("xx", "DE", "../x"):
-            with self.subTest(language=language):
-                for call in (
-                    lambda: update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language=language),
-                    lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="a", new_str="b", language=language),
-                ):
-                    with self.assertRaises(ValueError) as ctx:
-                        call()
-                    self.assertTrue(re.search(r"heading-mapping table|ISO 639-1-shaped", str(ctx.exception)))
-        self.assertEqual(snapshot(self.docs_root), before)
+            edit(id=SAMPLE_ID, type=_SVG, old_str="Order", new_str="Shop", language=self.language)
 
 
 class TestSpliceHelpers(TempDocsTestCase):
@@ -508,3 +498,26 @@ class TestSpliceHelpers(TempDocsTestCase):
         self.assertEqual(changed_range("a\nb\n", "a\nb\nc\n"), (3, 0))
         self.assertEqual(changed_range("a\na\n", "a\na\na\n"), (3, 0))
         self.assertEqual(changed_range("a\nb\nc\n", "a\nc\n"), (2, 1))
+
+
+class TestLanguageGuard(_SvgBodyTestCase):
+    """REQ-019: a language without a table is rejected before any file access (language-independent: runs once)."""
+
+    def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
+        before = snapshot(self.docs_root)
+        for language in ("zz", "DE", "../x"):
+            with self.subTest(language=language):
+                for call in (
+                    lambda: update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language=language),
+                    lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="a", new_str="b", language=language),
+                ):
+                    with self.assertRaises(ValueError) as ctx:
+                        call()
+                    self.assertTrue(re.search(r"heading-mapping table|ISO 639-1-shaped", str(ctx.exception)))
+        self.assertEqual(snapshot(self.docs_root), before)
+
+
+class TestLanguageVariantsFr(TestLanguageVariants):
+    """The same variant cases in ``fr`` (feat-298 Task 120.135, ACC-002)."""
+
+    language = "fr"

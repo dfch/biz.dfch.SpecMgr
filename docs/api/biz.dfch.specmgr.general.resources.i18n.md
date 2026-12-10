@@ -76,7 +76,7 @@ Parameters
 ----------
 language:
     The language code: an ISO 639-1-shaped lowercase two-letter code
-    (``"de"``) with a packaged heading table.
+    (``"de"``, ``"fr"``) with a packaged heading table.
 
 Returns
 -------

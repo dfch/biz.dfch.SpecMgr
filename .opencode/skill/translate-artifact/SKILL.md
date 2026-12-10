@@ -29,8 +29,9 @@ translates for you.
    `ParseFailureResult` stops the flow), the create-versus-update probe of the
    target variant, the heading table (read through the
    `specmgr://i18n/headings/{language}` resource template, no host file tool
-   needed), the translation (prose and fixed
-   heading text only, never the closed-vocabulary tokens), the write with
+   needed; `language` for example `de` or `fr`), the translation (prose and fixed
+   heading text only, copied character for character from the table, never
+   the closed-vocabulary tokens), the write with
    bounded retries on a non-raising `ValidateResult` (the generic `validate`
    tool cannot dry-run a translation), verification with
    `get_<d>(id, language=...)`, and the report. This is the only sanctioned

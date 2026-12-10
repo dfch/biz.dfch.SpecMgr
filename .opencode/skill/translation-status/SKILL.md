@@ -21,7 +21,8 @@ deterministic specmgr tools; you only call them and report what they return.
    English source lists no `en`. An id that exists in no language raises the
    domain's not-found error.
 2. **Is a translation in sync** — call `check_translation_drift(type, id,
-   language, source_language="en")`. One run reports both drift kinds in a
+   language, source_language="en")` (`language` for example `de` or `fr`).
+   One run reports both drift kinds in a
    single non-raising result: `structural` (each `missing`, `extra` or
    `reordered` section of the variant against the source's canonical schema,
    or an `unparseable` finding carrying the parse error) and staleness

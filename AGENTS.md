@@ -1677,8 +1677,12 @@ permanent "`feat` documents are always English" wording
   translated, and `prb`'s `problem_statement` is an explicit English
   exemption. **To add a language, add `general/data/headings/<language>.json`
   — no code or guard change** — covering exactly the model-derived heading
-  set; `tests/general/models/test_heading_table_drift.py` runs on every
-  shipped table and names what is missing or surplus.
+  set (identity entries such as `"Description": "Description"` are allowed);
+  `tests/general/models/test_heading_table_drift.py` runs on every
+  shipped table and names what is missing or surplus, and rejects a
+  duplicate key in the raw file (naming the key and every canonical heading
+  mapped to it), a non-NFC key, and a key containing U+00A0, U+202F or
+  U+2019 (feat-298).
 - **Tools** (`general/tools/`, read-only, deterministic, no LLM):
   `list_languages(type, id)` (REQ-012: the languages an artifact exists in,
   `en` first when the EN source exists, a broken variant listed with
@@ -1717,7 +1721,8 @@ language-aware domains; `svg` is covered by `tests/svg/tools/test_i18n_read_surf
 `test_i18n_feat_adr_exclusion.py` (the registered-surface regression for
 ACC-002/ACC-015), `test_i18n_en_only_consumers.py`, `test_i18n_closed_
 vocabulary.py`, `test_language_guard.py`, `test_list_languages.py`,
-`test_check_translation_drift.py`, and the heading-table/drift tests under
+`test_check_translation_drift.py`, `test_i18n_fr_typography.py` (the `fr`
+typography and key-spelling rules, feat-298), and the heading-table/drift tests under
 `tests/general/models/`.
 
 Don't assume any domain package exists beyond the

@@ -20,12 +20,19 @@
 The decision promised a drift test that derives the closed set of fixed-text headings from the i18n-eligible domains'
 document models and asserts every language table covers *exactly* that set. ``test_heading_table.py`` derives the set
 (``_derive_canonical_headings``) and pins the "no invented headings" direction; this module pins the whole
-contract for **every** table file shipped under ``general/data/headings/`` (so a future ``fr.json`` is covered
+contract for **every** table file shipped under ``general/data/headings/`` (so a new ``<language>.json`` is covered
 automatically, with no test change):
 
 - the table's *values* equal the model-derived closed set exactly -- a heading added to (or removed from) a document
   model without the matching table edit fails here, naming the heading to add to (or drop from) the table;
-- the values are pairwise distinct (also enforced by the loader at parse time);
+- the values are pairwise distinct (also enforced by the loader at parse time), and the raw file has no duplicate key
+  (``json.loads`` silently keeps the last of two duplicate keys, so one key used for two canonical headings would only
+  surface as a MISSING heading; the raw check names the key and every canonical heading mapped to it);
+- an identity entry (a translated heading spelled exactly like its canonical heading, e.g. ``"Description":
+  "Description"``) is allowed -- it is a no-op at lookup -- but a key equal to a *different* canonical heading is not;
+- every key is in Unicode NFC and contains none of U+00A0 (no-break space), U+202F (narrow no-break space) or U+2019
+  (typographic apostrophe): lookup is an exact match, so the table spells headings with a normal space and the ASCII
+  apostrophe (feat-298, REQ-003/REQ-007);
 - data-carrying heading patterns (``Option {N}:``, ``Step {N}:``, ``AC-{NNN} ({Method}):``, ``Extension {N}.``,
   ``Probability {1..5}``/``Impact {1..5}``, timestamp-led update entries, the ``sysrs`` H1 prefix) have no entry --
   neither as a key nor as a value (REQ-010) -- and no *translated* key may shadow a canonical heading.
@@ -36,13 +43,19 @@ object covering exactly the set this test derives); the failure messages below s
 
 from __future__ import annotations
 
+import json
 import re
 import typing
+import unicodedata
 import unittest
 from importlib import import_module, resources
 from inspect import isclass
 
-from biz.dfch.specmgr.general.models.heading_table import load_heading_table, reset_heading_table_cache
+from biz.dfch.specmgr.general.models.heading_table import (
+    heading_table_path,
+    load_heading_table,
+    reset_heading_table_cache,
+)
 from biz.dfch.specmgr.models.md.alias_type import AliasType
 from biz.dfch.specmgr.models.md.markdown_section import MarkdownSection
 
@@ -55,6 +68,14 @@ from .test_heading_table import (
 
 #: The regex alias of every free-form H1 (``.+``): matches any text, so it cannot constrain a table entry.
 _MATCH_ANYTHING = ".+"
+
+#: Characters a table key must not contain (feat-298 REQ-003/REQ-007): lookup is an exact match, so a key holding one
+#: of them would never match the normal-space / ASCII-apostrophe spelling authors and translators type.
+_FORBIDDEN_KEY_CHARACTERS = {
+    "\u00a0": "U+00A0 NO-BREAK SPACE (use a normal space)",
+    "\u202f": "U+202F NARROW NO-BREAK SPACE (use a normal space)",
+    "\u2019": "U+2019 RIGHT SINGLE QUOTATION MARK (use the ASCII apostrophe ')",
+}
 
 
 def derive_heading_classes() -> tuple[set[str], dict[str, str]]:
@@ -113,6 +134,35 @@ def shipped_languages() -> list[str]:
     """The language codes that have a packaged heading table (every ``<language>.json`` file)."""
     directory = resources.files("biz.dfch.specmgr.general") / "data" / "headings"
     result = sorted(entry.name[: -len(".json")] for entry in directory.iterdir() if entry.name.endswith(".json"))
+    return result
+
+
+def raw_duplicate_key_failures(language: str, text: str) -> list[str]:
+    """Report every key that occurs more than once in the raw JSON ``text`` of ``language``'s table.
+
+    ``json.loads`` keeps only the last value of a duplicated key, so the loaded table cannot show the collision; this
+    reads the raw key/value pairs through ``object_pairs_hook`` instead.
+
+    Returns:
+        One failure message per duplicated key, naming the key and every canonical heading mapped to it (in file
+        order); empty when every key is unique.
+    """
+    pairs: list[tuple[str, str]] = []
+
+    def collect(items: list[tuple[str, str]]) -> dict[str, str]:
+        pairs.extend(items)
+        return dict(items)
+
+    json.loads(text, object_pairs_hook=collect)
+    by_key: dict[str, list[str]] = {}
+    for key, value in pairs:
+        by_key.setdefault(key, []).append(value)
+    result = [
+        f"{language}.json uses the key {key!r} for {len(values)} canonical headings: {values}; "
+        f"give each canonical heading its own, distinct translated key"
+        for key, values in by_key.items()
+        if len(values) > 1
+    ]
     return result
 
 
@@ -194,7 +244,8 @@ class TestEveryShippedTableCoversTheClosedSetExactly(unittest.TestCase):
                 )
 
     def test_every_canonical_heading_has_exactly_one_translation(self):
-        """The values are pairwise distinct: a heading cannot have two German spellings, two headings never share one."""
+        """The values are pairwise distinct: a canonical heading has exactly one translated spelling in a table (an
+        identity entry counts as that one spelling), and the table has one entry per canonical heading."""
         for language in shipped_languages():
             with self.subTest(language=language):
                 table = load_heading_table(language)
@@ -204,7 +255,54 @@ class TestEveryShippedTableCoversTheClosedSetExactly(unittest.TestCase):
                 duplicated = {value: keys for value, keys in by_value.items() if len(keys) > 1}
 
                 self.assertEqual(duplicated, {}, f"{language}.json maps several keys to one canonical heading")
-                self.assertEqual(len(table), len(self.fixed))
+                self.assertEqual(
+                    len(table), len(self.fixed), f"{language}.json must hold exactly one entry per canonical heading"
+                )
+
+    def test_the_raw_file_has_no_duplicate_key(self):
+        """One translated key used for two canonical headings: the loaded table keeps only the last one, so read raw."""
+        for language in shipped_languages():
+            with self.subTest(language=language):
+                text = heading_table_path(language).read_text(encoding="utf-8")
+                failures = raw_duplicate_key_failures(language, text)
+
+                self.assertEqual(failures, [], "\n".join(failures))
+
+    def test_a_raw_duplicate_key_fails_naming_the_key_and_both_canonical_headings(self):
+        text = '{"S\u00e9curit\u00e9": "Safety", "Ursache": "Cause", "S\u00e9curit\u00e9": "Security"}'
+
+        failures = raw_duplicate_key_failures("xx", text)
+
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("xx.json", failures[0])
+        self.assertIn("'S\u00e9curit\u00e9'", failures[0])
+        self.assertIn("['Safety', 'Security']", failures[0])
+        self.assertNotIn("Cause", failures[0])
+
+    def test_a_raw_table_without_duplicate_keys_has_no_failure(self):
+        self.assertEqual(raw_duplicate_key_failures("xx", '{"Ursache": "Cause", "Folge": "Consequence"}'), [])
+
+    def test_every_key_is_nfc(self):
+        """Keys are compared byte for byte at lookup; an NFD key would never match the NFC text editors produce."""
+        for language in shipped_languages():
+            with self.subTest(language=language):
+                offenders = sorted(
+                    key for key in load_heading_table(language) if unicodedata.normalize("NFC", key) != key
+                )
+
+                self.assertEqual(offenders, [], f"{language}.json keys not in Unicode NFC")
+
+    def test_no_key_contains_a_no_break_space_or_a_typographic_apostrophe(self):
+        for language in shipped_languages():
+            with self.subTest(language=language):
+                offenders = sorted(
+                    f"{key!r}: {description}"
+                    for key in load_heading_table(language)
+                    for character, description in _FORBIDDEN_KEY_CHARACTERS.items()
+                    if character in key
+                )
+
+                self.assertEqual(offenders, [], f"{language}.json keys with a forbidden character")
 
     def test_no_data_carrying_heading_has_an_entry(self):
         """REQ-010: neither a key nor a value of any table matches a data-carrying heading pattern."""
@@ -240,15 +338,21 @@ class TestEveryShippedTableCoversTheClosedSetExactly(unittest.TestCase):
 
     def test_no_translated_key_shadows_a_canonical_heading(self):
         """A key equal to a *different* canonical heading would silently rewrite canonical English text in a
-        translated document (canonical English must stay valid in every language, DEC 38efdb66 item 5)."""
+        translated document (canonical English must stay valid in every language, DEC 38efdb66 item 5).
+
+        An identity entry (key equal to its own canonical heading, e.g. ``"Description": "Description"``) is allowed:
+        it is a no-op at lookup and lets a language whose word equals the English one list the heading (feat-298)."""
         for language in shipped_languages():
             with self.subTest(language=language):
                 table = load_heading_table(language)
                 shadowing = sorted(key for key, value in table.items() if key in self.fixed and key != value)
-                identity = sorted(key for key, value in table.items() if key == value)
 
-                self.assertEqual(shadowing, [], f"{language}.json keys that are another canonical heading")
-                self.assertEqual(identity, [], f"{language}.json identity entries (a no-op translation)")
+                self.assertEqual(
+                    shadowing,
+                    [],
+                    f"{language}.json keys that are a different canonical heading (only an identity entry may use a "
+                    f"canonical heading as its key)",
+                )
 
     def test_keys_and_values_are_plain_heading_text(self):
         """Heading text only: no leading ``#`` markers, no surrounding whitespace, never empty (DEC 38efdb66 item 3)."""

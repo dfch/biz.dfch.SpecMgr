@@ -366,9 +366,9 @@ class TestTranslateFlowCreatesAVariant(_FreshDocsMixin):
             create_dec(_DEC_DE, language="de", id="00000000-0000-4000-8000-000000000001")
         created = create_dec(_DEC_EN)
         with self.assertRaises(ValueError) as ctx:
-            create_dec(_DEC_DE, language="fr", id=created.id)
+            create_dec(_DEC_DE, language="zz", id=created.id)
         self.assertIn("no heading-mapping table", str(ctx.exception))
-        self.assertEqual(list(spec.base_dir("fr").rglob("*.md")) if spec.base_dir("fr").exists() else [], [])
+        self.assertEqual(list(spec.base_dir("zz").rglob("*.md")) if spec.base_dir("zz").exists() else [], [])
 
     def test_the_flow_probe_reports_stop_for_an_unparseable_existing_variant(self):
         spec = _SPEC["dec"]

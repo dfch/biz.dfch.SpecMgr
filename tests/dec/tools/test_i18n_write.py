@@ -195,7 +195,7 @@ class TestCreateDecVariant(_TempDocsTestCase):
                         create_dec(_DE_BODY, language="de", id=bad_id)
 
     def test_bad_and_unusable_languages_are_rejected_before_any_filesystem_access(self):
-        """ACC-013 for create_dec: malformed languages and table-less ones ('fr') never reach the filesystem."""
+        """ACC-013 for create_dec: malformed languages and table-less ones ('zz') never reach the filesystem."""
         with (
             mock.patch("biz.dfch.specmgr.dec.tools.create_dec.find_dec_path", side_effect=AssertionError("no")),
             mock.patch("biz.dfch.specmgr.dec.tools.create_dec.ensure_dec_base_dir", side_effect=AssertionError("no")),
@@ -206,9 +206,9 @@ class TestCreateDecVariant(_TempDocsTestCase):
                         create_dec(_DE_BODY, language=value, id=self.doc_id)
                     self.assertIn(repr(value), str(ctx.exception))
             with self.assertRaises(ValueError) as ctx:
-                create_dec(_DE_BODY, language="fr", id=self.doc_id)
+                create_dec(_DE_BODY, language="zz", id=self.doc_id)
             self.assertIn("no heading-mapping table", str(ctx.exception))
-        self.assertFalse((self.docs_root / "dec" / "fr").exists())
+        self.assertFalse((self.docs_root / "dec" / "zz").exists())
 
     def test_default_create_is_unchanged(self):
         """create_dec(content) without language/id assigns a fresh id and writes the sharded EN file

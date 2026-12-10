@@ -113,7 +113,7 @@ def translate_artifact(type: str, id: str, language: str, source_language: str =
         language variant reuses).
     language:
         The target language: an ISO 639-1-shaped lowercase two-letter code
-        (``"de"``; matched case-insensitively) with a packaged heading
+        (``"de"``, ``"fr"``; matched case-insensitively) with a packaged heading
         table. ``"en"`` is rejected (English is the canonical source
         language and is never written by this flow), as is a code equal to
         ``source_language``.

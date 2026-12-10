@@ -128,7 +128,7 @@ def i18n_headings(language: str) -> str:
     ----------
     language:
         The language code: an ISO 639-1-shaped lowercase two-letter code
-        (``"de"``) with a packaged heading table.
+        (``"de"``, ``"fr"``) with a packaged heading table.
 
     Returns
     -------
