@@ -4,7 +4,7 @@ created: '2026-11-18T13:25:56.718+01:00'
 id: 30983f27-f5aa-4d42-972e-5593f0c3ba09
 status: draft
 type: txt
-updated: '2026-12-09T11:30:00.000+01:00'
+updated: '2026-12-09T12:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -229,7 +229,7 @@ The table maps the concerns of each R+W perspective, with the tactics and pitfal
 | Level | What | Home |
 |-------|------|------|
 | Definition | What a principle, pattern, tactic and decision are, and how they relate | This document, sections 3 and 6 |
-| Generic library | The tags PR01 to PR18 for criteria, and the pattern sources by viewpoint. Tactics with IDs (section 6.5) | The checklist, section 9. It is a tag vocabulary. Nobody decided these tags. The home of the library is open (QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc, 0.0170) |
+| Generic library | The tags PR01 to PR17 for criteria (PR18 is deprecated), and the pattern sources by viewpoint. Tactics with IDs (section 6.5) | The checklist, section 9. It is a tag vocabulary. Nobody decided these tags. The home of the library is open (QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc, 0.0170) |
 | Adopted | A principle or a pattern that an organisation or a system has decided to apply | One DEC document for each principle and each pattern |
 
 ### 6.3 An adopted principle as a DEC
@@ -253,7 +253,7 @@ Follow-up outside this document: a tag filter in list_dec would remove the need 
 
 ### 6.5 Tactics and their IDs
 
-A tactic is an entry of the generic library with a permanent ID. An ID is never renumbered or reused. A tactic belongs to exactly one perspective, so its ID carries the perspective code: `TA-<code>-<NNN>`, for example `TA-RE-010`. Patterns get IDs too, `PA01` and following, like the principles `PR01` to `PR18`. The entries are written in the generic library; none exists yet.
+A tactic is an entry of the generic library with a permanent ID. An ID is never renumbered or reused. A tactic belongs to exactly one perspective, so its ID carries the perspective code: `TA-<code>-<NNN>`, for example `TA-RE-010`. Patterns get IDs too, `PA01` and following, like the principles `PR01` to `PR17`. The entries are written in the generic library; none exists yet.
 
 Fields of a tactic entry: name, perspective, the quality property it improves, a short description, the trade-offs (for example "replication costs consistency"), and the source.
 
@@ -367,6 +367,10 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 11:00:00.000Z - Draft 0.14
+
+Sections 6.2 and 6.5: the principle tags are PR01 to PR17; PR18 is deprecated (checklist Draft 0.21). Issue 267. See QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0840.
 
 ### 2026-12-09 10:30:00.000Z - Draft 0.13
 
