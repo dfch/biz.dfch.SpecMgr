@@ -4,7 +4,7 @@ created: '2026-11-18T13:21:29.973+01:00'
 id: feat-267-arch-rvw
 status: planning
 type: feat
-updated: '2026-12-09T12:00:00.000+01:00'
+updated: '2026-12-10T10:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -97,15 +97,22 @@ GitHub issue #267. The architecture review checklist (TXT 23ded6d8-b184-4ef5-9fd
 
 ### Current Status
 
-**As of 2026-11-22**: Phase 100 and 110 are done and committed. ACC-004 is open until the open items are narrowed after Phase 120. The metamodel gaps of the review are closed (Task 110.150). Both diagrams render without errors with the PlantUML Docker image (ACC-003). Phase 120: Task 120.100 is done. Four validation runs (specmgr, AERIS-10, Apache OFBiz, OpenTelemetry Demo) show that the matrix structure holds. The user accepted all 15 proposed changes of the synthesis, and they are applied (Task 120.105: checklist Draft 0.13, Architecture Model Draft 0.6, QA 0.0690). Since then: the metamodel diagrams show the review scope and the new keys (rendered with the local PlantUML server), tenant isolation and extension interfaces have criteria (QA 0.0700), and the maturity scale is COBIT 2019 (QA 0.0220). Task 120.110 is done: the Structurizr probe is rebuilt and committed in `probe/`. The open QA items were worked on 2026-11-22: decided 0.0250, 0.0260, 0.0290, 0.0300, 0.0330; deferred 0.0310 (issue 228) and 0.0460, 0.0470, 0.0490, 0.0510 (issue 250); partly answered 0.0210 and 0.0230. Still open: 0.0200 and 0.0210 (42030, ATAM missing), 0.0230 (candidate practice areas), 0.0660 (sources to convert). Open design points: the cells that differ from R+W Table 4-1 (QA 0.0640), and the decoupling-mode mapping of Architecture Model section 8.5, which is our interpretation. Clean Architecture is now a checked source for PR09 to PR12 (Task 110.140).
+**As of 2026-12-10**: Phases 100, 110 and 120 are done. Since 2026-12-06 the owner reviews the catalogue list by list, and each decision is recorded in QA 25bd5b93 (items 0.0710 to 0.0840) and applied to the checklist TXT (now Draft 0.21) and the Architecture Model TXT (now Draft 0.14). Done: (1) the viewpoints and the row SY System, (2) the perspectives, (3) the applicability matrix, now 37 P, 33 S and 26 X, with one planned check per secondary cell and the planned criteria per primary cell (checklist sections 5.4 and 5.5), (4) the assessment dimensions, ten in use. In progress: (5) the principle tags of checklist section 9. PR18 is deprecated. Five proposals wait for the owner: state the purpose of the tag (it links a criterion to the principle it tests, and an adopted DEC names the same entry); make PR14 the principle "Design for failure" with its five items as planned tactics; split PR13 into "Economy of mechanism" and a new PR19 "Complete mediation"; mark PR16 and PR17 "source to be named"; move section 9 into a new TXT "Architecture Catalogue" for principles, patterns and tactics. The content of the entries (statement, rationale, implications) is deferred by the owner. Not yet reviewed: (6) the criterion IDs and the record format (checklist sections 6.1 and 6.2), (7) the rating scale and the maturity levels (section 7), (8) the DEC tags `arch.principle` and `arch.pattern`, where the scope tag has no name yet, (9) the Structurizr mapping (Architecture Model sections 8.1 and 8.2), (10) the Structurizr property keys (sections 8.3 and 8.4). ACC-004 stays open. All documents are drafts; a review and approval of each document as a whole has not happened. The branch merged `dev` on 2026-12-10 (version 0.39.0), and all its documents parse with that version. The design discussion of the ARC artifact (issue 228) is recorded in QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc; ask the owner before changing that document. Earlier state, as of 2026-11-22: the open QA items 0.0200 and 0.0210 (42030, ATAM missing), 0.0230 (candidate practice areas) and 0.0660 (sources to convert), and the decoupling-mode mapping of Architecture Model section 8.5, which is our interpretation.
 
 ### Blockers
 
 - Missing sources: ISO/IEC/IEEE 42030, ATAM report, ISO/IEC 25010:2023 original text. Cited by the principle and pattern tags, with no markdown copy: Saltzer and Schroeder, Release It!, Enterprise Integration Patterns, GoF, POSA (PDF files exist, QA 0.0660). Bass, Clements and Kazman, Software Architecture in Practice (the tactic source, QA 0.0750), no copy at all.
+- To be checked against the R+W book, whose markdown copy is not on the machine `sys0`: the values of Table 4-1 for the cells changed on 2026-12-09 (checklist section 5.3, rows marked "to be checked"), and the line references for the rows added to Architecture Model section 4.3.
+- To be checked against ISO/IEC/IEEE 29148: whether the nine independent assessment dimensions follow its characteristics of a requirement (checklist section 2).
+- Not written yet: the criterion records for the planned checks and criteria of checklist sections 5.4 and 5.5. The perspectives FS, IC, FL and LO have no criterion at all. The entries of the principle, pattern and tactic library have a name only.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 09:00:00.000Z - Status rewritten, dev merged
+
+The section Current Status and the Blockers now hold the state of the list-by-list review, the open proposals for the principle tags and the open checks. Merged `dev` (version 0.39.0); all documents of the branch parse with it.
 
 #### 2026-12-09 11:00:00.000Z - PR18 deprecated
 
