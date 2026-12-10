@@ -17,6 +17,7 @@
 
 """Tests for the ``update_req`` ``@mcp.prompt()`` (Task 3.19)."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,14 +69,86 @@ class TestUpdateReqPrompt(unittest.TestCase):
         self.assertIn("No specmgr read returns the body of a document that fails to parse", result)
         self.assertIn("read the raw file with the host's own file-read tool at", result)
         self.assertIn("the `path` the parse-failure result carries", result)
-        self.assertIn("write the file back with", result)
+        self.assertIn("Write the `validate`-green text back to the same `path` with", result)
         self.assertIn("the host's own file-write tool -- the generic `update`/`edit` tools", result)
-        self.assertIn("Confirm the repair with a real `get_req(id)` call -- it must now parse", result)
-        self.assertIn("before proceeding with the originally requested", result)
+        self.assertIn("Confirm the repair with a real `get_req(id)` call -- it must parse", result)
+        self.assertIn("before proceeding to step 2 below with the originally", result)
         self.assertLess(
             result.index("**Legacy `## Level` value recovery.**"),
             result.index("## 2. If no change was specified"),
         )
+
+    def test_preamble_names_legacy_level_recovery_as_the_one_exception(self):
+        """The preamble must name the Legacy `## Level` value recovery block
+        as the one exception to both of its clauses (no raw markdown beyond
+        the `update` content, and every change through the specmgr MCP
+        tools): that block uses the host's own file-read/file-write tools
+        and leaves the frontmatter byte-for-byte unchanged (ACC-001)."""
+        result = update_req("abc-123")
+        preamble = result[: result.index("\n## 1. Read current state first")]
+        flat = " ".join(preamble.split())
+        self.assertIn(
+            "Do not write raw markdown yourself beyond the body content you pass to `update`, and every change "
+            "to the document goes through the specmgr MCP tools listed below -- with one exception: the "
+            '"Legacy `## Level` value recovery" block in step 1 repairs a document that fails to parse with '
+            "the host's own file-read/file-write tools and leaves its frontmatter block byte-for-byte unchanged.",
+            flat,
+        )
+
+    def test_legacy_level_recovery_block_rules_order_and_absences(self):
+        """Inside the recovery-block slice (from the bold block lead-in to
+        the `## 2. If no change was specified` heading line, not an inline
+        mention), the block must carry the frontmatter rule, the
+        `validate(full=True)` dry-run loop, and the step 3 tool-mapping
+        sentence (ACC-002); order the dry run before the host file-write
+        sub-step before the confirming `get_req(id)` call, each anchored on a
+        phrase unique in the slice (ACC-003); and contain neither a
+        `get_req(id, raw=True)` read nor an `update(id, type="req", content)`
+        call (ACC-004)."""
+        result = update_req("abc-123")
+        start = result.index("**Legacy `## Level` value recovery.**")
+        end = result.index("\n## 2. If no change was specified")
+        self.assertLess(start, end)
+        block = result[start:end]
+        flat = " ".join(block.split())
+        self.assertIn(
+            "Leave the frontmatter block byte-for-byte unchanged -- `id`, `created`, `status`, `version`, and "
+            "`updated` included: a repair is not an edit.",
+            flat,
+        )
+        validate_call = 'validate(type="req", content=<the full raw file text>, full=True)'
+        self.assertIn(validate_call, block)
+        self.assertIn(
+            "While it returns `valid: false`, read the `errors[].message`, apply the smallest fix, and call "
+            "`validate` again, until it returns `valid: true`.",
+            flat,
+        )
+        self.assertIn(
+            "That change follows the tool mapping in step 3, and each of those write tools bumps `updated` itself.",
+            flat,
+        )
+        anchors = (
+            validate_call,
+            "Write the `validate`-green text back to the same `path` with",
+            "Confirm the repair with a real `get_req(id)` call -- it must parse",
+        )
+        for anchor in anchors:
+            with self.subTest(anchor=anchor):
+                self.assertEqual(1, block.count(anchor))
+        positions = [block.index(anchor) for anchor in anchors]
+        self.assertEqual(sorted(positions), positions)
+        self.assertNotIn("get_req(id, raw=True)", block)
+        self.assertNotIn('update(id, type="req", content)', block)
+
+    def test_no_change_history_wording_in_recovery_and_preamble(self):
+        """The preamble and the recovery block state the present behavior
+        only: no `previously`, `now`, `instead of`, `formerly`, or
+        `used to be` (ACC-006)."""
+        result = update_req("abc-123")
+        text = result[: result.index("\n## 2. If no change was specified")].lower()
+        for pattern in (r"\bpreviously\b", r"\bnow\b", r"\binstead of\b", r"\bformerly\b", r"\bused to be\b"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, text))
 
     def test_mentions_range_update_flow(self):
         """The prompt must teach the line-range flow: read the exact body

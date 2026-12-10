@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The `update_req` prompt's preamble
+  (`req/data/req_update_instructions.md`) names the "Legacy `## Level`
+  value recovery" block in step 1 as the one exception to both "Do not
+  write raw markdown yourself beyond the body content you pass to
+  `update`" and "every change to the document goes through the specmgr
+  MCP tools": that block repairs a document that fails to parse with the
+  host's own file-read/file-write tools. The recovery block mirrors the
+  `update_prb` one: it leaves the frontmatter block (`updated` included)
+  byte-for-byte unchanged, dry-runs the full raw text with
+  `validate(type="req", full=True)` until valid, writes the
+  `validate`-green text back to the same `path` with the host's own
+  file-write tool, and confirms with `get_req(id)` before the requested
+  change, which follows the step 3 tool mapping. The `update_req` module
+  docstring (and its `docs/api/` page) and the prompt's MCP `description`
+  (and `docs/MCP.md`) name the repair, and
+  `tests/req/prompts/test_update_req.py` pins the wording, the order, and
+  the absent `get_req(id, raw=True)`/`update` calls on the recovery-block
+  slice (feat-273-req-update-prompt-preamble, GitHub issue #273).
+
 ## [0.39.0] - 2026-12-09
 
 ### Added
