@@ -42,6 +42,7 @@ import importlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+import unittest
 from unittest import mock
 
 from typer.testing import CliRunner
@@ -164,21 +165,26 @@ class TestSvgLanguageVariants(TempDocsTestCase):
 
         self.assertEqual(result.languages, [self.language])
 
-    def test_an_id_in_no_language_raises_the_svg_not_found_error(self) -> None:
-        with self.assertRaises(LookupError) as ctx:
-            list_languages(type=_SVG, id=SAMPLE_ID)
-
-        self.assertIn("exists in any language", str(ctx.exception))
-
     def test_a_markdown_or_other_file_next_to_the_variant_does_not_count(self) -> None:
         self.place(document(), SAMPLE_ID)
-        stray = self.svg_dir("fr") / SAMPLE_ID[:2] / f"{SAMPLE_ID}-order-flow.md"
+        stray = self.svg_dir(self.language) / SAMPLE_ID[:2] / f"{SAMPLE_ID}-order-flow.md"
         stray.parent.mkdir(parents=True)
         stray.write_text("# not an svg\n", encoding="utf-8")
 
         result = list_languages(type=_SVG, id=SAMPLE_ID)
 
         self.assertEqual(result.languages, ["en"])
+
+
+class TestSvgLanguageVariantsOnce(TempDocsTestCase):
+    """The language-independent ``list_languages``/``get_svg``/``list_svg`` checks (run once, not per variant
+    language)."""
+
+    def test_an_id_in_no_language_raises_the_svg_not_found_error(self) -> None:
+        with self.assertRaises(LookupError) as ctx:
+            list_languages(type=_SVG, id=SAMPLE_ID)
+
+        self.assertIn("exists in any language", str(ctx.exception))
 
     def test_the_language_variants_adapter_carries_the_svg_suffix(self) -> None:
         self.assertEqual(_language_variants._ADAPTERS[_SVG].suffix, ".svg")
@@ -287,6 +293,10 @@ class TestSvgTranslationDrift(TempDocsTestCase):
             self.drift()
 
         self.assertIn(f"variant document ({self.language!r})", str(ctx.exception))
+
+
+class TestSvgTranslationDriftOnce(unittest.TestCase):
+    """The language-independent ``check_translation_drift`` checks of ``svg`` (run once, not per variant language)."""
 
     def test_the_result_model_is_unchanged(self) -> None:
         self.assertEqual(set(TranslationDriftResult.model_fields), _DRIFT_RESULT_FIELDS)

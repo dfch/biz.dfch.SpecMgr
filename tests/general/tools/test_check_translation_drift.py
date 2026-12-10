@@ -17,18 +17,17 @@
 
 """Tests for the ``check_translation_drift`` tool (feat-197-i18n Phase 140, Tasks 140.100/140.110, REQ-014, ACC-009).
 
-Real tool calls against temporary base directories (``SPECMGR_DOCS_DIR``), no LLM. Covers: the in-sync baseline for
-all thirteen i18n-eligible domains (each domain's packaged template translated through ``de.json``); **ACC-009** (a
-deliberately out-of-sync translation reports the structural mismatch AND the staleness in one result); structural
-drift (missing, extra, reordered; for every domain via direct on-disk edits, and for ``dec``/``vcr`` through the write
-tools); no false positives (translated free text of ``Option N:``/``AC-NNN (Method):`` headings, prose-only
-differences, the ``prb`` ``problem_statement`` exemption); a broken variant or source (an ``unparseable`` finding
-carrying the byte-identical parse error, never raised); the staleness semantics (equal/older/newer, the one-millisecond
-boundary, mixed ``T``/space separators and offsets, PyYAML-coerced timestamps, a missing timestamp); a non-EN source
-language (a ``fr`` variant of a ``de`` source, through the real tables); the guard matrix before any filesystem access;
-the not-found contract; the registered MCP surface; and the read-only guarantee. feat-298: the in-sync baseline and the
-structural drift of every domain also run for ``fr`` (the ``...Fr`` subclasses at the end of the module).
-"""
+Real tool calls against temporary base directories (``SPECMGR_DOCS_DIR``), no LLM. Covers: the in-sync baseline for all
+thirteen i18n-eligible domains (each domain's packaged template translated through the variant's table); **ACC-009** (a
+deliberately out-of-sync translation reports the structural mismatch AND the staleness in one result); structural drift
+(missing, extra, reordered; for every domain via direct on-disk edits, and for ``dec``/``vcr`` through the write tools);
+no false positives (translated free text of ``Option N:``/``AC-NNN (Method):`` headings, prose-only differences, the
+``prb`` ``problem_statement`` exemption); a broken variant or source (an ``unparseable`` finding carrying the
+byte-identical parse error, never raised); the staleness semantics (equal/older/newer, the one-millisecond boundary,
+mixed ``T``/space separators and offsets, PyYAML-coerced timestamps, a missing timestamp); a non-EN source language (a
+``fr`` variant of a ``de`` source, through the real tables); the guard matrix before any filesystem access; the
+not-found contract; the registered MCP surface; and the read-only guarantee. feat-298: the in-sync baseline and the
+structural drift of every domain also run for ``fr`` (the ``...Fr`` subclasses at the end of the module)."""
 
 from __future__ import annotations
 
@@ -48,6 +47,7 @@ from biz.dfch.specmgr.general.tools.check_translation_drift import check_transla
 from biz.dfch.specmgr.general.tools.edit import edit
 from biz.dfch.specmgr.general.tools.update import update
 
+from ..models.test_heading_table_drift import shipped_languages
 from .test_i18n_all_domains import SPECS, SPECS_BY_NAME, DomainSpec, _TempDocsMixin, heading_for
 from .test_list_languages import snapshot
 
@@ -84,13 +84,14 @@ def findings(result: TranslationDriftResult, kind: str) -> list:
 
 
 class TestInSyncBaseline(_TempDocsMixin):
-    """A faithfully translated variant (the packaged template through ``de.json``) is in sync, for every domain."""
+    """A faithfully translated variant (the packaged template through the class language's table) is in sync, for
+    every domain."""
 
     def test_every_language_aware_domain_is_in_sync(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
-                doc_id, en_file, de_file = self.seed(spec)
+                doc_id, en_file, variant_file = self.seed(spec)
 
                 result = check_translation_drift(spec.d, doc_id, self.language)
 
@@ -102,13 +103,13 @@ class TestInSyncBaseline(_TempDocsMixin):
                 self.assertEqual((result.type, result.id), (spec.d, doc_id))
                 self.assertEqual((result.source_language, result.language), ("en", self.language))
                 self.assertEqual(Path(result.source_path), en_file.resolve())
-                self.assertEqual(Path(result.variant_path), de_file.resolve())
+                self.assertEqual(Path(result.variant_path), variant_file.resolve())
                 self.assertIsNotNone(result.source_updated)
                 self.assertIsNotNone(result.variant_updated)
 
     def test_the_variant_created_after_the_source_is_not_stale(self):
         spec = SPECS_BY_NAME["dec"]
-        doc_id, _en_file, _de_file = self.seed(spec)
+        doc_id, _en_file, _variant_file = self.seed(spec)
 
         result = check_translation_drift("dec", doc_id, self.language)
 
@@ -197,6 +198,19 @@ class TestAcc009BothDriftKindsInOneRun(_TempDocsMixin):
 _UNMAPPED_HEADING = "Unmapped Extra Section 42"
 
 
+class TestUnmappedHeadingIsInNoTable(unittest.TestCase):
+    """The premise of the extra case: the heading is neither a key nor a value of any shipped table (runs once)."""
+
+    def test_the_unmapped_heading_is_in_no_table(self):
+        languages = shipped_languages()
+        self.assertTrue(languages)
+        for language in languages:
+            with self.subTest(language=language):
+                table = load_heading_table(language)
+                self.assertNotIn(_UNMAPPED_HEADING, table)
+                self.assertNotIn(_UNMAPPED_HEADING, table.values())
+
+
 class TestStructuralDriftEveryDomain(_TempDocsMixin):
     """Missing / extra / reordered are detected for every domain via direct on-disk edits of the variant."""
 
@@ -240,12 +254,6 @@ class TestStructuralDriftEveryDomain(_TempDocsMixin):
                 self.assertFalse(result.in_sync)
                 # the variant no longer parses as the domain's schema: reported, not raised
                 self.assertEqual(len(findings(result, "unparseable")), 1)
-
-    def test_the_unmapped_heading_is_in_no_table(self):
-        """The premise of the extra case: the heading is neither a key nor a value of this language's table."""
-        table = load_heading_table(self.language)
-        self.assertNotIn(_UNMAPPED_HEADING, table)
-        self.assertNotIn(_UNMAPPED_HEADING, table.values())
 
     def test_two_swapped_sections_are_reordered_for_every_domain(self):
         for spec in SPECS:

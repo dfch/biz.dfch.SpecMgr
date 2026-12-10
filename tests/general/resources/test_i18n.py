@@ -502,7 +502,8 @@ class TestI18nHeadingsResourceTemplate(unittest.TestCase):
         self.assertIn("general/data/headings/zz.json", str(ctx.exception))
 
     def test_the_loaders_own_validation_applies(self):
-        """An ambiguous table (two canonical headings -> one translation) surfaces the loader's error unchanged."""
+        """An ambiguous table (two translated headings -> one canonical heading) surfaces the loader's error
+        unchanged."""
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "xx.json"
             path.write_text(json.dumps({"A": "One", "B": "One"}), encoding="utf-8")

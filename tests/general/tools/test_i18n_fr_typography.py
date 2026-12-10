@@ -313,7 +313,8 @@ class TestEnglishHeadingLeftInAVariant(_TempDocsMixin):
                 with self.subTest(domain=spec.d, heading=key):
                     covered.append(key)
                     self.assertEqual(_parse_body(spec)(body, language=_FR), _parse_body(spec)(spec.en_body()))
-                    # a mandatory identity heading: without it the variant fails, so it is mapped, not ignored
+                    # a mandatory identity heading: without it the variant fails, so the heading is mandatory
+                    # (lookup and pass-through are indistinguishable for an identity entry)
                     if _is_mandatory(spec, key):
                         self.assertFalse(_parses(spec, _rename_heading(body, key, f"{key} x")))
         self.assertTrue(covered, "no domain template holds an identity-entry heading")
@@ -321,9 +322,6 @@ class TestEnglishHeadingLeftInAVariant(_TempDocsMixin):
 
 class TestFrKeyCapitalization(unittest.TestCase):
     """REQ-003: every ``fr.json`` key is in sentence case and an accented capital keeps its accent (Task 140.170)."""
-
-    #: The unaccented spellings of the accented first words of the approved table; a key must never start with one.
-    _UNACCENTED_STARTS = ("Etat", "Ecart", "Evaluation", "Enonce", "Elements", "Etapes", "A quelle")
 
     def test_every_key_starts_with_an_upper_case_letter(self):
         offenders = sorted(key for key in _fr_table() if not key[0].isupper())
@@ -340,16 +338,26 @@ class TestFrKeyCapitalization(unittest.TestCase):
         )
         self.assertEqual(offenders, [])
 
-    def test_no_key_starts_with_an_unaccented_capital(self):
-        for key in _fr_table():
-            for start in self._UNACCENTED_STARTS:
-                with self.subTest(key=key, start=start):
-                    self.assertFalse(key == start or key.startswith(f"{start} "), key)
+    def test_no_two_first_words_differ_only_by_accents(self):
+        """A first word is spelled one way: no key starts with the unaccented (or differently accented) spelling of
+        another key's first word."""
+        first_words = {key.split()[0] for key in _fr_table()}
+        offenders = sorted(
+            (word, other)
+            for word in first_words
+            for other in first_words
+            if word < other and _strip_accents(word) == _strip_accents(other)
+        )
+        self.assertEqual(offenders, [])
 
-    def test_the_accented_spellings_are_the_ones_in_the_table(self):
-        """The premise: each unaccented start above has its accented spelling as the first word of a key."""
-        starts = {" ".join(key.split()[:2]) for key in _fr_table()} | {key.split()[0] for key in _fr_table()}
-        for start in self._UNACCENTED_STARTS:
-            with self.subTest(start=start):
-                self.assertNotIn(start, starts)
-                self.assertTrue(any(_strip_accents(accented) == start for accented in starts), start)
+    def test_no_key_starts_with_an_unaccented_capital(self):
+        """An accented capital keeps its accent: a first word with a bare ``E``/``A`` is flagged when the same word
+        with ``É``/``À`` occurs anywhere in the table's keys."""
+        words = {word.casefold() for key in _fr_table() for word in re.split(r"[\s'-]+", key) if word}
+        accented = {"E": "É", "A": "À"}
+        offenders = sorted(
+            key
+            for key in _fr_table()
+            if key[0] in accented and (accented[key[0]] + key.split()[0][1:]).casefold() in words
+        )
+        self.assertEqual(offenders, [])

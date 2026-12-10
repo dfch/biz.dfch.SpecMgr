@@ -264,9 +264,9 @@ class TestLoadHeadingTable(unittest.TestCase):
         self.assertIn("flat JSON object", str(ctx.exception))
 
     def test_duplicate_values_are_rejected(self):
-        """Two distinct canonical headings translated to the same string are rejected -- the values
-        must be pairwise distinct (a document heading to that string would be structurally
-        ambiguous)."""
+        """Two translated headings that map to the same canonical heading are rejected -- the values
+        must be pairwise distinct (each canonical heading has exactly one translation); the message
+        names both translated headings and the canonical one."""
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "xx.json"
             _write_json(path, {"Änderungen": "Updates", "Kürzliche Änderungen": "Updates"})
@@ -274,7 +274,8 @@ class TestLoadHeadingTable(unittest.TestCase):
                 with self.assertRaises(ValueError) as ctx:
                     load_heading_table("xx")
         message = str(ctx.exception)
-        self.assertIn("'Updates'", message)
+        self.assertIn("map to the same canonical heading 'Updates'", message)
+        self.assertIn("exactly one translation", message)
         self.assertIn("pairwise distinct", message)
         self.assertIn("Änderungen", message)
         self.assertIn("Kürzliche Änderungen", message)
@@ -505,8 +506,8 @@ class TestDeJsonIntegrity(unittest.TestCase):
         self.table = load_heading_table("de")
 
     def test_values_are_pairwise_distinct(self):
-        """No two distinct canonical headings may translate to the same German string (the loader's
-        own invariant, re-pinned here against the packaged file)."""
+        """No two German headings may map to the same canonical heading (the loader's own
+        invariant, re-pinned here against the packaged file)."""
         values = list(self.table.values())
         self.assertEqual(len(values), len(set(values)))
 

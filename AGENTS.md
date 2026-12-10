@@ -1721,7 +1721,8 @@ language-aware domains; `svg` is covered by `tests/svg/tools/test_i18n_read_surf
 `test_i18n_feat_adr_exclusion.py` (the registered-surface regression for
 ACC-002/ACC-015), `test_i18n_en_only_consumers.py`, `test_i18n_closed_
 vocabulary.py`, `test_language_guard.py`, `test_list_languages.py`,
-`test_check_translation_drift.py`, and the heading-table/drift tests under
+`test_check_translation_drift.py`, `test_i18n_fr_typography.py` (the `fr`
+typography and key-spelling rules, feat-298), and the heading-table/drift tests under
 `tests/general/models/`.
 
 Don't assume any domain package exists beyond the

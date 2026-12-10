@@ -35,9 +35,11 @@ itself, so it needs no table.
 :func:`load_heading_table` resolves lazily, once per process per language,
 via :mod:`importlib.resources` (the existing ``general/data`` packaged-data
 precedent, the ``general_*.md`` files), and rejects a table whose values
-are not pairwise distinct -- two distinct canonical headings must never
-translate to the same string, since a document heading to that string would
-then be structurally ambiguous. A shape-valid language with no table file
+are not pairwise distinct -- two translated headings must never map to the
+same canonical heading: each canonical heading has exactly one translation in
+a table, so the table can also be read from canonical to translated. (One
+translated heading for two canonical headings cannot occur in a loaded table:
+a JSON object keeps only one value per key.) A shape-valid language with no table file
 is UNUSABLE: the loader raises an actionable :class:`ValueError` (the
 shape guard itself, :func:`~biz.dfch.specmgr.general.tools._path_safety.
 assert_language`, is deliberately shape-only -- the open set passes, and
@@ -175,9 +177,9 @@ def load_heading_table(language: str) -> dict[str, str]:
         The table file does not exist (the shape-valid-but-unusable
         language, DEC 38efdb66 item 3/6 -- the message names the missing file and
         what adding it would enable), the file is not valid JSON, is not a
-        flat ``str -> str`` object, or carries two distinct canonical
-        headings translated to the same string (values must be pairwise
-        distinct).
+        flat ``str -> str`` object, or carries two translated headings that
+        map to the same canonical heading (values must be pairwise
+        distinct: each canonical heading has exactly one translation).
     """
     assert isinstance(language, str), type(language)
 
@@ -205,9 +207,9 @@ def load_heading_table(language: str) -> dict[str, str]:
         for key, value in raw.items():
             if value in seen_values:
                 raise ValueError(
-                    f"heading-mapping table for language {language!r} is ambiguous: two distinct "
-                    f"canonical headings translate to the same string {value!r} ({seen_values[value]!r} and "
-                    f"{key!r}) -- values must be pairwise distinct"
+                    f"heading-mapping table for language {language!r} is ambiguous: two translated "
+                    f"headings {seen_values[value]!r} and {key!r} map to the same canonical heading {value!r} "
+                    f"-- each canonical heading has exactly one translation (values must be pairwise distinct)"
                 )
             seen_values[value] = key
 

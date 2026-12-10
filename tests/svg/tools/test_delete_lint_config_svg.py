@@ -89,21 +89,29 @@ class TestDeleteSvg(TempDocsTestCase):
     def test_delete_with_a_language_removes_only_the_variant(self) -> None:
         en = self.place(document(PLAIN_BODY), _ID, slug="order-flow")
         en_bytes = en.read_bytes()
-        variants = {
-            language: self.place(document(PLAIN_BODY), _ID, slug="order-flow", language=language)
-            for language in ("de", "fr")  # fr: feat-298 Task 120.135, ACC-002
-        }
+        languages = ("de", "fr")  # fr: feat-298 Task 120.135, ACC-002
 
-        for language, variant in variants.items():
+        for language in languages:
             with self.subTest(language=language):
-                other = next(path for other, path in variants.items() if other != language)
-                other_exists = other.exists()
+                # fresh variants per subtest: the other language's variant exists before the delete
+                variants = {
+                    variant_language: self.place(
+                        document(PLAIN_BODY), _ID, slug="order-flow", language=variant_language
+                    )
+                    for variant_language in languages
+                }
+                variant = variants[language]
+                other_language = next(code for code in languages if code != language)
+                other_path = variants[other_language]
+                other_bytes = other_path.read_bytes()
 
                 result = delete(id=_ID, type=_SVG, language=language)
 
                 self.assertEqual(result, str(variant))
                 self.assertFalse(variant.exists())
-                self.assertEqual(other.exists(), other_exists)
+                self.assertTrue(other_path.exists())
+                self.assertEqual(other_path.read_bytes(), other_bytes)
+                self.assertEqual(get_svg(_ID, language=other_language).frontmatter.id, _ID)
                 self.assertEqual(en.read_bytes(), en_bytes)
                 with self.assertRaises(SvgNotFoundError):
                     delete(id=_ID, type=_SVG, language=language)

@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `general/data/headings/fr.json`, so every language-aware domain can
   create, read, list, update, edit, change the status or classification of,
   delete, check drift of and lint French variants, the same as German ones.
-  No code changed. The table uses a normal space before `?` and the ASCII
+  The only code change is a wording fix: the heading-table loader's error
+  for two translated headings that map to the same canonical heading now
+  says so and names both headings (it described the opposite case); the
+  loader's behaviour is unchanged. The table uses a normal space before `?` and the ASCII
   apostrophe; heading lookup stays an exact match, so a no-break space
   (U+00A0, U+202F), a typographic apostrophe (U+2019), an unaccented capital
   or a decomposed (NFD) accent is not mapped. `specmgr://i18n` documents

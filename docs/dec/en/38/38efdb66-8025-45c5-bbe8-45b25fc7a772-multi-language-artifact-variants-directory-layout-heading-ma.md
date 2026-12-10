@@ -4,7 +4,7 @@ created: '2026-10-30T19:19:11.000+01:00'
 id: 38efdb66-8025-45c5-bbe8-45b25fc7a772
 status: accepted
 type: dec
-updated: '2026-11-27T12:45:00.000+01:00'
+updated: '2026-12-10T20:55:48.869Z'
 version: 1.0.0
 ---
 
@@ -138,6 +138,10 @@ GitHub issue #197
 - The `prb` `problem_statement` exemption keeps one sentence English in every language (item 11).
 
 ## Updates
+
+### 2026-12-10T20:55:48.869Z - Heading-table contract clarified by feat-298 (French table)
+
+feat-298-fr-headings (GitHub issue #298) added the French table `general/data/headings/fr.json` and clarified the table contract of items 4 and 5; the remaining items stand unchanged. (1) Identity entries are allowed: a table may map a heading to itself when the translated word is the English word (for example `"Description": "Description"` in `fr`); a key equal to a *different* canonical heading is still rejected. (2) The drift test checks every shipped table for a duplicate raw JSON key (read with `object_pairs_hook`, since `json.loads` keeps only the last value of a duplicated key), for keys in Unicode NFC, and for keys free of U+00A0, U+202F and U+2019. (3) Item 4(b) states the duplicate rule the wrong way round ("two distinct canonical headings must never translate to the same string"); the body is left as accepted and corrected here: the loader rejects two translated keys for one canonical heading (values not pairwise distinct), so each canonical heading has exactly one translation; the opposite case, one translated key for two canonical headings, cannot reach the loader (a JSON object keeps one value per key) and is the drift test's duplicate-raw-key check. The loader's docstring and error message were corrected to the same effect; its behaviour is unchanged.
 
 ### 2026-11-27T12:45:00.000+01:00 - Item 1 refined by DEC 9abe91e7 (uniform sharded layout)
 

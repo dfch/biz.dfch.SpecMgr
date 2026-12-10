@@ -4,7 +4,7 @@ created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
 status: review
 type: feat
-updated: '2026-12-10T20:10:27.000Z'
+updated: '2026-12-10T20:57:25.493Z'
 version: 1.0.0
 ---
 
@@ -51,7 +51,7 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 #### Explicitly Out Of Scope
 
 - Any change to heading lookup, such as folding no-break spaces, typographic apostrophes, case or Unicode form (decided: exact match only).
-- Any change to the loader or to parse error messages (for example a hint about no-break spaces).
+- Any change to the loader's behaviour or new hints in parse error messages (for example a hint about no-break spaces). Correcting the inverted wording of the loader's duplicate-value docstring and error message is in scope (Phase 150, Task 150.190).
 - Flagging headings left in English as drift (decided: same behaviour as `de`).
 - Translating closed-vocabulary tokens or anything on the never-translate list (unchanged, DEC 38efdb66 / REQ-010 of feat-197).
 - `feat` documents (permanently English only).
@@ -151,15 +151,38 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 - [x] Task 140.210: Add `fr` subclasses for the PRB problem-statement exemption, the variant-exists guard, the title-equals-table-key and the `DocCache` classes in `tests/general/tools/test_i18n_all_domains.py` (I5).
 - [x] Task 140.220: Run the full quality gate and regenerate `docs/` and the harness bundle.
 
+#### Phase 150: Second review fixes
+
+- [x] Task 150.100: Replace the hard-coded French words of `TestFrKeyCapitalization` in `tests/general/tools/test_i18n_fr_typography.py` with checks derived from `fr.json` (no two keys differ only by accents; no key starts with a bare `E`/`A` word whose accented spelling `É`/`À` is a word in the table's keys), and remove the test that requires specific words in the table (D1).
+- [x] Task 150.110: Make `TestInSyncBaseline` and the other parametrized classes of `tests/general/tools/test_check_translation_drift.py` language-neutral (`variant_*` names, no `de.json` in docstrings) (D2).
+- [x] Task 150.120: Align the creation-time Updates and Decisions Made timestamps of this plan with the frontmatter `created` (16:53:51.738Z) (D3).
+- [x] Task 150.130: Rename the local `de` of `TestParseToolPathDerivedLanguageAllDomains` in `tests/general/tools/test_i18n_all_domains.py` to `variant`, and check the module for other German-specific names in parametrized paths (S1).
+- [x] Task 150.140: Move `test_lock_keys_are_per_language` in `tests/general/tools/test_i18n_all_domains.py` to a single-run class listed in `_LANGUAGE_INDEPENDENT_CLASSES` (S2).
+- [x] Task 150.150: Move the five language-independent tests of `tests/svg/tools/test_i18n_read_surfaces_svg.py` into single-run classes (S3).
+- [x] Task 150.160: In `tests/svg/tools/test_delete_lint_config_svg.py`, use `other_language`/`other_path` and assert that the other variant still exists after the delete (S4).
+- [x] Task 150.170: Reword the identity-heading comment in `tests/general/tools/test_i18n_fr_typography.py`: renaming the heading proves it is mandatory, not that it is mapped (S5).
+- [x] Task 150.180: Re-wrap the test lines added by this feature that are longer than 120 characters (S6).
+- [x] Task 150.190: Correct the inverted wording of the loader's duplicate-value docstring and error message in `general/models/heading_table.py` (two translated headings for one canonical heading), with no behaviour change, and update the tests that pin the old text (I1).
+- [x] Task 150.200: Add a dated Updates entry to DEC 38efdb66 recording the feat-298 table contract (identity entries, the duplicate-raw-key, NFC and forbidden-character checks) and the clarified duplicate rule of item 4(b) (I2).
+- [x] Task 150.210: Run the `_UNMAPPED_HEADING` check of `tests/general/tools/test_check_translation_drift.py` once over every shipped table (I3).
+- [x] Task 150.220: Replace the real code `bg` used as a table-less language in `tests/general/tools/test_list_languages.py` with an unassigned code, and report other real codes used as table-less languages (I4).
+- [x] Task 150.230: Write the French and German problem-statement prose of `tests/general/tools/test_i18n_all_domains.py` with proper accents and umlauts (I5).
+- [x] Task 150.240: Add `tests/general/tools/test_i18n_fr_typography.py` to the i18n test list in `AGENTS.md` (I6).
+- [x] Task 150.250: Run the full quality gate, regenerate `docs/` and the harness bundle, and lint this plan and the DEC.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-10**: Implementation is complete: Phases 100, 110, 120 and 130 are done. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. The owner reviewed the French terms and the approval is recorded in Decisions Made (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). Phase 140 addressed every finding of the post-implementation review (test naming and scope, the table-less test code, the discovery of the parametrized classes, the `fr` key capitalization test, the README, and the plan timestamps); the gate is green again. The feature is ready for review.
+**As of 2026-12-10**: Implementation is complete: Phases 100, 110, 120 and 130 are done. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. The owner reviewed the French terms and the approval is recorded in Decisions Made (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). Phase 140 addressed every finding of the post-implementation review (test naming and scope, the table-less test code, the discovery of the parametrized classes, the `fr` key capitalization test, the README, and the plan timestamps). Phase 150 addressed every finding of the second review: table-derived `fr` key-spelling checks, language-neutral names and single-run classes for the language-independent tests, the corrected wording of the loader's duplicate-value docstring and error message (behaviour unchanged, owner decision), a dated Updates entry in DEC 38efdb66, and the AGENTS.md test list; the gate is green again. The feature is ready for review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T20:57:25.493Z - Phase 150 done: second review fixes
+
+Task 150.100: `TestFrKeyCapitalization` no longer hard-codes French words; `test_no_two_first_words_differ_only_by_accents` (no two first words equal once accents are stripped) and `test_no_key_starts_with_an_unaccented_capital` (a bare `E`/`A` first word is flagged when its `É`/`À` spelling is a word of the table's keys) are derived from `fr.json`, and the test that required specific words is removed. Task 150.110: `TestInSyncBaseline` uses `variant_file`/`_variant_file` and a language-neutral docstring, and the module docstring names "the variant's table" instead of `de.json`. Task 150.120: the creation-time Updates and Decisions Made entries now read 16:53:51.738Z, the frontmatter `created` in UTC. Task 150.130: `TestParseToolPathDerivedLanguageAllDomains` uses `variant`; no other German-specific name remains in a parametrized path (the remaining `de` literals are in `translate_to_de`/`de_body`, the per-language statement table and the single-run lock-key test). Task 150.140: `TestLockKeysArePerLanguageAllDomains` (single run, listed in `_LANGUAGE_INDEPENDENT_CLASSES`). Task 150.150: `TestSvgLanguageVariantsOnce` (unknown id, adapter suffix, unknown language) and `TestSvgTranslationDriftOnce` (result model, description and rulebook) in `tests/svg/tools/test_i18n_read_surfaces_svg.py`; the stray-file test uses the class language. Task 150.160: the `svg` delete-variant test places fresh variants per subtest and asserts that `other_path` still exists byte-unchanged and that `get_svg` still reads it in `other_language`. Task 150.170: the identity-heading comment says the rename proves the heading is mandatory. Task 150.180: the 131-character docstring line is re-wrapped; no added test line is longer than 120 characters. Task 150.190: the module docstring, the `Raises` section and the error message of `load_heading_table` describe the real case (two translated headings for one canonical heading); the message now reads "two translated headings 'A' and 'B' map to the same canonical heading 'C' -- each canonical heading has exactly one translation (values must be pairwise distinct)"; behaviour is unchanged; `test_duplicate_values_are_rejected`, the `de.json` pairwise test docstring and the `test_i18n.py` resource test docstring are updated; README, AGENTS.md and `general_i18n.md` already described the check correctly; `docs/api/` regenerated; the CHANGELOG feat-298 entry mentions the wording fix. Task 150.200: DEC 38efdb66 gains a dated Updates entry (identity entries, the duplicate-raw-key/NFC/forbidden-character checks, and item 4(b)'s duplicate rule stated the right way round; the accepted body is left unchanged, as the earlier DEC 9abe91e7 refinement did; status unchanged; `specmgr lint` clean). Task 150.210: `TestUnmappedHeadingIsInNoTable` runs once over every shipped table (`shipped_languages()` from `test_heading_table_drift.py`). Task 150.220: `test_list_languages.py` uses the unassigned `bb` instead of `bg` (still sorted before `de`); the other real codes in `tests/` (`pt` in `test_list_languages.py` and `test__doc_paths.py`) are directory names holding no document and assert nothing about a table, so they stay. Task 150.230: the French and German problem-statement prose has proper accents and umlauts (NFC). Task 150.240: `AGENTS.md` lists `test_i18n_fr_typography.py`. Task 150.250: ruff, vulture and the full suite are green; `specmgr docs` changed only the `heading_table` API page; `specmgr mcp-docs` and `specmgr harness-bundle` show no drift.
 
 #### 2026-12-10T20:10:27.000Z - Phase 140 done: post-implementation review fixes
 
@@ -193,13 +216,17 @@ The plan was refined after a second `feat-refiner` review. Changes: REQ-001 refe
 
 The plan was refined after a `feat-refiner` review. Changes: identity entries are allowed in heading tables and the drift test gains duplicate-key, NFC and special-character checks (REQ-007, Task 110.090); the typography rules now cover the apostrophe, accented capitals, sentence case and NFC (REQ-003); the `fr` test-fixture inventory is classified into three kinds and the frozen parse-perf fixture is excluded; the third-language tests move to `xx` in Phase 100 and to the real `fr` table in Phase 120 (Task 120.140); ACC-002, ACC-005 and ACC-008 were made precise; the `specmgr://i18n/headings/fr` resource is tested (Task 120.150); `docs/GENERATED.md` is regenerated in every phase gate; the dependencies are tagged references, and feat-245-shard-docs is listed.
 
-#### 2026-12-10T16:53:18.868Z - Created
+#### 2026-12-10T16:53:51.738Z - Created
 
 The plan was created from GitHub issue #298. Finding: many tests use `fr` as the example of a language without a table and must move to an unassigned code before `fr.json` can ship.
 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T20:52:41.238Z - Inverted loader wording fixed in this feature
+
+Owner decision (2026-12-10): the inverted loader wording is fixed in this feature (Phase 150); loader behaviour stays unchanged. The scope bullet about the loader is narrowed accordingly.
 
 #### 2026-12-10T20:10:27.000Z - Parametrized classes are discovered, with an explicit language-independent list
 
@@ -233,15 +260,15 @@ The owner chose to allow table entries whose translated heading equals the canon
 
 `zz` replaces `fr` as the example of a shape-valid language without a table: it is unassigned in ISO 639-1, conventional, and already used in `test__path_safety.py`. `xx` is used for the redirected third language until the real `fr` table replaces it.
 
-#### 2026-12-10T16:53:18.868Z - Terms drafted by the implementer, reviewed by the owner
+#### 2026-12-10T16:53:51.738Z - Terms drafted by the implementer, reviewed by the owner
 
 The implementer drafts the French heading terms. The owner's review and approval is a required task before the feature is done.
 
-#### 2026-12-10T16:53:18.868Z - Headings left in English behave as for de
+#### 2026-12-10T16:53:51.738Z - Headings left in English behave as for de
 
 A French variant may keep a heading in English. The parser passes it through unchanged, the same as for `de`. The table itself covers the full model-derived set, as the drift test requires.
 
-#### 2026-12-10T16:53:18.868Z - Normal space before question marks
+#### 2026-12-10T16:53:51.738Z - Normal space before question marks
 
 The table uses a normal space (U+0020) before `?`. Heading lookup stays an exact match and gets no space-folding change. A heading with a no-break space is not mapped. This is documented in `specmgr://i18n`. Swiss French typography often uses a thin no-break space or no space before `?`; since each heading has exactly one key, only the normal-space spelling maps, and `specmgr://i18n` states this limit.
 

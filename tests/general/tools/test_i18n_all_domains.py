@@ -467,8 +467,8 @@ class TestAcc004Acc011HeadingTableCoversEveryDomain(unittest.TestCase):
                 self.assertEqual(spec.parse()(variant_text, language=self.language), spec.parse()(en_text))
 
     def test_untranslated_headings_in_a_translated_document_still_fail_as_ordinary_alias_mismatches(self):
-        """An EN-only text parsed in the variant language still works (EN headings are canonical, the table maps nothing for them),
-        but a translated heading in an EN parse is an ordinary structural error (the table is opt-in)."""
+        """An EN-only text parsed in the variant language still works (EN headings are canonical, the table maps nothing
+        for them), but a translated heading in an EN parse is an ordinary structural error (the table is opt-in)."""
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 en_text = spec.example_text()
@@ -857,6 +857,10 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
                 self.assertEqual(variant_file.name, en_file.name)
                 self.assertTrue(variant_file.is_file())
 
+
+class TestLockKeysArePerLanguageAllDomains(_TempDocsMixin):
+    """Each language of an id has its own lock key (language-independent: runs once, not per variant language)."""
+
     def test_lock_keys_are_per_language(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
@@ -877,8 +881,8 @@ class TestParseToolPathDerivedLanguageAllDomains(_TempDocsMixin):
                 _doc_id, en_file, variant_file = self.seed(spec)
                 self.assertNotIn("language", _params(spec.fn("parse")))
                 en = spec.fn("parse")(str(en_file))
-                de = spec.fn("parse")(str(variant_file))
-                self.assertEqual(en.body, de.body)
+                variant = spec.fn("parse")(str(variant_file))
+                self.assertEqual(en.body, variant.body)
                 # a translated body outside any language directory is parsed canonical -> a structural failure
                 stray = self.docs_root / f"stray-{spec.d}.md"
                 stray.write_text(variant_file.read_text(encoding="utf-8"), encoding="utf-8")
@@ -997,11 +1001,11 @@ class TestPrbProblemStatementExemption(_TempDocsMixin):
     _TRANSLATED_STATEMENTS = {
         "de": (
             "Der fehlende Rollback-Schritt verursacht halb migrierte Widgets, "
-            "fuer die Bereitschaftsingenieure, weil der Aufruf zur Abmeldung manchmal fehlschlaegt."
+            "für die Bereitschaftsingenieure, weil der Aufruf zur Abmeldung manchmal fehlschlägt."
         ),
         "fr": (
-            "L'etape de retour arriere manquante provoque des widgets a moitie migres, "
-            "pour les ingenieurs d'astreinte, parce que l'appel de desinscription echoue parfois."
+            "L'étape de retour arrière manquante provoque des widgets à moitié migrés, "
+            "pour les ingénieurs d'astreinte, parce que l'appel de désinscription échoue parfois."
         ),
     }
 
@@ -1155,6 +1159,7 @@ class TestPrbProblemStatementExemptionFr(TestPrbProblemStatementExemption):
 _LANGUAGE_INDEPENDENT_CLASSES = frozenset(
     {
         "TestAcc013GuardBeforeFilesystemAllDomains",
+        "TestLockKeysArePerLanguageAllDomains",
         "TestParseToolTablelessLanguageAllDomains",
     }
 )

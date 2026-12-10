@@ -88,16 +88,17 @@ class TestListLanguagesAcc008(_TempDocsMixin):
     def test_other_languages_follow_en_sorted_by_code(self):
         spec = SPECS_BY_NAME["dec"]
         doc_id, en_file, de_file = self.seed(spec)
-        # the variants of `zz` (an unassigned code) and `bg` are placed by hand in the shard directory; no
-        # heading table ships for either, so both are listed and flagged unparseable by the missing table
-        for language in ("zz", "bg"):
+        # the variants of `zz` and `bb` (both unassigned ISO 639-1 codes; `bb` sorts before `de`) are placed by hand in
+        # the shard directory; no heading table ships for either, so both are listed and flagged unparseable by the
+        # missing table
+        for language in ("zz", "bb"):
             target = spec.base_dir(language) / de_file.parent.name
             target.mkdir(parents=True)
             shutil.copy(de_file, target / de_file.name)
 
         result = list_languages("dec", doc_id)
 
-        self.assertEqual(result.languages, ["en", "bg", "de", "zz"])
+        self.assertEqual(result.languages, ["en", "bb", "de", "zz"])
         self.assertEqual([e.parseable for e in result.entries], [True, False, True, False])
 
     def test_en_de_and_fr_list_each_language_exactly_once(self):
