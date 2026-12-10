@@ -858,7 +858,7 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
                 self.assertTrue(variant_file.is_file())
 
 
-class TestLockKeysArePerLanguageAllDomains(_TempDocsMixin):
+class TestLockKeysArePerLanguageAllDomains(unittest.TestCase):
     """Each language of an id has its own lock key (language-independent: runs once, not per variant language)."""
 
     def test_lock_keys_are_per_language(self):

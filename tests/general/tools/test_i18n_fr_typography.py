@@ -25,8 +25,10 @@ space (U+0020) before ``?``, the ASCII apostrophe (U+0027) in an elision, and NF
   ``get_<d>(language="fr")`` returns a ``ParseFailureResult`` (the error text is not pinned): U+00A0 or U+202F before
   ``?`` in a PRB question heading, U+2019 instead of U+0027 in an elision, and an accented heading written without its
   accent or in NFD (ACC-005 (a)-(d));
-- every ``fr.json`` key is in sentence case and keeps the accent of an accented capital (REQ-003; feat-298 Task
-  140.170);
+- every ``fr.json`` key is in sentence case, and the first word of every key passes the accent checks: two
+  table-consistency checks and a French spelling rule for an initial ``E``/``A`` (REQ-003; feat-298 Tasks 140.170,
+  150.100, 160.100); removing the accent of each key that starts with an accented capital is caught by at least one
+  of them;
 - a French variant that keeps one heading in English parses to the same document as the same case does for ``de``,
   including an identity-entry heading (a ``fr.json`` key equal to its canonical heading) (ACC-006).
 
@@ -320,8 +322,88 @@ class TestEnglishHeadingLeftInAVariant(_TempDocsMixin):
         self.assertTrue(covered, "no domain template holds an identity-entry heading")
 
 
+_WORD_SEPARATOR = re.compile(r"[\s'-]+")
+_FRENCH_VOWELS = frozenset("aeiouyàâéèêëîïôûùüÿ")
+
+
+def _words(key: str) -> list[str]:
+    """The words of ``key``, split at spaces, hyphens and apostrophes (one splitting for every check)."""
+    result = [word for word in _WORD_SEPARATOR.split(key) if word]
+    return result
+
+
+def _first_word(key: str) -> str:
+    result = _words(key)[0]
+    return result
+
+
+def _later_word_capitalized(table: dict[str, str]) -> set[str]:
+    """Sentence case: the keys with a later word that starts upper case and is not an all-capital acronym."""
+    result = {key for key in table for word in _words(key)[1:] if word[:1].isupper() and not word.isupper()}
+    return result
+
+
+def _first_letter_accent_pairs(table: dict[str, str]) -> set[str]:
+    """The keys whose first word is another key's first word with only its first letter's accent removed."""
+    first_words = {_first_word(key) for key in table}
+    stripped = {word for word in first_words if _strip_accents(word[0]) + word[1:] in first_words - {word}}
+    bare = {_strip_accents(word[0]) + word[1:] for word in stripped}
+    result = {key for key in table if _first_word(key) in bare}
+    return result
+
+
+def _unaccented_capital_in_table(table: dict[str, str]) -> set[str]:
+    """The keys whose first word has a bare ``E``/``A`` while the same word with ``É``/``À`` is a word of a key."""
+    words = {word.casefold() for key in table for word in _words(key)}
+    accented = {"E": "É", "A": "À"}
+    result = {
+        key for key in table if key[0] in accented and (accented[key[0]] + _first_word(key)[1:]).casefold() in words
+    }
+    return result
+
+
+def _unaccented_capital_by_spelling(table: dict[str, str]) -> set[str]:
+    """The French spelling rule: a first word that is exactly ``A`` (the preposition is ``À``), or that starts with a
+    bare ``E`` followed by exactly one consonant other than ``x`` and then a vowel (an initial ``E`` + single consonant
+    + vowel is spelled ``É`` in French; a double consonant, a consonant cluster or ``x`` after the ``E`` does not
+    match). No French heading is hard-coded: the rule reads the spelling of each key."""
+    result = set()
+    for key in table:
+        word = _first_word(key)
+        lower = word.lower()
+        if word == "A":
+            result.add(key)
+        elif (
+            len(word) >= 3
+            and word[0] == "E"
+            and lower[1].isalpha()
+            and lower[1] not in _FRENCH_VOWELS
+            and lower[1] != "x"
+            and lower[2] in _FRENCH_VOWELS
+        ):
+            result.add(key)
+    return result
+
+
+_ACCENT_CHECKS: tuple[Callable[[dict[str, str]], set[str]], ...] = (
+    _first_letter_accent_pairs,
+    _unaccented_capital_in_table,
+    _unaccented_capital_by_spelling,
+)
+
+
+def _without_first_accent(key: str) -> str:
+    result = _strip_accents(key[0]) + key[1:]
+    return result
+
+
 class TestFrKeyCapitalization(unittest.TestCase):
-    """REQ-003: every ``fr.json`` key is in sentence case and an accented capital keeps its accent (Task 140.170)."""
+    """REQ-003: every ``fr.json`` key is in sentence case (Task 140.170), and its first word is checked for a lost
+    accent on its first letter (Tasks 150.100, 160.100) by three checks: no first word is another key's first word with
+    only its first letter's accent removed; no first word has a bare ``E``/``A`` whose ``É``/``À`` spelling is a word
+    of the table's keys; and the French spelling rule of ``_unaccented_capital_by_spelling``. These checks catch the
+    lost accent of every ``fr.json`` key that starts with an accented capital (``TestFrAccentMutation``); they do not
+    prove that every accented capital keeps its accent in general."""
 
     def test_every_key_starts_with_an_upper_case_letter(self):
         offenders = sorted(key for key in _fr_table() if not key[0].isupper())
@@ -330,34 +412,57 @@ class TestFrKeyCapitalization(unittest.TestCase):
     def test_no_word_after_the_first_is_capitalized_except_an_acronym(self):
         """Sentence case: a later word (split at spaces, hyphens and apostrophes) starts lower case, unless it is an
         all-capital acronym."""
-        offenders = sorted(
-            key
-            for key in _fr_table()
-            for word in re.split(r"[\s'-]+", key)[1:]
-            if word[:1].isupper() and not word.isupper()
-        )
-        self.assertEqual(offenders, [])
+        self.assertEqual(sorted(_later_word_capitalized(_fr_table())), [])
 
-    def test_no_two_first_words_differ_only_by_accents(self):
-        """A first word is spelled one way: no key starts with the unaccented (or differently accented) spelling of
-        another key's first word."""
-        first_words = {key.split()[0] for key in _fr_table()}
-        offenders = sorted(
-            (word, other)
-            for word in first_words
-            for other in first_words
-            if word < other and _strip_accents(word) == _strip_accents(other)
-        )
-        self.assertEqual(offenders, [])
+    def test_no_first_word_differs_from_another_only_by_its_first_letter_accent(self):
+        """A first word is spelled one way: no key's first word is another key's first word with the accent of its
+        first letter removed. Only the first letter is compared, since two different first words may differ only by
+        an accent elsewhere and both be correct (the homographs ``Où``/``Ou``, a question word and a conjunction)."""
+        self.assertEqual(sorted(_first_letter_accent_pairs(_fr_table())), [])
 
-    def test_no_key_starts_with_an_unaccented_capital(self):
-        """An accented capital keeps its accent: a first word with a bare ``E``/``A`` is flagged when the same word
-        with ``É``/``À`` occurs anywhere in the table's keys."""
-        words = {word.casefold() for key in _fr_table() for word in re.split(r"[\s'-]+", key) if word}
-        accented = {"E": "É", "A": "À"}
-        offenders = sorted(
-            key
-            for key in _fr_table()
-            if key[0] in accented and (accented[key[0]] + key.split()[0][1:]).casefold() in words
-        )
-        self.assertEqual(offenders, [])
+    def test_no_key_starts_with_an_unaccented_capital_found_in_the_table(self):
+        """A first word with a bare ``E``/``A`` is flagged when the same word with ``É``/``À`` occurs anywhere in the
+        table's keys (first words split like every other word, so a hyphenated first word is checked)."""
+        self.assertEqual(sorted(_unaccented_capital_in_table(_fr_table())), [])
+
+    def test_no_key_starts_with_an_unaccented_capital_by_the_spelling_rule(self):
+        """The French spelling rule catches an unaccented first word whose accented spelling is in no other key."""
+        self.assertEqual(sorted(_unaccented_capital_by_spelling(_fr_table())), [])
+
+
+class TestFrAccentMutation(unittest.TestCase):
+    """Task 160.100: removing the accent of the first letter of each ``fr.json`` key that starts with an accented
+    capital is caught by at least one accent check; the same holds when the first word is hyphenated."""
+
+    def _mutations(self) -> list[tuple[str, str]]:
+        """``(original key, mutated key)`` for each key that starts with an accented capital: the key without that
+        accent, and the key with its first space replaced by a hyphen and without that accent."""
+        result = []
+        for key in sorted(_fr_table()):
+            if not _starts_with_accented_capital(key):
+                continue
+            result.append((key, _without_first_accent(key)))
+            if " " in key:
+                result.append((key, _without_first_accent(key.replace(" ", "-", 1))))
+        return result
+
+    def test_every_accented_capital_key_has_a_mutation(self):
+        originals = {original for original, _mutated in self._mutations()}
+        expected = {key for key in _fr_table() if _starts_with_accented_capital(key)}
+        self.assertTrue(expected, "fr.json has no key that starts with an accented capital")
+        self.assertEqual(originals, expected)
+
+    def test_the_lost_accent_is_caught(self):
+        table = _fr_table()
+        for original, mutated in self._mutations():
+            with self.subTest(original=original, mutated=mutated):
+                self.assertNotIn(mutated, table)
+                mutated_table = {key: value for key, value in table.items() if key != original}
+                mutated_table[mutated] = table[original]
+                caught = [check.__name__ for check in _ACCENT_CHECKS if mutated in check(mutated_table)]
+                self.assertTrue(caught, f"{mutated!r} is not caught")
+
+    def test_the_unmutated_table_is_clean(self):
+        for check in _ACCENT_CHECKS:
+            with self.subTest(check=check.__name__):
+                self.assertEqual(check(_fr_table()), set())

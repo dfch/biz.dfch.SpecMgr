@@ -17,18 +17,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The only code change is a wording fix: the heading-table loader's error
   for two translated headings that map to the same canonical heading now
   says so and names both headings (it described the opposite case); the
-  loader's behaviour is unchanged. The table uses a normal space before `?` and the ASCII
-  apostrophe; heading lookup stays an exact match, so a no-break space
-  (U+00A0, U+202F), a typographic apostrophe (U+2019), an unaccented capital
-  or a decomposed (NFD) accent is not mapped. `specmgr://i18n` documents
-  these typography rules and the one-spelling-per-heading limit, the
-  `translate_artifact` instructions tell the translator to copy each heading
-  character for character from `specmgr://i18n/headings/<language>`, and the
-  OpenCode translate and translation-status surfaces name `fr` next to `de`.
-  The heading-table drift test now allows identity entries (`"Description":
-  "Description"`) and rejects a duplicate raw JSON key, a non-NFC key and a
-  key with U+00A0, U+202F or U+2019. Tests that used `fr` as the example of
-  a language without a table now use `zz`.
+  loader's behaviour is unchanged. The table uses a normal space before `?`
+  and the ASCII apostrophe; heading lookup stays an exact match, so a
+  no-break space (U+00A0, U+202F), a typographic apostrophe (U+2019), an
+  unaccented capital or a decomposed (NFD) accent is not mapped.
+  `specmgr://i18n` documents these typography rules and the
+  one-spelling-per-heading limit, the `translate_artifact` instructions tell
+  the translator to copy each heading character for character from
+  `specmgr://i18n/headings/<language>`, and the OpenCode translate and
+  translation-status surfaces name `fr` next to `de`. The heading-table
+  drift test now allows identity entries (`"Description": "Description"`)
+  and rejects a duplicate raw JSON key, a non-NFC key and a key with U+00A0,
+  U+202F or U+2019. Tests that used `fr` as the example of a language
+  without a table now use `zz`.
 - **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
   917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
   tool (Structurizr, PlantUML, ...) is stored as a specmgr document whose
