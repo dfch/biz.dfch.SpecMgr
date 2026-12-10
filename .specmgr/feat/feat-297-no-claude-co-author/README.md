@@ -3,7 +3,7 @@ created: '2026-12-10T06:47:33.405Z'
 id: feat-297-no-claude-co-author
 status: progress
 type: feat
-updated: '2026-12-10T07:14:52.667Z'
+updated: '2026-12-10T07:19:07.199Z'
 version: 1.0.0
 ---
 
@@ -95,9 +95,9 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 #### Phase 110: Range check script and CI workflow
 
-- [ ] Task 110.100: Add `scripts/check-commit-messages.sh` (executable, `set -euo pipefail`, temp dir with trap, `git rev-list <range>`, per-commit `pre-commit run --hook-stage commit-msg`, `::error::` annotations, summary line, exit status) running pre-commit via `uv run --frozen`.
-- [ ] Task 110.110: Add `.github/workflows/commit-messages.yml` (PR and push to `dev`/`main` triggers, SHA-pinned actions as in `ci.yml`, `fetch-depth: 0`, `persist-credentials: false`, `permissions: contents: read`, range selection incl. the new-branch case).
-- [ ] Task 110.120: Verify ACC-003 on a throwaway local branch with one good and one bad commit; delete the branch afterwards.
+- [x] Task 110.100: Add `scripts/check-commit-messages.sh` (executable, `set -euo pipefail`, temp dir with trap, `git rev-list <range>`, per-commit `pre-commit run --hook-stage commit-msg`, `::error::` annotations, summary line, exit status) running pre-commit via `uv run --frozen`.
+- [x] Task 110.110: Add `.github/workflows/commit-messages.yml` (PR and push to `dev`/`main` triggers, SHA-pinned actions as in `ci.yml`, `fetch-depth: 0`, `persist-credentials: false`, `permissions: contents: read`, range selection incl. the new-branch case).
+- [x] Task 110.120: Verify ACC-003 on a throwaway local branch with one good and one bad commit; delete the branch afterwards.
 
 #### Phase 120: Documentation
 
@@ -115,11 +115,21 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 ### Current Status
 
-**As of 2026-12-10**: Phases 100 and 105 done (local commit-msg hook, `default_stages: [pre-commit]`, pin test, ACC-001 verified with real `pre-commit run`). `docs/GENERATED.md` regenerated for the new test file (the 120.120 regeneration step, done early because the `specmgr-docs-test-count` hook needs it). Next: Phase 110 (range check script and CI workflow). `pre-commit install` not run (owner step, Task 130.120).
+**As of 2026-12-10**: Phases 100, 105 and 110 done (local commit-msg hook, `default_stages: [pre-commit]`, pin test, ACC-001 verified; `scripts/check-commit-messages.sh`, `.github/workflows/commit-messages.yml`, `tests/test_check_commit_messages.py`, ACC-003 verified on throwaway commits). `docs/GENERATED.md` regenerated for the new test files. Open: the open PR #257 (`feat-250-c4-structurizr-skills`) has seven commits with a Claude trailer, so the new workflow will fail on it (see the Phase 110 Updates entry). Next: Phase 120 (documentation). `pre-commit install` not run (owner step, Task 130.120).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10 07:19:07.199Z - Phase 110 done: range check script and CI workflow
+
+- `scripts/check-commit-messages.sh` (mode 755): SpecVwr port without `--allow-known`/`KNOWN`; runs `uv run --frozen pre-commit run --hook-stage commit-msg --commit-msg-filename` per commit of `git rev-list <range>`, prints `::error::` + short SHA/subject + indented hook output per failing commit, a `checked: N, failed: M` summary, exits 1 on any failure. Departs from SpecVwr in one point: the range is resolved into a file before the loop (not process substitution), so an invalid range fails the script (git's exit 128) instead of checking nothing.
+- `.github/workflows/commit-messages.yml`: `pull_request` and `push` to `dev`/`main`, `permissions: contents: read`, the `actions/checkout`/`astral-sh/setup-uv` SHAs of `ci.yml` (setup-uv with `enable-cache`, Python 3.13.13 as in ci.yml's pinned job), checkout `fetch-depth: 0` + `persist-credentials: false`, `uv sync --frozen --python 3.13.13 --extra dev` (pre-commit is in the `dev` extra, an optional-dependencies entry here, not a dependency group; the extra pulls in cli/mcp/test/similarity too), range `base..head` / `before..after` / `after^!` for a new branch, event values via `env:` only. No `concurrency` cancel (a cancelled push check would leave a pushed range unchecked).
+- `tests/test_check_commit_messages.py`: pins triggers, permissions, the checkout options, the action SHAs equal to `ci.yml`'s, the env-only event values and the three range forms, the script's executable bit and pre-commit call; runs the script end to end in a throwaway repository (a fake `uv` running this environment's pre-commit, the real `no-claude-co-author` hook copied from `.pre-commit-config.yaml`): good+bad range exit 1 naming only the bad commit, good-only exit 0, `<sha>^!` checks one commit, unknown revision fails.
+- ACC-003 (Task 110.120) on unreferenced `git commit-tree` objects off HEAD (no branch, no worktree; config staged in a temporary `GIT_INDEX_FILE` copy, real index unchanged): `HEAD..<bad>` exit 1, names only the bad commit (`checked: 2, failed: 1`); `HEAD..<good>` exit 0; `<bad>^!` exit 1. `origin/dev~5..origin/dev` exit 0 (`checked: 5, failed: 0`; `c93ac0ce` is six commits back, outside that range); `c93ac0ce^!` exit 1 with its six trailer lines, as expected for old history (REQ-006: never in a checked range).
+- Open PRs (`gh pr list --state open`): #293 and #140 have no Claude trailer; #257 (`feat-250-c4-structurizr-skills`) has seven (`Co-Authored-By: Claude Opus 5.5`), so the workflow will fail on its next run. No `KNOWN` list added; left for the owner to decide (reword those commits, or accept the red check, since a squash merge would copy the trailers into `dev`).
+- Lint: `actionlint` (via `uvx --from actionlint-py`) and `shellcheck` (via `uvx --from shellcheck-py`) clean.
+- `docs/GENERATED.md` regenerated (test files 547 -> 548). Gate: ruff format/check, vulture, `check_generated_test_count.py`, `pytest -n auto` (7217 passed, 18 skipped) green.
 
 #### 2026-12-10 07:14:52.667Z - Phase 105 done: default_stages
 
