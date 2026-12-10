@@ -1,0 +1,33 @@
+{
+  "task": "060-130",
+  "slug": "classify-survival",
+  "utc": "20261128T063723Z",
+  "table": {
+    "python-etree": {
+      "kept form=escaped yaml=identical first-child": 55
+    },
+    "python-minidom": {
+      "kept form=cdata yaml=identical first-child": 55
+    },
+    "scour": {
+      "kept form=cdata yaml=identical first-child": 55
+    },
+    "scour-keep-editor-data": {
+      "kept form=cdata yaml=identical first-child": 55
+    },
+    "svgo-default": {
+      "block-dropped": 55
+    },
+    "xmllint-c14n": {
+      "kept form=escaped yaml=identical first-child": 55
+    },
+    "xmllint-format": {
+      "kept form=cdata yaml=identical first-child": 55
+    },
+    "xmllint-nocdata": {
+      "kept form=escaped yaml=identical first-child": 55
+    }
+  },
+  "recoverable_everywhere": true,
+  "result": "INFO see the table per tool"
+}

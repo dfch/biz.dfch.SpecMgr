@@ -1,0 +1,17 @@
+{
+  "task": "070-120",
+  "slug": "body-model-ops",
+  "utc": "20261128T063724Z",
+  "counts": {
+    "get-raw: body has no block ok": 55,
+    "set_status: body unchanged ok": 55,
+    "edit: new title readable ok": 53,
+    "update: YAML kept, body replaced ok": 55,
+    "line window: split and join is the body ok": 55,
+    "edit: skipped (title text not unique in the body, the edit tool would ask for more context)": 2,
+    "re-adopt: stored frontmatter restored ok": 440
+  },
+  "failures": [],
+  "files": 55,
+  "result": "PASS every operation holds on the body model"
+}

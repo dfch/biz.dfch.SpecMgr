@@ -35,6 +35,12 @@ generic ``list_references`` tool (``general.tools.list_references``):
   ``title=None``, ``path=None``, and the not-found message in ``error``.
   An unknown ``ref_type`` (a tag with no ``_TARGET_RESOLVERS`` entry) is
   a programming error that propagates as a ``KeyError`` (feat-144-ref-artifact, Task 7.4).
+- :func:`source_reference_text` returns the text a source document's
+  references are extracted from: the raw, frontmatter-stripped body
+  markdown (``_splice.body_text``) for every markdown domain, and the
+  REQ-017 text set (the root ``title`` and the root ``desc``, never the
+  raw file, nested ``title`` elements or ``text`` labels) for an ``svg``
+  document (feat-275-svg Phase 170).
 - Caveat (accepted v1 tradeoff of the regex-based, schema-agnostic
   extractor; pinned by a dedicated test -- feat-144-ref-artifact Task 7.6):
   :data:`_REFERENCE_PATTERN` and :data:`_FEAT_REFERENCE_PATTERN` scan the
@@ -51,8 +57,11 @@ aggregator document type may reference in free-form prose), plus ``txt``
 target only in free-form prose, like ``sysrs``), plus ``feat``
 (feat-177-list-ref-feat -- the one tag whose id is not a UUID: a FEAT
 reference carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN``
-number, and :func:`_load_feat` resolves it by its own folder lookup). It
-is deliberately distinct from the source-domain set every ``list_*``/
+number, and :func:`_load_feat` resolves it by its own folder lookup), plus
+``svg`` (feat-275-svg Phase 170, REQ-018 -- the SVG image domain: an ``SVG
+<uuid>`` reference resolves to the image's root ``title`` and path, and an
+``svg`` *source* is scanned over its text set only, :func:`source_reference_text`).
+It is deliberately distinct from the source-domain set every ``list_*``/
 generic tool dispatches over (``sop``/``tsk`` are plausible future tag
 additions).
 
@@ -127,6 +136,18 @@ Same as :func:`_load_gol`, for the ``req`` domain.
 Resolve one ``rsk`` reference to ``(title, path)``.
 
 Same as :func:`_load_gol`, for the ``rsk`` domain.
+
+
+### `_load_svg(ref_id: 'str') -> 'tuple[str, Path]'`
+
+Resolve one ``svg`` reference to ``(title, path)`` (feat-275-svg Task 170.100, REQ-018).
+
+Same as :func:`_load_gol`, for the ``svg`` domain: the EN document is
+read through its own cache-backed ``load_by_id`` (``svg_base_dir()``
+is the ``en`` directory, so a language variant is never a target),
+and ``title`` is the image's root ``title`` text (``doc.title``; an
+``svg`` document has no markdown H1). ``SvgNotFoundError`` propagates
+unchanged (caught by :func:`resolve_reference`).
 
 
 ### `_load_sysrs(ref_id: 'str') -> 'tuple[str, Path]'`
@@ -209,8 +230,8 @@ Resolve one unique reference into a :class:`ReferenceRow` (feat-144 REQ-003/REQ-
 Dispatches on ``ref_type`` (the reference tag's lowercase
 target-domain name) to the target domain's own ``load_by_id`` +
 ``<d>_base_dir`` (see :data:`_TARGET_RESOLVERS`). The row's ``title``
-is the referenced document's ``# {title}`` H1, re-derived from the
-resolved document on disk, and its ``path`` the referenced document's
+is the referenced document's ``# {title}`` H1 (an ``svg`` image's root
+``title`` text), re-derived from the resolved document on disk, and its ``path`` the referenced document's
 resolved absolute file path (``str(path.resolve())``).
 
 Target resolution **never raises for a missing document**: a
@@ -247,4 +268,39 @@ KeyError
     ``ref_type`` is not one of :data:`REFERENCE_TYPES` (no
     ``_TARGET_RESOLVERS`` entry) -- a programming error, never
     expected by construction (the module-scope drift guard above).
+
+
+### `source_reference_text(type_: 'str', path: 'Path') -> 'str'`
+
+Return the text the references of the source document at ``path`` are extracted from.
+
+For every markdown domain this is the raw, frontmatter-stripped body
+markdown (``_splice.body_text``, unchanged since feat-144). For an
+``svg`` document (feat-275-svg Phase 170, REQ-017) it is the text set
+-- the root ``title`` text and the root ``desc`` text -- read from the
+file through the domain's own cache-backed full parse (``read_svg``,
+which reads the complete file text and validates every cache hit
+against its content hash); the raw file, nested ``title``/``desc``
+elements and ``text`` labels are never scanned, and an SVG file is
+never split as markdown.
+
+Parameters
+----------
+type_:
+    The source document's domain name.
+path:
+    The source document's on-disk file.
+
+Returns
+-------
+str
+    The text to hand to :func:`find_references`.
+
+Raises
+------
+FileNotFoundError
+    The file vanished.
+AssertionError / pydantic.ValidationError / yaml.YAMLError
+    An ``svg`` file that no longer parses (a concurrent change): the
+    domain's own parse error.
 

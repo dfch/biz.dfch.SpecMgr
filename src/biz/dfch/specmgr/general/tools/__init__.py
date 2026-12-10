@@ -22,22 +22,22 @@ blocks (for specmgr document files) and formats only the body markdown.
 ``update`` --
 the generic, cross-domain whole-body or line-range replace for the
 whole-body document types (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set; optional read-style body-line
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg; optional read-style body-line
 ``offset``/``limit`` coordinates -- ``offset`` = 1-based first line,
 ``limit`` = number of lines, omitted = through end of body, ``0`` = pure
 insert, ``offset = N+1`` = the virtual end-of-body append position -- strict
 validation, splice-then-validate-whole). ``set_status`` -- the generic,
 cross-domain status change for the whole-body document types (``type`` is
-one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set).
+one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg).
 ``set_classification`` -- the generic, cross-domain change of the free-text
 ``classification`` frontmatter field for the whole-body document
-types (``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set),
+types (``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg),
 bumping ``updated`` and leaving the body and
 every other frontmatter field untouched; a blank/whitespace-only value
 clears ``classification`` back to ``None``/absent.
 ``delete`` -- the
 generic, cross-domain hard-delete for the whole-body document types
-(``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set),
+(``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg),
 resolving the document by ``id``, taking the domain's own
 per-id lock, and removing it from disk (the single ``*.md`` file for the
 one-`.md`-per-document domains, the entire ``<base>/<id>/`` folder for
@@ -45,7 +45,7 @@ one-`.md`-per-document domains, the entire ``<base>/<id>/`` folder for
 returning the deleted path as a string. ``edit`` -- the generic,
 cross-domain surgical, exact-match string replacement of an existing
 document's frontmatter-stripped body for the whole-body document types
-(``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set):
+(``type`` is one of req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg):
 ``old_str`` must
 match the on-disk body byte-exactly (no line-ending normalization, no
 fuzzy/regex fallback) and be unique unless ``replace_all`` rewrites every
@@ -56,7 +56,7 @@ deletion, legal iff stage 2 validates) (feat-159-edit, GitHub issue #159).
 ``validate`` -- the generic,
 cross-domain, disk-free/id-free dry-run content validator for the
 whole-body document types (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set); unlike every
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg); unlike every
 other generic tool here, it never raises for a content-validation failure --
 it always returns ``{valid: bool, errors: list[{message: str}]}``, only
 raising ``ValueError`` for a ``full``/content-shape mismatch or an
@@ -76,10 +76,13 @@ parse>`` marker title/status), and both return the structured,
 non-raising ``{available: false, reason, message}`` result whenever the
 embedding feature is unavailable (``SPECMGR_SIMILARITY_DISABLED`` present
 or the backend/model failed to load) -- the tools always register,
-availability is decided at call time (REQ-003). ``list_references`` -- the
+availability is decided at call time (REQ-003); an ``svg`` image is
+embedded from its root ``title`` and root ``desc`` text (feat-275-svg).
+``list_references`` -- the
 generic, cross-domain cross-reference listing tool (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set): scans the source
-document's frontmatter-stripped body for ``<TYPE> <id>`` references (the
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg): scans the source
+document's frontmatter-stripped body (an ``svg`` source: its root ``title``
+and root ``desc`` text) for ``<TYPE> <id>`` references (the
 shared reference-tag vocabulary in ``general.tools._references`` --
 the UUID tags with a canonical uuid id, plus ``feat`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), dedupes
@@ -91,7 +94,7 @@ references that could not be resolved -- the shared ``list_*`` paging
 mechanism, DEC ec9f5262; feat-144-ref-artifact, the ``feat`` tag added
 by feat-177-list-ref-feat). ``get_reference_diagram`` -- the
 read-only, id-based reference-diagram tool (``type`` is one of
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set): renders one source
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg): renders one source
 document's reference neighbourhood as the deterministic PlantUML component
 diagram of the frozen ``specmgr://reference-graph`` rulebook (one node per
 artifact, a stereotype + colour per type, per-domain curly-brace component
@@ -104,13 +107,13 @@ and an existing-but-broken source returns the non-raising
 ``ParseFailureResult`` (feat-207-reference-graph, Phase 120).
 ``get_reference_diagram_all`` -- the read-only, registry-wide
 reference-diagram tool: the same deterministic PlantUML component diagram
-over every parseable document of all 14 domains (broken documents are
+over every parseable document of all 15 domains (broken documents are
 skipped -- the render never fails for content), with the
 ``include_feat`` switch and an optional ``title`` override
 (feat-207-reference-graph, Phase 120).
 ``list_languages`` -- the read-only language-listing tool for one artifact (feat-197-i18n Phase 140, REQ-012,
-ACC-008): given a ``type`` (one of the thirteen i18n-eligible domains
-req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set;
+ACC-008): given a ``type`` (one of the fourteen i18n-eligible domains
+req/uc/tsk/qa/prb/gol/rsk/dec/sop/vcr/sysrs/txt/set/svg;
 ``feat`` is permanently English and rejected) and an ``id``, it returns the language codes the artifact
 exists in -- ``"en"`` first when the EN source exists, then the other languages holding a variant, sorted by code --
 with one entry per language (resolved path, ``parseable``, parse ``error``).

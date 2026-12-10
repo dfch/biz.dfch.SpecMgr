@@ -1,0 +1,17 @@
+{
+ "name": "txt-l-1",
+ "fixture_sha256": "12953fd7bc118bb66944c575ab1532e35b630f8007b5c0fadec231995b775109",
+ "model_dump_sha256": "4467f98bbffd6bf2992f5236246c6ee89727e6459fcb03905b785aefacbee2b0",
+ "render_sha256": "26d08c71f3e323feaef4f7a1aa452d8d953a309adb3664c518d823dc4b366564",
+ "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
+ "nodes": [
+  ["biz.dfch.specmgr.txt.models.v1.document.TxtDocument",null,null,null,null],
+  ["biz.dfch.specmgr.txt.models.v1.frontmatter.TxtFrontmatter",null,null,null,null],
+  ["biz.dfch.specmgr.txt.models.v1.body.Txt","Txt",1,69,"e084df4340d248a32c2c58d36480a9673c664641b9a89254cca4683becf0f290"],
+  ["biz.dfch.specmgr.txt.models.v1.body.TxtBody","Txt > TxtBody",3,12847,"8019f8000907b7402289393ffb2e1118c2d02e93aa68356e4ed1f3bbdde63e31"],
+  ["biz.dfch.specmgr.txt.models.v1.body.Updates","Txt > Updates",135,7,"22e2bada8f1c65cd83f4ba976f0027c5dd7cb81d5d2199cd1b0130792841eef4"],
+  ["biz.dfch.specmgr.models.md.markdown_comment.MarkdownComment","Txt > Updates > comment",137,80,"3f1e880c79465554e7c2aeff37582b767f4f97e5d43e7e16b84a60edf5a34a17"],
+  ["biz.dfch.specmgr.txt.models.v1.body.UpdateEntry","Txt > Updates > UpdateEntry",139,34,"c69da4776879d42b7d4d8185bcf7dad25a1b4c09305007343bd1d6af9255182e"],
+  ["biz.dfch.specmgr.txt.models.v1.body.UpdateEntryContent","Txt > Updates > UpdateEntry > UpdateEntryContent",141,75,"2b5c08e77ec8a4cfde712110c9931479568c85dc83955c11a6b929c17e30c46b"]
+ ]
+}

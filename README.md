@@ -28,6 +28,7 @@ them as "extras" (see [Installation](#installation)).
 - [CLI Usage](#cli-usage)
 - [UC → PlantUML Diagrams](#uc--plantuml-diagrams)
 - [Reference Graph Diagrams](#reference-graph-diagrams)
+- [SVG Images](#svg-images)
 - [MCP Server](#mcp-server)
 - [Installing the specmgr Harness Files](#installing-the-specmgr-harness-files)
 - [Usage](#usage)
@@ -42,7 +43,8 @@ them as "extras" (see [Installation](#installation)).
 ## Concepts
 
 Every artifact is a plain markdown file with a YAML frontmatter block on
-disk — git-friendly, diffable, and readable/editable by hand. The
+disk (an SVG image, type `svg`, carries the same frontmatter inside the
+file) — git-friendly, diffable, and readable/editable by hand. The
 filesystem is always the source of truth; the MCP server wraps it with
 structured, validated read/write/list/status tools (see
 [Usage](#usage)).
@@ -61,6 +63,7 @@ structured, validated read/write/list/status tools (see
 | SOP — Standard Operating Procedure | Step-by-step operational procedure with RASCI responsibility assignment and approval lifecycle |
 | FEAT — Feature | Development work-unit plan/progress tracking (`.specmgr/feat/<id>/README.md`) |
 | SYSRS — System Requirements Spec | Aggregates GOL/PRB/QA/UC/REQ/RSK/DEC/VCR via cross-reference lists into one navigable spec; its structure follows **ISO/IEC/IEEE 29148:2018** (Systems and software engineering — Life cycle processes — Requirements engineering), with a few specmgr-only additions (e.g. `## Decisions`, `## Risks`) |
+| SVG — SVG Image | An SVG image (for example a Structurizr or PlantUML export) that carries the specmgr frontmatter inside the file, in a `<metadata id="specmgr">` element; specmgr stores, validates and maintains the image, it never draws one (see [SVG Images](#svg-images)) |
 | TXT — Free-Form Text | Generic, minimally structured catch-all for unstructured markdown that does not warrant a dedicated domain (ad hoc notes, meeting minutes, review/audit write-ups, scratch analysis); free body (any markdown, incl. H2..H6) plus a mandatory newest-first `## Updates` log |
 
 A typical spec effort starts with a **QA** elicitation interview, which
@@ -185,7 +188,7 @@ Specmgr can render the deterministic cross-reference network between its
 artifacts (the `<TYPE> <id>` tag vocabulary behind the `list_references`
 tool) as a PlantUML component diagram — one node per artifact (label = the
 document title, truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` limit, default
-`40`), a stereotype + colour per artifact type (a frozen 15-entry palette),
+`40`), a stereotype + colour per artifact type (a frozen 16-entry palette),
 nodes grouped into per-domain curly `component "TYPE" { … }` domain groups,
 one label-free edge per unique reference (`{src} --> {dst}`), every edge
 that lies on a cycle (self-loops and same-SCC ≥ 2) drawn with a red
@@ -200,7 +203,7 @@ neighbourhood (the forward walk to `depth`, 1..5; `reverse=True` adds the
 direct incoming references, additive and direct-only);
 `get_reference_diagram_all(include_feat=True, title=None)` renders the
 registry-wide graph. Both return the PlantUML source directly (no file
-writes); the scoped tool accepts all 14 whole-body domains and returns
+writes); the scoped tool accepts all 15 whole-body domains and returns
 the non-raising `ParseFailureResult` for an existing-but-broken source; the
 registry-wide tool never raises for content.
 
@@ -235,6 +238,41 @@ never disclosed).
 
 The normative rulebook ships as the `specmgr://reference-graph` resource;
 the full MCP surface is in [docs/MCP.md](docs/MCP.md).
+
+## SVG Images
+
+The `svg` document type stores SVG images that other tools produce (in
+this project Structurizr and PlantUML exports) as specmgr documents. The
+frontmatter lives inside the image, in one `<metadata id="specmgr">`
+element (the specmgr block); the body is the file without that block.
+Documents live at `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`, the
+same sharded layout as every other domain, and `svg` takes part in every
+generic tool (`update`, `edit`, `set_status`, `set_classification`,
+`delete`, `validate`), in `list_references` and the reference graph (the
+`SVG` tag), in the similarity search, in `specmgr lint` and in the
+language variants.
+
+- **Adopting a file.** `adopt_svg(path, title=None, id=None,
+  language="en")` stores the SVG file at `path` (an absolute path) as a new
+  document; the file itself is not changed or moved. Pass `title` when the
+  image has no root `title` element (most diagram exports have none). With
+  the `id` of an existing document the call imports the file again: a
+  regenerated diagram, or a stored file whose block another tool (for
+  example an optimizer) removed. `create_svg(content, title=None)` does the
+  same for SVG text.
+- **What is read.** The artifact title is the root `title` element; the
+  text references and the similarity search read is the root `title` and
+  the root `desc` only.
+- **Security.** specmgr accepts only a closed allowlist of static SVG
+  elements and attributes (no `script`, no `foreignObject`, no animation,
+  no external loads) and rejects every other file; it never sanitizes. The
+  `specmgr://svg/rules` resource holds the rules.
+- **Status.** `draft`, `review`, `final` (`draft -> review -> final`,
+  back to `draft` from either).
+
+In [opencode](https://opencode.ai), the `specmgr-svg` skill
+(`.opencode/skill/specmgr-svg/SKILL.md`) holds every `svg` task and the
+adopt flow, and `/svg-adopt <path>` runs that flow for one file.
 
 ## MCP Server
 
@@ -713,7 +751,9 @@ English source, with the **same `id`** and the identical frontmatter and
 body structure. The language lives in the file's location only — there is
 no `language` frontmatter field. It applies to the domains
 `req`, `uc`, `tsk`, `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`,
-`sysrs`, `txt` and `set`.
+`sysrs`, `txt`, `set` and `svg` (an `svg` variant is a translated image,
+`docs/svg/<language>/<id[:2]>/<id>-<slug>.svg`; it has no headings, so the
+heading rules below do not apply to it).
 
 **`feat` is always English**, permanently: no `feat` tool, resource or
 prompt takes a `language`, and the generic tools reject a non-default
@@ -746,7 +786,9 @@ behaves as before).
 - **Status and drift.** `list_languages(type, id)` reports the languages
   an artifact exists in. `check_translation_drift(type, id, language)`
   reports structural drift (missing, extra or reordered sections) and
-  staleness (the English source is newer than the translation). In
+  staleness (the English source is newer than the translation). For an
+  `svg` image structure is not compared: only staleness and a variant that
+  fails to parse are reported. In
   opencode: the `translation-status` skill and
   `/translation-status <type> <id> [language]`.
 - **English-only search and references.** `find_related`,

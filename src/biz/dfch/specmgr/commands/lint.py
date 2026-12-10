@@ -128,7 +128,15 @@ the size of the corpus (REQ-004):
   file directly under a ``docs`` directory (``docs/x.md``) is not
   anchored: it keeps the legacy rules. Any other unrecognized layout is
   a usage error (exit 2) unless ``--skip-unrecognized`` is given, in
-  which case the path is skipped and counted.
+  which case the path is skipped and counted. A file at a valid shard
+  position (docs-anchored, or the root-name-independent sharded shape
+  without ``--type``) whose suffix is not its domain's registered suffix
+  (``WholeBodyDomain.suffix``: ``.md`` for the markdown domains, ``.svg``
+  for ``svg``) is a LAYOUT VIOLATION of the kind ``wrong suffix`` (never
+  parsed, exit 2): ``docs/svg/en/ab/<uuid>-x.md`` and
+  ``docs/req/en/ab/<uuid>-x.svg``, which no tool of that domain lists
+  (feat-275-svg Task 250.100, reversing the suffix part of the plan's
+  "Ninth refinement points settled", G4).
 * **Type sweep** -- ``--type T`` with no paths sweeps every document of
   that type: for the sharded UUID domains, the domain-wide
   union of every language directory's sharded listing (``en/`` plus
@@ -211,7 +219,9 @@ Exit codes (pinned, REQ-008 -- the plantuml-check family):
   directory); at least one LAYOUT VIOLATION (a file anchored under a registered
   UUID domain's ``docs`` directory that misses the sharded placement --
   feat-245 Phase 120, REQ-006's own exit-2 member; it outranks a parse
-  failure in the same run, which is reported too).
+  failure in the same run, which is reported too -- or a file at a shard
+  position with a suffix its domain does not own, feat-275-svg Task
+  250.100).
 
 Report: the layout violations first (one block each: the file named with
 ``layout violation: <defect>; correct path: <path>`` -- the correct path
@@ -228,7 +238,11 @@ file name's own uuid prefix (``docs/req/de/deadbeef-...-x.md``) -- both
 lines name both readings: an ``en`` document whose language directory is
 missing (``docs/req/en/de/...``), or a ``de`` variant whose shard
 directory is missing (``docs/req/de/de/...``) -- feat-245 Phase 210, CR3
-+ CR7),
++ CR7. A ``wrong suffix`` violation names the suffix found and the
+domain's own one, ``layout violation: wrong suffix <found>; <type>
+documents end in <suffix>``, followed by ``fix it: git mv <path> <path
+with the domain's suffix> if the file belongs to <type>, or move it to the
+directory of its own type`` -- feat-275-svg Task 250.100),
 then every failing ``(path, error)`` pair is printed (the error is the
 caught exception's own text, verbatim), each followed by its repair
 pointer: ``/repair {type} {id}`` with the id derived from the path (the
@@ -241,6 +255,21 @@ invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
 non-domain-dir and unrecognized-layout skips, and ``layout`` the layout
 violations (never parsed, never in ``linted``).
+
+**``svg`` (feat-275-svg Task 160.120, REQ-020).** The ``svg`` domain is linted
+like every other UUID domain, with its registered file suffix ``.svg``
+(``WholeBodyDomain.suffix``) wherever this docstring says ``.md`` for the
+sharded shape and the sweeps: a ``docs/svg/<lang>/<2-hex>/<file>.svg`` file
+is fully parsed through the registry's ``parse_text`` adapter (``parse_svg``;
+no ``svg`` branch here; any other suffix at that shard position, ``.md``
+included, is a ``wrong suffix`` layout violation, as is an ``.svg`` file at a
+markdown domain's shard position -- Task 250.100), read with the same ``read_text(encoding="utf-8")``
+as a markdown document (an invalid-UTF-8 file is the same ``not valid
+utf-8`` failure), a failure carries ``/repair svg <id>``, every other
+position under ``docs/svg/`` is a layout violation (never parsed), and the
+``--type svg``/``--all`` sweeps enumerate the sharded ``*.svg`` files. The
+not-adopted ``error`` depends on the content only, so it is byte-identical
+to the ``list_svg`` failed row and the ``get_svg`` ``ParseFailureResult``.
 """
 
 from __future__ import annotations
@@ -337,8 +366,15 @@ _MIN_SEGMENTS_FROM_DOCS = 3
 #: the one ambiguous misplacement (see :func:`_ambiguous_language`).
 _AMBIGUOUS_INNER_DEPTH = 1
 
-#: The glob of the markdown files directly inside one directory.
-_MD_GLOB = "*.md"
+#: The layout-violation kind of a file at a valid shard position whose
+#: suffix is not its domain's registered suffix (feat-275-svg Task 250.100).
+_WRONG_SUFFIX = "wrong suffix"
+
+#: The glob template of a domain's document files at any depth below a
+#: directory (the ``--dir`` probe of :func:`_dir_sweep_paths`), filled with
+#: the domain's registered file suffix (``WholeBodyDomain.suffix``: ``.md``
+#: for every markdown domain -- feat-275 Task 110.110).
+_SUFFIX_GLOB = "*{suffix}"
 
 
 @dataclass(frozen=True)
@@ -374,7 +410,8 @@ class _RegistryBacked:
             The sharded domains' all-languages listing (``general.tools.
             _doc_paths.iter_doc_paths_all_languages``): the union of the
             sharded listings of ``en/`` plus every shape-valid language
-            directory under the domain base (Task 150.155).
+            directory under the domain base (Task 150.155); called with the
+            domain's registered ``suffix`` keyword (feat-275 Task 110.110).
         language_for_doc_path:
             The position-relative language derivation (``general.tools.
             _doc_paths.language_for_doc_path``): the path's first
@@ -398,7 +435,7 @@ class _RegistryBacked:
     uuid_domains: tuple[str, ...]
     whole_body_domain: Callable[[str], Any]
     domain_base_dir: Callable[[str], Path]
-    iter_all_languages: Callable[[Path], Iterator[Path]]
+    iter_all_languages: Callable[..., Iterator[Path]]
     language_for_doc_path: Callable[[Path, Path], str | None]
     caught_exceptions: tuple[type[Exception], ...]
     default_docs_root: Path
@@ -489,8 +526,8 @@ class _LayoutViolation:
         kind:
             The placement defect: ``missing language directory``,
             ``missing (valid) language directory``, ``missing shard
-            directory``, ``non-hex shard``, or ``deeper than one shard
-            level``.
+            directory``, ``non-hex shard``, ``deeper than one shard
+            level``, or :data:`_WRONG_SUFFIX` (feat-275-svg Task 250.100).
         correct_path:
             The path the file SHOULD live at: concrete
             (``docs/<type>/<lang>/<shard>/<file>.md``) when the file name
@@ -511,6 +548,12 @@ class _LayoutViolation:
             variant whose shard directory is missing), or ``None``.
         variant_move_target:
             The second reading's ``git mv`` target, or ``None``.
+        expected_suffix:
+            ``None`` for every placement defect. For a
+            :data:`_WRONG_SUFFIX` violation the domain's registered suffix
+            (``WholeBodyDomain.suffix``); ``correct_path`` and
+            ``move_target`` then hold the path renamed to that suffix (the
+            rename target in the form of the path as given).
     """
 
     path: Path
@@ -521,6 +564,7 @@ class _LayoutViolation:
     variant_language: str | None = None
     variant_correct_path: str | None = None
     variant_move_target: str | None = None
+    expected_suffix: str | None = None
 
 
 def _registry_backed() -> _RegistryBacked:
@@ -543,7 +587,12 @@ def _registry_backed() -> _RegistryBacked:
         iter_doc_paths_all_languages,
         language_for_doc_path,
     )
-    from ..general.tools._domains import ALL_DOMAINS, FEAT, UUID_DOMAINS, whole_body_domain  # noqa: PLC0415
+    from ..general.tools._domains import (  # noqa: PLC0415
+        ALL_DOMAINS,
+        FEAT,
+        UUID_DOMAINS,
+        whole_body_domain,
+    )
 
     result = _RegistryBacked(
         feat=FEAT,
@@ -831,12 +880,14 @@ def _docs_anchor(path: Path, cwd: Path, docs_root: Path | None = None) -> _Ancho
 
 
 def _sharded_shape(path: Path, reg: _RegistryBacked) -> tuple[str, str] | None:
-    """The root-name-independent sharded shape ``<domain>/<lang>/<2-hex>/<file>.md`` (feat-245 Phase 180, G2).
+    """The root-name-independent sharded shape ``<domain>/<lang>/<2-hex>/<file><suffix>`` (feat-245 Phase 180, G2).
 
     Matches the path's last four segments by SHAPE alone -- the domain
     name one of the registry's UUID domains, the language dir a
     shape-valid two-letter code, the shard dir exactly
-    :data:`_SHARD_DIGITS` lowercase hex characters, a ``.md`` file --
+    :data:`_SHARD_DIGITS` lowercase hex characters, a file with the
+    domain's registered suffix (``WholeBodyDomain.suffix``: ``.md`` for
+    every markdown domain, feat-275 Task 110.110) --
     independent of what the docs root is NAMED (``specdocs/req/en/ab/
     x.md`` matches like ``docs/req/en/ab/x.md``): the root-name-
     independence principle of the Phase 160 D9 decision, extended to path
@@ -844,7 +895,8 @@ def _sharded_shape(path: Path, reg: _RegistryBacked) -> tuple[str, str] | None:
 
     Args:
         path: The document's path.
-        reg: The registry-backed names (the UUID-domain set).
+        reg: The registry-backed names (the UUID-domain set, the
+            per-domain suffix).
 
     Returns:
         ``(domain, language)`` when the shape matches, ``None`` otherwise.
@@ -854,14 +906,80 @@ def _sharded_shape(path: Path, reg: _RegistryBacked) -> tuple[str, str] | None:
     parts = path.parts
     if (
         len(parts) >= 4
-        and path.suffix == ".md"
         and parts[-4] in reg.uuid_domains
+        and path.suffix == reg.whole_body_domain(parts[-4]).suffix
         and _LANG_DIR_PATTERN.fullmatch(parts[-3]) is not None
         and _SHARD_DIR_PATTERN.fullmatch(parts[-2]) is not None
     ):
         result: tuple[str, str] | None = (parts[-4], parts[-3])
         return result
     result = None
+    return result
+
+
+def _shard_position_domain(path: Path, reg: _RegistryBacked) -> str | None:
+    """The UUID domain of a root-name-independent shard position WHATEVER the file suffix (Task 250.100).
+
+    The shape of :func:`_sharded_shape` without its suffix condition:
+    ``<domain>/<lang>/<2-hex>/<file>``, the domain one of the registry's
+    UUID domains. Used only to report a foreign-suffix file at such a
+    position as a :data:`_WRONG_SUFFIX` layout violation.
+
+    Args:
+        path: The file's path.
+        reg: The registry-backed names (the UUID-domain set).
+
+    Returns:
+        The domain, or ``None`` when the path is no shard position.
+    """
+    assert isinstance(path, Path), type(path)
+    assert isinstance(reg, _RegistryBacked), type(reg)
+    parts = path.parts
+    if (
+        len(parts) >= 4
+        and parts[-4] in reg.uuid_domains
+        and _LANG_DIR_PATTERN.fullmatch(parts[-3]) is not None
+        and _SHARD_DIR_PATTERN.fullmatch(parts[-2]) is not None
+    ):
+        result: str | None = parts[-4]
+        return result
+    result = None
+    return result
+
+
+def _wrong_suffix_violation(doc_type: str, path: Path, reg: _RegistryBacked) -> _LayoutViolation | None:
+    """The :data:`_WRONG_SUFFIX` violation of a file at a valid shard position of ``doc_type``, or ``None``.
+
+    feat-275-svg Task 250.100 (full review E1): no tool of the domain lists
+    a file whose suffix is not the domain's registered suffix, so parsing it
+    as the domain's type and printing a ``/repair`` pointer led nowhere.
+    The caller has established the valid shard position; this function
+    compares the suffix only.
+
+    Args:
+        doc_type: The registered UUID domain of the shard position.
+        path: The file's path (as given).
+        reg: The registry-backed names (the per-domain suffix).
+
+    Returns:
+        The violation, or ``None`` when the suffix is the domain's own.
+    """
+    assert isinstance(doc_type, str), type(doc_type)
+    assert isinstance(path, Path), type(path)
+    assert isinstance(reg, _RegistryBacked), type(reg)
+    expected = reg.whole_body_domain(doc_type).suffix
+    if path.suffix == expected:
+        result: _LayoutViolation | None = None
+        return result
+    renamed = path.with_suffix(expected)
+    result = _LayoutViolation(
+        path=path,
+        doc_type=doc_type,
+        kind=_WRONG_SUFFIX,
+        correct_path=str(renamed),
+        move_target=str(renamed),
+        expected_suffix=expected,
+    )
     return result
 
 
@@ -1050,8 +1168,11 @@ def _layout_violation(doc_type: str, path: Path, anchor: _Anchor, reg: _Registry
     Returns:
         The violation (the defect kind, the correct path and the move
         target; both readings in the ambiguous case of
-        :func:`_ambiguous_language`), or ``None`` for the valid sharded
-        placement.
+        :func:`_ambiguous_language`; the :data:`_WRONG_SUFFIX` violation
+        of :func:`_wrong_suffix_violation` for the valid sharded placement
+        with a suffix the domain does not own -- feat-275-svg Task
+        250.100), or ``None`` for the valid sharded placement with the
+        domain's own suffix.
     """
     assert isinstance(doc_type, str), type(doc_type)
     assert isinstance(path, Path), type(path)
@@ -1062,7 +1183,7 @@ def _layout_violation(doc_type: str, path: Path, anchor: _Anchor, reg: _Registry
     inner = layout[1]
     defect = _placement_defect(inner)
     if defect is None:
-        result: _LayoutViolation | None = None
+        result: _LayoutViolation | None = _wrong_suffix_violation(doc_type, path, reg)
         return result
     doc_id = _derive_id(doc_type, path, reg)
     domain_dir = _domain_dir(path, inner)
@@ -1120,7 +1241,11 @@ def _layout_violation_lines(violation: _LayoutViolation) -> tuple[str, str]:
     Line 1 names the defect and the correct path; line 2 is the move
     instruction (:func:`_move_command`) -- a misplaced file is not repaired
     by ``/repair``, which cannot find it. In the ambiguous case
-    (:func:`_ambiguous_language`) both lines name both readings.
+    (:func:`_ambiguous_language`) both lines name both readings. A
+    :data:`_WRONG_SUFFIX` violation names the suffix found and the domain's
+    own, then the two ways out: the rename (when the file is a document of
+    the domain) or the move to its own type's directory (feat-275-svg Task
+    250.100).
 
     Args:
         violation: The layout violation.
@@ -1130,7 +1255,14 @@ def _layout_violation_lines(violation: _LayoutViolation) -> tuple[str, str]:
     """
     assert isinstance(violation, _LayoutViolation), type(violation)
     head = f"✗ {violation.path} ({violation.doc_type}): layout violation: "
-    if violation.variant_language is None:
+    if violation.expected_suffix is not None:
+        found = violation.path.suffix or "(none)"
+        first = f"{head}{violation.kind} {found}; {violation.doc_type} documents end in {violation.expected_suffix}"
+        second = (
+            f"  fix it: git mv {shlex.quote(str(violation.path))} {shlex.quote(violation.move_target)} if the file "
+            f"belongs to {violation.doc_type}, or move it to the directory of its own type"
+        )
+    elif violation.variant_language is None:
         first = f"{head}{violation.kind}; correct path: {violation.correct_path}"
         second = f"  move it: {_move_command(violation.path, violation.move_target)}"
     else:
@@ -1161,7 +1293,12 @@ def _infer_type(path: Path, anchor: _Anchor, reg: _RegistryBacked) -> str | None
     skipped by the gate, both before this function decides the type,
     unless -- for an un-rooted anchor only -- a later rule matches);
     (2) the root-name-independent sharded shape ``<domain>/<lang>/
-    <2-hex>/<file>.md`` by shape alone (:func:`_sharded_shape` --
+    <2-hex>/<file>.md`` by shape alone, the file suffix the domain's
+    registered one (:func:`_sharded_shape` -- feat-275 Task 110.110; a
+    foreign-suffix file at a rule (1) or (2) shard position never reaches
+    this function's result, the gate reports it as a ``wrong suffix``
+    layout violation first -- Task 250.100; rule (3) stays
+    suffix-independent --
     feat-245 Phase 180, G2: ``specdocs/req/en/ab/x.md`` is ``req``
     under a ``SPECMGR_DOCS_DIR`` root of any name); (3) the containing
     directory's name is a member of the registry's ``ALL_DOMAINS`` (a
@@ -1235,7 +1372,9 @@ def _all_languages_paths_for(doc_type: str, reg: _RegistryBacked) -> Iterator[Pa
     domain's own base directory (``doc_domain_base_dir`` -- the
     ``docs/<type>/`` parent of every per-language directory), i.e. the
     sharded listing of ``en/`` plus the sharded listing of every other
-    shape-valid ``{language}/`` directory under it. A variant document
+    shape-valid ``{language}/`` directory under it, of the files with the
+    domain's registered suffix (``WholeBodyDomain.suffix``, feat-275 Task
+    110.110). A variant document
     in any language directory is therefore linted by the ``--type T``/
     ``--all`` sweep exactly like its EN file (each sweep item parsed in
     its own language, derived position-relative to the domain's
@@ -1260,7 +1399,8 @@ def _all_languages_paths_for(doc_type: str, reg: _RegistryBacked) -> Iterator[Pa
     """
     assert isinstance(doc_type, str), type(doc_type)
     assert isinstance(reg, _RegistryBacked), type(reg)
-    result = reg.iter_all_languages(reg.domain_base_dir(doc_type))
+    suffix = reg.whole_body_domain(doc_type).suffix
+    result = reg.iter_all_languages(reg.domain_base_dir(doc_type), suffix=suffix)
     return result
 
 
@@ -1324,6 +1464,11 @@ def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> _D
     directory nested in such a shard must not reclassify the whole
     directory):
 
+    The documents are the files with the domain's registered suffix
+    (``WholeBodyDomain.suffix``: ``.md`` for every markdown domain, the
+    spelling below -- feat-275 Task 110.110); the probe and the messages
+    name that suffix.
+
     * a directory that directly holds a two-hex directory with a ``.md``
       document (``<dir>/<2-hex>/<file>.md``) is ONE language directory, and
       that reading wins: its sharded listing is swept, in the language its
@@ -1358,6 +1503,7 @@ def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> _D
     assert isinstance(directory, Path), type(directory)
     assert directory.is_dir(), directory
     assert isinstance(reg, _RegistryBacked), type(reg)
+    suffix = reg.whole_body_domain(doc_type).suffix
     # the documents of the language reading: <dir>/<2-hex>/<file>.md
     direct = list(_iter_paths_for(doc_type, directory, reg))
     # the documents of the domain reading: <dir>/<lang>/<2-hex>/<file>.md, per language directory
@@ -1368,8 +1514,8 @@ def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> _D
             if documents:
                 by_language.append((entry, documents))
     expected = (
-        f"expected a domain directory ({directory}/<lang>/<2-hex-shard>/<file>.md) or one language "
-        f"directory ({directory}/<2-hex-shard>/<file>.md)"
+        f"expected a domain directory ({directory}/<lang>/<2-hex-shard>/<file>{suffix}) or one language "
+        f"directory ({directory}/<2-hex-shard>/<file>{suffix})"
     )
     if direct:
         # a language directory that cannot be a shard of the language reading contradicts that reading
@@ -1395,10 +1541,13 @@ def _dir_sweep_paths(doc_type: str, directory: Path, reg: _RegistryBacked) -> _D
             items=tuple((path, entry.name) for entry, documents in by_language for path in documents),
         )
         return result
-    if next(directory.rglob(_MD_GLOB), None) is not None:
+    if next(directory.rglob(_SUFFIX_GLOB.format(suffix=suffix)), None) is not None:
         result = _DirSweep(
             items=(),
-            error=f"--dir {directory}: the directory holds .md files but no document in the sharded layout; {expected}",
+            error=(
+                f"--dir {directory}: the directory holds {suffix} files but no document in the sharded layout; "
+                f"{expected}"
+            ),
         )
         return result
     result = _DirSweep(items=())
@@ -1688,10 +1837,11 @@ def lint(
         typer.Option(
             "--dir",
             help="The directory to sweep instead of the default; it must exist. For a sharded domain it is "
-            "classified by the documents it holds: one language directory (<dir>/<2-hex-shard>/<file>.md) is "
+            "classified by the documents it holds (<file> with the domain's suffix: .md, .svg for svg): one "
+            "language directory (<dir>/<2-hex-shard>/<file>) is "
             "swept in the language its name gives (canonical when the name is no language code), a domain "
-            "directory (<dir>/<lang>/<2-hex-shard>/<file>.md) in every language; a directory that holds .md "
-            "files but no document in that layout, or documents in both readings, is a usage error. feat "
+            "directory (<dir>/<lang>/<2-hex-shard>/<file>) in every language; a directory that holds files "
+            "with that suffix but no document in that layout, or documents in both readings, is a usage error. feat "
             "keeps its folder listing. Valid only with --type and without explicit paths: it applies to the "
             "--type sweep only.",
         ),
@@ -1767,7 +1917,9 @@ def lint(
     # domain file that misses the sharded placement is a layout violation
     # (its own result class, exit 2, never parsed -- feat-245 Phase 120,
     # REQ-006); a docs-anchored NON-domain file is skipped and counted
-    # (exit 0) -- the non-domain-dir behavior at every depth.
+    # (exit 0) -- the non-domain-dir behavior at every depth. A file at a
+    # valid shard position whose suffix is not the domain's own is a
+    # ``wrong suffix`` layout violation (feat-275-svg Task 250.100).
     items: list[_WorkItem] = []
     pre_failures: list[_Failure] = []
     layout_violations: list[_LayoutViolation] = []
@@ -1808,6 +1960,17 @@ def lint(
                 # (feat-245 Phase 210, CR1).
                 skipped += 1
                 continue
+        if doc_type is None and type is None and anchor.layout is None:
+            # A foreign-suffix file at a root-name-independent shard
+            # position (feat-275-svg Task 250.100): a layout violation,
+            # never an unrecognized layout and never parsed. Only without
+            # --type: the override replaces this inference rule.
+            shard_domain = _shard_position_domain(path, reg)
+            if shard_domain is not None:
+                violation = _wrong_suffix_violation(shard_domain, path, reg)
+                if violation is not None:
+                    layout_violations.append(violation)
+                    continue
         if doc_type is None:
             doc_type = type if type is not None else _infer_type(path, anchor, reg)
             if doc_type is None:
@@ -1816,7 +1979,8 @@ def lint(
                 else:
                     path_errors.append(
                         f"{path_str}: unrecognized layout (expected the sharded shape docs/<type>/<lang>/"
-                        "<2-hex>/<file>.md, a path under a directory named after a registered type, or "
+                        "<2-hex>/<file>.md (<file>.svg for svg), a path under a directory named after a "
+                        "registered type, or "
                         "feat/<id>/README.md); use --type to override or --skip-unrecognized to skip"
                     )
                 continue

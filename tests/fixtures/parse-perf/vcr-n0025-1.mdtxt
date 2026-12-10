@@ -1,0 +1,179 @@
+---
+created: '2025-03-01T08:50:37.462Z'
+id: 00000000-0000-4000-8286-000000000028
+status: progress
+type: vcr
+updated: '2025-03-14T19:23:51.078Z'
+version: 1.0.0
+---
+
+# API Key Revocation Latency Verification
+
+## Verifies
+
+<!-- Cross-referenced during the feat-32-sysrs gap-analysis review. -->
+
+REQ 4f2a1b3c-8d5e-4a91-9c72-1e6f8a2b3c4d: Revoke API key within 1s of agent action
+
+Confirms that a support agent revoking a compromised partner API key
+closes the exposure window fast enough to meet the 1-second
+performance requirement.
+
+## Coverage
+
+partial
+
+## Acceptance Criteria
+
+### AC-001 (Test): The revoke endpoint returns 204 within 1s under nominal load
+
+95th-percentile latency from revoke request to `204 No Content` response
+stays below 1000 ms, measured under a simulated 50 req/s background
+load.
+
+#### Test Steps
+
+1. Issue a new API key via `POST /keys`.
+2. Submit `POST /keys/{id}/revoke` and start a timer.
+3. Record the wall-clock time to the `204 No Content` response.
+4. Repeat 100 times under the simulated background load; assert the
+   95th-percentile latency is below 1000 ms.
+
+### AC-002 (Analysis): The latency budget is achievable given gateway overhead
+
+A static review of the API gateway's measured per-hop overhead
+(routing, auth, audit-log write) confirms the 1s budget leaves adequate
+margin under expected load, without needing a dedicated test run.
+
+### AC-003 (Inspection): The revoke handler has a well-formed not-found error path
+
+#### Test Steps
+
+1. Review the `revoke_key` handler source for a not-found branch.
+2. Confirm the returned error body matches the documented error
+   contract (`code`, `message`, `request_id`).
+
+### AC-004 (Special): The revocation audit-log format is compliance-certified
+
+Sign-off from the internal Security Compliance review board that the
+audit-log entries written on revocation satisfy the retention/format
+policy. Tracked separately from AC-001..003 since it is a formal
+certification step, not something this document's author can verify
+directly.
+
+## More Information
+
+Verification performed against the staging gateway (build
+2026.08.30-rc3). AC-004's Security Compliance sign-off is still
+pending, which is why `## Coverage` above is `partial` rather than
+`full`.
+
+## Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-08-31 07:40:12.500+02:00 - Initial draft created
+
+Initial verification case drafted for the API key revocation latency
+requirement. AC-001..003 executed against staging; AC-004 (Security
+Compliance certification) still outstanding.
+
+### 2026-08-31 07:00:00.000+02:00 - Synthetic update 0000
+
+Synthetic update entry 0000, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:59:00.000+02:00 - Synthetic update 0001
+
+Synthetic update entry 0001, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:58:00.000+02:00 - Synthetic update 0002
+
+Synthetic update entry 0002, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:57:00.000+02:00 - Synthetic update 0003
+
+Synthetic update entry 0003, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:56:00.000+02:00 - Synthetic update 0004
+
+Synthetic update entry 0004, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:55:00.000+02:00 - Synthetic update 0005
+
+Synthetic update entry 0005, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:54:00.000+02:00 - Synthetic update 0006
+
+Synthetic update entry 0006, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:53:00.000+02:00 - Synthetic update 0007
+
+Synthetic update entry 0007, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:52:00.000+02:00 - Synthetic update 0008
+
+Synthetic update entry 0008, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:51:00.000+02:00 - Synthetic update 0009
+
+Synthetic update entry 0009, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:50:00.000+02:00 - Synthetic update 0010
+
+Synthetic update entry 0010, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:49:00.000+02:00 - Synthetic update 0011
+
+Synthetic update entry 0011, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:48:00.000+02:00 - Synthetic update 0012
+
+Synthetic update entry 0012, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:47:00.000+02:00 - Synthetic update 0013
+
+Synthetic update entry 0013, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:46:00.000+02:00 - Synthetic update 0014
+
+Synthetic update entry 0014, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:45:00.000+02:00 - Synthetic update 0015
+
+Synthetic update entry 0015, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:44:00.000+02:00 - Synthetic update 0016
+
+Synthetic update entry 0016, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:43:00.000+02:00 - Synthetic update 0017
+
+Synthetic update entry 0017, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:42:00.000+02:00 - Synthetic update 0018
+
+Synthetic update entry 0018, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:41:00.000+02:00 - Synthetic update 0019
+
+Synthetic update entry 0019, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:40:00.000+02:00 - Synthetic update 0020
+
+Synthetic update entry 0020, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:39:00.000+02:00 - Synthetic update 0021
+
+Synthetic update entry 0021, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:38:00.000+02:00 - Synthetic update 0022
+
+Synthetic update entry 0022, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:37:00.000+02:00 - Synthetic update 0023
+
+Synthetic update entry 0023, added to grow the document for the parse benchmark.
+
+### 2026-08-31 06:36:00.000+02:00 - Synthetic update 0024
+
+Synthetic update entry 0024, added to grow the document for the parse benchmark.

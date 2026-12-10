@@ -63,7 +63,7 @@ and the create-versus-update and guard semantics the ``translate_artifact``
 prompt reads first (its sibling resource template
 ``specmgr://i18n/headings/{language}`` serves a language's heading-mapping
 table as JSON, so the flow needs no host file tool); cross-cutting like
-``dtais``/``rasci``, since it spans the thirteen i18n-eligible domains. ``harness_bundle``
+``dtais``/``rasci``, since it spans the fourteen i18n-eligible domains. ``harness_bundle``
 registers the specmgr harness bundle resource (``specmgr://harness-bundle``,
 feat-167-mcp-lifecycle-commands-2 Phase 130, REQ-007/008) -- the single
 generated package-data file ``general/data/general_harness_bundle.json``

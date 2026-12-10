@@ -123,6 +123,17 @@ git does not track empty directories, every read path here treats it as
 no files, and pruning would race a concurrent ``create_<d>`` of a
 different id in the same shard (the locks are per id, not per shard).
 
+**A per-domain file suffix (feat-275, Task 110.100).** The write-path
+helpers (:func:`sharded_doc_path`, :func:`sharded_variant_path`,
+:func:`new_variant_path`, :func:`assert_variant_absent`), the listings
+(:func:`iter_doc_paths`, :func:`iter_doc_paths_all_languages`) and the id
+resolution (:func:`find_doc_path_by_id`, :func:`find_parse_failure`) take a
+keyword-only ``suffix`` (default :data:`DEFAULT_DOC_SUFFIX`, ``.md``), so a
+domain whose documents are not markdown (``svg``) uses the same sharded
+layout with its own suffix. Every markdown call site keeps the default,
+whose behavior is unchanged; the per-domain value is stated once, in the
+registry (``general.tools._domains.WholeBodyDomain.suffix``).
+
 **A companion :func:`find_parse_failure` surfaces the parse-failure a skipped id
 encodes (feat-150-mcp-lifecycle-commands Phase 1a, DEC
 9080b37c-82b3-4f63-81f1-79641d0bf14c).** :func:`find_doc_path_by_id`'s
@@ -172,6 +183,22 @@ No document file found matching the given id, under a given base directory.
 
 ## Functions
 
+### `_assert_suffix(suffix: 'str') -> 'None'`
+
+Assert that ``suffix`` is a document file suffix of the accepted shape (feat-275, Task 110.100).
+
+A program invariant (conventions Rule 2): the suffix is a registry
+constant (``WholeBodyDomain.suffix``), never caller input, so a wrong
+value is a programming error. Accepted: a leading dot followed by one or
+more ASCII letters or digits (:data:`_SUFFIX_PATTERN`, e.g. ``".md"``,
+``".svg"``) -- no path separator, no second dot, no glob metacharacter.
+
+Parameters
+----------
+suffix:
+    The document file suffix to check.
+
+
 ### `_docs_root() -> 'Path'`
 
 Return the configured documents root directory, without creating it.
@@ -205,7 +232,7 @@ Path
     ``base_dir / shard_token(id_) / source_path.name``.
 
 
-### `assert_variant_absent(base_dir: 'Path', id_: 'str', language: 'str', type_name: 'str', label: 'str', target_path: 'Path', find_path_fn: 'Callable[[Path, str], Path]', read_fn: 'Callable[[Path], _DocT]') -> 'None'`
+### `assert_variant_absent(base_dir: 'Path', id_: 'str', language: 'str', type_name: 'str', label: 'str', target_path: 'Path', find_path_fn: 'Callable[[Path, str], Path]', read_fn: 'Callable[[Path], _DocT]', *, suffix: 'str' = '.md') -> 'None'`
 
 Raise ``FileExistsError`` when the ``language`` variant of document ``id_`` already exists, in ANY shard.
 
@@ -252,6 +279,9 @@ find_path_fn:
     ``LookupError`` subclass when no parseable document has ``id_``.
 read_fn:
     The domain's cache-backed ``read_<d>`` (for :func:`find_parse_failure`).
+suffix:
+    The domain's document file suffix (:data:`DEFAULT_DOC_SUFFIX` by
+    default; feat-275 Task 110.100), passed to :func:`find_parse_failure`.
 
 Raises
 ------
@@ -358,7 +388,7 @@ Path
     ``type_name`` documents (in the given language).
 
 
-### `find_doc_path_by_id(base_dir: 'Path', id_: 'str', read_fn: 'Callable[[Path], _DocT]', get_id_fn: 'Callable[[_DocT], str | None]', reconcile_fn: 'Callable[[Iterable[Path]], None] | None' = None) -> 'Path'`
+### `find_doc_path_by_id(base_dir: 'Path', id_: 'str', read_fn: 'Callable[[Path], _DocT]', get_id_fn: 'Callable[[_DocT], str | None]', reconcile_fn: 'Callable[[Iterable[Path]], None] | None' = None, *, suffix: 'str' = '.md') -> 'Path'`
 
 Resolve an ``id`` to its on-disk file path, for any doc type.
 
@@ -421,6 +451,9 @@ reconcile_fn:
     ``req.tools._cache.reconcile_req_cache``, REQ-005). ``None`` (the
     default) skips reconciliation entirely -- e.g. for a domain that
     has not yet wired a cache through this function.
+suffix:
+    The document file suffix of the listing (:data:`DEFAULT_DOC_SUFFIX`
+    by default; feat-275 Task 110.100), passed to :func:`iter_doc_paths`.
 
 Returns
 -------
@@ -433,7 +466,7 @@ DocNotFoundError
     If no file's parsed id matches ``id_``.
 
 
-### `find_parse_failure(base_dir: 'Path', id_: 'str', read_fn: 'Callable[[Path], _DocT]') -> 'tuple[Path, str] | None'`
+### `find_parse_failure(base_dir: 'Path', id_: 'str', read_fn: 'Callable[[Path], _DocT]', *, suffix: 'str' = '.md') -> 'tuple[Path, str] | None'`
 
 Resolve the parse-failure for an id whose on-disk file exists but is unparseable.
 
@@ -496,6 +529,9 @@ read_fn:
     The domain's own cache-backed reader (e.g. ``req.tools._cache.
     read_req``) -- the same callable the domain's ``list_<d>`` tool reads
     with, so the captured ``str(exc)`` matches its failed row.
+suffix:
+    The document file suffix of the listing (:data:`DEFAULT_DOC_SUFFIX`
+    by default; feat-275 Task 110.100), passed to :func:`iter_doc_paths`.
 
 Returns
 -------
@@ -505,9 +541,9 @@ tuple[Path, str] | None
     vanished file, or a name-matching file that parses cleanly).
 
 
-### `iter_doc_paths(base_dir: 'Path') -> 'Iterator[Path]'`
+### `iter_doc_paths(base_dir: 'Path', *, suffix: 'str' = '.md') -> 'Iterator[Path]'`
 
-Yield the sharded listing of ``base_dir``: every ``*.md`` file in a two-hex shard directory directly below it.
+Yield the sharded listing of ``base_dir``: every ``*{suffix}`` file in a two-hex shard directory below it.
 
 The per-language scan primitive (feat-245, REQ-003): called with a
 language's own base directory (``docs/{type}/{language}/`` -- ``en``
@@ -538,11 +574,18 @@ listing never yields a variant file -- by directory layout, with no
 glob-shape argument needed (REQ-013/ACC-014, DEC 38efdb66 item 8,
 re-stated for the uniform layout).
 
+The file suffix is ``.md`` by default; ``suffix`` (feat-275 Task
+110.100) lists another domain's documents (``.svg``) with the same
+shard-only rules, and never a file of another suffix.
+
 Parameters
 ----------
 base_dir:
     The language's own base directory to scan for its sharded
-    ``*.md`` listing, e.g. ``docs/req/en``.
+    ``*{suffix}`` listing, e.g. ``docs/req/en``.
+suffix:
+    The document file suffix to list (:data:`DEFAULT_DOC_SUFFIX` by
+    default; the domain's ``WholeBodyDomain.suffix``).
 
 Returns
 -------
@@ -550,9 +593,9 @@ Iterator[Path]
     An iterator over the matching paths, sorted by relative path.
 
 
-### `iter_doc_paths_all_languages(base_dir: 'Path') -> 'Iterator[Path]'`
+### `iter_doc_paths_all_languages(base_dir: 'Path', *, suffix: 'str' = '.md') -> 'Iterator[Path]'`
 
-Yield the domain-wide live ``*.md`` listing: the sharded listing of every language directory.
+Yield the domain-wide live ``*{suffix}`` listing: the sharded listing of every language directory.
 
 The reconcile-on-scan counterpart of the uniform sharded layout
 (feat-245, refining DEC 38efdb66 item 9): a domain's documents live in
@@ -574,6 +617,10 @@ Parameters
 base_dir:
     The domain's own base directory, e.g. ``docs/dec``
     (:func:`doc_domain_base_dir`).
+suffix:
+    The document file suffix to list (:data:`DEFAULT_DOC_SUFFIX` by
+    default; feat-275 Task 110.100), passed to every
+    :func:`iter_doc_paths` call.
 
 Returns
 -------
@@ -656,7 +703,7 @@ str | None
     position (canonical parse).
 
 
-### `new_variant_path(base_dir: 'Path', source_path: 'Path', id_: 'str', language: 'str', type_name: 'str', label: 'str', find_path_fn: 'Callable[[Path, str], Path]', read_fn: 'Callable[[Path], _DocT]') -> 'Path'`
+### `new_variant_path(base_dir: 'Path', source_path: 'Path', id_: 'str', language: 'str', type_name: 'str', label: 'str', find_path_fn: 'Callable[[Path, str], Path]', read_fn: 'Callable[[Path], _DocT]', *, suffix: 'str' = '.md') -> 'Path'`
 
 Return the path a NEW language variant is written to: guard first, then create the shard directory.
 
@@ -688,6 +735,10 @@ find_path_fn:
     The domain's ``find_<d>_path(base_dir, id_)``.
 read_fn:
     The domain's cache-backed ``read_<d>``.
+suffix:
+    The domain's document file suffix (:data:`DEFAULT_DOC_SUFFIX` by
+    default; feat-275 Task 110.100): the EN source's basename must end
+    with it, and the guard's parse-failure probe lists files of it.
 
 Returns
 -------
@@ -726,16 +777,17 @@ str
     characters).
 
 
-### `sharded_doc_path(base_dir: 'Path', id_: 'str', slug: 'str') -> 'Path'`
+### `sharded_doc_path(base_dir: 'Path', id_: 'str', slug: 'str', *, suffix: 'str' = '.md') -> 'Path'`
 
-Return the sharded document path ``base_dir/{shard}/{id_}-{slug}.md``, creating the shard directory.
+Return the sharded document path ``base_dir/{shard}/{id_}-{slug}{suffix}``, creating the shard directory.
 
 The single shared write-path layout helper every ``create_<d>`` tool
 builds its target over (feat-245, REQ-001/REQ-002/REQ-005):
 ``base_dir`` is the language's own directory (``doc_base_dir(type,
 language)`` -- ``docs/{type}/{language}/``, ``en`` included), the shard
 subdirectory is named by :func:`shard_token` (the id's first
-:data:`SHARD_DIGITS` characters), and the file name is ``{id_}-{slug}.md``
+:data:`SHARD_DIGITS` characters), and the file name is ``{id_}-{slug}{suffix}``
+(``.md`` by default; feat-275 Task 110.100 added ``suffix``)
 -- **no** ``{type}-`` prefix (the prefix-less naming convention, REQ-002).
 Creates the shard directory (and the language directory, if missing) so
 the caller can write the file directly; the returned path itself is not
@@ -749,15 +801,19 @@ id_:
     The document's uuid (the shard is derived from it, and it leads the
     file name).
 slug:
-    The title slug the file name ends with (``slugify``'s output).
+    The title slug the file name ends with (``slugify``'s output), before
+    the suffix.
+suffix:
+    The document file suffix (:data:`DEFAULT_DOC_SUFFIX` by default; the
+    domain's ``WholeBodyDomain.suffix``).
 
 Returns
 -------
 Path
-    ``base_dir / shard_token(id_) / f"{id_}-{slug}.md"``.
+    ``base_dir / shard_token(id_) / f"{id_}-{slug}{suffix}"``.
 
 
-### `sharded_variant_path(base_dir: 'Path', source_path: 'Path', id_: 'str') -> 'Path'`
+### `sharded_variant_path(base_dir: 'Path', source_path: 'Path', id_: 'str', *, suffix: 'str' = '.md') -> 'Path'`
 
 Return a language variant's sharded path ``base_dir/{shard}/{source_path.name}``, creating the shard directory.
 
@@ -786,6 +842,10 @@ source_path:
     The resolved path of the EN source document (its basename is reused).
 id_:
     The shared document id (the shard is derived from it).
+suffix:
+    The document file suffix the EN source's basename must end with
+    (:data:`DEFAULT_DOC_SUFFIX` by default; the domain's
+    ``WholeBodyDomain.suffix`` -- feat-275 Task 110.100).
 
 Returns
 -------

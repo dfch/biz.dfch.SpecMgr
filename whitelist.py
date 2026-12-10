@@ -96,6 +96,10 @@ _.validate_level
 _.validate_status
 _.validate_step_references_resolve_and_are_unique
 _.validate_steps_numbered_contiguously
+# `SvgFrontmatter`'s own validators (feat-275-svg Phase 100): the mandatory canonical-UUID `id`
+# check and the `]]>` value check of the specmgr block.
+_._validate_id
+_._reject_cdata_end
 
 # --- Pydantic `model_config = ConfigDict(...)` class attribute -------------------
 # Read by Pydantic's metaclass, never accessed directly from our code.
@@ -472,3 +476,29 @@ staleness_error
 # sees used in `src/` and need no entry.
 from_status
 to_status
+
+# --- feat-275-svg (Phase 100) ---------------------------------------------
+# `xml.parsers.expat` handler attributes: `svg/models/v1/_block.py` and
+# `_security.py` assign their callbacks to the parser object, and expat's C
+# code calls them during `Parse` -- vulture sees an attribute that is written
+# and never read. Genuine framework false positives, not temporary.
+_.StartElementHandler
+_.EndElementHandler
+_.CharacterDataHandler
+_.CommentHandler
+_.ProcessingInstructionHandler
+# feat-275-svg Task 210.110: `_security.py` sets the expat `namespace_prefixes` switch (read by expat's C
+# code, which then reports the prefix of every name) and the CDATA start handler.
+_.StartCdataSectionHandler
+_.namespace_prefixes
+# feat-275-svg Task 240.100: `_security.py` sets the expat namespace-declaration handler (called by expat's C
+# code for every `xmlns`/`xmlns:x` declaration, which it does not report as an attribute).
+_.StartNamespaceDeclHandler
+
+# --- feat-286-md-parse-perf (Phases 127, 131) ------------------------------
+# `models.md._markdown.clear_normalization_cache()`: empties the parser's
+# render cache so a benchmark or test starts from a cold state. Only tests and
+# the feature's benchmark scripts call it -- results never depend on the
+# cache, so `src/` itself never needs to. Kept public-in-module so those
+# callers stop reaching into the private cache structure.
+clear_normalization_cache

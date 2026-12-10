@@ -87,7 +87,8 @@ class TestFindRelatedRegistration(unittest.TestCase):
         type_prop = tool.input_schema["properties"]["type"]
 
         self.assertIn("req", type_prop["enum"])
-        self.assertEqual(len(type_prop["enum"]), 14)
+        self.assertIn("svg", type_prop["enum"])  # feat-275-svg Task 170.130
+        self.assertEqual(len(type_prop["enum"]), 15)
 
 
 class _RankedCorpusMixin:

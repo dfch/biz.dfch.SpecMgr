@@ -20,7 +20,7 @@
 """``@mcp.tool()`` wrapper: set_status (feat-22-consolidate-mutation-tools, Phase 4).
 
 The generic, cross-domain status-change tool for every document type
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``).
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``).
 It dispatches on the explicit ``type`` parameter to a private per-domain
 adapter (``_set_status_<d>``), each a **verbatim port** of the
 corresponding per-domain status tool's function body (same domain lock,
@@ -43,6 +43,18 @@ file-per-document directory scan (see
 ``general.tools._timestamps.now_timestamp()``) as every other domain --
 an earlier, deliberate divergence (a plain ``YYYY-MM-DD`` date) was
 reversed for cross-domain consistency; see that feature's Decisions Made.
+
+The ``svg`` adapter (``_set_status_svg``, feat-275-svg Task 140.100) has the
+shape of every UUID domain's adapter, but its frontmatter is the specmgr
+``metadata`` block of an SVG file, not a leading YAML block: it rewrites the
+block only (the stored file split into block and body, the unchanged body
+composed with the new frontmatter in the canonical block, the complete text
+validated in full, then the file replaced atomically), so the body stays
+byte-identical (feat-275 REQ-005, REQ-015, ACC-011). A new frontmatter whose
+specmgr block would exceed its 64 KiB limit is a caller-usage ``ValueError``
+(feat-275 Task 250.110, the guard of ``set_classification``: checked with a
+provisional frontmatter before any file access, and with the exact new
+frontmatter before the stored file is read for the rewrite; nothing written).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -88,7 +100,7 @@ An existing-but-broken document (feat-170-update-edit-parse-failure,
 GitHub issue #170, DEC b8c9bfea-6dcf-4158-bfc5-4ec17abb842f -- case 4 of
 the DEC 519d1206-4d2a-4500-9046-6db635209996 non-raising, structured-result
 workaround chain): on a target ``id`` whose only matching on-disk file
-fails to parse, each of the 14 whole-body adapters now returns the
+fails to parse, each of the 15 whole-body adapters now returns the
 non-raising :class:`~biz.dfch.specmgr.general.models.ParseFailureResult`
 (``error``/``path``/``id``) instead of raising the domain's own
 ``XNotFoundError`` -- the adapter catches the ``load_by_id`` failure
@@ -238,6 +250,15 @@ from ...set.tools._io import read_set
 from ...set.tools._lock import set_lock, set_lock_key
 from ...set.tools._paths import SetNotFoundError, set_base_dir
 from ...set.tools._write import write_set_file
+from ...svg.models.v1 import SvgFrontmatter
+from ...svg.models.v1.frontmatter import _ALLOWED_STATUSES as _SVG_ALLOWED_STATUSES
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._io import read_svg
+from ...svg.tools._lock import svg_lock, svg_lock_key
+from ...svg.tools._paths import SVG_SUFFIX, SvgNotFoundError, svg_base_dir
+from ...svg.tools._content import check_block_size, provisional_frontmatter
+from ...svg.tools._paths import SVG_TYPE_NAME
+from ...svg.tools._write import recompose_stored, write_svg_file
 from ...uc.models.v2 import UcFrontmatter
 from ...uc.models.v2.frontmatter import _ALLOWED_STATUSES as _UC_ALLOWED_STATUSES
 from ...uc.tools._io import load_by_id as load_uc_by_id
@@ -261,6 +282,11 @@ from ._timestamps import now_timestamp
 
 __all__ = ["set_status"]
 
+#: The fix an ``svg`` block-size rejection names (feat-275-svg Task 250.110).
+_SVG_BLOCK_SIZE_FIX = (
+    "shorten the classification with set_classification first (the specmgr block holds the frontmatter only)"
+)
+
 #: The generic tool's return union -- annotation-only (see module docstring).
 _SetStatusFrontmatter = (
     ReqFrontmatter
@@ -277,6 +303,7 @@ _SetStatusFrontmatter = (
     | SysrsFrontmatter
     | TxtFrontmatter
     | SetFrontmatter
+    | SvgFrontmatter
     | ParseFailureResult
     | InvalidStatusTransitionResult
 )
@@ -300,6 +327,7 @@ _ALLOWED_STATUSES_BY_TYPE: dict[str, frozenset[str]] = {
     "sysrs": _SYSRS_ALLOWED_STATUSES,
     "txt": _TXT_ALLOWED_STATUSES,
     "set": _SET_ALLOWED_STATUSES,
+    "svg": _SVG_ALLOWED_STATUSES,
 }
 
 assert set(_ALLOWED_STATUSES_BY_TYPE) == set(ALL_DOMAINS), (
@@ -1018,6 +1046,62 @@ def _set_status_set(
     return new_frontmatter
 
 
+def _set_status_svg(
+    id_: str, status: str, language: str = DEFAULT_LANGUAGE
+) -> SvgFrontmatter | ParseFailureResult | InvalidStatusTransitionResult:
+    """Replace the status of the ``svg`` document identified by ``id_`` (feat-275-svg Task 140.100).
+
+    The shape of :func:`_set_status_set` (same lock, ``load_by_id``, ``ParseFailureResult``
+    channel, no-op comparison, state-machine check and cache warming; see
+    :func:`_set_status_req` for the full semantics), with the one difference the ``svg`` format
+    forces: the frontmatter is not a leading YAML block but the specmgr ``metadata`` block, so the
+    stored file is re-read and split into its block and its body, the body is composed with the
+    new frontmatter in the canonical block and the complete text is validated in full
+    (``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
+    atomically (``write_svg_file``). The body stays byte-identical (REQ-005 P2, ACC-011); a block
+    another tool rewrote, moved or pretty-printed becomes canonical on this write. On any failure
+    nothing is written.
+
+    **Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+    value; default ``"en"``) selects the variant file: the id is scanned for in
+    ``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+    """
+
+    base_dir = svg_base_dir(language)
+    with svg_lock(svg_lock_key(id_, language)):
+        try:
+            path, existing = load_svg_by_id(base_dir, id_)
+        except SvgNotFoundError:
+            parse_failure = find_parse_failure(base_dir, id_, read_svg, suffix=SVG_SUFFIX)
+            if parse_failure is None:
+                raise
+            failure_path, failure_error = parse_failure
+            assert_within(base_dir, failure_path)
+            return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
+        assert_within(base_dir, path)
+        if existing.frontmatter.status == status:
+            return existing.frontmatter
+        transition_result = check_status_transition("svg", existing.frontmatter.status, status)
+        if transition_result is not None:
+            return transition_result
+
+        now = now_timestamp()
+        fm_data = existing.frontmatter.model_dump()
+        fm_data["status"] = status
+        fm_data["updated"] = now
+        with wrap_tool_errors(domain="svg", tool="set_status", channel=FRONTMATTER_CHANNEL):
+            new_frontmatter = SvgFrontmatter(**fm_data)
+        # the exact block, before the stored file is read for the rewrite (Task 250.110)
+        check_block_size(new_frontmatter, _SVG_BLOCK_SIZE_FIX)
+        with wrap_tool_errors(domain="svg", tool="set_status", channel=FRONTMATTER_CHANNEL):
+            text = recompose_stored(path, new_frontmatter, id_)
+        if isinstance(text, ParseFailureResult):
+            return text
+        write_svg_file(path, text)
+        read_svg(path)  # warm the cache with this write's own validated content
+    return new_frontmatter
+
+
 #: Dispatch table mapping the ``type`` value to its private adapter.
 _ADAPTERS: dict[str, Callable[[str, str], _SetStatusFrontmatter]] = {
     "req": _set_status_req,
@@ -1034,6 +1118,7 @@ _ADAPTERS: dict[str, Callable[[str, str], _SetStatusFrontmatter]] = {
     "sysrs": _set_status_sysrs,
     "txt": _set_status_txt,
     "set": _set_status_set,
+    "svg": _set_status_svg,
 }
 
 assert set(_ADAPTERS) == set(ALL_DOMAINS), (
@@ -1059,6 +1144,7 @@ _LANGUAGE_ADAPTERS: dict[str, Callable[[str, str, str], _SetStatusFrontmatter]] 
     "sysrs": _set_status_sysrs,
     "txt": _set_status_txt,
     "set": _set_status_set,
+    "svg": _set_status_svg,
 }
 
 assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
@@ -1073,7 +1159,8 @@ assert set(_LANGUAGE_ADAPTERS) == set(LANGUAGE_AWARE_DOMAINS), (
     description=(
         "Replace the status of an existing document across every domain (`type` is one of "
         f"{', '.join(ALL_DOMAINS)}), also bumping `updated` (the whole-body domains) and leaving the "
-        "body untouched. When `status` already equals the "
+        "body untouched (for `svg` only the specmgr metadata block is rewritten, in its canonical form, and "
+        "the SVG body stays byte-identical). When `status` already equals the "
         "document's current status, this is a no-op -- no write, no `updated` bump -- and still "
         "returns the same value shape a changed-status call would (issue #109). The new `status` "
         "must be one of the domain's own closed vocabulary values (see the domain's "
@@ -1132,7 +1219,7 @@ def set_status(
 
            Cross-domain generic for every document type
            (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/
-           ``vcr``/``sysrs``/``txt``/``set``);
+           ``vcr``/``sysrs``/``txt``/``set``/``svg``);
            dispatches on ``type`` to the domain's own ported adapter (same lock,
            same id resolution, same body handling, same domain not-found error).
 
@@ -1175,7 +1262,7 @@ def set_status(
            type:
                The document type / domain: one of ``req``, ``uc``, ``tsk``,
                ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-               ``vcr``, ``sysrs``, ``txt``, ``set``.
+               ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
            status:
                The new status. Must be one of the dispatched domain's own
                accepted values (see its ``XFrontmatter.status`` field).
@@ -1197,8 +1284,8 @@ def set_status(
             -------
         ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
         GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-    VcrFrontmatter | SysrsFrontmatter | InvalidStatusResult | ParseFailureResult |
-    InvalidStatusTransitionResult
+    VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+    InvalidStatusResult | ParseFailureResult | InvalidStatusTransitionResult
             On success, the updated document's frontmatter only (no body) of the
              dispatched domain type. Use the corresponding ``get_<d>`` tool to
              fetch the full document afterward. When the requested
@@ -1242,7 +1329,9 @@ def set_status(
                 malformed ``language`` (not an ISO 639-1-shaped lowercase two-letter
                 code), a non-default ``language`` with ``type`` ``feat`` (always
                 English), or a non-default ``language`` without a packaged
-                heading-mapping table.
+                heading-mapping table. For ``type`` ``svg``, also raised when the
+                new frontmatter would make the specmgr block exceed 64 KiB
+                (after the lookup, before the rewrite; nothing is written).
             pydantic.ValidationError
                 Does **not** raise for an out-of-vocabulary ``status`` -- that
                 one case is pre-checked before dispatch (see Returns above) and
@@ -1258,7 +1347,8 @@ def set_status(
                 validation in practice.
             ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
             PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-            FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+            FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+            TxtNotFoundError / SetNotFoundError / SvgNotFoundError
                 The target id is truly absent (no file on disk matches it at all)
                 -- the domain's own not-found error, unchanged from the per-domain
                 tools. An existing-but-broken document returns the non-raising
@@ -1274,6 +1364,11 @@ def set_status(
     invalid_status_result = _check_status_allowed(type, status)
     if invalid_status_result is not None:
         return invalid_status_result
+
+    # feat-275-svg Task 250.110: the svg block-size guard of set_classification, before any file
+    # access (the stored classification is unknown here; the adapter checks the exact block again).
+    if type == SVG_TYPE_NAME:
+        check_block_size(provisional_frontmatter(id, status, None), _SVG_BLOCK_SIZE_FIX)
 
     if language == DEFAULT_LANGUAGE:
         result = _ADAPTERS[type](id, status)

@@ -1,0 +1,8 @@
+@startuml
+title Status state machine
+[*] --> draft
+draft --> review
+review --> draft
+review --> final
+final --> draft
+@enduml

@@ -23,7 +23,7 @@ Thin over the feat-144-ref-artifact reference machinery (``general.tools._refere
 tool's own per-domain source-scan legs (the ``(<d>_base_dir, load_<d>_by_id)``
 pairs the tool's ``_SOURCE_LOADERS`` table holds, here re-dispatched over
 ``general.tools._domains.ALL_DOMAINS``): the reference extraction and target
-resolution semantics are inherited verbatim -- the 11-tag ``<TYPE> <id>``
+resolution semantics are inherited verbatim -- the 12-tag ``<TYPE> <id>``
 vocabulary (the UUID tags with a canonical uuid id, plus ``FEAT`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), the code-fence
 extraction caveat, and the feat dual-spelling behaviour (rulebook §3.7).
@@ -34,11 +34,11 @@ Two builders, one frozen construction semantics each (rulebook §3):
   document, its outgoing reference neighbourhood to ``depth`` (level 0 = the
   source; a level-k node is expanded only if k < depth and it resolved to an
   existing document, its body read through the domain's own read path -- the
-  cache-aware leg for the 14 whole-body domains), optionally plus the direct
+  cache-aware leg for the 15 whole-body domains), optionally plus the direct
   incoming references to the source (``reverse``: a full scan of all 14
   source domains, additive and direct-only on the incoming side, with the
   feat dual-spelling match rule).
-- :func:`build_registry_graph` -- the registry-wide graph: the same 14-domain
+- :func:`build_registry_graph` -- the registry-wide graph: the same 15-domain
   scan; every successfully parsed document is a node; every extracted
   reference an edge; a target not present as a scanned document gets its
   title via :func:`resolve_reference` (dangling ⇒ the unresolved node).
@@ -126,6 +126,9 @@ from ...txt.tools._paths import txt_base_dir
 from ...set.tools._cache import read_set
 from ...set.tools._io import load_by_id as load_set_by_id
 from ...set.tools._paths import set_base_dir
+from ...svg.tools._cache import read_svg
+from ...svg.tools._io import load_by_id as load_svg_by_id
+from ...svg.tools._paths import svg_base_dir
 from ...uc.tools._cache import read_uc
 from ...uc.tools._io import load_by_id as load_uc_by_id
 from ...uc.tools._paths import uc_base_dir
@@ -137,14 +140,17 @@ from ._doc_paths import find_parse_failure
 from ._domains import ALL_DOMAINS, FEAT, whole_body_domain
 from ._listing import DEFAULT_ERROR_TYPES
 from ._path_safety import assert_within
-from ._references import find_references, resolve_reference
-from ._splice import body_text
+from ._references import find_references, resolve_reference, source_reference_text
 
 __all__ = ["build_registry_graph", "build_source_graph"]
 
 #: The parse-failure channels the source scans skip broken documents on
 #: (rulebook §3.4): the three whole-body parse-failure channels.
 _SCAN_ERROR_TYPES: tuple[type[Exception], ...] = DEFAULT_ERROR_TYPES
+
+#: The ``svg`` domain name (feat-275-svg Task 170.120): its node title is the image's root
+#: ``title`` (an ``svg`` document has no markdown H1), and its references come from its text set.
+_SVG = "svg"
 
 #: The frozen registry-wide diagram title (rulebook §2.2: the default for
 #: ``build_registry_graph``'s output; the scoped builder's default is the
@@ -173,6 +179,7 @@ _SOURCE_LOADERS: dict[str, tuple[Callable[[], Path], Callable[[Path, str], tuple
     "sysrs": (sysrs_base_dir, load_sysrs_by_id),
     "txt": (txt_base_dir, load_txt_by_id),
     "set": (set_base_dir, load_set_by_id),
+    "svg": (svg_base_dir, load_svg_by_id),
 }
 
 assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
@@ -182,7 +189,7 @@ assert set(_SOURCE_LOADERS) == set(ALL_DOMAINS), (
 )
 
 #: Per source-domain read leg (rulebook §3's "the per-domain cache-aware
-#: reads"): the 14 whole-body domains read through their own
+#: reads"): the 15 whole-body domains read through their own
 #: content-hash-validated ``read_<d>`` cache singleton (feat-107-doc-cache;
 #: ``feat``'s CLEAN, full-parse stage) -- a broken document's parse failure
 #: raises out of the leg and is skipped by the scans, never a node and never
@@ -202,6 +209,7 @@ _SCAN_READERS: dict[str, Callable[[Path], Any]] = {
     "sysrs": read_sysrs,
     "txt": read_txt,
     "set": read_set,
+    "svg": read_svg,
 }
 
 assert set(_SCAN_READERS) == set(ALL_DOMAINS), (
@@ -217,12 +225,16 @@ def _doc_title(type_: str, doc: Any) -> str:
     resolvers use (so a node reached via a reference and the same document
     loaded as a source or scanned in a full scan always carry the identical
     title): the ``feat`` H1 with its ``Feature: `` prefix stripped
-    (:func:`feature_title`), every other domain's body H1 (``doc.body.text``).
+    (:func:`feature_title`), an ``svg`` image's root ``title`` text
+    (``doc.title``, feat-275-svg Task 170.120), every other domain's body
+    H1 (``doc.body.text``).
     """
     assert isinstance(type_, str), type(type_)
 
     if type_ == FEAT:
         result: str = feature_title(doc.body.text)
+    elif type_ == _SVG:
+        result = doc.title
     else:
         result = doc.body.text
     return result
@@ -243,6 +255,35 @@ def _unique_references(text: str) -> list[tuple[str, str]]:
         if pair not in seen:
             seen.add(pair)
             result.append(pair)
+    return result
+
+
+def _scan_references(type_: str, path: Path) -> list[tuple[str, str]] | None:
+    """The EXTRACTION leg: the unique references of the document at ``path``, or ``None`` to skip it.
+
+    The text is :func:`source_reference_text` -- the raw, frontmatter-stripped
+    body for a markdown domain (``_splice.body_text``, unchanged), the REQ-017
+    text set (root ``title`` + root ``desc``) for an ``svg`` document
+    (feat-275-svg Task 170.120: an SVG file is never split as markdown).
+    ``None`` means the document vanished since the parse leg
+    (``FileNotFoundError``, every domain) or -- for an ``svg`` document only,
+    whose extraction is a full parse -- no longer parses (a concurrent
+    change); the callers skip it exactly like a vanished document. A markdown
+    domain's extraction errors other than ``FileNotFoundError`` propagate as
+    before.
+    """
+    assert isinstance(type_, str), type(type_)
+    assert isinstance(path, Path), type(path)
+
+    try:
+        text = source_reference_text(type_, path)
+    except FileNotFoundError:
+        return None
+    except _SCAN_ERROR_TYPES:
+        if type_ != _SVG:
+            raise
+        return None
+    result = _unique_references(text)
     return result
 
 
@@ -311,7 +352,8 @@ def _raise_broken_source(type_: str, base_dir: Path, id_: str, read_fn: Callable
     if type_ == FEAT:
         failure = find_feat_parse_failure(base_dir, id_)
     else:
-        failure = find_parse_failure(base_dir, id_, read_fn)
+        # feat-275-svg Task 170.120: the name match uses the domain's own suffix (``.svg`` for svg).
+        failure = find_parse_failure(base_dir, id_, read_fn, suffix=whole_body_domain(type_).suffix)
     if failure is None:
         return
     failure_path, _error_text = failure
@@ -450,7 +492,7 @@ def build_source_graph(
     precedent); each unique (type, id) reference adds exactly one edge +
     one node (the node title via :func:`resolve_reference`; a dangling
     target = ``title=None`` = the unresolved node). ``reverse=True`` is
-    ADDITIVE and direct-only on the incoming side: the full 14-domain scan
+    ADDITIVE and direct-only on the incoming side: the full 15-domain scan
     adds a scanned document as a node + one incoming edge to the source iff
     it carries a reference matching the source on (type, id) (the feat
     dual-spelling rule: a full ``feat-NNN-slug`` source also matches a bare
@@ -472,7 +514,7 @@ def build_source_graph(
     ----------
     source_type:
         The source document's lowercase domain name: one of
-        ``ALL_DOMAINS`` (the 14 whole-body domains). Assumed validated by the
+        ``ALL_DOMAINS`` (the 15 whole-body domains). Assumed validated by the
         caller (the Phase 120 tool's own ``type`` parameter); a name outside
         ``ALL_DOMAINS`` is a ``KeyError`` programming error.
     source_id:
@@ -486,7 +528,7 @@ def build_source_graph(
         ``assert``s the contract). Governs the forward part only.
     reverse:
         When ``True``, add the direct incoming references to the source
-        (the additive 14-domain scan, rulebook §3.2).
+        (the additive 15-domain scan, rulebook §3.2).
     include_feat:
         When ``False``, apply the FEAT exclusion (rulebook §3.5) last:
         drop every FEAT node except this source (when it is one), then
@@ -542,9 +584,8 @@ def build_source_graph(
             break
         next_frontier: list[tuple[str, str]] = []
         for key in frontier:
-            try:
-                references = _unique_references(body_text(resolved_paths[key]))
-            except FileNotFoundError:
+            references = _scan_references(key[0], resolved_paths[key])
+            if references is None:
                 continue  # vanished mid-build: skip this node's expansion only (the render never fails)
             for ref_type, ref_id in references:
                 target_key = (ref_type, ref_id)
@@ -559,7 +600,7 @@ def build_source_graph(
                     next_frontier.append(target_key)
         frontier = next_frontier
 
-    # The reverse pass (additive, direct-only): the full 14-domain scan adds
+    # The reverse pass (additive, direct-only): the full 15-domain scan adds
     # a scanned document as a node + one incoming edge to the source iff it
     # carries a matching reference (the feat dual-spelling rule for a full
     # feat source). The source's own document is skipped (its self-reference,
@@ -576,9 +617,8 @@ def build_source_graph(
             scan_key = (scan_type, scan_id)
             if scan_key == source_key:
                 continue
-            try:
-                references = _unique_references(body_text(scan_path))
-            except FileNotFoundError:
+            references = _scan_references(scan_type, scan_path)
+            if references is None:
                 continue  # vanished mid-build: skipped entirely (the render never fails)
             for reference in references:
                 if _reference_matches_source(reference, source_key, source_bare_id):
@@ -593,7 +633,7 @@ def build_source_graph(
 def build_registry_graph(*, include_feat: bool = True) -> ReferenceGraph:
     """Build the registry-wide reference graph (rulebook §3.3/§3.5).
 
-    The same full 14-domain scan the reverse pass uses: every successfully
+    The same full 15-domain scan the reverse pass uses: every successfully
     parsed document is a node (title via :func:`_doc_title`); every
     extracted reference is an edge (deduped per source document); a target
     not present as a scanned document gets its title via
@@ -640,9 +680,8 @@ def build_registry_graph(*, include_feat: bool = True) -> ReferenceGraph:
         # read: a document whose file vanishes between the scan's parse leg
         # and this re-read is skipped entirely (no node, no edges -- the
         # module docstring's vanished-mid-build rule).
-        try:
-            references = _unique_references(body_text(scan_path))
-        except FileNotFoundError:
+        references = _scan_references(scan_type, scan_path)
+        if references is None:
             continue  # vanished mid-build: skipped entirely (the render never fails)
         nodes[(scan_type, scan_id)] = _doc_title(scan_type, scan_doc)
         for ref_type, ref_id in references:

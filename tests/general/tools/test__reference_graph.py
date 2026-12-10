@@ -297,14 +297,15 @@ class TestVanishedFiles(_SeededRegistryTestCase):
     def _vanish(self, vanish: Path) -> None:
         import biz.dfch.specmgr.general.tools._reference_graph as rg
 
-        real = rg.body_text
+        real = rg.source_reference_text
 
-        def fake(path: Path) -> str:
+        def fake(type_: str, path: Path) -> str:
             if Path(path).resolve() == vanish:
                 raise FileNotFoundError(str(vanish))
-            return real(path)
+            return real(type_, path)
 
-        self.enterContext(mock.patch.object(rg, "body_text", side_effect=fake))
+        # feat-275-svg Task 170.120: the EXTRACTION leg reads through source_reference_text.
+        self.enterContext(mock.patch.object(rg, "source_reference_text", side_effect=fake))
 
     def test_forward_vanish_skips_the_expansion_only(self):
         # c002 vanishes between its resolution and the level-1 re-read: the

@@ -7,7 +7,101 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-09
+
 ### Added
+
+- **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
+  917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
+  tool (Structurizr, PlantUML, ...) is stored as a specmgr document whose
+  frontmatter lives inside the image, in one `<metadata id="specmgr">`
+  element (the specmgr block, YAML in a CDATA section, read by its XML
+  meaning and written in one canonical form as the first child of the
+  root); the body is the file without the block. Documents live at
+  `docs/svg/<language>/<id[:2]>/<uuid>-<slug>.svg`; the status vocabulary
+  is `draft`/`review`/`final` (`draft -> review`, `review -> draft`,
+  `review -> final`, `final -> draft`).
+  - **Tools, resources, prompts**: `create_svg`, `adopt_svg` (store an SVG
+    file by path, or import it again for an existing document, keeping its
+    id, path, file name and, when it still parses, its frontmatter; the
+    source file's size is checked before it is read), `parse_svg`,
+    `list_svg`, `get_svg` (`raw=True` returns the body), `get_svg_example`,
+    `get_svg_template`, `get_svg_schema`; resources `specmgr://svg/example`,
+    `specmgr://svg/template` and the rulebook `specmgr://svg/rules`;
+    prompts `create_svg`/`update_svg`; the packaged `svg/data/` files and
+    `docs/svg_schema.json`.
+  - **Input form and security profile** (standard library only,
+    `xml.parsers.expat`): UTF-8, no `<!DOCTYPE`/`<!ENTITY`, at most 4 MiB
+    for the body and 64 KiB for the block, an unprefixed `svg` root with
+    content; a closed allowlist in `svg/data/svg_allowlist.json` -- no
+    `script`, `foreignObject` or animation element, no XHTML, no event
+    handler, `xml:base` or URL-loading attribute, `href` and CSS `url()`
+    only as a `#fragment` (plus links on `a` and raster `data:` images on
+    `image`), no `@import`, CSS read the way a browser reads it (one CSS
+    Syntax 3 tokenizer pass: comments dropped, backslash escapes decoded per
+    token, the strings of `url()`/`image-set()`/`image()`/`src()` checked
+    as URLs, and inside those functions only `type()`, the gradient functions
+    and the URL functions themselves, so `var()`, `env()`, `if()`, `attr()`
+    and custom functions are rejected), an SVG `style` element with text
+    only (no child element), every network-path reference (`//`, `\\`,
+    `/\`, `\/`) rejected, and a processing instruction outside the block
+    accepted only with a listed target (`plantuml`/`plantuml-src`;
+    `xml-stylesheet` is rejected). The profile also holds when the file is
+    inlined into an HTML page: an unprefixed element of a non-SVG namespace,
+    a rebound `xlink:` prefix, a CSS-carrying `style` element of another
+    namespace, a comment starting with `>` or `->`, a processing instruction
+    holding `>`, any element, comment, CDATA section or processing
+    instruction inside an SVG `title`/`desc` (they hold text only, so a
+    nested `title` cannot open an HTML RCDATA element), and whitespace in
+    an `href` (a literal tab or line break, which an XML parser reads as a
+    space and the URL parser removes; only the base64 data of an embedded
+    image may be split over lines), and, as the general consequence of that
+    XML attribute-value normalization, a literal tab, line feed or carriage
+    return in any attribute value (an HTML parser keeps it, and a line break
+    ends a CSS string, so a `style` value could hide a `url()` from the
+    check) are rejected; a namespace declaration, which an HTML parser
+    reads as an ordinary attribute that CSS `attr()` can read, is checked
+    like one (its value by the CSS rule; no `xmlns:on...` or `xmlns:src`
+    prefix, no `xmlns:href`, `xmlns:xlink` only for the XLink namespace);
+    the places where the two readings differ, the fragment-URL
+    self-request and the remaining risk are named in
+    `specmgr://svg/rules`.
+    specmgr rejects, it never sanitizes. Every failure is an `SvgParseError`
+    (an `AssertionError`), a `pydantic.ValidationError` or a
+    `yaml.YAMLError` whose message names the cause, the line of the text the
+    caller submitted, and the fix, within the 300-character `ValidateResult`
+    cap.
+  - **Generic tools**: `svg` is in the domain registry
+    (`general/tools/_domains.py`, after `set`) with a per-domain document
+    file suffix (`WholeBodyDomain.suffix`, `.svg`; every markdown domain
+    keeps `.md`, and the shared sharded-layout helpers take a keyword-only
+    `suffix`). `validate` (`full=False` a body, one block in it removed
+    unread; `full=True` a stored file, a missing block `valid=False`
+    pointing at `adopt_svg`), `set_status`/`set_classification` (the block
+    only, the body byte-identical; a frontmatter whose block would exceed
+    64 KiB is a `ValueError`, nothing written), `update`/`edit` (the body only, never
+    the block; a line-range replace keeps every other line and the final
+    line break), `delete`, `list_languages` and `check_translation_drift`
+    (staleness and `unparseable` only, no heading findings) accept
+    `type="svg"`, EN and language variants, with their unchanged contracts.
+  - **Cross-domain consumers**: `SVG` is the 12th reference tag
+    (`list_references` scans an image's root `title` and root `desc` only;
+    `set` items accept `SVG`), `find_related`/`find_similar_text` embed the
+    root `title`, the non-bookkeeping frontmatter and the root `desc`, and
+    the reference-graph tools and `specmgr diagram refs` draw `SVG` in
+    `Plum` (the palette's 15th entry, before `UNRESOLVED`, the 16th).
+    `specmgr lint` lints `docs/svg/<lang>/<2-hex>/<file>.svg` with the full
+    parse (other positions are layout violations; a file at a shard
+    position whose suffix is not its domain's, such as
+    `docs/svg/en/ab/<uuid>-x.md` or `docs/req/en/ab/<uuid>-x.svg`, is a
+    `wrong suffix` layout violation, never parsed), `specmgr://config` lists the base
+    directory, and the `repair` and `translate_artifact` prompts accept
+    `svg` (a missing or unreadable block is imported again with
+    `adopt_svg`; more than one block, `id="specmgr"` on another element and
+    a body defect are repaired in the raw file).
+  - **OpenCode**: the `specmgr-svg` skill and the `/svg-adopt <path>`
+    command, in the harness bundle; the `repair`, `specmgr-refs`,
+    `translate-artifact` and `translation-status` surfaces name `svg`.
 
 - The new `refine_feat` MCP prompt (`feat/prompts/refine_feat.py` + the
   packaged `feat/data/feat_refine_instructions.md`): narrates a
@@ -87,11 +181,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The new `set` artifact domain (issue #173's second work package): a
   convenience bundle of one or more already-existing specmgr artifacts
    of any (mixed) type via forward references only — `SET` is not a tag
-   of the shared 11-tag reference vocabulary and nothing in an item ever
+   of the shared reference-tag vocabulary and nothing in an item ever
   points back to the set (the items remain the source of truth). The
   body is strictly H1 → `## Description` (mandatory, opaque free
   markdown) → `## Items` (mandatory flat bullet list, at least one
-   `<TAG> <uuid>: <title>` bullet from the shared 11-tag vocabulary in
+   `<TAG> <uuid>: <title>` bullet from the shared reference-tag vocabulary in
   any mix — `FEAT` carrying a `feat-NNN-slug` or bare `feat-NNN` id —
   optional per-bullet notes, a duplicate `(tag, id)` pair rejected); no
   other sections. `SetFrontmatter.status` is the SET-specific
@@ -111,8 +205,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tables, e.g. `de.json`'s `Beschreibung`/`Elemente`, plus the
   never-translate line in `specmgr://i18n` and the
    `translate_artifact` instructions), and the reference graph carries
-   the 15th palette entry (`SET` coloured `Wheat`, after `TXT`, before
-   `UNRESOLVED`) with its dated rulebook §2.5/§3.2/§3.3 amendment note
+   a `SET` palette entry (coloured `Wheat`, after `TXT`, before `SVG`
+   and `UNRESOLVED`) with its dated rulebook §2.5/§3.2/§3.3 amendment note
    (feat-173-req-iso29148-level-set, GitHub issue #173, Phase 180).
 
 - The new `implement_feat` and `review_feat` MCP prompts
@@ -153,11 +247,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.opencode/command/review-feature.md`'s report-section enumeration
   gains the new conditional section. The harness bundle is regenerated
   over the four edited `.opencode/` files (their sha256/content entries
-  change; the file count stays 32, the count pin unchanged)
-  (feat-263-delegation-prompts Phase 110, GitHub issue #263).
+   change; the file count stays 32, the count pin unchanged)
+   (feat-263-delegation-prompts Phase 110, GitHub issue #263).
+
+- The new self-triggering OpenCode skill
+  `structurizr-validate-loop` (`.opencode/skill/structurizr-validate-loop/`,
+  in the regenerated harness bundle with its
+  `references/dsl-gotchas.md` and `references/validate-vs-inspect.md`):
+  for checking or validating a Structurizr DSL model with the Structurizr
+  MCP server, it narrates the mandatory loop over that server's `parse`,
+  `validate` and `inspect` tools — parse until clean, then validate and
+  fix until `validate` answers `OK` (the only green light; a parsed-only
+  or reported-only result is not a pass, the same rule as the repo's own
+  PlantUML validation chain, DEC
+  7a626b12-b189-4561-a51d-ffb2e9e193b4), then inspect and triage every
+  finding into exactly one of `fix`, `expected under the MCP limits`
+  (only the missing-`!docs`/`!adrs` findings) or `reported in the final
+  answer`, and return the exact text that last got `OK` — plus the
+  server's hard limits (single-file DSL text only; `!include`/`!docs`/
+  `!adrs` refused; the export tools emit diagram source only, never
+  images) and the Code Mode calling rules that keep the loop verifiable
+  (one MCP call per block, the raw answer, the final `validate` inlining
+  the file's exact text; when the server is absent on the host, the
+  result is unvalidated and is said so) (feat-250-c4-structurizr-skills,
+  GitHub issue #250).
 
 ### Changed
 
+- Parsing a markdown document of any type (every whole-body type except
+  `svg`) is now faster, with results and error messages byte-identical by
+  construction (GitHub issue #286, feat-286-md-parse-perf, DEC
+  3c744957-494c-4afe-8490-f28c867357d7). This affects every tool that
+  reads a whole document: `get_<d>`, `list_<d>`, `validate`, `update`,
+  `edit`, `create_<d>` and `specmgr lint`. The shared `models/md` engine
+  renders the remaining text with `mdformat` again for every model node,
+  often the same input several times; `format_text` now memoizes those
+  renders in a bounded cache (input → render of that exact input, at
+  most 4 million characters -- the bound counts characters, not bytes; about
+  8 MB on the frozen corpus), and nothing else changed.
+  Frozen benchmark corpus (50 documents of every markdown whole-body
+  type, CPU time): 79.7 s → 70.2 s in total (1.14×); the largest
+  feature README (279 KB) 20.5 s → 16.3 s; every document faster (1.02×
+  to 1.5×); all repository documents 310.8 s → 235.6 s. Parse time
+  still grows with nodes × document length; the structural fix (normalize
+  and tokenize once) is GitHub issue #289.
 - **BREAKING**: the thirteen UUID whole-body domains (`req`, `uc`, `tsk`,
   `qa`, `prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`)
   now store every document in a uniform sharded layout for every
@@ -438,6 +571,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Docker: its containers run as `--user 0:0` there (the host user) instead
   of `--user uid:gid`, which made the mounted work dirs unreadable
   (feat-274-evals-rootless-docker, GitHub issue #274).
+- The shared `models/md` engine no longer rejects a valid document whose
+  ordered list item numbered 10 or higher (`10.`, `100.`) has notes, and
+  no longer names a line 2 too low in the error: the item's content is
+  indented by four or more spaces, so the notes were re-rendered as an
+  indented code block and fenced. `MarkdownListItem.from_text` now passes
+  its content offset (the marker plus one space) to the private
+  `consume_leading_lines` through a new keyword-only `dedent` parameter,
+  so such notes parse exactly like notes under `1.`, with exact child and
+  error lines; a composite item with a `MarkdownCodeBlock` field is no
+  longer parsed silently wrong (doubled fence). In the same hand-off, a
+  multi-line HTML comment in a list item now keeps only its own relative
+  indentation instead of the item's, and round-trips byte-identically
+  instead of widening on every round trip. Every other parse result is
+  unchanged (the feat-286 goldens are byte-identical); DEC
+  3c744957-494c-4afe-8490-f28c867357d7 records both corrections
+  (feat-288-md-wide-marker-notes, GitHub issue #288).
 
 ## [0.38.0] - 2026-10-31
 

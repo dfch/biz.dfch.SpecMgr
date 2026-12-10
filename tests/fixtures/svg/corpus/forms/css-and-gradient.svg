@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
+  <title>Styled</title>
+  <style>.a { fill: url(#g); stroke: #333 }</style>
+  <defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><clipPath id="c"><rect width="5" height="5"/></clipPath></defs>
+  <rect class="a" width="8" height="8" clip-path="url(#c)" style="filter: url('#g')"/>
+</svg>

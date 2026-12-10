@@ -1,0 +1,17 @@
+@startuml
+skinparam component {
+  BackgroundColor<<SVG>> Plum
+  BackgroundColor<<REQ>> LightBlue
+}
+title Reference graph
+component "REQ" {
+  [Store images] as r1 <<REQ>>
+}
+component "SVG" {
+  [Context diagram] as s1 <<SVG>>
+  [Container diagram] as s2 <<SVG>>
+}
+r1 --> s1
+s2 -[#red]-> s1
+s1 -[#red]-> s2
+@enduml

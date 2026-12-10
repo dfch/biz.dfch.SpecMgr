@@ -1,0 +1,15 @@
+@startuml
+left to right direction
+actor Author
+actor "Coding agent" as Agent
+rectangle specmgr {
+  usecase "Adopt an SVG" as UC1
+  usecase "Replace the image" as UC2
+  usecase "Reference an SVG" as UC3
+}
+Author --> UC1
+Agent --> UC1
+Agent --> UC2
+Author --> UC3
+UC2 .> UC1 : <<extend>>
+@enduml
