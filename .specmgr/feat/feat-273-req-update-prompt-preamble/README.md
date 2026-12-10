@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-10T21:33:20.608+01:00'
 id: feat-273-req-update-prompt-preamble
-status: planning
+status: review
 type: feat
-updated: '2026-12-10T22:30:00.000+01:00'
+updated: '2026-12-10T22:24:00.842+01:00'
 version: 1.0.0
 ---
 
