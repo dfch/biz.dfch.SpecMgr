@@ -23,7 +23,7 @@
   staleness from the two frontmatters, an ``unparseable`` finding for a side that fails to parse, and
   never a ``missing``, ``extra`` or ``reordered`` finding (the result model is unchanged, and the tool
   description and ``specmgr://svg/rules`` say that structure is not compared); ``get_svg`` and
-  ``list_svg`` reject ``language="xx"`` before any file access (``create_svg`` and ``adopt_svg``: their
+  ``list_svg`` reject ``language="zz"`` before any file access (``create_svg`` and ``adopt_svg``: their
   own tests).
 - ACC-017 (REQ-011): for a healthy and for a block-less ``svg`` file, a call of each read surface --
   ``get_svg``, ``list_svg``, ``parse_svg``, ``validate``, ``list_languages``, ``check_translation_drift``,
@@ -124,21 +124,23 @@ class TestSvgLanguageVariants(TempDocsTestCase):
     #: The variant language (the ``...Fr`` subclasses at the end of the module rerun the class in ``fr``, feat-298).
     language = "de"
 
-    def test_a_de_variant_lives_under_the_en_file_name_and_is_listed(self) -> None:
+    def test_a_variant_lives_under_the_en_file_name_and_is_listed(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter), source
         variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=source.id, language=self.language)
         assert isinstance(variant, SvgFrontmatter), variant
 
         en_path = self.stored_files("en")[0]
-        de_path = self.stored_files(self.language)[0]
-        self.assertEqual(de_path, self.svg_dir(self.language) / source.id[:2] / en_path.name)
-        self.assertEqual(de_path.name, f"{source.id}-order-flow.svg")
+        variant_path = self.stored_files(self.language)[0]
+        self.assertEqual(variant_path, self.svg_dir(self.language) / source.id[:2] / en_path.name)
+        self.assertEqual(variant_path.name, f"{source.id}-order-flow.svg")
 
         result = list_languages(type=_SVG, id=source.id)
 
         self.assertEqual(result.languages, ["en", self.language])
-        self.assertEqual([entry.path for entry in result.entries], [str(en_path.resolve()), str(de_path.resolve())])
+        self.assertEqual(
+            [entry.path for entry in result.entries], [str(en_path.resolve()), str(variant_path.resolve())]
+        )
         self.assertTrue(all(entry.parseable and entry.error is None for entry in result.entries))
 
     def test_a_block_less_variant_is_listed_as_unparseable_with_the_list_svg_error(self) -> None:
@@ -148,12 +150,12 @@ class TestSvgLanguageVariants(TempDocsTestCase):
         result = list_languages(type=_SVG, id=SAMPLE_ID)
 
         self.assertEqual(result.languages, ["en", self.language])
-        de_entry = result.entries[1]
-        self.assertFalse(de_entry.parseable)
-        self.assertEqual(de_entry.path, str(broken.resolve()))
+        variant_entry = result.entries[1]
+        self.assertFalse(variant_entry.parseable)
+        self.assertEqual(variant_entry.path, str(broken.resolve()))
         failed_row = list_svg(language=self.language).results[0]
-        self.assertEqual(de_entry.error, failed_row.error)
-        self.assertIn("adopt_svg", de_entry.error)
+        self.assertEqual(variant_entry.error, failed_row.error)
+        self.assertIn("adopt_svg", variant_entry.error)
 
     def test_a_variant_without_an_en_source_lists_no_en(self) -> None:
         self.place(document(), SAMPLE_ID, language=self.language)
@@ -183,14 +185,14 @@ class TestSvgLanguageVariants(TempDocsTestCase):
 
     def test_get_and_list_reject_an_unknown_language_before_any_file_access(self) -> None:
         for name, call, module, accessor in (
-            ("get_svg", lambda: get_svg(SAMPLE_ID, language="xx"), get_svg_module, "svg_base_dir"),
-            ("list_svg", lambda: list_svg(language="xx"), list_svg_module, "iter_svg_paths"),
+            ("get_svg", lambda: get_svg(SAMPLE_ID, language="zz"), get_svg_module, "svg_base_dir"),
+            ("list_svg", lambda: list_svg(language="zz"), list_svg_module, "iter_svg_paths"),
         ):
             with self.subTest(tool=name):
                 with mock.patch.object(module, accessor, side_effect=AssertionError("file access")):
                     with self.assertRaises(ValueError) as ctx:
                         call()
-                self.assertIn("xx", str(ctx.exception))
+                self.assertIn("zz", str(ctx.exception))
         self.assertFalse((self.docs_root / _SVG).exists())
 
 
@@ -337,9 +339,9 @@ class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
         result: dict[str, Callable[[], Any]] = {
             "get_svg": lambda: get_svg(SAMPLE_ID),
             "get_svg raw": lambda: get_svg(SAMPLE_ID, raw=True, numbered=True),
-            "get_svg de": lambda: get_svg(SAMPLE_ID, language=self.language),
+            f"get_svg {self.language}": lambda: get_svg(SAMPLE_ID, language=self.language),
             "list_svg": lambda: list_svg(),
-            "list_svg de": lambda: list_svg(language=self.language),
+            f"list_svg {self.language}": lambda: list_svg(language=self.language),
             "parse_svg": lambda: parse_svg_tool(str(path)),
             "validate full": lambda: validate(type=_SVG, content=text, full=True),
             "validate body": lambda: validate(type=_SVG, content=text),

@@ -518,16 +518,15 @@ class TestDeJsonIntegrity(unittest.TestCase):
         invented = set(self.table.values()) - canonical
         self.assertEqual(invented, set(), f"de.json maps to headings no document model declares: {sorted(invented)}")
 
-    def test_no_entry_is_the_identity_map_and_no_data_carrying_heading_is_mapped(self):
-        """Every entry is a genuine translation (the German key differs from the canonical value), and
-        no value is a data-carrying heading prefix (``Option {N}:``/``Step {N}:``/``AC-{NNN} (...)``
+    def test_no_data_carrying_heading_is_mapped(self):
+        """No value is a data-carrying heading prefix (``Option {N}:``/``Step {N}:``/``AC-{NNN} (...)``
         carry free text and hold no table entry, REQ-010 -- the timestamp-led update entries cannot
         occur either, since no fixed string matches them; the derived-set test above already pins
-        full membership)."""
+        full membership). Identity entries (key equal to the canonical value) are allowed by the table
+        contract (feat-298) and are not checked here."""
         data_carrying_prefixes = ("Option ", "Step ", "AC-")
         for key, value in self.table.items():
             with self.subTest(key=key):
-                self.assertNotEqual(key, value)
                 self.assertFalse(value.startswith(data_carrying_prefixes))
 
     def test_the_adr_example_entries_are_present(self):

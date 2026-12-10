@@ -508,7 +508,7 @@ class TestResultChannels(_SvgWriteTestCase):
 
 
 class TestLanguageVariants(_SvgWriteTestCase):
-    """REQ-019: a variant is changed alone; a language without a table is rejected before any file access."""
+    """REQ-019: a variant is changed alone (per variant language)."""
 
     #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
     language = "de"
@@ -539,10 +539,14 @@ class TestLanguageVariants(_SvgWriteTestCase):
                 with self.assertRaises(SvgNotFoundError):
                     write(SAMPLE_ID, language=self.language)
 
+
+class TestLanguageGuard(_SvgWriteTestCase):
+    """REQ-019: a language without a table is rejected before any file access (language-independent: runs once)."""
+
     def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
         before = snapshot(self.docs_root)
         for name, write in _WRITES.items():
-            for language in ("xx", "DE", "../x"):
+            for language in ("zz", "DE", "../x"):
                 with self.subTest(tool=name, language=language):
                     with self.assertRaises(ValueError) as ctx:
                         write(SAMPLE_ID, language=language)

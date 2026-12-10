@@ -433,7 +433,7 @@ class TestResultChannels(_SvgBodyTestCase):
 
 
 class TestLanguageVariants(_SvgBodyTestCase):
-    """REQ-019: a variant is changed alone; a language without a table is rejected before any file access."""
+    """REQ-019: a variant is changed alone (per variant language)."""
 
     #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
     language = "de"
@@ -468,19 +468,6 @@ class TestLanguageVariants(_SvgBodyTestCase):
         with self.assertRaises(SvgNotFoundError):
             edit(id=SAMPLE_ID, type=_SVG, old_str="Order", new_str="Shop", language=self.language)
 
-    def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
-        before = snapshot(self.docs_root)
-        for language in ("xx", "DE", "../x"):
-            with self.subTest(language=language):
-                for call in (
-                    lambda: update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language=language),
-                    lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="a", new_str="b", language=language),
-                ):
-                    with self.assertRaises(ValueError) as ctx:
-                        call()
-                    self.assertTrue(re.search(r"heading-mapping table|ISO 639-1-shaped", str(ctx.exception)))
-        self.assertEqual(snapshot(self.docs_root), before)
-
 
 class TestSpliceHelpers(TempDocsTestCase):
     """The pure splice and changed-range helpers of ``svg.tools._splice``."""
@@ -511,6 +498,23 @@ class TestSpliceHelpers(TempDocsTestCase):
         self.assertEqual(changed_range("a\nb\n", "a\nb\nc\n"), (3, 0))
         self.assertEqual(changed_range("a\na\n", "a\na\na\n"), (3, 0))
         self.assertEqual(changed_range("a\nb\nc\n", "a\nc\n"), (2, 1))
+
+
+class TestLanguageGuard(_SvgBodyTestCase):
+    """REQ-019: a language without a table is rejected before any file access (language-independent: runs once)."""
+
+    def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
+        before = snapshot(self.docs_root)
+        for language in ("zz", "DE", "../x"):
+            with self.subTest(language=language):
+                for call in (
+                    lambda: update(id=SAMPLE_ID, type=_SVG, content=_NEW_BODY, language=language),
+                    lambda: edit(id=SAMPLE_ID, type=_SVG, old_str="a", new_str="b", language=language),
+                ):
+                    with self.assertRaises(ValueError) as ctx:
+                        call()
+                    self.assertTrue(re.search(r"heading-mapping table|ISO 639-1-shaped", str(ctx.exception)))
+        self.assertEqual(snapshot(self.docs_root), before)
 
 
 class TestLanguageVariantsFr(TestLanguageVariants):

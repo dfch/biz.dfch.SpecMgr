@@ -764,9 +764,12 @@ behaves as before).
   the generic `update`, `edit`, `set_status`, `set_classification` and
   `delete` tools take an optional `language` (default `"en"`; leaving it
   out behaves exactly as before). `list_<d>(language="de")` lists only
-  the German variants. A variant is created from an existing English
-  document: `create_<d>(content, language="de", id=<id of the EN source>)`.
-  `validate` stays English-only.
+  the German variants, `list_<d>(language="fr")` only the French ones. A
+  variant is created from an existing English document:
+  `create_<d>(content, language="de", id=<id of the EN source>)`.
+  `validate` stays English-only. For the French typography rules of the
+  headings (space before `?`, apostrophe, accented capitals, sentence
+  case) see `specmgr://i18n` section 3.1.
 - **Headings.** A translated heading is mapped back to its canonical
   English heading through a per-language table, so a variant is checked
   against the exact same schema as the English document. The file keeps

@@ -25,6 +25,8 @@ space (U+0020) before ``?``, the ASCII apostrophe (U+0027) in an elision, and NF
   ``get_<d>(language="fr")`` returns a ``ParseFailureResult`` (the error text is not pinned): U+00A0 or U+202F before
   ``?`` in a PRB question heading, U+2019 instead of U+0027 in an elision, and an accented heading written without its
   accent or in NFD (ACC-005 (a)-(d));
+- every ``fr.json`` key is in sentence case and keeps the accent of an accented capital (REQ-003; feat-298 Task
+  140.170);
 - a French variant that keeps one heading in English parses to the same document as the same case does for ``de``,
   including an identity-entry heading (a ``fr.json`` key equal to its canonical heading) (ACC-006).
 
@@ -39,6 +41,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import unittest
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -234,10 +237,6 @@ class TestElisionApostrophe(_FrVariantMixin):
 
         self.assertIsInstance(result, ParseFailureResult)
 
-    def test_no_key_uses_the_typographic_apostrophe(self):
-        for key in _fr_table():
-            self.assertNotIn(_TYPOGRAPHIC_APOSTROPHE, key)
-
 
 class TestAccents(_FrVariantMixin):
     """ACC-005 (d): a mandatory accented heading written without its accent, or in NFD, is not mapped."""
@@ -318,3 +317,39 @@ class TestEnglishHeadingLeftInAVariant(_TempDocsMixin):
                     if _is_mandatory(spec, key):
                         self.assertFalse(_parses(spec, _rename_heading(body, key, f"{key} x")))
         self.assertTrue(covered, "no domain template holds an identity-entry heading")
+
+
+class TestFrKeyCapitalization(unittest.TestCase):
+    """REQ-003: every ``fr.json`` key is in sentence case and an accented capital keeps its accent (Task 140.170)."""
+
+    #: The unaccented spellings of the accented first words of the approved table; a key must never start with one.
+    _UNACCENTED_STARTS = ("Etat", "Ecart", "Evaluation", "Enonce", "Elements", "Etapes", "A quelle")
+
+    def test_every_key_starts_with_an_upper_case_letter(self):
+        offenders = sorted(key for key in _fr_table() if not key[0].isupper())
+        self.assertEqual(offenders, [])
+
+    def test_no_word_after_the_first_is_capitalized_except_an_acronym(self):
+        """Sentence case: a later word (split at spaces, hyphens and apostrophes) starts lower case, unless it is an
+        all-capital acronym."""
+        offenders = sorted(
+            key
+            for key in _fr_table()
+            for word in re.split(r"[\s'-]+", key)[1:]
+            if word[:1].isupper() and not word.isupper()
+        )
+        self.assertEqual(offenders, [])
+
+    def test_no_key_starts_with_an_unaccented_capital(self):
+        for key in _fr_table():
+            for start in self._UNACCENTED_STARTS:
+                with self.subTest(key=key, start=start):
+                    self.assertFalse(key == start or key.startswith(f"{start} "), key)
+
+    def test_the_accented_spellings_are_the_ones_in_the_table(self):
+        """The premise: each unaccented start above has its accented spelling as the first word of a key."""
+        starts = {" ".join(key.split()[:2]) for key in _fr_table()} | {key.split()[0] for key in _fr_table()}
+        for start in self._UNACCENTED_STARTS:
+            with self.subTest(start=start):
+                self.assertNotIn(start, starts)
+                self.assertTrue(any(_strip_accents(accented) == start for accented in starts), start)

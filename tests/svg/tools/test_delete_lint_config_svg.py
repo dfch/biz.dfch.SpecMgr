@@ -142,7 +142,7 @@ class TestDeleteSvg(TempDocsTestCase):
             {"id": "../etc"},
             {"id": "not-a-uuid"},
             {"id": "svg-" + _ID},
-            {"id": _ID, "language": "xx"},
+            {"id": _ID, "language": "zz"},
             {"id": _ID, "language": "D"},
         ):
             with self.subTest(kwargs=kwargs):

@@ -184,11 +184,11 @@ class TestCreateSvgCallerUsage(TempDocsTestCase):
         self.assertIn("]]>", str(self.assert_rejected_before_file_access(content=NO_TITLE_BODY, title="x]]>")))
         self.assertIn("U+0001", str(self.assert_rejected_before_file_access(content=NO_TITLE_BODY, title="x\x01")))
 
-    def test_language_xx_and_malformed_languages(self) -> None:
-        for language in ("xx", "DE", "../x", ""):
+    def test_language_zz_and_malformed_languages(self) -> None:
+        for language in ("zz", "DE", "../x", ""):
             with self.subTest(language=language):
                 error = self.assert_rejected_before_file_access(content=PLAIN_BODY, language=language)
-                self.assertIn("xx" if language == "xx" else "language", str(error))
+                self.assertIn("zz" if language == "zz" else "language", str(error))
 
     def test_the_feat_197_id_rules(self) -> None:
         self.assert_rejected_before_file_access(content=PLAIN_BODY, id=_OTHER_ID)
@@ -204,7 +204,7 @@ class TestCreateSvgVariant(TempDocsTestCase):
     #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
     language = "de"
 
-    def test_a_de_variant_lives_under_the_same_file_name(self) -> None:
+    def test_a_variant_lives_under_the_same_file_name(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter)
 
@@ -214,8 +214,8 @@ class TestCreateSvgVariant(TempDocsTestCase):
         self.assertEqual(variant.id, source.id)
         self.assertEqual(variant.status, "draft")
         en_path = self.stored_files()[0]
-        de_path = self.svg_dir(self.language) / source.id[:2] / en_path.name
-        self.assertEqual(self.stored_files(self.language), [de_path])
+        variant_path = self.svg_dir(self.language) / source.id[:2] / en_path.name
+        self.assertEqual(self.stored_files(self.language), [variant_path])
         self.assertEqual(get_svg(source.id, language=self.language).title, "Bestellablauf")
         self.assertEqual(get_svg(source.id).title, "Order flow")
 

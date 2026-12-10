@@ -41,6 +41,7 @@ from pathlib import Path
 from unittest import mock
 
 from biz.dfch.specmgr.general.models import ParseFailureResult, TranslationDriftResult, ValidateResult
+from biz.dfch.specmgr.general.models.heading_table import load_heading_table
 from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools.check_translation_drift import check_translation_drift
@@ -191,24 +192,29 @@ class TestAcc009BothDriftKindsInOneRun(_TempDocsMixin):
         self.assertFalse(result.in_sync)
 
 
+#: A language-neutral heading that no shipped table maps (the ``extra`` case; pinned by
+#: ``test_the_unmapped_heading_is_in_no_table``).
+_UNMAPPED_HEADING = "Unmapped Extra Section 42"
+
+
 class TestStructuralDriftEveryDomain(_TempDocsMixin):
     """Missing / extra / reordered are detected for every domain via direct on-disk edits of the variant."""
 
-    def _de_file(self, spec: DomainSpec) -> tuple[str, Path]:
+    def _variant_file(self, spec: DomainSpec) -> tuple[str, Path]:
         spec.reset_cache()
-        doc_id, _en_file, de_file = self.seed(spec)
-        return doc_id, de_file
+        doc_id, _en_file, variant_file = self.seed(spec)
+        return doc_id, variant_file
 
     def test_a_removed_section_is_missing_for_every_domain(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
-                doc_id, de_file = self._de_file(spec)
+                doc_id, variant_file = self._variant_file(spec)
 
                 def drop_last_h2(body: str) -> str:
                     preamble, blocks = split_h2_blocks(body)
                     return preamble + "".join(blocks[:-1])
 
-                rewrite_body(de_file, drop_last_h2)
+                rewrite_body(variant_file, drop_last_h2)
 
                 result = check_translation_drift(spec.d, doc_id, self.language)
 
@@ -222,31 +228,37 @@ class TestStructuralDriftEveryDomain(_TempDocsMixin):
     def test_an_unknown_extra_section_is_extra_for_every_domain(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
-                doc_id, de_file = self._de_file(spec)
-                rewrite_body(de_file, lambda body: body.rstrip("\n") + "\n\n## Zusätzlicher Abschnitt\n\nNur hier.\n")
+                doc_id, variant_file = self._variant_file(spec)
+                rewrite_body(
+                    variant_file, lambda body: body.rstrip("\n") + f"\n\n## {_UNMAPPED_HEADING}\n\nOnly here.\n"
+                )
 
                 result = check_translation_drift(spec.d, doc_id, self.language)
 
                 extras = findings(result, "extra")
-                self.assertEqual(
-                    [(f.heading, f.text) for f in extras], [("Zusätzlicher Abschnitt", "Zusätzlicher Abschnitt")]
-                )
+                self.assertEqual([(f.heading, f.text) for f in extras], [(_UNMAPPED_HEADING, _UNMAPPED_HEADING)])
                 self.assertFalse(result.in_sync)
                 # the variant no longer parses as the domain's schema: reported, not raised
                 self.assertEqual(len(findings(result, "unparseable")), 1)
+
+    def test_the_unmapped_heading_is_in_no_table(self):
+        """The premise of the extra case: the heading is neither a key nor a value of this language's table."""
+        table = load_heading_table(self.language)
+        self.assertNotIn(_UNMAPPED_HEADING, table)
+        self.assertNotIn(_UNMAPPED_HEADING, table.values())
 
     def test_two_swapped_sections_are_reordered_for_every_domain(self):
         for spec in SPECS:
             if spec.d == "tsk":
                 continue  # the task-list template has a single h2 section: nothing to swap (covered by the unit tests)
             with self.subTest(domain=spec.d):
-                doc_id, de_file = self._de_file(spec)
+                doc_id, variant_file = self._variant_file(spec)
 
                 def swap_first_two(body: str) -> str:
                     preamble, blocks = split_h2_blocks(body)
                     return preamble + "".join([blocks[1], blocks[0], *blocks[2:]])
 
-                rewrite_body(de_file, swap_first_two)
+                rewrite_body(variant_file, swap_first_two)
 
                 result = check_translation_drift(spec.d, doc_id, self.language)
 
@@ -261,7 +273,7 @@ class TestStructuralDriftEveryDomain(_TempDocsMixin):
     def test_a_valid_reorder_through_the_write_tools_is_reordered_only(self):
         """``vcr`` accepts its acceptance criteria in any order: a reorder that still validates is *only* drift."""
         spec = SPECS_BY_NAME["vcr"]
-        doc_id, en_file, _de_file = self.seed(spec)
+        doc_id, en_file, _variant_file = self.seed(spec)
         body = spec.fn("get")(doc_id, raw=True, language=self.language)
         first = body.index("### AC-001 (Test)")
         second = body.index("### AC-002 (Analysis)")
