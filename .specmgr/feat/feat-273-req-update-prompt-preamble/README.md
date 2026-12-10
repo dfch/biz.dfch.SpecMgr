@@ -4,7 +4,7 @@ created: '2026-12-10T21:33:20.608+01:00'
 id: feat-273-req-update-prompt-preamble
 status: planning
 type: feat
-updated: '2026-12-10T21:43:06.000+01:00'
+updated: '2026-12-10T22:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -30,14 +30,14 @@ FEAT feat-248-249-stale-docs (PR #271, issue #248) fixed the same contradiction 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: The rendered `update_req` prompt's preamble names the Legacy `## Level` value recovery block as the one exception to both clauses, says it uses the host's own file-read/file-write tools, and says it leaves the frontmatter byte-for-byte unchanged; a test asserts this text.
-- [ ] ACC-002: The rendered recovery block contains the frontmatter rule (`id`, `created`, `status`, `version`, `updated`; "a repair is not an edit"), the `validate(type="req", content=<the full raw file text>, full=True)` loop, and the statement that the requested change follows step 3 and each write tool bumps `updated`; a test asserts all three.
-- [ ] ACC-003: A test slices the recovery block from `**Legacy `## Level` value recovery.**` to `"\n## 2. If no change was specified"` (the heading, not an inline mention) and, inside that slice, asserts the order: the `validate(type="req", ...` dry run comes before the host file-write sub-step, which comes before the confirming `get_req(id)` call. Each order check anchors on a full phrase that occurs only once in the slice -- never on bare `get_req(id)` (first seen in step 1) or bare "file-write tool" (also in the preamble).
-- [ ] ACC-004: The same slice contains neither `get_req(id, raw=True)` nor `update(id, type="req", content)`; a test asserts both absences.
-- [ ] ACC-005: Every existing test in `tests/req/prompts/test_update_req.py` still passes, updated only where an asserted phrase is intentionally reworded. The expected rewordings in `test_mentions_legacy_level_recovery_directive` are the assertions at lines 71 (`"write the file back with"`), 73 (`"... -- it must now parse"`), and 74 (`"before proceeding with the originally requested"`).
-- [ ] ACC-006: The lines this feature adds or rewrites in `req_update_instructions.md` and `update_req.py` contain none of `previously`, `now`, `instead of`, `formerly`, `used to be` (present tense, no change history; the same check as feat-248's ACC-001); a test or a recorded grep in `### Updates` shows it.
-- [ ] ACC-007: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #273 (REQ-007).
-- [ ] ACC-008: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks (the regenerated `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` and `docs/MCP.md` committed, no other diff).
+- [x] ACC-001: The rendered `update_req` prompt's preamble names the Legacy `## Level` value recovery block as the one exception to both clauses, says it uses the host's own file-read/file-write tools, and says it leaves the frontmatter byte-for-byte unchanged; a test asserts this text.
+- [x] ACC-002: The rendered recovery block contains the frontmatter rule (`id`, `created`, `status`, `version`, `updated`; "a repair is not an edit"), the `validate(type="req", content=<the full raw file text>, full=True)` loop, and the statement that the requested change follows step 3 and each write tool bumps `updated`; a test asserts all three.
+- [x] ACC-003: A test slices the recovery block from `**Legacy `## Level` value recovery.**` to `"\n## 2. If no change was specified"` (the heading, not an inline mention) and, inside that slice, asserts the order: the `validate(type="req", ...` dry run comes before the host file-write sub-step, which comes before the confirming `get_req(id)` call. Each order check anchors on a full phrase that occurs only once in the slice -- never on bare `get_req(id)` (first seen in step 1) or bare "file-write tool" (also in the preamble).
+- [x] ACC-004: The same slice contains neither `get_req(id, raw=True)` nor `update(id, type="req", content)`; a test asserts both absences.
+- [x] ACC-005: Every existing test in `tests/req/prompts/test_update_req.py` still passes, updated only where an asserted phrase is intentionally reworded. The expected rewordings in `test_mentions_legacy_level_recovery_directive` are the assertions at lines 71 (`"write the file back with"`), 73 (`"... -- it must now parse"`), and 74 (`"before proceeding with the originally requested"`).
+- [x] ACC-006: The lines this feature adds or rewrites in `req_update_instructions.md` and `update_req.py` contain none of `previously`, `now`, `instead of`, `formerly`, `used to be` (present tense, no change history; the same check as feat-248's ACC-001); a test or a recorded grep in `### Updates` shows it.
+- [x] ACC-007: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #273 (REQ-007).
+- [x] ACC-008: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks (the regenerated `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` and `docs/MCP.md` committed, no other diff).
 
 ### Scope
 
@@ -91,22 +91,28 @@ Wrap new and rewritten lines at 78 columns.
 
 #### Phase 100: Preamble exception, recovery hardening, and tests
 
-- [ ] Task 100.100: Rewrite the preamble of `req_update_instructions.md` to name the "Legacy `## Level` value recovery." block as the one exception to both clauses (host file-read/file-write tools, frontmatter byte-for-byte unchanged), mirroring the PRB preamble (REQ-001).
-- [ ] Task 100.110: Rewrite the recovery block into the six sub-steps of the Design Notes: the raw-read note on the frontmatter block, the `## Level` replacement with the frontmatter rule (REQ-002), the `validate(type="req", content=<the full raw file text>, full=True)` loop (REQ-003), the write-back of the `validate`-green text to the same `path`, and the confirming `get_req(id)` with the step 3 tool-mapping sentence (REQ-002, REQ-004).
-- [ ] Task 100.115: Rewrite the module docstring and the `@mcp.prompt` `description` of `update_req.py` to name the legacy `## Level` repair with the host's own file-read/file-write tools; regenerate with `specmgr docs` and `specmgr mcp-docs` (REQ-006).
-- [ ] Task 100.120: Extend `tests/req/prompts/test_update_req.py` with the preamble-exception, frontmatter-rule, dry-run, slice-based order, and slice-based absence assertions (ACC-001..ACC-004), using unique full-phrase anchors. Reword the existing assertions at lines 71, 73, and 74 of `test_mentions_legacy_level_recovery_directive` to the new phrases; these failures are expected, not regressions (ACC-005). Add the change-history word check (ACC-006) (REQ-005).
-- [ ] Task 100.130: Add a `CHANGELOG.md` `[Unreleased]` entry (Fixed) naming issue #273 (REQ-007, ACC-007).
-- [ ] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-008).
+- [x] Task 100.100: Rewrite the preamble of `req_update_instructions.md` to name the "Legacy `## Level` value recovery." block as the one exception to both clauses (host file-read/file-write tools, frontmatter byte-for-byte unchanged), mirroring the PRB preamble (REQ-001).
+- [x] Task 100.110: Rewrite the recovery block into the six sub-steps of the Design Notes: the raw-read note on the frontmatter block, the `## Level` replacement with the frontmatter rule (REQ-002), the `validate(type="req", content=<the full raw file text>, full=True)` loop (REQ-003), the write-back of the `validate`-green text to the same `path`, and the confirming `get_req(id)` with the step 3 tool-mapping sentence (REQ-002, REQ-004).
+- [x] Task 100.115: Rewrite the module docstring and the `@mcp.prompt` `description` of `update_req.py` to name the legacy `## Level` repair with the host's own file-read/file-write tools; regenerate with `specmgr docs` and `specmgr mcp-docs` (REQ-006).
+- [x] Task 100.120: Extend `tests/req/prompts/test_update_req.py` with the preamble-exception, frontmatter-rule, dry-run, slice-based order, and slice-based absence assertions (ACC-001..ACC-004), using unique full-phrase anchors. Reword the existing assertions at lines 71, 73, and 74 of `test_mentions_legacy_level_recovery_directive` to the new phrases; these failures are expected, not regressions (ACC-005). Add the change-history word check (ACC-006) (REQ-005).
+- [x] Task 100.130: Add a `CHANGELOG.md` `[Unreleased]` entry (Fixed) naming issue #273 (REQ-007, ACC-007).
+- [x] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-008).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-10**: Planned and refined. Worktree `feat-273-req-update-prompt-preamble` created from `origin/dev` (`5bbac530`); implementation not started.
+**As of 2026-12-10**: Phase 100 implemented (Tasks 100.100-100.140 done, ACC-001..ACC-008 met); the phase-end gate is green. Not committed yet; ready for review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T21:30:00.000Z - Phase 100 complete
+
+Rewrote the preamble of `req/data/req_update_instructions.md` (PRB sentence shape: both clauses joined by "and", then "with one exception" naming the "Legacy `## Level` value recovery" block, the host's own file-read/file-write tools, and the byte-for-byte unchanged frontmatter) and the recovery block into the six Design Notes sub-steps; sub-step 6 says "step 2 below", so the `## 2. If no change was specified` heading text occurs once. Rewrote the `update_req.py` module docstring (new "Legacy `## Level` value recovery" paragraph) and the `@mcp.prompt` `description`; regenerated `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` and `docs/MCP.md`. Added three tests to `tests/req/prompts/test_update_req.py` (preamble exception, ACC-001; recovery-block slice with frontmatter rule, dry-run loop, step 3 sentence, unique-anchor order and absences, ACC-002..ACC-004; change-history word check on the rendered preamble and recovery block, ACC-006) and reworded the three expected assertions of `test_mentions_legacy_level_recovery_directive` (ACC-005). Added the `CHANGELOG.md` `[Unreleased]` `Fixed` entry for issue #273 (ACC-007).
+
+Gate (ACC-008): `uv run --frozen ruff format --check` (2597 files already formatted) and `uv run --frozen ruff check` (All checks passed); `uv run --frozen vulture src/ whitelist.py --min-confidence 60` (rc 0, no output); `uv run --frozen pytest -n auto --cov=src --cov-report=` (7198 passed, 18 skipped); `uv run --frozen specmgr docs`, `specmgr mcp-docs`, `specmgr harness-bundle` (diff limited to `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` and `docs/MCP.md`; `docs/GENERATED.md` and the harness bundle unchanged); `uv run --frozen specmgr lint` on this README (green). ACC-006 recorded grep: `git diff -U0 -- src/ | grep '^+' | grep -inwE 'previously|now|instead of|formerly|used to be'` -- no matches.
 
 #### 2026-12-10T20:43:06.000Z - Plan refined
 

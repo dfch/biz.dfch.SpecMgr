@@ -3,8 +3,11 @@ You are revising an existing Requirement (REQ) document, id: $id
 Requested change: $instructions
 
 Follow this sequence exactly. Do not write raw markdown yourself beyond
-the body content you pass to `update` -- every change to the document
-goes through the specmgr MCP tools listed below.
+the body content you pass to `update`, and every change to the document
+goes through the specmgr MCP tools listed below -- with one exception:
+the "Legacy `## Level` value recovery" block in step 1 repairs a document
+that fails to parse with the host's own file-read/file-write tools and
+leaves its frontmatter block byte-for-byte unchanged.
 
 ## 1. Read current state first
 Call `get_req(id)` to load the document's current frontmatter and body.
@@ -21,14 +24,25 @@ one of the four ISO 29148 kinds), do not treat this as a fatal error:
 2. No specmgr read returns the body of a document that fails to parse
    (a `raw=True` read of one returns the parse-failure result, never the
    body text) -- read the raw file with the host's own file-read tool at
-   the `path` the parse-failure result carries, and locate the `## Level`
-   value line.
-3. Replace that value with the chosen kind and write the file back with
+   the `path` the parse-failure result carries. The raw file text starts
+   with the YAML frontmatter block, followed by the body.
+3. In that raw text, locate the `## Level` value line and replace its
+   value with the chosen kind. Leave the frontmatter block byte-for-byte
+   unchanged -- `id`, `created`, `status`, `version`, and `updated`
+   included: a repair is not an edit.
+4. Dry-run the repaired text with
+   `validate(type="req", content=<the full raw file text>, full=True)`
+   -- `full=True` because the text includes the frontmatter block, not
+   just the body. While it returns `valid: false`, read the
+   `errors[].message`, apply the smallest fix, and call `validate`
+   again, until it returns `valid: true`.
+5. Write the `validate`-green text back to the same `path` with
    the host's own file-write tool -- the generic `update`/`edit` tools
    re-parse the existing document before writing and cannot repair one.
-4. Confirm the repair with a real `get_req(id)` call -- it must now parse
-   successfully -- before proceeding with the originally requested
-   change.
+6. Confirm the repair with a real `get_req(id)` call -- it must parse
+   successfully -- before proceeding to step 2 below with the originally
+   requested change. That change follows the tool mapping in step 3,
+   and each of those write tools bumps `updated` itself.
 
 ## 2. If no change was specified
 If "Requested change" above says "(not given)", ask the user what they
