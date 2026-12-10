@@ -556,15 +556,15 @@ class TestSourceLanguage(unittest.TestCase):
 
         self.docs_root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(mock.patch.dict("os.environ", {DOCS_DIR_ENV_VAR: str(self.docs_root)}))
-        # a second language ("fr") whose table is a copy of de.json (redirected through the loader's path seam)
+        # a second language ("xx") whose table is a copy of de.json (redirected through the loader's path seam)
         original = heading_table_module.heading_table_path
-        copy = self.docs_root / "fr.json"
+        copy = self.docs_root / "xx.json"
         copy.write_text(original("de").read_text(encoding="utf-8"), encoding="utf-8")
         self.enterContext(
             mock.patch.object(
                 heading_table_module,
                 "heading_table_path",
-                side_effect=lambda language: copy if language == "fr" else original(language),
+                side_effect=lambda language: copy if language == "xx" else original(language),
             )
         )
         heading_table_module.reset_heading_table_cache()
@@ -575,25 +575,25 @@ class TestSourceLanguage(unittest.TestCase):
         spec = SPECS_BY_NAME["dec"]
         doc_id = spec.fn("create")(spec.en_body()).id
         spec.fn("create")(spec.de_body(), language="de", id=doc_id)
-        spec.fn("create")(spec.de_body(), language="fr", id=doc_id)
+        spec.fn("create")(spec.de_body(), language="xx", id=doc_id)
 
-        result = check_translation_drift("dec", doc_id, "fr", source_language="de")
+        result = check_translation_drift("dec", doc_id, "xx", source_language="de")
 
-        self.assertEqual((result.source_language, result.language), ("de", "fr"))
+        self.assertEqual((result.source_language, result.language), ("de", "xx"))
         self.assertEqual(result.structural, [])
         # the language is the path's first subdirectory under the domain base (feat-245: the shard dir sits in between)
         self.assertEqual(Path(result.source_path).parent.parent.name, "de")
-        self.assertEqual(Path(result.variant_path).parent.parent.name, "fr")
+        self.assertEqual(Path(result.variant_path).parent.parent.name, "xx")
 
     def test_a_non_en_source_reports_drift_too(self):
         spec = SPECS_BY_NAME["dec"]
         doc_id = spec.fn("create")(spec.en_body()).id
         spec.fn("create")(spec.de_body(), language="de", id=doc_id)
-        spec.fn("create")(spec.de_body(), language="fr", id=doc_id)
-        fr_file = next(spec.base_dir("fr").rglob("*.md"))
-        rewrite_body(fr_file, lambda body: body.replace("## Weitere Informationen", "## Weitere Infos"))
+        spec.fn("create")(spec.de_body(), language="xx", id=doc_id)
+        xx_file = next(spec.base_dir("xx").rglob("*.md"))
+        rewrite_body(xx_file, lambda body: body.replace("## Weitere Informationen", "## Weitere Infos"))
 
-        result = check_translation_drift("dec", doc_id, "fr", source_language="de")
+        result = check_translation_drift("dec", doc_id, "xx", source_language="de")
 
         self.assertEqual(
             [(f.kind, f.heading) for f in result.structural if f.kind != "unparseable"],
@@ -645,10 +645,10 @@ class TestGuardsBeforeAnyFilesystemAccess(_TempDocsMixin):
                 self._assert_rejected("dec", _MISSING_UUID, "de", bad_language)
 
     def test_table_less_languages_are_rejected_for_either_side(self):
-        error = self._assert_rejected("dec", _MISSING_UUID, "fr")
-        self.assertIn("no heading-mapping table for language 'fr'", str(error))
-        error = self._assert_rejected("dec", _MISSING_UUID, "de", "fr")
-        self.assertIn("no heading-mapping table for language 'fr'", str(error))
+        error = self._assert_rejected("dec", _MISSING_UUID, "zz")
+        self.assertIn("no heading-mapping table for language 'zz'", str(error))
+        error = self._assert_rejected("dec", _MISSING_UUID, "de", "zz")
+        self.assertIn("no heading-mapping table for language 'zz'", str(error))
 
     def test_en_is_never_the_variant(self):
         error = self._assert_rejected("dec", _MISSING_UUID, "en")

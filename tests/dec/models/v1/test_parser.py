@@ -813,7 +813,7 @@ class TestParseDecBody(unittest.TestCase):
     def test_tableless_language_is_a_value_error(self):
         """A shape-valid language without a packaged table raises the loader's actionable ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            parse_dec_body(self._EN_BODY, language="fr")
+            parse_dec_body(self._EN_BODY, language="zz")
         self.assertIn("no heading-mapping table", str(ctx.exception))
 
 

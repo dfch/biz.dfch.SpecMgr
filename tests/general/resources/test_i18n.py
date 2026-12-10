@@ -425,10 +425,10 @@ class TestI18nHeadingsResourceTemplate(unittest.TestCase):
     def test_a_language_without_a_table_is_the_loaders_actionable_error(self):
         reset_heading_table_cache()
         with self.assertRaises(ValueError) as ctx:
-            i18n_headings("fr")
+            i18n_headings("zz")
 
-        self.assertIn("no heading-mapping table for language 'fr'", str(ctx.exception))
-        self.assertIn("general/data/headings/fr.json", str(ctx.exception))
+        self.assertIn("no heading-mapping table for language 'zz'", str(ctx.exception))
+        self.assertIn("general/data/headings/zz.json", str(ctx.exception))
 
     def test_the_loaders_own_validation_applies(self):
         """An ambiguous table (two canonical headings -> one translation) surfaces the loader's error unchanged."""

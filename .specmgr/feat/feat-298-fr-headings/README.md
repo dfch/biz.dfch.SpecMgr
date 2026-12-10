@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
-status: planning
+status: progress
 type: feat
-updated: '2026-12-10T18:57:26.000+01:00'
+updated: '2026-12-10T19:12:12.000+01:00'
 version: 1.0.0
 ---
 
@@ -106,9 +106,9 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 #### Phase 100: Free the fr code in the test suite
 
-- [ ] Task 100.100: Classify every hit of the grep `"fr"`, `'fr'`, `/fr/` under `tests/` into the three kinds of the Design Notes (leave `tests/fixtures/parse-perf/` untouched), and move every kind-1 use to `zz`, correcting comments that say `fr` has no table (`test_list_languages.py:88-101`, `test_translate_artifact.py:70-77`).
-- [ ] Task 100.110: Move the third-language tests (`test_i18n_three_languages.py`, the `test_check_translation_drift.py` third-language case) from `fr` to `xx`, still redirected to a copy of `de.json`.
-- [ ] Task 100.120: Run the full suite, regenerate `docs/GENERATED.md` if the test-file count changed, and confirm the suite is green before `fr.json` exists.
+- [x] Task 100.100: Classify every hit of the grep `"fr"`, `'fr'`, `/fr/` under `tests/` into the three kinds of the Design Notes (leave `tests/fixtures/parse-perf/` untouched), and move every kind-1 use to `zz`, correcting comments that say `fr` has no table (`test_list_languages.py:88-101`, `test_translate_artifact.py:70-77`).
+- [x] Task 100.110: Move the third-language tests (`test_i18n_three_languages.py`, the `test_check_translation_drift.py` third-language case) from `fr` to `xx`, still redirected to a copy of `de.json`.
+- [x] Task 100.120: Run the full suite, regenerate `docs/GENERATED.md` if the test-file count changed, and confirm the suite is green before `fr.json` exists.
 
 #### Phase 110: French heading table
 
@@ -139,11 +139,15 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-10**: Planned and refined twice. Nothing is implemented yet. The open points of issue #298 and of both plan refinements are decided (see Decisions Made).
+**As of 2026-12-10**: Phase 100 is done: no test uses `fr` as a table-less language any more (the no-table tests use `zz`, the redirected third language uses `xx`), and the suite is green without `fr.json`. Next: Phase 110 (French heading table).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T18:12:12.000Z - Phase 100 done: fr freed in the test suite
+
+Every hit of the grep `"fr"`/`'fr'`/`/fr/` under `tests/` (the frozen `tests/fixtures/parse-perf/` excluded) was classified. Kind 1 (table-less example, moved to `zz`): `tests/dec/models/v1/test_parser.py`, `tests/dec/tools/test_i18n_language.py`, `tests/dec/tools/test_i18n_write.py` (the create rejection, not the lock-key line), `tests/general/models/test_heading_table.py`, `tests/general/prompts/test_translate_artifact.py` (the stubbed non-default source language too, its input `FR` now `ZZ`, comment corrected), `tests/general/prompts/test_translate_artifact_flow.py`, `tests/general/resources/test_i18n.py`, `tests/general/tools/test_check_translation_drift.py` (the table-less guard case), `tests/general/tools/test_i18n_all_domains.py` (the unusable-language and table-less-directory cases), `tests/general/tools/test_language_guard.py`, `tests/general/tools/test_list_languages.py` (the sorted-order case, comment corrected, and the table-less flagging case). Kind 2 (third language, moved to `xx`, still a copy of `de.json`): `tests/general/tools/test_i18n_three_languages.py` and `TestSourceLanguage` in `tests/general/tools/test_check_translation_drift.py`. Kind 3 (unchanged): `test__path_safety.py:151`, `test_sharded_doc_paths.py`, `test__doc_paths.py`, `test_doc_paths_suffix.py`, `test_lint.py:2219`, `test_lint_suffix.py`, `test_i18n_read_surfaces_svg.py:170`, the lock-key comparisons in `test_i18n_write.py:518` and `test_i18n_all_domains.py:811`, and two `test_list_languages.py` cases that only list a copied file (`test_en_de_and_fr_list_each_language_exactly_once`, the read-only snapshot) and assert nothing about its parseability. The test-file count is unchanged; `specmgr docs` shows no drift; the full suite is green.
 
 #### 2026-12-10T17:57:26.000Z - Plan refined (second review)
 

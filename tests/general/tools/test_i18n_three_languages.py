@@ -19,9 +19,9 @@
 (feat-197-i18n Phase 150, Task 150.100/150.110 gap closing).
 
 The shipped ``de`` table is the only real second language, so the existing suites exercise two languages at most.
-This module adds a third one (``fr``, whose table is a copy of ``de.json`` redirected through the loader's
-``heading_table_path`` seam -- the established technique of ``test_check_translation_drift.py``; the *content* of a
-table is irrelevant to the properties pinned here) and asserts, for every i18n-eligible domain, that two NON-EN
+This module adds a third one (``xx``, an unassigned code whose table is a copy of ``de.json`` redirected through the
+loader's ``heading_table_path`` seam -- the established technique of ``test_check_translation_drift.py``; the *content*
+of a table is irrelevant to the properties pinned here) and asserts, for every i18n-eligible domain, that two NON-EN
 variants of one artifact share the id of the EN source (ACC-003, REQ-003), live in their own language subfolder under
 the identical shard directory and basename (ACC-001, DEC 38efdb66 item 2, refined by feat-245's uniform sharded
 layout), never disturb each other or EN, are each listed by exactly one
@@ -43,28 +43,28 @@ from .test_i18n_all_domains import SPECS, _TempDocsMixin
 
 
 class TestThreeLanguagesOfOneArtifact(_TempDocsMixin):
-    """EN + ``de`` + ``fr`` of one id, per domain."""
+    """EN + ``de`` + ``xx`` of one id, per domain."""
 
     def setUp(self) -> None:
         super().setUp()
         original = heading_table_module.heading_table_path
-        copy = self.docs_root / "fr.json"
+        copy = self.docs_root / "xx.json"
         copy.write_text(original("de").read_text(encoding="utf-8"), encoding="utf-8")
         self.enterContext(
             mock.patch.object(
                 heading_table_module,
                 "heading_table_path",
-                side_effect=lambda language: copy if language == "fr" else original(language),
+                side_effect=lambda language: copy if language == "xx" else original(language),
             )
         )
         heading_table_module.reset_heading_table_cache()
         self.addCleanup(heading_table_module.reset_heading_table_cache)
 
     def seed_three(self, spec) -> tuple[str, Path, Path, Path]:
-        """Create EN, then the ``de`` and ``fr`` variants of the same id; return (id, EN, DE, FR) paths."""
+        """Create EN, then the ``de`` and ``xx`` variants of the same id; return (id, EN, DE, FR) paths."""
         created = spec.fn("create")(spec.en_body())
         assert not isinstance(created, ValidateResult), created
-        for language in ("de", "fr"):
+        for language in ("de", "xx"):
             variant = spec.fn("create")(spec.de_body(), language=language, id=created.id)
             assert not isinstance(variant, ValidateResult), variant
             assert variant.id == created.id
@@ -73,35 +73,35 @@ class TestThreeLanguagesOfOneArtifact(_TempDocsMixin):
             created.id,
             en_file,
             spec.base_dir("de") / en_file.relative_to(spec.base_dir()),
-            spec.base_dir("fr") / en_file.relative_to(spec.base_dir()),
+            spec.base_dir("xx") / en_file.relative_to(spec.base_dir()),
         )
 
     def test_two_non_en_variants_share_the_en_id_and_basename(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
-                doc_id, en_file, de_file, fr_file = self.seed_three(spec)
+                doc_id, en_file, de_file, xx_file = self.seed_three(spec)
 
-                for path in (en_file, de_file, fr_file):
+                for path in (en_file, de_file, xx_file):
                     self.assertTrue(path.is_file(), path)
                     self.assertIn(f"id: {doc_id}", path.read_text(encoding="utf-8").split("---\n")[1])
-                self.assertEqual({en_file.name, de_file.name, fr_file.name}, {en_file.name})
+                self.assertEqual({en_file.name, de_file.name, xx_file.name}, {en_file.name})
                 self.assertEqual(
-                    {p.parent.parent.name for p in (en_file, de_file, fr_file)}, {"en", "de", "fr"}
+                    {p.parent.parent.name for p in (en_file, de_file, xx_file)}, {"en", "de", "xx"}
                 )  # ACC-001: every language in its own subfolder, EN no longer flat (feat-245)
                 self.assertEqual(
-                    {p.parent.name for p in (en_file, de_file, fr_file)}, {en_file.parent.name}
+                    {p.parent.name for p in (en_file, de_file, xx_file)}, {en_file.parent.name}
                 )  # the shared shard directory (the id's first two characters)
-                ids = {spec.fn("get")(doc_id, language=lang).frontmatter.id for lang in ("en", "de", "fr")}
+                ids = {spec.fn("get")(doc_id, language=lang).frontmatter.id for lang in ("en", "de", "xx")}
                 self.assertEqual(ids, {doc_id})
 
     def test_each_list_call_sees_exactly_one_language_and_the_id_is_never_duplicated(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
-                doc_id, en_file, de_file, fr_file = self.seed_three(spec)
+                doc_id, en_file, de_file, xx_file = self.seed_three(spec)
 
-                for language, path in (("en", en_file), ("de", de_file), ("fr", fr_file)):
+                for language, path in (("en", en_file), ("de", de_file), ("xx", xx_file)):
                     rows = spec.fn("list")(language=language).results
                     self.assertEqual([r.id for r in rows], [doc_id])
                     self.assertEqual(Path(rows[0].path), path.resolve())
@@ -110,27 +110,27 @@ class TestThreeLanguagesOfOneArtifact(_TempDocsMixin):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
-                doc_id, _en_file, _de_file, _fr_file = self.seed_three(spec)
+                doc_id, _en_file, _de_file, _xx_file = self.seed_three(spec)
 
                 result = list_languages(type=spec.d, id=doc_id)
 
-                self.assertEqual(result.languages, ["en", "de", "fr"])
+                self.assertEqual(result.languages, ["en", "de", "xx"])
                 self.assertTrue(all(entry.parseable for entry in result.entries))
 
     def test_writing_or_deleting_one_variant_leaves_the_other_two_untouched(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
-                doc_id, en_file, de_file, fr_file = self.seed_three(spec)
-                en_before, fr_before = en_file.read_bytes(), fr_file.read_bytes()
+                doc_id, en_file, de_file, xx_file = self.seed_three(spec)
+                en_before, xx_before = en_file.read_bytes(), xx_file.read_bytes()
 
                 updated = update(type=spec.d, id=doc_id, content=spec.de_body().rstrip("\n") + "\n", language="de")
                 self.assertNotIsInstance(updated, ValidateResult, updated)
                 self.assertEqual(en_file.read_bytes(), en_before)
-                self.assertEqual(fr_file.read_bytes(), fr_before)
+                self.assertEqual(xx_file.read_bytes(), xx_before)
 
                 delete(type=spec.d, id=doc_id, language="de")
                 self.assertFalse(de_file.exists())
                 self.assertEqual(en_file.read_bytes(), en_before)
-                self.assertEqual(fr_file.read_bytes(), fr_before)
-                self.assertEqual(list_languages(type=spec.d, id=doc_id).languages, ["en", "fr"])
+                self.assertEqual(xx_file.read_bytes(), xx_before)
+                self.assertEqual(list_languages(type=spec.d, id=doc_id).languages, ["en", "xx"])

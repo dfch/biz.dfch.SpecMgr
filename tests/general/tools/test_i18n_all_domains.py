@@ -669,13 +669,13 @@ class TestAcc013GuardBeforeFilesystemAllDomains(_TempDocsMixin):
                     for patcher in self._trap(spec):
                         stack.enter_context(patcher)
                     for call in (
-                        lambda: spec.fn("get")(_MISSING_UUID, language="fr"),
-                        lambda: spec.fn("list")(language="fr"),
-                        lambda: spec.fn("create")(spec.en_body(), language="fr", id=_MISSING_UUID),
+                        lambda: spec.fn("get")(_MISSING_UUID, language="zz"),
+                        lambda: spec.fn("list")(language="zz"),
+                        lambda: spec.fn("create")(spec.en_body(), language="zz", id=_MISSING_UUID),
                     ):
                         with self.assertRaises(ValueError) as ctx:
                             call()
-                        self.assertIn("'fr'", str(ctx.exception))
+                        self.assertIn("'zz'", str(ctx.exception))
                         self.assertIn("no heading-mapping table", str(ctx.exception))
                 self.assertFalse((self.docs_root / spec.d).exists())
 
@@ -831,11 +831,11 @@ class TestParseToolPathDerivedLanguageAllDomains(_TempDocsMixin):
     def test_tableless_language_directory_raises_the_loader_error(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
-                fr_dir = self.docs_root / spec.d / "fr"
-                fr_dir.mkdir(parents=True)
-                (fr_dir / "x.md").write_text(spec.example_text(), encoding="utf-8")
+                zz_dir = self.docs_root / spec.d / "zz"
+                zz_dir.mkdir(parents=True)
+                (zz_dir / "x.md").write_text(spec.example_text(), encoding="utf-8")
                 with self.assertRaises(ValueError) as ctx:
-                    spec.fn("parse")(str(fr_dir / "x.md"))
+                    spec.fn("parse")(str(zz_dir / "x.md"))
                 self.assertIn("no heading-mapping table", str(ctx.exception))
 
 

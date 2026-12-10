@@ -216,10 +216,10 @@ class TestLoadHeadingTable(unittest.TestCase):
         """A shape-valid code without a packaged table file is unusable: an actionable ValueError
         naming the missing file (DEC 38efdb66 item 3/6)."""
         with self.assertRaises(ValueError) as ctx:
-            load_heading_table("fr")
+            load_heading_table("zz")
         message = str(ctx.exception)
-        self.assertIn("'fr'", message)
-        self.assertIn("general/data/headings/fr.json", message)
+        self.assertIn("'zz'", message)
+        self.assertIn("general/data/headings/zz.json", message)
         self.assertIn("shape-valid but unusable", message)
 
     def test_a_failed_load_is_not_cached(self):
@@ -228,9 +228,9 @@ class TestLoadHeadingTable(unittest.TestCase):
             "biz.dfch.specmgr.general.models.heading_table.heading_table_path", wraps=heading_table_path
         ) as wrapped:
             with self.assertRaises(ValueError):
-                load_heading_table("fr")
+                load_heading_table("zz")
             with self.assertRaises(ValueError):
-                load_heading_table("fr")
+                load_heading_table("zz")
             self.assertEqual(wrapped.call_count, 2)
 
     def test_malformed_json_is_rejected(self):
@@ -304,7 +304,7 @@ class TestResolveHeadingTable(unittest.TestCase):
     def test_missing_table_propagates_the_loader_error(self):
         """A shape-valid language without a table raises the loader's actionable ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            resolve_heading_table("fr")
+            resolve_heading_table("zz")
         self.assertIn("shape-valid but unusable", str(ctx.exception))
 
 

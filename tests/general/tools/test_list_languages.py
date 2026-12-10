@@ -88,16 +88,16 @@ class TestListLanguagesAcc008(_TempDocsMixin):
     def test_other_languages_follow_en_sorted_by_code(self):
         spec = SPECS_BY_NAME["dec"]
         doc_id, en_file, de_file = self.seed(spec)
-        # the variants of `fr` and `bg` are placed by hand in the shard directory (no heading tables
-        # for them: listed, flagged)
-        for language in ("fr", "bg"):
+        # the variants of `zz` (an unassigned code) and `bg` are placed by hand in the shard directory; no
+        # heading table ships for either, so both are listed and flagged unparseable by the missing table
+        for language in ("zz", "bg"):
             target = spec.base_dir(language) / de_file.parent.name
             target.mkdir(parents=True)
             shutil.copy(de_file, target / de_file.name)
 
         result = list_languages("dec", doc_id)
 
-        self.assertEqual(result.languages, ["en", "bg", "de", "fr"])
+        self.assertEqual(result.languages, ["en", "bg", "de", "zz"])
         self.assertEqual([e.parseable for e in result.entries], [True, False, True, False])
 
     def test_en_de_and_fr_list_each_language_exactly_once(self):
@@ -200,15 +200,15 @@ class TestListLanguagesVariantStates(_TempDocsMixin):
     def test_table_less_language_directory_is_listed_and_flagged_with_the_table_error(self):
         spec = SPECS_BY_NAME["dec"]
         doc_id, _en_file, de_file = self.seed(spec)
-        target = spec.base_dir("fr") / de_file.parent.name
+        target = spec.base_dir("zz") / de_file.parent.name
         target.mkdir(parents=True)
         shutil.copy(de_file, target / de_file.name)
 
         result = list_languages("dec", doc_id)
 
-        fr_entry = next(e for e in result.entries if e.language == "fr")
-        self.assertFalse(fr_entry.parseable)
-        self.assertIn("no heading-mapping table for language 'fr'", fr_entry.error or "")
+        zz_entry = next(e for e in result.entries if e.language == "zz")
+        self.assertFalse(zz_entry.parseable)
+        self.assertIn("no heading-mapping table for language 'zz'", zz_entry.error or "")
 
 
 class TestListLanguagesLayoutRules(_TempDocsMixin):
