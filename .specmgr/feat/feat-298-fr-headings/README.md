@@ -4,7 +4,7 @@ created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
 status: progress
 type: feat
-updated: '2026-12-10T19:12:12.000+01:00'
+updated: '2026-12-10T19:21:50.000+01:00'
 version: 1.0.0
 ---
 
@@ -112,9 +112,9 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 #### Phase 110: French heading table
 
-- [ ] Task 110.090: Change `tests/general/models/test_heading_table_drift.py` per REQ-007: allow identity entries (keep the shadowing check), and add per-table checks for duplicate raw JSON keys (`object_pairs_hook`, the failure message naming the key and every canonical heading mapped to it), NFC keys, and keys without U+00A0, U+202F or U+2019; add a test that a raw table with a duplicate key fails with that message. Make the docstrings and assert messages of `test_every_canonical_heading_has_exactly_one_translation` (`:197`, "two German spellings") and `test_no_translated_key_shadows_a_canonical_heading` (`:241-252`) language-neutral and describe identity entries as allowed. Confirm it passes for `de.json`.
-- [ ] Task 110.100: Draft `general/data/headings/fr.json` covering the model-derived set, following the typography rules of REQ-003 (normal space before `?`, ASCII apostrophe, accented capitals, sentence case, NFC) and using identity entries where the French word equals the English one.
-- [ ] Task 110.110: Run the heading-table and drift tests for `fr`, then the full suite, so a misclassified `fr` use from Task 100.100 (for example a test that expects `fr` to be rejected or unparseable) fails in this phase.
+- [x] Task 110.090: Change `tests/general/models/test_heading_table_drift.py` per REQ-007: allow identity entries (keep the shadowing check), and add per-table checks for duplicate raw JSON keys (`object_pairs_hook`, the failure message naming the key and every canonical heading mapped to it), NFC keys, and keys without U+00A0, U+202F or U+2019; add a test that a raw table with a duplicate key fails with that message. Make the docstrings and assert messages of `test_every_canonical_heading_has_exactly_one_translation` (`:197`, "two German spellings") and `test_no_translated_key_shadows_a_canonical_heading` (`:241-252`) language-neutral and describe identity entries as allowed. Confirm it passes for `de.json`.
+- [x] Task 110.100: Draft `general/data/headings/fr.json` covering the model-derived set, following the typography rules of REQ-003 (normal space before `?`, ASCII apostrophe, accented capitals, sentence case, NFC) and using identity entries where the French word equals the English one.
+- [x] Task 110.110: Run the heading-table and drift tests for `fr`, then the full suite, so a misclassified `fr` use from Task 100.100 (for example a test that expects `fr` to be rejected or unparseable) fails in this phase.
 - [ ] Task 110.120: Submit the French terms to the owner for review, listing the identity entries and the collision-prone groups of the Design Notes (the list there, unchanged) and asking for the preferred RASCI terms; apply the corrections, and record the approval as a dated Decisions Made entry naming the approved `fr.json` commit (ACC-009).
 
 #### Phase 120: Behavioural tests for fr
@@ -139,11 +139,15 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-10**: Phase 100 is done: no test uses `fr` as a table-less language any more (the no-table tests use `zz`, the redirected third language uses `xx`), and the suite is green without `fr.json`. Next: Phase 110 (French heading table).
+**As of 2026-12-10**: Phase 100 is done, and Phase 110 is done except the owner review: the drift test accepts identity entries and checks duplicate raw keys, NFC keys and forbidden characters; the drafted `general/data/headings/fr.json` (115 entries, 8 identity entries) passes it, and the full suite is green. Pending: the owner review of the French terms (Task 110.120), held after the later phases. Next: Phase 120 (behavioural tests for fr).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T18:21:50.000Z - Phase 110 drafted: fr.json and drift-test checks
+
+`tests/general/models/test_heading_table_drift.py` now allows identity entries (the shadowing check stays), and checks every shipped table for duplicate raw JSON keys (read with `object_pairs_hook`; the failure names the key and every canonical heading mapped to it), NFC keys, and keys without U+00A0, U+202F or U+2019. A new test pins the duplicate-key message with a raw table that maps one key to `Safety` and `Security`. The docstrings and assert messages are language-neutral. The drafted `general/data/headings/fr.json` has 115 entries in `de.json`'s value order, the same formatting (indent 2, non-ASCII characters written as is, trailing newline), and 8 identity entries (`Cause`, `Confirmation`, `Description`, `Extensions`, `Impact`, `Introduction`, `Notes`, `Source`). The package-data glob `data/headings/*.json` already covers it. The drift test passes for `de` and `fr`, and the full suite is green with `fr.json` present, so no `fr` use from Task 100.100 was misclassified. `specmgr docs` shows no drift (no test file added). Task 110.120 (owner review) is pending.
 
 #### 2026-12-10T18:12:12.000Z - Phase 100 done: fr freed in the test suite
 
@@ -164,6 +168,10 @@ The plan was created from GitHub issue #298. Finding: many tests use `fr` as the
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T18:21:50.000Z - Draft French terms for RASCI, Owner and Safety/Security (pending owner review)
+
+Draft only, to be confirmed in Task 110.120. RASCI follows the common French RACI terms: `Réalisateur` (Responsible), `Approbateur` (Accountable), `Soutien` (Support), `Consulté` (Consulted), `Informé` (Informed). `Responsable` is not used, because it reads as both Responsible and Accountable and is close to Owner; Owner is `Propriétaire` (as in "propriétaire du risque"). Safety is `Sûreté` and Security is `Sécurité` (ISO/IEC 25010 French usage for Security); `Safety and Precautions` is `Sécurité et précautions`, the usual wording in a French procedure.
 
 #### 2026-12-10T17:57:26.000Z - All negative typography spellings are tested
 
