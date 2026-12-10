@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
-status: progress
+status: review
 type: feat
-updated: '2026-12-10T21:10:00.000+01:00'
+updated: '2026-12-10T20:37:41.844+01:00'
 version: 1.0.0
 ---
 
