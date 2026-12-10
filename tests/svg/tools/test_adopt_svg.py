@@ -174,7 +174,7 @@ class TestAdoptSvgCallerUsage(TempDocsTestCase):
 
     def test_language_id_and_title_usage(self) -> None:
         path = str(self.parent / "x.svg")
-        self.assert_rejected_before_file_access(path=path, language="xx")
+        self.assert_rejected_before_file_access(path=path, language="zz")
         self.assert_rejected_before_file_access(path=path, language="DE")
         self.assert_rejected_before_file_access(path=path, language="de")
         self.assert_rejected_before_file_access(path=path, id="not-a-uuid")

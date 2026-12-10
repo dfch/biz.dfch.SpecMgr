@@ -590,7 +590,7 @@ class TestIterLanguageDirs(unittest.TestCase):
             base = Path(tmp) / "dec"
             for name in ("fr", "de", "Notes", "de-DE", "DE", "deu", "x", "00"):
                 (base / name).mkdir(parents=True)
-            (base / "xx").write_text("a file named like a language", encoding="utf-8")
+            (base / "zz").write_text("a file named like a language", encoding="utf-8")
             (base / "a.md").write_text("a", encoding="utf-8")
 
             result = [(language, path.name) for language, path in iter_language_dirs(base)]

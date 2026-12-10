@@ -89,15 +89,32 @@ class TestDeleteSvg(TempDocsTestCase):
     def test_delete_with_a_language_removes_only_the_variant(self) -> None:
         en = self.place(document(PLAIN_BODY), _ID, slug="order-flow")
         en_bytes = en.read_bytes()
-        variant = self.place(document(PLAIN_BODY), _ID, slug="order-flow", language="de")
+        languages = ("de", "fr")  # fr: feat-298 Task 120.135, ACC-002
 
-        result = delete(id=_ID, type=_SVG, language="de")
+        for language in languages:
+            with self.subTest(language=language):
+                # fresh variants per subtest: the other language's variant exists before the delete
+                variants = {
+                    variant_language: self.place(
+                        document(PLAIN_BODY), _ID, slug="order-flow", language=variant_language
+                    )
+                    for variant_language in languages
+                }
+                variant = variants[language]
+                other_language = next(code for code in languages if code != language)
+                other_path = variants[other_language]
+                other_bytes = other_path.read_bytes()
 
-        self.assertEqual(result, str(variant))
-        self.assertFalse(variant.exists())
-        self.assertEqual(en.read_bytes(), en_bytes)
-        with self.assertRaises(SvgNotFoundError):
-            delete(id=_ID, type=_SVG, language="de")
+                result = delete(id=_ID, type=_SVG, language=language)
+
+                self.assertEqual(result, str(variant))
+                self.assertFalse(variant.exists())
+                self.assertTrue(other_path.exists())
+                self.assertEqual(other_path.read_bytes(), other_bytes)
+                self.assertEqual(get_svg(_ID, language=other_language).frontmatter.id, _ID)
+                self.assertEqual(en.read_bytes(), en_bytes)
+                with self.assertRaises(SvgNotFoundError):
+                    delete(id=_ID, type=_SVG, language=language)
 
     def test_delete_invalidates_the_document_and_the_embedding_cache_entry(self) -> None:
         path = self.place(document(PLAIN_BODY), _ID)
@@ -133,7 +150,7 @@ class TestDeleteSvg(TempDocsTestCase):
             {"id": "../etc"},
             {"id": "not-a-uuid"},
             {"id": "svg-" + _ID},
-            {"id": _ID, "language": "xx"},
+            {"id": _ID, "language": "zz"},
             {"id": _ID, "language": "D"},
         ):
             with self.subTest(kwargs=kwargs):

@@ -764,9 +764,12 @@ behaves as before).
   the generic `update`, `edit`, `set_status`, `set_classification` and
   `delete` tools take an optional `language` (default `"en"`; leaving it
   out behaves exactly as before). `list_<d>(language="de")` lists only
-  the German variants. A variant is created from an existing English
-  document: `create_<d>(content, language="de", id=<id of the EN source>)`.
-  `validate` stays English-only.
+  the German variants, `list_<d>(language="fr")` only the French ones. A
+  variant is created from an existing English document:
+  `create_<d>(content, language="de", id=<id of the EN source>)`.
+  `validate` stays English-only. For the French typography rules of the
+  headings (space before `?`, apostrophe, accented capitals, sentence
+  case) see `specmgr://i18n` section 3.1.
 - **Headings.** A translated heading is mapped back to its canonical
   English heading through a per-language table, so a variant is checked
   against the exact same schema as the English document. The file keeps
@@ -799,9 +802,15 @@ behaves as before).
   `src/biz/dfch/specmgr/general/data/headings/<language>.json` — a flat
   JSON object `{"<translated heading>": "<canonical English heading>"}`
   that covers exactly the fixed-text headings of the document models, with
-  distinct values. No code change is needed. The drift test
-  `tests/general/models/test_heading_table_drift.py` checks every shipped
-  table and names each missing or surplus heading. Without a table file a
+  distinct values. An entry may map a heading to itself when the translated
+  word is the English word (an identity entry, for example
+  `"Description": "Description"` in `fr`). No code change is needed. The
+  drift test `tests/general/models/test_heading_table_drift.py` checks every
+  shipped table and names each missing or surplus heading. It also rejects
+  a key that appears twice in the raw file (naming the key and every
+  canonical heading mapped to it), a key that is not in Unicode NFC, and a
+  key that contains a no-break space (U+00A0, U+202F) or a typographic
+  apostrophe (U+2019). Without a table file a
   language code is rejected when a document of that language is read or
   written.
 - **Titles and headings.** Only the section headings (levels 2-6) are

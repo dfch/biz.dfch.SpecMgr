@@ -10,7 +10,7 @@ Translate a specmgr document. My input:
 - `$2` (required): the artifact's shared id (a lowercase-hex uuid; the EN
   source's id, which every language variant reuses).
 - `$3` (required): the target language, a lowercase two-letter code (for
-  example `de`) that has a heading table. `en` is never a target.
+  example `de` or `fr`) that has a heading table. `en` is never a target.
 - `$4` (optional): the source language; defaults to `en`.
 
 1. If `$1`, `$2`, or `$3` is missing or malformed, or `$1` is `feat`, ask me

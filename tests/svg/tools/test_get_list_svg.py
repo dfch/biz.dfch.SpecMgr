@@ -20,7 +20,7 @@
 ACC-005 (the ``get_svg``/``list_svg`` part: the same verdict and the same ``error`` on both
 surfaces, cold cache, warm cache and cache hit, and invalid UTF-8 handled like a markdown
 document), ACC-009 (the ``list_svg``/``get_svg`` part), ACC-010 (the ``get_svg`` part), the
-``language="xx"`` part of ACC-015 and the wrong-shard part of ACC-018.
+``language="zz"`` part of ACC-015 and the wrong-shard part of ACC-018.
 """
 
 from __future__ import annotations
@@ -233,13 +233,13 @@ class TestUsageAndLookup(TempDocsTestCase):
         for kwargs in (
             {"id": "../etc"},
             {"id": "not-a-uuid"},
-            {"id": _ID, "language": "xx"},
+            {"id": _ID, "language": "zz"},
             {"id": _ID, "language": "D"},
         ):
             with self.subTest(kwargs=kwargs):
                 with self.assertRaises(ValueError):
                     get_svg(**kwargs)  # type: ignore[arg-type]
-        for language in ("xx", "../x", ""):
+        for language in ("zz", "../x", ""):
             with self.subTest(language=language):
                 with self.assertRaises(ValueError):
                     list_svg(language=language)
