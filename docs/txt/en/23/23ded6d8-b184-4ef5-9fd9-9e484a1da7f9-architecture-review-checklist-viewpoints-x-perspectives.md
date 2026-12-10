@@ -4,7 +4,7 @@ created: '2026-11-05T06:53:20.701+01:00'
 id: 23ded6d8-b184-4ef5-9fd9-9e484a1da7f9
 status: draft
 type: txt
-updated: '2026-12-09T11:30:00.000+01:00'
+updated: '2026-12-09T12:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -551,7 +551,7 @@ A practice area is a COBIT focus area: a set of governance and management object
 
 Principles are tags on criteria, not a separate axis. The original list of twelve principles is merged here, because several overlap.
 
-Status of this table: it is a generic tag vocabulary for criteria. It is a library of well-known principles from the sources named in the table. Nobody has decided that an organisation or a system applies them. A principle that is adopted for a system or an organisation is a DEC document, one for each principle. The DEC states the principle (Decision Outcome), the rationale (Context), the implications (Consequences) and how to test it (Confirmation). It carries the tag `arch.principle`. The tag PR18 is the link: a review refers to the adopted principles through PR18, under the perspective RG. The definitions and the way to find the adopted principles are in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 6. Patterns are handled in the same way, with the tag `arch.pattern`.
+Status of this table: it is a generic tag vocabulary for criteria. It is a library of well-known principles from the sources named in the table. Nobody has decided that an organisation or a system applies them. A principle that is adopted for a system or an organisation is a DEC document, one for each principle. The DEC states the principle (Decision Outcome), the rationale (Context), the implications (Consequences) and how to test it (Confirmation). It carries the tag `arch.principle`. A review finds the adopted principles in the decision store, and it judges compliance with them under the perspective RG. An organisation writes a principle of its own as an entry with its own ID into its copy of the catalogue; the former slot PR18 is deprecated. The definitions and the way to find the adopted principles are in TXT 30983f27-f5aa-4d42-972e-5593f0c3ba09, section 6. Patterns are handled in the same way, with the tag `arch.pattern`.
 
 | Tag | Principle | Origin and note |
 |-----|-----------|-----------------|
@@ -572,7 +572,7 @@ Status of this table: it is a generic tag vocabulary for criteria. It is a libra
 | PR15 | Simplicity, no speculative generality | Counterweight to PR05. Tie the tension to AD05 Appropriateness and AD13 Necessity |
 | PR16 | Observability | Operational concern |
 | PR17 | Single source of truth, explicit data ownership | Data concern |
-| PR18 | Project-specific principles | Slot for the organisation's own architecture principles. Compliance with them is judged under the perspective RG |
+| PR18 | Project-specific principles (deprecated) | Deprecated on 2026-12-09. It was a slot without content. An organisation adds its own principles as entries with their own IDs to its copy of the catalogue (QA 7d86dc6b-de6b-4e49-81bb-c90ca1723abc, 0.0240). Not used for new criteria, never reused |
 
 Pattern sources by viewpoint, for use as reference points and not as requirements:
 
@@ -763,7 +763,7 @@ Practice criterion:
 - Type: design.
 - R+W concern: Regulation.
 - Primary AD: AD01 Completeness.
-- Principle tags: PR18.
+- Principle tags: none.
 - Question: Where is the register of the laws, regulations and policies that apply, and which obligations must the subject meet itself and which must it enable for its operator?
 - Expected evidence: regulation register, legal assessment, conformity statements.
 - Note: the first criterion of the home cell.
@@ -1090,6 +1090,10 @@ QA 25bd5b93-a228-4d6c-8b70-d143dfd39444: Architecture Review Checklist: Decision
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-09 11:00:00.000Z - Draft 0.21
+
+Decision of the user (QA 25bd5b93-a228-4d6c-8b70-d143dfd39444, 0.0840). The principle tag PR18, a slot for project-specific principles, is deprecated: an organisation adds its own principles as entries to its copy of the catalogue. SY-RG-090 no longer carries it. Section 9 no longer routes the adopted principles through PR18. Issue 267.
 
 ### 2026-12-09 10:30:00.000Z - Draft 0.20
 
