@@ -34,7 +34,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from biz.dfch.specmgr.general.models import LanguageListResult, ParseFailureResult
+from biz.dfch.specmgr.general.models import LanguageListResult, ParseFailureResult, ValidateResult
 from biz.dfch.specmgr.general.tools._doc_paths import doc_domain_base_dir
 from biz.dfch.specmgr.general.tools._domains import ALL_DOMAINS
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
@@ -105,12 +105,14 @@ class TestListLanguagesAcc008(_TempDocsMixin):
         ``iter_language_dirs`` also yields the ``en/`` directory, so without the ``DEFAULT_LANGUAGE`` skip in
         ``list_language_variants``' loop, EN appeared twice in the result (``["en", "de", "en"]``). An artifact
         existing in EN + ``de`` + ``fr`` lists exactly ``["en", "de", "fr"]`` -- one entry per language, ``en``
-        first, no duplicate -- with the correct path in each language's own directory."""
+        first, no duplicate -- with the correct path in each language's own directory. Since feat-298 the ``fr``
+        variant is a real French one (created through the tool from the ``fr.json``-translated body), so every entry
+        is parseable."""
         spec = SPECS_BY_NAME["dec"]
         doc_id, en_file, de_file = self.seed(spec)
+        variant = spec.fn("create")(spec.variant_body("fr"), language="fr", id=doc_id)
+        self.assertNotIsInstance(variant, ValidateResult, variant)
         fr_file = spec.base_dir("fr") / de_file.parent.name / de_file.name
-        fr_file.parent.mkdir(parents=True)
-        shutil.copy(de_file, fr_file)
 
         result = list_languages("dec", doc_id)
 
@@ -120,6 +122,7 @@ class TestListLanguagesAcc008(_TempDocsMixin):
         self.assertEqual(Path(result.entries[0].path), en_file.resolve())
         self.assertEqual(Path(result.entries[1].path), de_file.resolve())
         self.assertEqual(Path(result.entries[2].path), fr_file.resolve())
+        self.assertTrue(all(entry.parseable for entry in result.entries))
 
     def test_every_language_aware_domain_lists_en_and_de(self):
         for spec in SPECS:

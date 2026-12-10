@@ -373,6 +373,21 @@ class TestI18nHeadingsResourceTemplate(unittest.TestCase):
         self.assertEqual(json.loads(result)["Akzeptanzkriterien"], "Acceptance Criteria")
         self.assertIn("Zusammenfassung", result)  # UTF-8 kept unescaped
 
+    def test_content_equals_the_packaged_fr_table_as_json(self):
+        """feat-298 Task 120.150 / ACC-008: ``specmgr://i18n/headings/fr`` returns ``fr.json`` (non-ASCII kept)."""
+        fr_table_path = _DE_TABLE_PATH.with_name("fr.json")
+
+        result = i18n_headings("fr")
+
+        self.assertIsInstance(result, str)
+        self.assertEqual(json.loads(result), json.loads(fr_table_path.read_text(encoding="utf-8")))
+        self.assertEqual(json.loads(result), load_heading_table("fr"))
+        self.assertEqual(set(json.loads(result).values()), set(load_heading_table("de").values()))
+        accented = [key for key in json.loads(result) if not key.isascii()]
+        self.assertTrue(accented)
+        for key in accented:
+            self.assertIn(key, result)  # UTF-8 kept unescaped
+
     def test_the_same_table_is_what_the_parsers_apply(self):
         """Reading a heading through the resource and writing it into a variant parses back to the canonical one."""
         from biz.dfch.specmgr.dec.models.v1 import parse_dec_body

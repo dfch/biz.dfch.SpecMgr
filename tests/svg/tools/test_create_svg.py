@@ -198,47 +198,57 @@ class TestCreateSvgCallerUsage(TempDocsTestCase):
 
 
 class TestCreateSvgVariant(TempDocsTestCase):
-    """ACC-015: a ``de`` variant under the EN source's file name; the feat-197 not-found and exists errors."""
+    """ACC-015: a variant (``de``; ``fr`` in the subclass) under the EN source's file name; the feat-197 not-found and
+    exists errors."""
+
+    #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
+    language = "de"
 
     def test_a_de_variant_lives_under_the_same_file_name(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter)
 
-        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=source.id, language="de")
+        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=source.id, language=self.language)
 
         assert isinstance(variant, SvgFrontmatter)
         self.assertEqual(variant.id, source.id)
         self.assertEqual(variant.status, "draft")
         en_path = self.stored_files()[0]
-        de_path = self.svg_dir("de") / source.id[:2] / en_path.name
-        self.assertEqual(self.stored_files("de"), [de_path])
-        self.assertEqual(get_svg(source.id, language="de").title, "Bestellablauf")
+        de_path = self.svg_dir(self.language) / source.id[:2] / en_path.name
+        self.assertEqual(self.stored_files(self.language), [de_path])
+        self.assertEqual(get_svg(source.id, language=self.language).title, "Bestellablauf")
         self.assertEqual(get_svg(source.id).title, "Order flow")
 
     def test_a_missing_en_source_is_not_found(self) -> None:
         with self.assertRaises(SvgNotFoundError):
-            create_svg(PLAIN_BODY, id=_OTHER_ID, language="de")
-        self.assertEqual(self.stored_files("de"), [])
+            create_svg(PLAIN_BODY, id=_OTHER_ID, language=self.language)
+        self.assertEqual(self.stored_files(self.language), [])
 
     def test_an_existing_variant_is_never_overwritten(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter)
-        create_svg(PLAIN_BODY, id=source.id, language="de")
-        before = self.stored_files("de")[0].read_bytes()
+        create_svg(PLAIN_BODY, id=source.id, language=self.language)
+        before = self.stored_files(self.language)[0].read_bytes()
 
         with self.assertRaises(FileExistsError):
-            create_svg(PLAIN_BODY.replace("Order flow", "Neu"), id=source.id, language="de")
+            create_svg(PLAIN_BODY.replace("Order flow", "Neu"), id=source.id, language=self.language)
 
-        self.assertEqual(self.stored_files("de")[0].read_bytes(), before)
+        self.assertEqual(self.stored_files(self.language)[0].read_bytes(), before)
 
     def test_a_variant_content_failure_writes_nothing(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter)
 
-        result = create_svg(NO_TITLE_BODY, id=source.id, language="de")
+        result = create_svg(NO_TITLE_BODY, id=source.id, language=self.language)
 
         self.assertIsInstance(result, ValidateResult)
-        self.assertEqual(self.stored_files("de"), [])
+        self.assertEqual(self.stored_files(self.language), [])
+
+
+class TestCreateSvgVariantFr(TestCreateSvgVariant):
+    """The same variant cases in ``fr`` (feat-298 Task 120.135, ACC-002)."""
+
+    language = "fr"
 
 
 if __name__ == "__main__":

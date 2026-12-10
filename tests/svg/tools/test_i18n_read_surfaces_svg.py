@@ -121,43 +121,46 @@ def _stored(body: str, updated: str) -> str:
 class TestSvgLanguageVariants(TempDocsTestCase):
     """The variant location and ``list_languages`` (ACC-015)."""
 
+    #: The variant language (the ``...Fr`` subclasses at the end of the module rerun the class in ``fr``, feat-298).
+    language = "de"
+
     def test_a_de_variant_lives_under_the_en_file_name_and_is_listed(self) -> None:
         source = create_svg(PLAIN_BODY)
         assert isinstance(source, SvgFrontmatter), source
-        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=source.id, language="de")
+        variant = create_svg(PLAIN_BODY.replace("Order flow", "Bestellablauf"), id=source.id, language=self.language)
         assert isinstance(variant, SvgFrontmatter), variant
 
         en_path = self.stored_files("en")[0]
-        de_path = self.stored_files("de")[0]
-        self.assertEqual(de_path, self.svg_dir("de") / source.id[:2] / en_path.name)
+        de_path = self.stored_files(self.language)[0]
+        self.assertEqual(de_path, self.svg_dir(self.language) / source.id[:2] / en_path.name)
         self.assertEqual(de_path.name, f"{source.id}-order-flow.svg")
 
         result = list_languages(type=_SVG, id=source.id)
 
-        self.assertEqual(result.languages, ["en", "de"])
+        self.assertEqual(result.languages, ["en", self.language])
         self.assertEqual([entry.path for entry in result.entries], [str(en_path.resolve()), str(de_path.resolve())])
         self.assertTrue(all(entry.parseable and entry.error is None for entry in result.entries))
 
     def test_a_block_less_variant_is_listed_as_unparseable_with_the_list_svg_error(self) -> None:
         self.place(document(), SAMPLE_ID)
-        broken = self.place(PLAIN_BODY, SAMPLE_ID, language="de")
+        broken = self.place(PLAIN_BODY, SAMPLE_ID, language=self.language)
 
         result = list_languages(type=_SVG, id=SAMPLE_ID)
 
-        self.assertEqual(result.languages, ["en", "de"])
+        self.assertEqual(result.languages, ["en", self.language])
         de_entry = result.entries[1]
         self.assertFalse(de_entry.parseable)
         self.assertEqual(de_entry.path, str(broken.resolve()))
-        failed_row = list_svg(language="de").results[0]
+        failed_row = list_svg(language=self.language).results[0]
         self.assertEqual(de_entry.error, failed_row.error)
         self.assertIn("adopt_svg", de_entry.error)
 
     def test_a_variant_without_an_en_source_lists_no_en(self) -> None:
-        self.place(document(), SAMPLE_ID, language="de")
+        self.place(document(), SAMPLE_ID, language=self.language)
 
         result = list_languages(type=_SVG, id=SAMPLE_ID)
 
-        self.assertEqual(result.languages, ["de"])
+        self.assertEqual(result.languages, [self.language])
 
     def test_an_id_in_no_language_raises_the_svg_not_found_error(self) -> None:
         with self.assertRaises(LookupError) as ctx:
@@ -194,13 +197,18 @@ class TestSvgLanguageVariants(TempDocsTestCase):
 class TestSvgTranslationDrift(TempDocsTestCase):
     """``check_translation_drift(type="svg")``: staleness and ``unparseable`` only (ACC-015, REQ-019)."""
 
+    #: The variant language (the ``...Fr`` subclasses at the end of the module rerun the class in ``fr``, feat-298).
+    language = "de"
+
     def drift(self) -> TranslationDriftResult:
-        result = check_translation_drift(type=_SVG, id=SAMPLE_ID, language="de")
+        result = check_translation_drift(type=_SVG, id=SAMPLE_ID, language=self.language)
         return result
 
     def test_a_newer_en_source_makes_the_variant_stale(self) -> None:
         self.place(_stored(PLAIN_BODY, _NEWER), SAMPLE_ID)
-        self.place(_stored(PLAIN_BODY.replace("Order flow", "Bestellablauf"), _OLDER), SAMPLE_ID, language="de")
+        self.place(
+            _stored(PLAIN_BODY.replace("Order flow", "Bestellablauf"), _OLDER), SAMPLE_ID, language=self.language
+        )
 
         result = self.drift()
 
@@ -212,7 +220,9 @@ class TestSvgTranslationDrift(TempDocsTestCase):
 
     def test_equal_timestamps_are_in_sync(self) -> None:
         self.place(_stored(PLAIN_BODY, _OLDER), SAMPLE_ID)
-        self.place(_stored(PLAIN_BODY.replace("Order flow", "Bestellablauf"), _OLDER), SAMPLE_ID, language="de")
+        self.place(
+            _stored(PLAIN_BODY.replace("Order flow", "Bestellablauf"), _OLDER), SAMPLE_ID, language=self.language
+        )
 
         result = self.drift()
 
@@ -221,7 +231,7 @@ class TestSvgTranslationDrift(TempDocsTestCase):
 
     def test_a_different_structure_is_never_a_heading_finding(self) -> None:
         self.place(_stored(PLAIN_BODY, _OLDER), SAMPLE_ID)
-        self.place(_stored(_RESTRUCTURED_BODY, _NEWER), SAMPLE_ID, language="de")
+        self.place(_stored(_RESTRUCTURED_BODY, _NEWER), SAMPLE_ID, language=self.language)
 
         result = self.drift()
 
@@ -231,14 +241,14 @@ class TestSvgTranslationDrift(TempDocsTestCase):
 
     def test_a_block_less_variant_is_an_unparseable_finding_and_staleness_cannot_be_determined(self) -> None:
         self.place(_stored(PLAIN_BODY, _NEWER), SAMPLE_ID)
-        broken = self.place(PLAIN_BODY, SAMPLE_ID, language="de")
+        broken = self.place(PLAIN_BODY, SAMPLE_ID, language=self.language)
 
         result = self.drift()
 
         self.assertEqual([finding.kind for finding in result.structural], ["unparseable"])
         finding = result.structural[0]
-        self.assertEqual(finding.language, "de")
-        self.assertEqual(finding.error, list_svg(language="de").results[0].error)
+        self.assertEqual(finding.language, self.language)
+        self.assertEqual(finding.error, list_svg(language=self.language).results[0].error)
         self.assertIn(str(broken.resolve()), finding.message)
         self.assertFalse(result.stale)
         self.assertIsNotNone(result.staleness_error)
@@ -247,7 +257,9 @@ class TestSvgTranslationDrift(TempDocsTestCase):
     def test_a_side_that_fails_after_its_block_still_reports_staleness(self) -> None:
         # the block is readable, the root title is missing: the file fails to parse, the timestamp is read
         self.place(_stored(PLAIN_BODY, _NEWER), SAMPLE_ID)
-        self.place(_stored(PLAIN_BODY.replace("  <title>Order flow</title>\n", ""), _OLDER), SAMPLE_ID, language="de")
+        self.place(
+            _stored(PLAIN_BODY.replace("  <title>Order flow</title>\n", ""), _OLDER), SAMPLE_ID, language=self.language
+        )
 
         result = self.drift()
 
@@ -257,12 +269,12 @@ class TestSvgTranslationDrift(TempDocsTestCase):
 
     def test_both_sides_unparseable_are_two_findings_and_never_a_heading_finding(self) -> None:
         self.place("<svg", SAMPLE_ID)
-        self.place(PLAIN_BODY, SAMPLE_ID, language="de")
+        self.place(PLAIN_BODY, SAMPLE_ID, language=self.language)
 
         result = self.drift()
 
         self.assertEqual(
-            [(f.kind, f.language) for f in result.structural], [("unparseable", "en"), ("unparseable", "de")]
+            [(f.kind, f.language) for f in result.structural], [("unparseable", "en"), ("unparseable", self.language)]
         )
         self.assertFalse({finding.kind for finding in result.structural} & _HEADING_KINDS)
 
@@ -272,7 +284,7 @@ class TestSvgTranslationDrift(TempDocsTestCase):
         with self.assertRaises(LookupError) as ctx:
             self.drift()
 
-        self.assertIn("variant document ('de')", str(ctx.exception))
+        self.assertIn(f"variant document ({self.language!r})", str(ctx.exception))
 
     def test_the_result_model_is_unchanged(self) -> None:
         self.assertEqual(set(TranslationDriftResult.model_fields), _DRIFT_RESULT_FIELDS)
@@ -294,6 +306,9 @@ class TestSvgTranslationDrift(TempDocsTestCase):
 
 class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
     """Every REQ-011 read surface leaves every file under the docs directory byte-unchanged (ACC-017)."""
+
+    #: The variant language (the ``...Fr`` subclasses at the end of the module rerun the class in ``fr``, feat-298).
+    language = "de"
 
     def setUp(self) -> None:
         super().setUp()
@@ -322,14 +337,14 @@ class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
         result: dict[str, Callable[[], Any]] = {
             "get_svg": lambda: get_svg(SAMPLE_ID),
             "get_svg raw": lambda: get_svg(SAMPLE_ID, raw=True, numbered=True),
-            "get_svg de": lambda: get_svg(SAMPLE_ID, language="de"),
+            "get_svg de": lambda: get_svg(SAMPLE_ID, language=self.language),
             "list_svg": lambda: list_svg(),
-            "list_svg de": lambda: list_svg(language="de"),
+            "list_svg de": lambda: list_svg(language=self.language),
             "parse_svg": lambda: parse_svg_tool(str(path)),
             "validate full": lambda: validate(type=_SVG, content=text, full=True),
             "validate body": lambda: validate(type=_SVG, content=text),
             "list_languages": lambda: list_languages(type=_SVG, id=SAMPLE_ID),
-            "check_translation_drift": lambda: check_translation_drift(type=_SVG, id=SAMPLE_ID, language="de"),
+            "check_translation_drift": lambda: check_translation_drift(type=_SVG, id=SAMPLE_ID, language=self.language),
             "list_references svg": lambda: list_references(type=_SVG, id=SAMPLE_ID),
             "list_references req": lambda: list_references(type="req", id=self.req.id),
             "find_similar_text": lambda: find_similar_text(query="order flow alpha", top_k=100),
@@ -359,7 +374,7 @@ class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
 
     def test_a_healthy_svg_document(self) -> None:
         path = self.place(document())
-        self.place(document(PLAIN_BODY.replace("Order flow", "Bestellablauf")), language="de")
+        self.place(document(PLAIN_BODY.replace("Order flow", "Bestellablauf")), language=self.language)
 
         raised = self.assert_every_surface_leaves_the_files_alone(path)
 
@@ -368,7 +383,7 @@ class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
 
     def test_a_block_less_svg_file(self) -> None:
         path = self.place(PLAIN_BODY)
-        self.place(PLAIN_BODY.replace("Order flow", "Bestellablauf"), language="de")
+        self.place(PLAIN_BODY.replace("Order flow", "Bestellablauf"), language=self.language)
 
         raised = self.assert_every_surface_leaves_the_files_alone(path)
 
@@ -379,3 +394,19 @@ class TestReadSurfacesLeaveTheFilesAlone(SimilarityTestCase):
         result = validate(type=_SVG, content=PLAIN_BODY, full=True)
         self.assertIsInstance(result, ValidateResult)
         self.assertFalse(result.valid)
+
+
+# feat-298 (ACC-002, ACC-003, Task 120.110/120.130): the same cases for a French variant. An image has no heading
+# mapping; ``fr`` needs only its shipped heading table to pass the language guard.
+
+
+class TestSvgLanguageVariantsFr(TestSvgLanguageVariants):
+    language = "fr"
+
+
+class TestSvgTranslationDriftFr(TestSvgTranslationDrift):
+    language = "fr"
+
+
+class TestReadSurfacesLeaveTheFilesAloneFr(TestReadSurfacesLeaveTheFilesAlone):
+    language = "fr"

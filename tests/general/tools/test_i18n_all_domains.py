@@ -47,6 +47,12 @@ here at a pragmatic depth:
 - **Task 125.120 regex-locked prose** -- ``prb``'s ``problem_statement`` is the one pattern-locked English field and is
   EXEMPT (stays canonical English in every language): a German variant with the canonical English sentence parses, a
   translated sentence is rejected by the *unchanged* validator.
+
+feat-298 (Task 120.100, ACC-002): the create/get/list/write/delete/parse/``list_languages`` classes run in every
+language of ``VARIANT_LANGUAGES`` (``de`` and ``fr``): each base class reads its variant language from the ``language``
+class attribute (``de``), and a ``...Fr`` subclass at the end of the module reruns it with ``language = "fr"``. The
+variant bodies are built by reverse-mapping the language's packaged table (``translate``), never from hard-coded
+translated headings.
 """
 
 from __future__ import annotations
@@ -74,6 +80,7 @@ from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
 from biz.dfch.specmgr.general.tools.delete import delete
 from biz.dfch.specmgr.general.tools.edit import edit
+from biz.dfch.specmgr.general.tools.list_languages import list_languages
 from biz.dfch.specmgr.general.tools.set_classification import set_classification
 from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.general.tools.update import update
@@ -98,14 +105,16 @@ def _strip_frontmatter(text: str) -> str:
     return result
 
 
-def translate_to_de(text: str) -> str:
-    """Translate every fixed-text heading of ``text`` into German via the packaged ``de.json`` (fence-aware).
+def translate(text: str, language: str) -> str:
+    """Translate every fixed-text heading of ``text`` into ``language`` via its packaged table (fence-aware).
 
-    Data-carrying headings (``### Option 1: ...``, ``### Step N: ...``, ``### AC-001 (Test): ...``,
-    ``### Probability 4``, timestamp-led update entries ...) hold no table entry and stay byte-identical -- exactly
-    the REQ-010 contract. Prose and frontmatter are never touched.
+    The translated heading is the table key whose value is the canonical heading (a reverse mapping of
+    ``general/data/headings/<language>.json``), so a fixture never hard-codes a translated heading string and a
+    corrected table term needs no test change (feat-298). Data-carrying headings (``### Option 1: ...``,
+    ``### Step N: ...``, ``### AC-001 (Test): ...``, ``### Probability 4``, timestamp-led update entries ...) hold no
+    table entry and stay byte-identical -- exactly the REQ-010 contract. Prose and frontmatter are never touched.
     """
-    reverse = {canonical: translated for translated, canonical in load_heading_table("de").items()}
+    reverse = {canonical: translated for translated, canonical in load_heading_table(language).items()}
     pattern = _heading_re()
     out: list[str] = []
     in_fence = False
@@ -119,6 +128,22 @@ def translate_to_de(text: str) -> str:
             out.append(line)
     result = "\n".join(out)
     return result
+
+
+def heading_for(language: str, canonical: str) -> str:
+    """The ``language`` table's key for the ``canonical`` heading (reverse lookup; never a hard-coded translation)."""
+    (result,) = [key for key, value in load_heading_table(language).items() if value == canonical]
+    return result
+
+
+def translate_to_de(text: str) -> str:
+    """Translate every fixed-text heading of ``text`` into German via the packaged ``de.json`` (fence-aware)."""
+    result = translate(text, "de")
+    return result
+
+
+#: The languages with a shipped heading table that the parametrized classes below run over (feat-298 added ``fr``).
+VARIANT_LANGUAGES = ("de", "fr")
 
 
 @dataclass(frozen=True)
@@ -176,6 +201,10 @@ class DomainSpec:
     def de_body(self) -> str:
         return translate_to_de(self.en_body())
 
+    def variant_body(self, language: str) -> str:
+        """The EN body with every fixed-text heading translated into ``language`` (reverse-mapped from its table)."""
+        return translate(self.en_body(), language)
+
 
 #: The markdown language-aware domains: every language-aware domain whose documents are ``.md``
 #: files. This module is markdown-specific by construction (packaged ``.md`` templates and examples,
@@ -191,7 +220,13 @@ SPECS = tuple(DomainSpec(d, _CREATE_STATUS[d]) for d in MARKDOWN_LANGUAGE_AWARE_
 
 
 class _TempDocsMixin(unittest.TestCase):
-    """Isolated docs root + cleared caches for every spec'd domain."""
+    """Isolated docs root + cleared caches for every spec'd domain.
+
+    ``language`` is the variant language a parametrized class runs in; the ``fr`` subclasses at the end of this
+    module override it (feat-298). Every other user of this mixin keeps the ``de`` default.
+    """
+
+    language = "de"
 
     def setUp(self) -> None:
         self.docs_root = Path(self.enterContext(tempfile.TemporaryDirectory()))
@@ -199,24 +234,29 @@ class _TempDocsMixin(unittest.TestCase):
         for spec in SPECS:
             spec.reset_cache()
 
+    def variant_body(self, spec: DomainSpec) -> str:
+        """The EN body of ``spec`` translated into this class's ``language``."""
+        return spec.variant_body(self.language)
+
     def seed(self, spec: DomainSpec) -> tuple[str, Path, Path]:
-        """Create the EN document and its DE variant through the tools; return (id, EN file, DE file).
+        """Create the EN document and its variant in ``self.language`` through the tools; return (id, EN file,
+        variant file).
 
         Both files are sharded (feat-245's uniform layout): the EN document at
-        ``docs/{type}/en/{shard}/<uuid>-<slug>.md`` and the DE variant under the
+        ``docs/{type}/en/{shard}/<uuid>-<slug>.md`` and the variant under the
         same shard directory and the EN source's exact basename at
-        ``docs/{type}/de/{shard}/<uuid>-<slug>.md``.
+        ``docs/{type}/{language}/{shard}/<uuid>-<slug>.md``.
         """
         created = spec.fn("create")(spec.en_body())
         assert not isinstance(created, ValidateResult), created
         assert created.id is not None
-        variant = spec.fn("create")(spec.de_body(), language="de", id=created.id)
+        variant = spec.fn("create")(self.variant_body(spec), language=self.language, id=created.id)
         assert not isinstance(variant, ValidateResult), variant
         # Select the EN file BY THE ID JUST CREATED, never "the first file the directory lists": a test
         # may seed the same domain more than once (and remove a variant in between), and the listing
         # order of a directory is filesystem-dependent -- next(rglob(...)) then picks another document.
         (en_file,) = [path for path in spec.base_dir().rglob("*.md") if path.name.startswith(f"{created.id}-")]
-        de_file = spec.base_dir("de") / en_file.relative_to(spec.base_dir())
+        de_file = spec.base_dir(self.language) / en_file.relative_to(spec.base_dir())
         return created.id, en_file, de_file
 
 
@@ -246,10 +286,10 @@ class TestAcc001PathResolutionAllDomains(_TempDocsMixin):
                 en_file = en_files[0]
                 en_bytes_before = en_file.read_bytes()
 
-                variant = spec.fn("create")(spec.de_body(), language="de", id=created.id)
+                variant = spec.fn("create")(self.variant_body(spec), language=self.language, id=created.id)
                 assert not isinstance(variant, ValidateResult), variant
 
-                de_file = self.docs_root / spec.d / "de" / en_file.parent.name / en_file.name
+                de_file = self.docs_root / spec.d / self.language / en_file.parent.name / en_file.name
                 self.assertTrue(de_file.is_file(), de_file)
                 self.assertEqual(en_file.read_bytes(), en_bytes_before)
                 # ACC-003: the shared id
@@ -262,10 +302,10 @@ class TestAcc001PathResolutionAllDomains(_TempDocsMixin):
                 self.assertNotIn("language:", de_file.read_text(encoding="utf-8").split("---\n")[1])
                 # reads
                 en_doc = spec.fn("get")(created.id)
-                de_doc = spec.fn("get")(created.id, language="de")
+                de_doc = spec.fn("get")(created.id, language=self.language)
                 self.assertEqual(en_doc.frontmatter.id, de_doc.frontmatter.id)
                 self.assertEqual(de_doc.body, en_doc.body)  # same canonical model (de.json -> canonical keys)
-                self.assertEqual(Path(spec.fn("list")(language="de").results[0].path), de_file.resolve())
+                self.assertEqual(Path(spec.fn("list")(language=self.language).results[0].path), de_file.resolve())
                 self.assertEqual(Path(spec.fn("list")().results[0].path), en_file.resolve())
 
     def test_raw_read_of_a_variant_is_the_on_disk_translation_verbatim(self):
@@ -273,8 +313,10 @@ class TestAcc001PathResolutionAllDomains(_TempDocsMixin):
             with self.subTest(domain=spec.d):
                 spec.reset_cache()
                 doc_id, _en_file, de_file = self.seed(spec)
-                raw_de = spec.fn("get")(doc_id, raw=True, language="de")
-                self.assertEqual(raw_de.rstrip("\n"), spec.de_body().rstrip("\n"))  # byte-for-byte what was written
+                raw_de = spec.fn("get")(doc_id, raw=True, language=self.language)
+                self.assertEqual(
+                    raw_de.rstrip("\n"), self.variant_body(spec).rstrip("\n")
+                )  # byte-for-byte what was written
                 self.assertIn(raw_de.rstrip("\n"), de_file.read_text(encoding="utf-8"))
                 self.assertNotEqual(raw_de, spec.fn("get")(doc_id, raw=True))
 
@@ -398,20 +440,22 @@ class TestVariantExistsGuardIsByIdAllDomains(_TempDocsMixin):
 class TestAcc004Acc011HeadingTableCoversEveryDomain(unittest.TestCase):
     """ACC-004/ACC-011 evidence per domain: the translated example/template parse to the EN document."""
 
+    language = "de"
+
     def test_translated_example_parses_to_the_en_document(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 en_text = spec.example_text()
-                de_text = translate_to_de(en_text)
+                de_text = translate(en_text, self.language)
                 self.assertNotEqual(de_text, en_text, "nothing was translated -- de.json covers no heading?")
-                self.assertEqual(spec.parse()(de_text, language="de"), spec.parse()(en_text))
+                self.assertEqual(spec.parse()(de_text, language=self.language), spec.parse()(en_text))
 
     def test_translated_template_parses_to_the_en_document(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 en_text = spec.template_text()
-                de_text = translate_to_de(en_text)
-                self.assertEqual(spec.parse()(de_text, language="de"), spec.parse()(en_text))
+                de_text = translate(en_text, self.language)
+                self.assertEqual(spec.parse()(de_text, language=self.language), spec.parse()(en_text))
 
     def test_untranslated_headings_in_a_translated_document_still_fail_as_ordinary_alias_mismatches(self):
         """An EN-only text parsed as 'de' still works (EN headings are canonical, the table maps nothing for them),
@@ -419,9 +463,9 @@ class TestAcc004Acc011HeadingTableCoversEveryDomain(unittest.TestCase):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 en_text = spec.example_text()
-                self.assertEqual(spec.parse()(en_text, language="de"), spec.parse()(en_text))
+                self.assertEqual(spec.parse()(en_text, language=self.language), spec.parse()(en_text))
                 with self.assertRaises((AssertionError, ValueError)):
-                    spec.parse()(translate_to_de(en_text))
+                    spec.parse()(translate(en_text, self.language))
 
 
 class TestTitleEqualToTableKeyIsNeverMapped(unittest.TestCase):
@@ -458,13 +502,13 @@ class TestAcc012ClosedVocabularyStaysCanonical(_TempDocsMixin):
     """ACC-012 unit pin: schema-constant tokens never translate."""
 
     def test_only_table_headings_change_and_every_other_line_is_byte_identical(self):
-        table = load_heading_table("de")
+        table = load_heading_table(self.language)
         canonical_fixed = set(table.values())
         pattern = _heading_re()
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 en_lines = spec.en_body().split("\n")
-                de_lines = spec.de_body().split("\n")
+                de_lines = self.variant_body(spec).split("\n")
                 self.assertEqual(len(en_lines), len(de_lines))
                 for en_line, de_line in zip(en_lines, de_lines):
                     match = pattern.match(en_line)
@@ -475,14 +519,14 @@ class TestAcc012ClosedVocabularyStaysCanonical(_TempDocsMixin):
                     )  # prose, frontmatter-free body, data-carrying headings: untouched
 
     def test_domain_specific_tokens_stay_in_the_file(self):
-        rsk_de = SPECS_BY_NAME["rsk"].de_body()
+        rsk_de = self.variant_body(SPECS_BY_NAME["rsk"])
         self.assertRegex(rsk_de, r"(?m)^### Probability [1-5]$")
         self.assertRegex(rsk_de, r"(?m)^### Impact [1-5]$")
-        vcr_de = SPECS_BY_NAME["vcr"].de_body()
+        vcr_de = self.variant_body(SPECS_BY_NAME["vcr"])
         self.assertRegex(vcr_de, r"(?m)^### AC-\d{3} \((Demonstration|Test|Analysis|Inspection|Special)\): ")
-        sop_de = SPECS_BY_NAME["sop"].de_body()
+        sop_de = self.variant_body(SPECS_BY_NAME["sop"])
         self.assertRegex(sop_de, r"(?m)^### Step \d+: ")
-        dec_de = SPECS_BY_NAME["dec"].de_body()
+        dec_de = self.variant_body(SPECS_BY_NAME["dec"])
         self.assertRegex(dec_de, r"(?m)^### Option \d+: ")
 
     def test_variant_frontmatter_values_are_canonical_english(self):
@@ -507,20 +551,20 @@ class TestAcc007ListAllDomains(_TempDocsMixin):
                 spec.reset_cache()
                 doc_id, en_file, de_file = self.seed(spec)
                 en_rows = spec.fn("list")().results
-                de_rows = spec.fn("list")(language="de").results
+                de_rows = spec.fn("list")(language=self.language).results
                 self.assertEqual([r.id for r in en_rows], [doc_id])
                 self.assertEqual([r.id for r in de_rows], [doc_id])
                 self.assertEqual(en_rows[0].ref, de_rows[0].ref)  # same basename stem
                 self.assertEqual(Path(en_rows[0].path), en_file.resolve())
                 self.assertEqual(Path(de_rows[0].path), de_file.resolve())
-                self.assertEqual(spec.fn("list")(language="de").total, 1)
+                self.assertEqual(spec.fn("list")(language=self.language).total, 1)
                 self.assertEqual(spec.fn("list")().total, 1)
 
     def test_missing_language_directory_lists_empty(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 spec.fn("create")(spec.en_body())
-                result = spec.fn("list")(language="de")
+                result = spec.fn("list")(language=self.language)
                 self.assertEqual(result.total, 0)
                 self.assertEqual(result.results, [])
 
@@ -532,7 +576,7 @@ class TestAcc007ListAllDomains(_TempDocsMixin):
                 spec.reset_cache()
                 _doc_id, en_file, de_file = self.seed(spec)
                 self.assertEqual(spec.iter_paths(), [en_file])
-                self.assertEqual(spec.iter_paths("de"), [de_file])
+                self.assertEqual(spec.iter_paths(self.language), [de_file])
 
 
 class TestAcc006WriteToolsAllDomains(_TempDocsMixin):
@@ -548,17 +592,17 @@ class TestAcc006WriteToolsAllDomains(_TempDocsMixin):
                 doc_id, en_file, de_file = self._seed(spec)
                 en_bytes = en_file.read_bytes()
                 de_before = de_file.read_bytes()
-                title_line = spec.de_body().split("\n", 1)[0]
+                title_line = self.variant_body(spec).split("\n", 1)[0]
 
                 # update (whole body) -- retitles the DE variant
-                new_body = spec.de_body().replace(title_line, f"{title_line} (v2)", 1)
-                result = update(id=doc_id, type=spec.d, content=new_body, language="de")
+                new_body = self.variant_body(spec).replace(title_line, f"{title_line} (v2)", 1)
+                result = update(id=doc_id, type=spec.d, content=new_body, language=self.language)
                 self.assertFalse(isinstance(result, (ParseFailureResult, ValidateResult)), result)
                 self.assertEqual(en_file.read_bytes(), en_bytes)
                 self.assertIn("(v2)", de_file.read_text(encoding="utf-8"))
 
                 # edit -- surgical replacement in the DE variant
-                result = edit(id=doc_id, type=spec.d, old_str="(v2)", new_str="(v3)", language="de")
+                result = edit(id=doc_id, type=spec.d, old_str="(v2)", new_str="(v3)", language=self.language)
                 self.assertFalse(isinstance(result, (ParseFailureResult, ValidateResult)), result)
                 self.assertEqual(en_file.read_bytes(), en_bytes)
                 self.assertIn("(v3)", de_file.read_text(encoding="utf-8"))
@@ -567,13 +611,13 @@ class TestAcc006WriteToolsAllDomains(_TempDocsMixin):
                 # set_status -- to another allowed value (the variant's own status is its create
                 # status; feat-108-fsm Phase 110: a transition the domain's machine allows from it)
                 target = _set_status_target(spec)
-                result = set_status(id=doc_id, type=spec.d, status=target, language="de")
+                result = set_status(id=doc_id, type=spec.d, status=target, language=self.language)
                 self.assertEqual(result.status, target)
                 self.assertEqual(en_file.read_bytes(), en_bytes)
                 self.assertIn(f"status: {target}", de_file.read_text(encoding="utf-8").split("---\n")[1])
 
                 # set_classification
-                result = set_classification(id=doc_id, type=spec.d, classification="internal", language="de")
+                result = set_classification(id=doc_id, type=spec.d, classification="internal", language=self.language)
                 self.assertEqual(result.classification, "internal")
                 self.assertEqual(en_file.read_bytes(), en_bytes)
                 self.assertIn("classification: internal", de_file.read_text(encoding="utf-8").split("---\n")[1])
@@ -585,17 +629,17 @@ class TestAcc006WriteToolsAllDomains(_TempDocsMixin):
             with self.subTest(domain=spec.d):
                 doc_id, en_file, de_file = self._seed(spec)
                 en_bytes = en_file.read_bytes()
-                spec.fn("get")(doc_id, language="de")  # warm both cache entries
+                spec.fn("get")(doc_id, language=self.language)  # warm both cache entries
                 spec.fn("get")(doc_id)
 
-                deleted = delete(id=doc_id, type=spec.d, language="de")
+                deleted = delete(id=doc_id, type=spec.d, language=self.language)
 
                 self.assertEqual(Path(deleted), de_file.resolve())
                 self.assertFalse(de_file.exists())
                 self.assertEqual(en_file.read_bytes(), en_bytes)
                 self.assertEqual(spec.fn("get")(doc_id).frontmatter.id, doc_id)
                 with self.assertRaises(spec.not_found_error()):
-                    spec.fn("get")(doc_id, language="de")
+                    spec.fn("get")(doc_id, language=self.language)
 
     def test_default_language_tools_still_act_on_en_only(self):
         for spec in SPECS:
@@ -612,16 +656,16 @@ class TestAcc006WriteToolsAllDomains(_TempDocsMixin):
                 spec.reset_cache()
                 created = spec.fn("create")(spec.en_body())
                 with self.assertRaises(spec.not_found_error()):
-                    set_classification(id=created.id, type=spec.d, classification="x", language="de")
+                    set_classification(id=created.id, type=spec.d, classification="x", language=self.language)
                 with self.assertRaises(spec.not_found_error()):
-                    delete(id=created.id, type=spec.d, language="de")
+                    delete(id=created.id, type=spec.d, language=self.language)
 
     def test_translated_headings_are_accepted_by_update_but_not_en_validation(self):
         """The write side validates through the language's table: a DE body is valid for language='de' only."""
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 doc_id, _en_file, _de_file = self._seed(spec)
-                rejected = update(id=doc_id, type=spec.d, content=spec.de_body())  # EN: translated headings
+                rejected = update(id=doc_id, type=spec.d, content=self.variant_body(spec))  # EN: translated headings
                 self.assertIsInstance(rejected, ValidateResult)
                 self.assertFalse(rejected.valid)
 
@@ -717,8 +761,8 @@ class TestParseFailureByteIdentityAllDomains(_TempDocsMixin):
                 )
                 spec.reset_cache()
 
-                failure = spec.fn("get")(doc_id, language="de")
-                rows = spec.fn("list")(language="de")
+                failure = spec.fn("get")(doc_id, language=self.language)
+                rows = spec.fn("list")(language=self.language)
                 row = rows.results[0]
 
                 self.assertIsInstance(failure, ParseFailureResult)
@@ -728,7 +772,7 @@ class TestParseFailureByteIdentityAllDomains(_TempDocsMixin):
                 self.assertEqual(row.title, "<failed to parse>")
                 self.assertEqual(rows.error_count, 1)
                 # the raw=True channel also returns the result, never a broken document's text
-                self.assertIsInstance(spec.fn("get")(doc_id, raw=True, language="de"), ParseFailureResult)
+                self.assertIsInstance(spec.fn("get")(doc_id, raw=True, language=self.language), ParseFailureResult)
                 # EN is unaffected by the broken DE variant
                 self.assertEqual(spec.fn("get")(doc_id).frontmatter.id, doc_id)
                 self.assertEqual(spec.fn("list")().error_count, 0)
@@ -741,22 +785,22 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 with self.assertRaises(ValueError) as ctx:
-                    spec.fn("create")(spec.de_body(), language="de")
+                    spec.fn("create")(self.variant_body(spec), language=self.language)
                 self.assertIn("id is required", str(ctx.exception))
                 with self.assertRaises(ValueError) as ctx:
                     spec.fn("create")(spec.en_body(), id=_MISSING_UUID)
                 self.assertIn("can only be given together with a non-default language", str(ctx.exception))
                 with self.assertRaises(ValueError):
-                    spec.fn("create")(spec.de_body(), language="de", id="../../etc")
+                    spec.fn("create")(self.variant_body(spec), language=self.language, id="../../etc")
                 self.assertFalse((self.docs_root / spec.d).exists())
 
     def test_en_source_is_required(self):
         for spec in SPECS:
             with self.subTest(domain=spec.d):
                 with self.assertRaises(spec.not_found_error()) as ctx:
-                    spec.fn("create")(spec.de_body(), language="de", id=_MISSING_UUID)
+                    spec.fn("create")(self.variant_body(spec), language=self.language, id=_MISSING_UUID)
                 self.assertIn("requires its 'en' source", str(ctx.exception))
-                self.assertFalse((self.docs_root / spec.d / "de").exists())
+                self.assertFalse((self.docs_root / spec.d / self.language).exists())
 
     def test_existing_variant_is_never_overwritten(self):
         for spec in SPECS:
@@ -765,7 +809,7 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
                 doc_id, _en_file, de_file = self.seed(spec)
                 before = de_file.read_bytes()
                 with self.assertRaises(FileExistsError):
-                    spec.fn("create")(spec.de_body(), language="de", id=doc_id)
+                    spec.fn("create")(self.variant_body(spec), language=self.language, id=doc_id)
                 self.assertEqual(de_file.read_bytes(), before)
 
     def test_invalid_variant_content_is_a_non_raising_validate_result_and_writes_nothing(self):
@@ -775,10 +819,10 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
                 created = spec.fn("create")(spec.en_body())
                 # EN headings are canonical, so the *translated* body is invalid for EN but a broken body is invalid
                 # for DE too.
-                result = spec.fn("create")("# only a title\n", language="de", id=created.id)
+                result = spec.fn("create")("# only a title\n", language=self.language, id=created.id)
                 self.assertIsInstance(result, ValidateResult)
                 self.assertFalse(result.valid)
-                self.assertFalse((self.docs_root / spec.d / "de").exists())
+                self.assertFalse((self.docs_root / spec.d / self.language).exists())
 
     def test_en_create_is_unchanged_fresh_id_sharded_file(self):
         for spec in SPECS:
@@ -791,7 +835,7 @@ class TestCreateVariantContractAllDomains(_TempDocsMixin):
                 self.assertTrue(files[0].name.startswith(f"{created.id}-"))
                 self.assertEqual(files[0].parent.name, created.id[:2])
                 self.assertEqual(created.status, spec.status)
-                self.assertFalse((self.docs_root / spec.d / "de").exists())
+                self.assertFalse((self.docs_root / spec.d / self.language).exists())
 
     def test_variant_basename_is_the_en_basename_even_for_a_retitled_translation(self):
         for spec in SPECS:
@@ -993,6 +1037,100 @@ class TestPrbProblemStatementExemption(_TempDocsMixin):
                     spec.parse()(translate_to_de(spec.example_text()), language="de"),
                     spec.parse()(spec.example_text()),
                 )
+
+
+class TestListLanguagesAllDomains(_TempDocsMixin):
+    """REQ-012 per domain: ``list_languages`` reports EN first and the variant language, both parseable."""
+
+    def test_list_languages_reports_en_and_the_variant(self):
+        for spec in SPECS:
+            with self.subTest(domain=spec.d):
+                spec.reset_cache()
+                doc_id, _en_file, _variant_file = self.seed(spec)
+
+                result = list_languages(type=spec.d, id=doc_id)
+
+                self.assertEqual(result.languages, ["en", self.language])
+                self.assertTrue(all(entry.parseable for entry in result.entries))
+
+    def test_a_deleted_variant_is_no_longer_reported(self):
+        for spec in SPECS:
+            with self.subTest(domain=spec.d):
+                spec.reset_cache()
+                doc_id, _en_file, _variant_file = self.seed(spec)
+                delete(id=doc_id, type=spec.d, language=self.language)
+
+                self.assertEqual(list_languages(type=spec.d, id=doc_id).languages, ["en"])
+
+
+# --------------------------------------------------------------------------------------------------
+# fr: the same classes in the second shipped language (feat-298 Task 120.100, ACC-002)
+# --------------------------------------------------------------------------------------------------
+#
+# Each subclass reruns every test of its ``de`` base class with ``language = "fr"``: the French bodies are built by
+# reverse-mapping ``fr.json`` (``translate``), never from hard-coded French headings.
+
+
+class TestAcc001PathResolutionAllDomainsFr(TestAcc001PathResolutionAllDomains):
+    language = "fr"
+
+
+class TestAcc004Acc011HeadingTableCoversEveryDomainFr(TestAcc004Acc011HeadingTableCoversEveryDomain):
+    language = "fr"
+
+
+class TestAcc012ClosedVocabularyStaysCanonicalFr(TestAcc012ClosedVocabularyStaysCanonical):
+    language = "fr"
+
+
+class TestAcc007ListAllDomainsFr(TestAcc007ListAllDomains):
+    language = "fr"
+
+
+class TestAcc006WriteToolsAllDomainsFr(TestAcc006WriteToolsAllDomains):
+    language = "fr"
+
+
+class TestParseFailureByteIdentityAllDomainsFr(TestParseFailureByteIdentityAllDomains):
+    language = "fr"
+
+
+class TestCreateVariantContractAllDomainsFr(TestCreateVariantContractAllDomains):
+    language = "fr"
+
+
+class TestParseToolPathDerivedLanguageAllDomainsFr(TestParseToolPathDerivedLanguageAllDomains):
+    language = "fr"
+
+
+class TestListLanguagesAllDomainsFr(TestListLanguagesAllDomains):
+    language = "fr"
+
+
+class TestVariantLanguagesAreCovered(unittest.TestCase):
+    """Every language of ``VARIANT_LANGUAGES`` has a shipped table and a run of every parametrized class."""
+
+    def test_every_parametrized_class_runs_in_every_variant_language(self):
+        bases = (
+            TestAcc001PathResolutionAllDomains,
+            TestAcc004Acc011HeadingTableCoversEveryDomain,
+            TestAcc012ClosedVocabularyStaysCanonical,
+            TestAcc007ListAllDomains,
+            TestAcc006WriteToolsAllDomains,
+            TestParseFailureByteIdentityAllDomains,
+            TestCreateVariantContractAllDomains,
+            TestParseToolPathDerivedLanguageAllDomains,
+            TestListLanguagesAllDomains,
+        )
+        module_classes = [value for value in globals().values() if isinstance(value, type)]
+        for base in bases:
+            with self.subTest(base=base.__name__):
+                languages = sorted(
+                    cls.language for cls in module_classes if issubclass(cls, base) and cls.__module__ == __name__
+                )
+                self.assertEqual(languages, sorted(VARIANT_LANGUAGES))
+        for language in VARIANT_LANGUAGES:
+            self.assertTrue(load_heading_table(language))
 
 
 # --------------------------------------------------------------------------------------------------

@@ -89,15 +89,24 @@ class TestDeleteSvg(TempDocsTestCase):
     def test_delete_with_a_language_removes_only_the_variant(self) -> None:
         en = self.place(document(PLAIN_BODY), _ID, slug="order-flow")
         en_bytes = en.read_bytes()
-        variant = self.place(document(PLAIN_BODY), _ID, slug="order-flow", language="de")
+        variants = {
+            language: self.place(document(PLAIN_BODY), _ID, slug="order-flow", language=language)
+            for language in ("de", "fr")  # fr: feat-298 Task 120.135, ACC-002
+        }
 
-        result = delete(id=_ID, type=_SVG, language="de")
+        for language, variant in variants.items():
+            with self.subTest(language=language):
+                other = next(path for other, path in variants.items() if other != language)
+                other_exists = other.exists()
 
-        self.assertEqual(result, str(variant))
-        self.assertFalse(variant.exists())
-        self.assertEqual(en.read_bytes(), en_bytes)
-        with self.assertRaises(SvgNotFoundError):
-            delete(id=_ID, type=_SVG, language="de")
+                result = delete(id=_ID, type=_SVG, language=language)
+
+                self.assertEqual(result, str(variant))
+                self.assertFalse(variant.exists())
+                self.assertEqual(other.exists(), other_exists)
+                self.assertEqual(en.read_bytes(), en_bytes)
+                with self.assertRaises(SvgNotFoundError):
+                    delete(id=_ID, type=_SVG, language=language)
 
     def test_delete_invalidates_the_document_and_the_embedding_cache_entry(self) -> None:
         path = self.place(document(PLAIN_BODY), _ID)

@@ -510,31 +510,34 @@ class TestResultChannels(_SvgWriteTestCase):
 class TestLanguageVariants(_SvgWriteTestCase):
     """REQ-019: a variant is changed alone; a language without a table is rejected before any file access."""
 
+    #: The variant language; the ``...Fr`` subclass reruns the class in ``fr`` (feat-298, ACC-002).
+    language = "de"
+
     def test_a_variant_is_changed_and_the_en_document_is_not(self) -> None:
-        variant = create_svg(PLAIN_BODY, id=SAMPLE_ID, language="de")
+        variant = create_svg(PLAIN_BODY, id=SAMPLE_ID, language=self.language)
         self.assertIsInstance(variant, SvgFrontmatter)
-        variant_path = self.stored_files("de")[0]
+        variant_path = self.stored_files(self.language)[0]
         en_before = self.path.read_bytes()
 
         for name, write in _WRITES.items():
             with self.subTest(tool=name):
                 variant_before = self.text(variant_path)
 
-                result = write(SAMPLE_ID, language="de")
+                result = write(SAMPLE_ID, language=self.language)
 
                 self.assertIsInstance(result, SvgFrontmatter)
                 self.assertEqual(split(self.text(variant_path))[1], split(variant_before)[1])
                 self.assertNotEqual(self.text(variant_path), variant_before)
                 self.assertEqual(self.path.read_bytes(), en_before)
-        self.assertEqual(get_svg(SAMPLE_ID, language="de").frontmatter.status, "review")
-        self.assertEqual(get_svg(SAMPLE_ID, language="de").frontmatter.classification, "internal")
+        self.assertEqual(get_svg(SAMPLE_ID, language=self.language).frontmatter.status, "review")
+        self.assertEqual(get_svg(SAMPLE_ID, language=self.language).frontmatter.classification, "internal")
         self.assertEqual(get_svg(SAMPLE_ID).frontmatter.status, "draft")
 
     def test_a_missing_variant_raises_the_not_found_error(self) -> None:
         for name, write in _WRITES.items():
             with self.subTest(tool=name):
                 with self.assertRaises(SvgNotFoundError):
-                    write(SAMPLE_ID, language="de")
+                    write(SAMPLE_ID, language=self.language)
 
     def test_a_language_without_a_table_is_rejected_before_any_file_access(self) -> None:
         before = snapshot(self.docs_root)
@@ -545,3 +548,9 @@ class TestLanguageVariants(_SvgWriteTestCase):
                         write(SAMPLE_ID, language=language)
                     self.assertTrue(re.search(r"heading-mapping table|ISO 639-1-shaped", str(ctx.exception)))
         self.assertEqual(snapshot(self.docs_root), before)
+
+
+class TestLanguageVariantsFr(TestLanguageVariants):
+    """The same variant cases in ``fr`` (feat-298 Task 120.135, ACC-002)."""
+
+    language = "fr"

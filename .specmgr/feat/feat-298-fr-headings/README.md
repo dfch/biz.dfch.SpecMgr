@@ -4,7 +4,7 @@ created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
 status: progress
 type: feat
-updated: '2026-12-10T19:21:50.000+01:00'
+updated: '2026-12-10T20:05:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -119,14 +119,14 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 #### Phase 120: Behavioural tests for fr
 
-- [ ] Task 120.100: Parametrize the `de` all-domain i18n suite over `de` and `fr` (create, get, list, update, edit, set_status, set_classification, delete, list_languages), building the French bodies by reverse-mapping `fr.json`.
-- [ ] Task 120.110: Add `check_translation_drift` tests for `fr`: in sync and drifted (`missing`/`extra`/`reordered`) for the markdown domains; for `svg`, no structural finding, staleness, and `unparseable` (ACC-003).
-- [ ] Task 120.120: Add the typography tests of ACC-005: the PRB normal-space `?` heading maps; U+00A0 and U+202F before `?` (PRB), U+2019 in an elision (a heading whose `fr.json` key contains `'`, for example VCR), and an accented heading written without the accent and in NFD do not map, and each variant returns a `ParseFailureResult`. Add the English-heading-left test, including an identity-entry heading.
-- [ ] Task 120.130: Add `specmgr lint` tests for `docs/<type>/fr/<xx>/` documents, and the svg read-surface case for `fr`.
-- [ ] Task 120.135: Add `fr` counterparts of the `de` `svg` write cases in `tests/svg/tools/` (`test_create_svg.py`, `test_update_edit_svg.py`, `test_set_status_classification_svg.py`, `test_delete_lint_config_svg.py`) (ACC-002).
-- [ ] Task 120.140: Switch the third-language tests from the redirected `xx` to the real `fr` table with French fixture bodies built by reverse-mapping `fr.json`, and remove the loader-seam redirection.
-- [ ] Task 120.150: Add a test that `specmgr://i18n/headings/fr` returns the `fr.json` table.
-- [ ] Task 120.160: Regenerate `docs/GENERATED.md` and run the full suite.
+- [x] Task 120.100: Parametrize the `de` all-domain i18n suite over `de` and `fr` (create, get, list, update, edit, set_status, set_classification, delete, list_languages), building the French bodies by reverse-mapping `fr.json`.
+- [x] Task 120.110: Add `check_translation_drift` tests for `fr`: in sync and drifted (`missing`/`extra`/`reordered`) for the markdown domains; for `svg`, no structural finding, staleness, and `unparseable` (ACC-003).
+- [x] Task 120.120: Add the typography tests of ACC-005: the PRB normal-space `?` heading maps; U+00A0 and U+202F before `?` (PRB), U+2019 in an elision (a heading whose `fr.json` key contains `'`, for example VCR), and an accented heading written without the accent and in NFD do not map, and each variant returns a `ParseFailureResult`. Add the English-heading-left test, including an identity-entry heading.
+- [x] Task 120.130: Add `specmgr lint` tests for `docs/<type>/fr/<xx>/` documents, and the svg read-surface case for `fr`.
+- [x] Task 120.135: Add `fr` counterparts of the `de` `svg` write cases in `tests/svg/tools/` (`test_create_svg.py`, `test_update_edit_svg.py`, `test_set_status_classification_svg.py`, `test_delete_lint_config_svg.py`) (ACC-002).
+- [x] Task 120.140: Switch the third-language tests from the redirected `xx` to the real `fr` table with French fixture bodies built by reverse-mapping `fr.json`, and remove the loader-seam redirection.
+- [x] Task 120.150: Add a test that `specmgr://i18n/headings/fr` returns the `fr.json` table.
+- [x] Task 120.160: Regenerate `docs/GENERATED.md` and run the full suite.
 
 #### Phase 130: Documentation and host surfaces
 
@@ -139,11 +139,15 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-10**: Phase 100 is done, and Phase 110 is done except the owner review: the drift test accepts identity entries and checks duplicate raw keys, NFC keys and forbidden characters; the drafted `general/data/headings/fr.json` (115 entries, 8 identity entries) passes it, and the full suite is green. Pending: the owner review of the French terms (Task 110.120), held after the later phases. Next: Phase 120 (behavioural tests for fr).
+**As of 2026-12-10**: Phases 100 and 120 are done, and Phase 110 is done except the owner review. `fr` variants are pinned across all fourteen language-aware domains (create, get, list, update, edit, set_status, set_classification, delete, list_languages, check_translation_drift, `specmgr lint`, the typography and English-heading-left cases, and `specmgr://i18n/headings/fr`); every French fixture is reverse-mapped from `fr.json`, so owner corrections need no test change. The full suite is green. Pending: the owner review of the French terms (Task 110.120), held after the later phases. Next: Phase 130 (documentation and host surfaces).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T19:05:00.000Z - Phase 120 done: behavioural tests for fr
+
+Task 120.100: `tests/general/tools/test_i18n_all_domains.py` gains `translate(text, language)`, `heading_for(language, canonical)` and `DomainSpec.variant_body(language)` (`translate_to_de`/`de_body` stay as thin wrappers for the other importers); `_TempDocsMixin` carries a `language` class attribute (`de`) that `seed` uses. The create/get/list/write/delete/parse classes read it, and a `...Fr` subclass of each reruns them in `fr`; a new `TestListLanguagesAllDomains` (plus its `fr` subclass) covers `list_languages`, and `TestVariantLanguagesAreCovered` pins that every parametrized class runs in `de` and `fr`. Task 120.110: `TestInSyncBaseline` and `TestStructuralDriftEveryDomain` in `test_check_translation_drift.py` get `fr` subclasses (the `vcr` reorder case finds its end heading with `heading_for`); `TestSvgTranslationDrift` in `tests/svg/tools/test_i18n_read_surfaces_svg.py` gets one too (no structural finding, staleness, `unparseable`). Task 120.120: new `tests/general/tools/test_i18n_fr_typography.py`. The PRB question keys are the `fr.json` keys whose canonical heading ends in `?`; the PRB question sections are optional, so their precondition is that an unknown heading in their position fails and the canonical one parses; the U+2019 case and the accent cases (unaccented, NFD) pick the first `fr.json` key with `'` or an accented capital that heads a MANDATORY section (asserted: the variant fails to parse without it; today `qa` `Capacité d'interaction` and `prb` `Écart`). Each negative case pins `get_<d>(language="fr")` returning a `ParseFailureResult`. The English-heading-left test compares `de` and `fr` with the EN parse for every domain (also through `create`/`get`), and the identity-entry test parses every identity heading found in a template. Task 120.130: `TestLintFrenchVariants` in `tests/commands/test_lint.py` (clean and broken `fr` variants of the thirteen markdown domains in one path-mode run, a German body under `fr/` fails, the `--type` sweep lints `en`/`de`/`fr`, a flat `fr` file is a layout violation); `_de_variant_text` now wraps `_variant_text(doc_type, language)`; the svg read-surface class has a `fr` subclass. Task 120.135: `fr` subclasses of `TestCreateSvgVariant`, both `TestLanguageVariants` classes, and a `de`/`fr` loop in the `svg` delete-variant test. Task 120.140: `test_i18n_three_languages.py` and `TestSourceLanguage` use the real `de` and `fr` tables (bodies reverse-mapped); the loader-seam redirection to `xx` is removed (the remaining `xx` uses in `tests/` are older synthetic-table and table-less-language cases). The `test_list_languages.py` EN/`de`/`fr` case now creates a real French variant and asserts every entry parseable. Task 120.150: `specmgr://i18n/headings/fr` returns `fr.json`. Task 120.160: `docs/GENERATED.md` regenerated (one new test file); ruff, vulture and the full suite are green. No production code changed.
 
 #### 2026-12-10T18:21:50.000Z - Phase 110 drafted: fr.json and drift-test checks
 
