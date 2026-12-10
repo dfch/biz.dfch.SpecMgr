@@ -4,7 +4,7 @@ created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
 status: progress
 type: feat
-updated: '2026-12-10T20:05:00.000+01:00'
+updated: '2026-12-10T21:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -130,20 +130,24 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 #### Phase 130: Documentation and host surfaces
 
-- [ ] Task 130.100: Update `general/data/general_i18n.md` (`fr` next to `de` as an example, the typography rules of REQ-003, the one-spelling-per-heading limit) and the `translate_artifact` instructions (copy headings character for character from `specmgr://i18n/headings/<language>`), and add a test pinning both contents (ACC-008).
-- [ ] Task 130.105: Update the table contract in the repository `README.md` ("Adding a language") and the `AGENTS.md` feat-197 paragraph ("To add a language, ..."): identity entries allowed, and the duplicate-key, NFC and forbidden-character checks.
-- [ ] Task 130.110: Update the `.opencode` translate/translation-status commands and skills to name `fr`, then regenerate the harness bundle.
-- [ ] Task 130.120: Regenerate `docs/` (`specmgr docs`, `specmgr mcp-docs`), add a CHANGELOG `[Unreleased]` entry, and run the full quality gate.
+- [x] Task 130.100: Update `general/data/general_i18n.md` (`fr` next to `de` as an example, the typography rules of REQ-003, the one-spelling-per-heading limit) and the `translate_artifact` instructions (copy headings character for character from `specmgr://i18n/headings/<language>`), and add a test pinning both contents (ACC-008).
+- [x] Task 130.105: Update the table contract in the repository `README.md` ("Adding a language") and the `AGENTS.md` feat-197 paragraph ("To add a language, ..."): identity entries allowed, and the duplicate-key, NFC and forbidden-character checks.
+- [x] Task 130.110: Update the `.opencode` translate/translation-status commands and skills to name `fr`, then regenerate the harness bundle.
+- [x] Task 130.120: Regenerate `docs/` (`specmgr docs`, `specmgr mcp-docs`), add a CHANGELOG `[Unreleased]` entry, and run the full quality gate.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-10**: Phases 100 and 120 are done, and Phase 110 is done except the owner review. `fr` variants are pinned across all fourteen language-aware domains (create, get, list, update, edit, set_status, set_classification, delete, list_languages, check_translation_drift, `specmgr lint`, the typography and English-heading-left cases, and `specmgr://i18n/headings/fr`); every French fixture is reverse-mapped from `fr.json`, so owner corrections need no test change. The full suite is green. Pending: the owner review of the French terms (Task 110.120), held after the later phases. Next: Phase 130 (documentation and host surfaces).
+**As of 2026-12-10**: Phases 100, 120 and 130 are done, and Phase 110 is done except the owner review. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. Pending: the owner review of the French terms (Task 110.120, ACC-009); the feature is not done until it is recorded.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T20:00:00.000Z - Phase 130 done: documentation and host surfaces
+
+Task 130.100: `general/data/general_i18n.md` names `fr` next to `de` as an example, states the one-spelling-per-heading limit and the exact-match lookup, allows identity entries, and gains section 3.1 "French typography (`fr`)" (normal space before `?`, ASCII apostrophe, accented capitals, sentence case, NFC, and the spellings that are not mapped: U+00A0, U+202F, U+2019, an unaccented capital, NFD); the former reading paragraph is now section 3.2. The `translate_artifact` instructions (step 5) tell the translator to copy each heading character for character from `specmgr://i18n/headings/<language>`. The `language` docstrings of the `translate_artifact` prompt and the `specmgr://i18n/headings/{language}` resource name `fr` too. Pinned by `TestI18nDocumentsFrenchTypography` in `tests/general/resources/test_i18n.py` (its examples must be keys of `fr.json`) and a new test in `tests/general/prompts/test_translate_artifact.py`. Task 130.105: the repository `README.md` "Adding a language" and the `AGENTS.md` feat-197 sentence describe identity entries and the duplicate-key, NFC and forbidden-character checks. Task 130.110: the `.opencode` translate/translation-status command and skill files name `de` or `fr` (pinned by `TestNamesFrenchAsAnExampleLanguage` in both `tests/opencode/test_skill_translat*.py` modules); the harness bundle is regenerated. Task 130.120: `docs/api/` regenerated (two docstrings changed; `docs/GENERATED.md` and `docs/MCP.md` unchanged), a CHANGELOG `[Unreleased]` `### Added` entry, and the full quality gate is green.
 
 #### 2026-12-10T19:05:00.000Z - Phase 120 done: behavioural tests for fr
 

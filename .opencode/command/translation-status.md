@@ -10,7 +10,7 @@ Show the translation status of a specmgr document. My input:
 - `$2` (required): the artifact's shared id (a lowercase-hex uuid; every
   language variant reuses it).
 - `$3` (optional): the language to check for drift, a lowercase two-letter code
-  that has a heading table (for example `de`). `en` is never checked (it is
+  that has a heading table (for example `de` or `fr`). `en` is never checked (it is
   the canonical source).
 
 1. If `$1` or `$2` is missing or malformed, or `$1` is `feat`, ask me for a

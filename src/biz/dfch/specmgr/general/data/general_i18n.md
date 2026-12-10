@@ -47,7 +47,7 @@ first).
 ## 3. Language vocabulary and heading tables
 
 - A `language` is an ISO 639-1-shaped lowercase two-letter code (`^[a-z]{2}$`,
-  for example `de`). The shape is checked before any filesystem access; a
+  for example `de` or `fr`). The shape is checked before any filesystem access; a
   value such as `../../etc`, `de/x`, `DE`, or an empty string is a
   `ValueError`.
 - The shape is an open set. The usable set is closed by the **heading tables**:
@@ -72,9 +72,37 @@ first).
 - The table is keyed translated -> canonical. To translate a canonical
   heading, find the entry whose **value** is that canonical heading; the
   entry's **key** is the translated text to write.
+- **One spelling per heading.** Each canonical heading has exactly one
+  translated spelling in a table. Only that spelling is mapped. Another
+  spelling of the same heading, even a correct one, is not mapped.
+- **The lookup is an exact match.** Copy each heading character for
+  character from the table. A heading that differs in one character is not
+  mapped, so the variant fails to parse.
+- An entry may map a heading to itself (for example `"Description":
+  "Description"` in `fr`), when the translated word is the English word.
+- A table key is in Unicode NFC and contains no no-break space (U+00A0,
+  U+202F) and no typographic apostrophe (U+2019).
+
+### 3.1 French typography (`fr`)
+
+- Write a normal space (U+0020) before `?`. The `prb` question headings
+  use it, for example `Qui est concerné ?`.
+- Write the ASCII apostrophe (U+0027) for an elision, for example
+  `Critères d'acceptation`.
+- Accented capitals keep their accent, for example `État`, not `Etat`.
+- Use sentence case: capitalize only the first word and proper nouns.
+- Write the text in Unicode NFC (composed accents).
+- These spellings are **not mapped**: a no-break space (U+00A0) or a narrow
+  no-break space (U+202F) before `?`, a typographic apostrophe (U+2019), an
+  unaccented capital, and a decomposed (NFD) accent. Editors often insert
+  no-break spaces and typographic apostrophes; replace them before you
+  write.
+
+### 3.2 Reading a table
+
 - **Read a table through the resource template
   `specmgr://i18n/headings/{language}`** (JSON, `application/json`, for
-  example `specmgr://i18n/headings/de`): a read-only view of the same table
+  example `specmgr://i18n/headings/de` or `specmgr://i18n/headings/fr`): a read-only view of the same table
   the parsers apply, loaded and validated by the same loader, so no host
   file tool is needed. The `language` is shape-checked first; `en` has no
   table (English is the canonical form), and a shape-valid language without

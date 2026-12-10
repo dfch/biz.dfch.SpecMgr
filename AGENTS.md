@@ -1677,8 +1677,12 @@ permanent "`feat` documents are always English" wording
   translated, and `prb`'s `problem_statement` is an explicit English
   exemption. **To add a language, add `general/data/headings/<language>.json`
   — no code or guard change** — covering exactly the model-derived heading
-  set; `tests/general/models/test_heading_table_drift.py` runs on every
-  shipped table and names what is missing or surplus.
+  set (identity entries such as `"Description": "Description"` are allowed);
+  `tests/general/models/test_heading_table_drift.py` runs on every
+  shipped table and names what is missing or surplus, and rejects a
+  duplicate key in the raw file (naming the key and every canonical heading
+  mapped to it), a non-NFC key, and a key containing U+00A0, U+202F or
+  U+2019 (feat-298).
 - **Tools** (`general/tools/`, read-only, deterministic, no LLM):
   `list_languages(type, id)` (REQ-012: the languages an artifact exists in,
   `en` first when the EN source exists, a broken variant listed with

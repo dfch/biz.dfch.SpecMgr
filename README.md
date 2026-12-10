@@ -799,9 +799,15 @@ behaves as before).
   `src/biz/dfch/specmgr/general/data/headings/<language>.json` — a flat
   JSON object `{"<translated heading>": "<canonical English heading>"}`
   that covers exactly the fixed-text headings of the document models, with
-  distinct values. No code change is needed. The drift test
-  `tests/general/models/test_heading_table_drift.py` checks every shipped
-  table and names each missing or surplus heading. Without a table file a
+  distinct values. An entry may map a heading to itself when the translated
+  word is the English word (an identity entry, for example
+  `"Description": "Description"` in `fr`). No code change is needed. The
+  drift test `tests/general/models/test_heading_table_drift.py` checks every
+  shipped table and names each missing or surplus heading. It also rejects
+  a key that appears twice in the raw file (naming the key and every
+  canonical heading mapped to it), a key that is not in Unicode NFC, and a
+  key that contains a no-break space (U+00A0, U+202F) or a typographic
+  apostrophe (U+2019). Without a table file a
   language code is rejected when a document of that language is read or
   written.
 - **Titles and headings.** Only the section headings (levels 2-6) are

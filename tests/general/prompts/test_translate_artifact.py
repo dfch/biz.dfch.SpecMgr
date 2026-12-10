@@ -116,6 +116,17 @@ class TestTranslateArtifactRendering(unittest.TestCase):
         # step 5 does not depend on host file tools for the happy path
         self.assertNotIn("Read the target language's heading table: the JSON file", result)
 
+    def test_headings_are_copied_character_for_character_from_the_table(self):
+        """feat-298 Task 130.100 / ACC-008: copy each heading verbatim from ``specmgr://i18n/headings/<language>``."""
+        result = _one_line(translate_fn("prb", _ID, "fr"))
+        self.assertIn("Copy each heading character for character from `specmgr://i18n/headings/<language>`.", result)
+        self.assertIn("Do not retype it.", result)
+        self.assertIn("each canonical heading has exactly one translated spelling", result)
+        self.assertIn("no-break space (U+00A0 or U+202F) before `?`", result)
+        self.assertIn("typographic apostrophe (U+2019)", result)
+        self.assertIn("`specmgr://i18n` section 3.1", result)
+        self.assertIn("target language: `fr`", result)
+
     def test_non_en_source_reads_the_source_table_through_the_resource_too(self):
         with mock.patch("biz.dfch.specmgr.general.prompts.translate_artifact.resolve_heading_table", return_value={}):
             result = _one_line(translate_fn("dec", _ID, "de", "zz"))

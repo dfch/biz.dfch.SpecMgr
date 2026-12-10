@@ -89,6 +89,14 @@ back to canonical English through it first. To translate a canonical heading,
 find the entry whose **value** is that heading; the entry's **key** is the
 text to write.
 
+Copy each heading character for character from
+`specmgr://i18n/headings/<language>`. Do not retype it. The lookup is an
+exact match, and each canonical heading has exactly one translated spelling.
+A heading that differs in one character is not mapped: for example a
+no-break space (U+00A0 or U+202F) before `?` in `fr`, a typographic
+apostrophe (U+2019) in place of `'`, or a missing accent. Follow the
+typography rules of `specmgr://i18n` section 3.1 for `fr`.
+
 A read that raises the no-table `ValueError` is a stop condition (step 2).
 Only if your host cannot read MCP resources at all, fall back to reading the
 JSON file `general/data/headings/$language.json` in the specmgr package with

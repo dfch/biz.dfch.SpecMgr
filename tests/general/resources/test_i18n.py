@@ -191,6 +191,62 @@ class TestI18nDescribesTheImplementedLayout(unittest.TestCase):
                 self.assertIn(fragment, guard)
 
 
+class TestI18nDocumentsFrenchTypography(unittest.TestCase):
+    """feat-298 Task 130.100 / ACC-008: the REQ-003 typography rules and the one-spelling-per-heading limit."""
+
+    def test_names_fr_next_to_de_as_an_example(self):
+        vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))
+
+        self.assertIn("for example `de` or `fr`", vocabulary)
+        self.assertIn("`specmgr://i18n/headings/de` or `specmgr://i18n/headings/fr`", vocabulary)
+
+    def test_states_the_one_spelling_per_heading_limit_and_exact_match(self):
+        vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))
+
+        self.assertIn("**One spelling per heading.**", vocabulary)
+        self.assertIn("Each canonical heading has exactly one translated spelling in a table.", vocabulary)
+        self.assertIn("Only that spelling is mapped.", vocabulary)
+        self.assertIn("**The lookup is an exact match.**", vocabulary)
+        self.assertIn("Copy each heading character for character from the table.", vocabulary)
+
+    def test_documents_the_french_typography_rules(self):
+        typography = _flat(_section(i18n(), "### 3.1 French typography (`fr`)"))
+
+        self.assertIn("Write a normal space (U+0020) before `?`.", typography)
+        self.assertIn("Write the ASCII apostrophe (U+0027) for an elision", typography)
+        self.assertIn("Accented capitals keep their accent", typography)
+        self.assertIn("Use sentence case", typography)
+        self.assertIn("Unicode NFC", typography)
+
+    def test_states_which_spellings_are_not_mapped(self):
+        typography = _flat(_section(i18n(), "### 3.1 French typography (`fr`)"))
+
+        self.assertIn("These spellings are **not mapped**:", typography)
+        not_mapped = typography[typography.index("**not mapped**") :]
+        for fragment in (
+            "a no-break space (U+00A0)",
+            "a narrow no-break space (U+202F)",
+            "a typographic apostrophe (U+2019)",
+            "an unaccented capital",
+            "a decomposed (NFD) accent",
+        ):
+            with self.subTest(fragment=fragment):
+                self.assertIn(fragment, not_mapped)
+
+    def test_examples_are_keys_of_the_shipped_fr_table(self):
+        """The French examples in the guidance are real ``fr.json`` keys (an owner correction must update them)."""
+        typography = _flat(_section(i18n(), "### 3.1 French typography (`fr`)"))
+        table = load_heading_table("fr")
+
+        examples = re.findall(r"for example `([^`]+)`", typography)
+        self.assertGreaterEqual(len(examples), 2)
+        question = next(example for example in examples if example.endswith(" ?"))
+        elision = next(example for example in examples if "'" in example)
+        for example in (question, elision):
+            with self.subTest(example=example):
+                self.assertIn(example, table)
+
+
 class TestI18nNeverTranslateList(unittest.TestCase):
     """REQ-010: every closed-vocabulary token family is named, per domain, plus the `prb` exemption."""
 
