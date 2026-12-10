@@ -1,72 +1,77 @@
 {
   "domains": {
     "req": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/req/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/req/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "uc": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/uc/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/uc/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "tsk": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/tsk/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/tsk/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "qa": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/qa/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/qa/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "prb": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/prb/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/prb/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "gol": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/gol/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/gol/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "rsk": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/rsk/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/rsk/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "dec": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/dec/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/dec/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "sop": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/sop/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/sop/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "feat": {
-      "base_dir": "/tmp/tmp2vu_qwo4/.specmgr/feat",
+      "base_dir": "/tmp/tmp4yjcc3gn/.specmgr/feat",
       "env_var": "SPECMGR_FEAT_DIR",
       "env_var_set": false
     },
     "vcr": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/vcr/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/vcr/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "sysrs": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/sysrs/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/sysrs/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "txt": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/txt/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/txt/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     },
     "set": {
-      "base_dir": "/tmp/tmp2vu_qwo4/docs/set/en",
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/set/en",
+      "env_var": "SPECMGR_DOCS_DIR",
+      "env_var_set": false
+    },
+    "svg": {
+      "base_dir": "/tmp/tmp4yjcc3gn/docs/svg/en",
       "env_var": "SPECMGR_DOCS_DIR",
       "env_var_set": false
     }

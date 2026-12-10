@@ -591,7 +591,12 @@ class TestConfigGoldenIdentity(unittest.TestCase):
         in contrast to the post-sharding fixture's (feat-245's intended observable change)."""
         pre = json.loads(_CONFIG_GOLDEN_PRE_MIGRATION_FIXTURE.read_text(encoding="utf-8"))
         post = json.loads(_CONFIG_GOLDEN_POST_SHARDING_FIXTURE.read_text(encoding="utf-8"))
-        for domain in WHOLE_BODY_NO_FEAT_DOMAINS:
+        # The pre-migration fixture predates every domain registered later (feat-275-svg's ``svg``,
+        # recaptured into the post-sharding fixture by Task 160.130), so the pin iterates the
+        # thirteen SPECMGR_DOCS_DIR domains that fixture holds.
+        pre_domains = [domain for domain in WHOLE_BODY_NO_FEAT_DOMAINS if domain in pre["domains"]]
+        self.assertEqual(len(pre_domains), 13)
+        for domain in pre_domains:
             with self.subTest(domain=domain):
                 self.assertNotEqual(Path(pre["domains"][domain]["base_dir"]).name, "en")
                 self.assertEqual(Path(post["domains"][domain]["base_dir"]).name, "en")

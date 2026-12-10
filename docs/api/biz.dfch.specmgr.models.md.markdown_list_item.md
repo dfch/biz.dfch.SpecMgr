@@ -18,9 +18,13 @@ Leaf (no declared nested fields, the default): `_value` holds the item's
 complete extent verbatim, marker included. Composite (a subclass declares
 fields): `_value` holds only the item's own leading paragraph, marker
 included -- the marker cannot be reconstructed from class metadata alone,
-so it is kept verbatim -- and the remainder is dedented and delegated to
-nested field parsing; `__str__` re-indents the children's rendered output
-by the marker's own width before recombining.
+so it is kept verbatim -- and the remainder is dedented by the item's own
+content offset (the marker plus its one following space, `_content_offset`)
+and delegated to nested field parsing; `__str__` re-indents the children's
+rendered output by the same offset before recombining. `mdformat` does
+not dedent the remainder by itself: re-normalized at margin 0, a
+continuation indented by four or more spaces (under a `10.` or `100.`
+marker) would be an indented code block (feat-288, issue #288).
 
 Round-trip note: a tight source list currently round-trips to a
 structurally-equivalent loose list rather than byte-exact (loose lists
@@ -49,12 +53,20 @@ remain byte-exact) -- an accepted, documented exception; see
   included, verbatim).
 
   Otherwise the item's own leading paragraph's line span is stripped
-  off `text`, the remainder is dedented (`mdformat` dedents an
-  indented sub-block automatically once it is renormalized on its own)
-  and delegated to `MarkdownStr.from_text` (via `super()`) for the
+  off `text`, and the remainder is dedented by the item's own content
+  offset (`_content_offset`: the marker plus its one following space,
+  e.g. 2 for `- `, 3 for `1. `, 4 for `10. `) through
+  `consume_leading_lines(..., dedent=...)`, re-normalized, and
+  delegated to `MarkdownStr.from_text` (via `super()`) for the
   declared fields' population, at an offset advanced by the line count
   actually consumed (the leading paragraph plus the blank separator
   line the re-normalization removes -- see `consume_leading_lines`).
+  The re-normalization alone does not dedent: at margin 0 a
+  continuation indented by four or more spaces is an indented code
+  block, so without the dedent the notes of an item numbered 10 or
+  higher would be rendered as a fenced block (feat-288, issue #288).
+  A multi-line HTML comment in the continuation likewise keeps only
+  its own relative indentation.
   `_value` is set to the leading paragraph's own lines verbatim,
   *marker included* -- unlike `MarkdownParagraph`, whose marker-free
   `_value` needs no reconstruction, an item cannot reconstruct its own
@@ -405,12 +417,20 @@ remain byte-exact) -- an accepted, documented exception; see
   included, verbatim).
 
   Otherwise the item's own leading paragraph's line span is stripped
-  off `text`, the remainder is dedented (`mdformat` dedents an
-  indented sub-block automatically once it is renormalized on its own)
-  and delegated to `MarkdownStr.from_text` (via `super()`) for the
+  off `text`, and the remainder is dedented by the item's own content
+  offset (`_content_offset`: the marker plus its one following space,
+  e.g. 2 for `- `, 3 for `1. `, 4 for `10. `) through
+  `consume_leading_lines(..., dedent=...)`, re-normalized, and
+  delegated to `MarkdownStr.from_text` (via `super()`) for the
   declared fields' population, at an offset advanced by the line count
   actually consumed (the leading paragraph plus the blank separator
   line the re-normalization removes -- see `consume_leading_lines`).
+  The re-normalization alone does not dedent: at margin 0 a
+  continuation indented by four or more spaces is an indented code
+  block, so without the dedent the notes of an item numbered 10 or
+  higher would be rendered as a fenced block (feat-288, issue #288).
+  A multi-line HTML comment in the continuation likewise keeps only
+  its own relative indentation.
   `_value` is set to the leading paragraph's own lines verbatim,
   *marker included* -- unlike `MarkdownParagraph`, whose marker-free
   `_value` needs no reconstruction, an item cannot reconstruct its own
@@ -889,12 +909,20 @@ remaining text).
   included, verbatim).
 
   Otherwise the item's own leading paragraph's line span is stripped
-  off `text`, the remainder is dedented (`mdformat` dedents an
-  indented sub-block automatically once it is renormalized on its own)
-  and delegated to `MarkdownStr.from_text` (via `super()`) for the
+  off `text`, and the remainder is dedented by the item's own content
+  offset (`_content_offset`: the marker plus its one following space,
+  e.g. 2 for `- `, 3 for `1. `, 4 for `10. `) through
+  `consume_leading_lines(..., dedent=...)`, re-normalized, and
+  delegated to `MarkdownStr.from_text` (via `super()`) for the
   declared fields' population, at an offset advanced by the line count
   actually consumed (the leading paragraph plus the blank separator
   line the re-normalization removes -- see `consume_leading_lines`).
+  The re-normalization alone does not dedent: at margin 0 a
+  continuation indented by four or more spaces is an indented code
+  block, so without the dedent the notes of an item numbered 10 or
+  higher would be rendered as a fenced block (feat-288, issue #288).
+  A multi-line HTML comment in the continuation likewise keeps only
+  its own relative indentation.
   `_value` is set to the leading paragraph's own lines verbatim,
   *marker included* -- unlike `MarkdownParagraph`, whose marker-free
   `_value` needs no reconstruction, an item cannot reconstruct its own
@@ -1245,12 +1273,20 @@ remaining text).
   included, verbatim).
 
   Otherwise the item's own leading paragraph's line span is stripped
-  off `text`, the remainder is dedented (`mdformat` dedents an
-  indented sub-block automatically once it is renormalized on its own)
-  and delegated to `MarkdownStr.from_text` (via `super()`) for the
+  off `text`, and the remainder is dedented by the item's own content
+  offset (`_content_offset`: the marker plus its one following space,
+  e.g. 2 for `- `, 3 for `1. `, 4 for `10. `) through
+  `consume_leading_lines(..., dedent=...)`, re-normalized, and
+  delegated to `MarkdownStr.from_text` (via `super()`) for the
   declared fields' population, at an offset advanced by the line count
   actually consumed (the leading paragraph plus the blank separator
   line the re-normalization removes -- see `consume_leading_lines`).
+  The re-normalization alone does not dedent: at margin 0 a
+  continuation indented by four or more spaces is an indented code
+  block, so without the dedent the notes of an item numbered 10 or
+  higher would be rendered as a fenced block (feat-288, issue #288).
+  A multi-line HTML comment in the continuation likewise keeps only
+  its own relative indentation.
   `_value` is set to the leading paragraph's own lines verbatim,
   *marker included* -- unlike `MarkdownParagraph`, whose marker-free
   `_value` needs no reconstruction, an item cannot reconstruct its own
@@ -1693,4 +1729,25 @@ remaining text).
 - `update_forward_refs(**localns: 'Any') -> 'None'`
 
 - `validate(value: 'Any') -> 'Self'`
+
+
+## Functions
+
+### `_content_offset(first_line: 'str', owner: 'str') -> 'int'`
+
+Return the content offset of a list item: its marker plus the one following space, in characters.
+
+The one place that computes it (feat-288, decision D3): `MarkdownListItem.from_text`
+removes it from the item's continuation before the hand-off, and `MarkdownListItem.__str__`
+re-indents the children's output by it, so the two can never disagree. `mdformat` always
+writes exactly one space after the marker and indents a continuation by this width:
+`- ` gives 2 (also for a `- [ ]` checkbox item, whose checkbox belongs to the item's
+text), `1. ` gives 3, `10. ` gives 4, `100. ` gives 5.
+
+Args:
+    first_line: the item's own first line, marker included.
+    owner: the class name to report in the assertion message.
+
+Returns:
+    The length of the `_MARKER_RE` match at the start of `first_line`.
 

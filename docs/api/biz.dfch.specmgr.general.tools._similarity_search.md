@@ -154,6 +154,14 @@ Raises:
         ``list_<domain>``): the walk continues with the remaining
         candidates. Any other failure (a provider failure on a cache
         miss, a parser invariant break) propagates uncaught.
+    UnicodeDecodeError:
+        Does **not** raise for an ``svg`` candidate whose bytes are not
+        UTF-8 (feat-275-svg Task 170.110, REQ-017; SVG files are
+        produced by external tools): it becomes the failed ``svg``
+        candidate (the marker-only embedding text, embedded on every
+        call and never cached, since the shared embedding cache stays
+        unchanged). A markdown candidate's ``UnicodeDecodeError`` still
+        propagates, as before.
 
 
 ### `make_embed_fn(provider: 'EmbeddingProvider', domain: 'str') -> 'Callable[[str], tuple[Vector, SimilarityText]]'`

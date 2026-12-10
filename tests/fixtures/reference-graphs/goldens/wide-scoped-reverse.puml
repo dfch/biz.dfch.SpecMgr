@@ -15,6 +15,7 @@ skinparam component {
   backgroundColor<<SYSRS>> Thistle
   backgroundColor<<TXT>> LightGrey
   backgroundColor<<SET>> Wheat
+  backgroundColor<<SVG>> Plum
   backgroundColor<<UNRESOLVED>> DarkRed
 }
 

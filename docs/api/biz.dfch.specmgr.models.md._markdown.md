@@ -2,6 +2,60 @@
 
 Markdown shared instance.
 
+## Classes
+
+### `_TextLru`
+
+A least-recently-used map of text to text, bounded by the total number of characters it holds.
+
+Not thread-safe on its own: every access goes through `_render_cache_lock`.
+
+Attributes:
+    max_chars: the bound; an insert that pushes `chars` past it evicts
+        the least recently used entries until `chars` is within it again.
+        An entry that alone exceeds the bound is not stored at all, so
+        `chars` never exceeds it.
+    entries: the entries, least recently used first.
+    chars: the number of characters held: every key plus every value,
+        a value that is its own key (the same object) counted once.
+
+**Methods:**
+
+- `clear(self) -> None`
+  Remove every entry.
+
+- `get(self, key: str) -> str | None`
+  Return the value of `key`, marked as most recently used, or `None` when `key` is absent.
+
+  Args:
+      key: the key to look up.
+
+  Returns:
+      The value, or `None`.
+
+- `put(self, key: str, value: str) -> None`
+  Store `key -> value` as most recently used, then evict past the bound.
+
+  An existing entry is only marked as most recently used: its value is
+  the render of its key, which never changes. An entry larger than
+  `max_chars` is not stored and evicts nothing: keeping it would let one
+  oversized text exceed the bound.
+
+  Args:
+      key: the key.
+      value: its value (`key` itself when the render equals the key).
+
+- `size(key: str, value: str) -> int`
+  Return the number of characters one entry holds.
+
+  Args:
+      key: the entry's key.
+      value: the entry's value.
+
+  Returns:
+      `len(key) + len(value)`, or `len(key)` when `value` is `key` itself.
+
+
 ## Functions
 
 ### `_assert_no_raw_html(tokens: list[markdown_it.token.Token], _fallback_map: tuple[int, int] | None = None) -> None`
@@ -63,7 +117,27 @@ Returns:
     in a code span, or write it as an HTML comment).
 
 
-### `consume_leading_lines(text: str, count: int) -> tuple[str, int]`
+### `_render(text: str) -> str`
+
+Render `text` with `mdformat` and the shared options; the one place that calls `mdformat.text`.
+
+Args:
+    text: Markdown source to normalize.
+
+Returns:
+    The `mdformat`-normalized text.
+
+
+### `clear_normalization_cache() -> None`
+
+Empty the render cache of `format_text`.
+
+Results never depend on the cache (see `format_text`), only the cost of
+the next parse does: benchmarks and tests call this to start from a cold
+state.
+
+
+### `consume_leading_lines(text: str, count: int, *, dedent: int = 0) -> tuple[str, int]`
 
 Slice the first `count` lines off `text`, re-normalize the rest, and return it with the consumed line count.
 
@@ -84,10 +158,26 @@ therefore measured as the before/after line-count delta
 removed. For an empty rest it is the line count of the whole `text`.
 
 The delta is exact only under one assumption: `format_text` of the
-sliced-off rest strips its leading blank lines but keeps the line count
-of its content (it never adds, joins, or splits a content line). The
-before/after delta of the list branch of `MarkdownStr.from_text`
-relied on the same assumption before this helper existed.
+sliced-off (and, with `dedent`, dedented) rest strips its leading blank
+lines but keeps the line count of its content (it never adds, joins, or
+splits a content line). The before/after delta of the list branch of
+`MarkdownStr.from_text` relied on the same assumption before this
+helper existed. The assumption fails when a line of the rest is
+indented by four or more spaces at margin 0: `mdformat` renders it as an
+indented code block, i.e. a fenced block, two lines longer (issue
+#288). A list item's continuation is indented by its content offset,
+which is four or more under a marker such as `10.` or `100.`, so
+`MarkdownListItem.from_text` passes that offset as `dedent`.
+
+With `dedent` (feat-288, decisions D1/D2), each line of the sliced-off
+rest loses `min(dedent, its leading spaces)` leading spaces before the
+rest is normalized: a line indented by fewer spaces loses only what it
+has, a line at margin 0 stays as it is, and fenced or comment content
+gets no special treatment (its lines are indented by the same offset
+as every other continuation line). The dedent removes characters,
+never lines, so `consumed` is still the measured before/after
+line-count delta. With `dedent=0` (the default) the function is exactly
+its pre-feat-288 definition.
 
 Args:
     text: `mdformat`-normalized markdown text.
@@ -95,6 +185,10 @@ Args:
         the caller (e.g. a field's extent, or the token-map end of a
         heading, paragraph, or list-item paragraph); must not be
         negative.
+    dedent: keyword-only; the number of leading spaces to remove from
+        each line of the rest (at most the spaces a line has) before it
+        is normalized -- a list item's own content offset, `0` (no
+        dedent) for every other caller; must not be negative.
 
 Returns:
     A `(rest, consumed)` pair: `rest` is the re-normalized remainder of
@@ -141,11 +235,18 @@ consistently -- `get_extent`/`from_text`'s `text == format_text(text)`
 precondition would otherwise fail as soon as two call sites disagreed on
 options.
 
+Results are memoized (feat-286, DEC 3c744957-494c-4afe-8490-f28c867357d7):
+an input rendered before is answered from the bounded render cache
+(`_render_cache`) without rendering it again. The cache maps an input
+only to the render computed from that exact input, so the result is
+always the string an uncached render returns, whatever the cache holds;
+nothing about `mdformat` output (such as idempotence) is assumed.
+
 Args:
     text: Markdown source to normalize.
 
 Returns:
-    The `mdformat`-normalized text.
+    The `mdformat`-normalized text (`text` itself when the render equals it).
 
 
 ### `not_in_mdformat_message(text: str) -> str`

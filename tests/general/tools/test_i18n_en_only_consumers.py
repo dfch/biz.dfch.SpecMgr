@@ -184,7 +184,7 @@ class TestFindRelatedStaysEnOnly(_EnOnlyTestCase):
         orphan_id = "00000000-0000-4000-8000-0000000000d0"
         de_file = seeded["dec"][2]
         orphan = spec.base_dir("de") / orphan_id[:2] / f"{orphan_id}-orphan.md"
-        orphan.parent.mkdir(parents=True)
+        orphan.parent.mkdir(parents=True, exist_ok=True)
         orphan.write_text(de_file.read_text(encoding="utf-8").replace(seeded["dec"][0], orphan_id), encoding="utf-8")
 
         with self.assertRaises(Exception) as context:
@@ -298,7 +298,7 @@ class TestListReferencesStaysEnOnly(_ReferenceFixtureTestCase):
         gol = SPECS_BY_NAME["gol"]
         orphan_id = "00000000-0000-4000-8000-0000000000d1"
         orphan = gol.base_dir("de") / orphan_id[:2] / f"{orphan_id}-orphan.md"
-        orphan.parent.mkdir(parents=True)
+        orphan.parent.mkdir(parents=True, exist_ok=True)
         orphan.write_text(self.gol_de.read_text(encoding="utf-8").replace(self.gol_g.id, orphan_id), encoding="utf-8")
 
         with self.assertRaises(GolNotFoundError):
@@ -310,7 +310,7 @@ class TestListReferencesStaysEnOnly(_ReferenceFixtureTestCase):
         orphan_id = "00000000-0000-4000-8000-0000000000d2"
         de_file = next(req.base_dir("de").rglob("*.md"))
         orphan = req.base_dir("de") / orphan_id[:2] / f"{orphan_id}-orphan.md"
-        orphan.parent.mkdir(parents=True)
+        orphan.parent.mkdir(parents=True, exist_ok=True)
         orphan.write_text(de_file.read_text(encoding="utf-8").replace(self.req_b.id, orphan_id), encoding="utf-8")
         gol = SPECS_BY_NAME["gol"]
         gol_source = gol.fn("create")(_gol_body(gol, "Dangling Source Goal", (orphan_id, "Only in de")))
@@ -348,7 +348,7 @@ class TestReferenceDiagramsStayEnOnly(_ReferenceFixtureTestCase):
         gol = SPECS_BY_NAME["gol"]
         orphan_id = "00000000-0000-4000-8000-0000000000d3"
         orphan = gol.base_dir("de") / orphan_id[:2] / f"{orphan_id}-orphan.md"
-        orphan.parent.mkdir(parents=True)
+        orphan.parent.mkdir(parents=True, exist_ok=True)
         orphan.write_text(self.gol_de.read_text(encoding="utf-8").replace(self.gol_g.id, orphan_id), encoding="utf-8")
 
         with self.assertRaises(GolNotFoundError):
@@ -358,7 +358,7 @@ class TestReferenceDiagramsStayEnOnly(_ReferenceFixtureTestCase):
         gol = SPECS_BY_NAME["gol"]
         orphan_id = "00000000-0000-4000-8000-0000000000d4"
         orphan = gol.base_dir("de") / orphan_id[:2] / f"{orphan_id}-orphan.md"
-        orphan.parent.mkdir(parents=True)
+        orphan.parent.mkdir(parents=True, exist_ok=True)
         orphan.write_text(
             self.gol_de.read_text(encoding="utf-8")
             .replace(self.gol_g.id, orphan_id)

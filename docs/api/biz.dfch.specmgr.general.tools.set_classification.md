@@ -4,7 +4,7 @@
 
 The generic, cross-domain classification-change tool for the
 whole-body document types
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``).
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``).
 
 It dispatches on the explicit ``type`` parameter to a private per-domain
 adapter (``_set_classification_<d>``), each shaped exactly like
@@ -26,6 +26,17 @@ other whole-body domain's identical shape in the same way
 file-per-document directory scan (see ``.specmgr/feat/feat-31-feature/README.md``
 Design Notes). It bumps ``updated`` to the same shared date+time timestamp
 (via ``general.tools._timestamps.now_timestamp()``) as every other domain.
+
+The ``svg`` adapter (``_set_classification_svg``, feat-275-svg Task 140.110)
+rewrites the specmgr ``metadata`` block of the SVG file only, exactly like
+``set_status``'s ``_set_status_svg``, so the body stays byte-identical; a
+``classification`` that cannot be written into an SVG file as XML (the CDATA
+end marker ``]]>``, or a character XML 1.0 does not allow) is a caller-usage
+``ValueError`` raised by :func:`set_classification` before any file access
+(feat-275 REQ-015, ACC-011), as is one that would make the specmgr block larger
+than its limit of 64 KiB (feat-275 Task 250.110: measured with a provisional
+frontmatter before any file access, and again with the exact new frontmatter
+before the stored file is read for the rewrite).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -233,6 +244,27 @@ the EN document (bytes, ``updated``, cache entry) is never touched by a non-defa
 call.
 
 
+### `_set_classification_svg(id_: 'str', classification: 'str', language: 'str' = 'en') -> 'SvgFrontmatter | ParseFailureResult'`
+
+Replace the classification of the ``svg`` document identified by ``id_`` (feat-275-svg Task 140.110).
+
+The shape of :func:`_set_classification_set` (same lock, ``load_by_id``,
+``ParseFailureResult`` channel and cache warming; see :func:`_set_classification_req` for the
+full semantics), with the block-only rewrite of :func:`~.set_status._set_status_svg`: the
+stored file is split into its block and its body, the unchanged body is composed with the new
+frontmatter in the canonical block, the complete text is validated in full
+(``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
+atomically. The body stays byte-identical (ACC-011). The public :func:`set_classification`
+has already rejected a value that cannot be written as XML (``]]>``, or a character XML 1.0
+does not allow) or that makes the block too large before any file access (REQ-015); the
+block size of the exact new frontmatter is checked again before the rewrite (Task 250.110,
+a ``ValueError``). A blank value clears the field, as for every domain.
+
+**Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+value; default ``"en"``) selects the variant file: the id is scanned for in
+``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+
+
 ### `_set_classification_sysrs(id_: 'str', classification: 'str', language: 'str' = 'en') -> 'SysrsFrontmatter | ParseFailureResult'`
 
 Replace the classification of the System Requirements Specification identified by ``id_``.
@@ -320,7 +352,7 @@ call.
 Replace the ``classification`` frontmatter field of an existing document.
 
 Cross-domain generic for the whole-body document types
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``);
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``);
 dispatches on ``type`` to the domain's own adapter (same lock, same id
 resolution, same body handling, same domain not-found error).
 
@@ -356,10 +388,13 @@ id:
 type:
     The document type / domain: one of ``req``, ``uc``, ``tsk``,
     ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-    ``vcr``, ``sysrs``, ``txt``, ``set``.
+    ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
 classification:
     The new classification value. Fully free-text; a blank or
     whitespace-only value clears the field back to ``None``/absent.
+    For ``svg`` it must be writable as XML: no ``]]>`` and no character
+    XML 1.0 does not allow; and the specmgr block it makes must not
+    exceed 64 KiB.
 language:
     The language variant to act on (feat-197-i18n Phase 120, DEC
     38efdb66 items 1/2/6): ``"en"`` (the default, same as omitting
@@ -378,7 +413,8 @@ Returns
 -------
 ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
 GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-VcrFrontmatter | SysrsFrontmatter | ParseFailureResult
+VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+ParseFailureResult
     On success, the updated document's frontmatter only (no body) of the
     dispatched domain type; use the corresponding ``get_<d>`` tool to
     fetch the full document afterward. On a target ``id`` whose only
@@ -402,10 +438,16 @@ ValueError
     raised, before any filesystem access, for a malformed ``language``
     (not an ISO 639-1-shaped lowercase two-letter code), a non-default
     ``language`` with ``type`` ``feat`` (always English), or a non-default
-    ``language`` without a packaged heading-mapping table.
+    ``language`` without a packaged heading-mapping table, and for
+    ``type`` ``svg`` a ``classification`` containing ``]]>`` or a
+    character XML 1.0 does not allow, or one that makes the specmgr
+    block exceed 64 KiB (also checked with the exact new frontmatter
+    after the lookup, before the file is read for the rewrite; nothing
+    is written).
 ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
 PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+TxtNotFoundError / SetNotFoundError / SvgNotFoundError
     The target id is truly absent (no file on disk matches it at all) --
     the domain's own not-found error, unchanged from the sibling generic
     tools. An existing-but-broken document returns the non-raising

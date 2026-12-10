@@ -1,0 +1,1166 @@
+{
+ "label": "mutation-verify",
+ "old_engine": "491b051d2e2bda2cc087537a7b9dd5273a9eca8a",
+ "new_engine": "228d4fb14f52d4f3ba0c4163cc87af694105bd40",
+ "counts": {
+  "mutation": {
+   "documents": 57,
+   "ok": 40,
+   "identical": 57,
+   "verify_identical": 57,
+   "failing": 17
+  },
+  "corpus": {
+   "documents": 50,
+   "ok": 50,
+   "identical": 50,
+   "verify_identical": 50
+  }
+ },
+ "differences": [],
+ "documents": {
+  "req-adjacent-tags": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 30,
+    "nodes_sha256": "662909f768cc1334443b012052116d7db6ff3619cef47077da116350feb2c2ed",
+    "model_dump_sha256": "d7a884f863a95b8d10e3cd0119eae45a13a57181ba4fd60edf7c062ca724cdbc",
+    "render_sha256": "2cde3fe8dcb1a11a66d490c1466f6ea6e36c41a52c11149e698897b6f3e5a4fc"
+   }
+  },
+  "req-adjacent-then-stray": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Requirement > Tags: text left over after processing all fields, starting at line 29 of the normalized body:\nstray paragraph"
+   }
+  },
+  "tsk-adjacent": {
+   "type": "tsk",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "dcbb6aa13364886e10c5dbdb2ecb2fe2e42f18ee947a13c54667259ced4592ed",
+    "model_dump_sha256": "3ba72f56632fd030a916f0fa0d404ddd09eaf176ade21c1f2a8c150506823efc",
+    "render_sha256": "208a8d0b854d41aa03f563d7057653e36a343f3f4ad5dde0e6a2c1b51c4bccd8"
+   }
+  },
+  "tsk-adjacent-loose": {
+   "type": "tsk",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 15,
+    "nodes_sha256": "ba2e05a5044129f1a7ff3dc955a0d2b510ed424c28ac608264d574f7477a9ec4",
+    "model_dump_sha256": "ec0578ac3d896746dd9b5f0b967598999f9bbcf92bb34d913c63cb1a7323a3cd",
+    "render_sha256": "269f157e4ef6c04caebb28040d8f7c1c1e77a5852da68822283cd98fb5c2d964"
+   }
+  },
+  "tsk-ordered-adjacent": {
+   "type": "tsk",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "ValidationError",
+    "error": "1 validation error for Task\n  Assertion failed, Task > TaskItem (line 12): expected a '- [ ]'/'- [x]' checkbox marker, got 'a' [type=assertion_error, input_value={'comment': <!-- Small ta... no regressions found.\n}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/assertion_error"
+   }
+  },
+  "set-items-adjacent": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "9fabd3f768e289561fff46a11872eff83e8b82b8ee188022372bdbe80965e39b",
+    "model_dump_sha256": "e8677d57a98b3459d31bfb6fe7eab714e621fe529374eb346caeb6667a96e2c7",
+    "render_sha256": "d3ed10712286dbb29cc6795595a2e5045c8eb3fa6ccde2de361f0208e30dd55b"
+   }
+  },
+  "set-items-adjacent-2": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "9fabd3f768e289561fff46a11872eff83e8b82b8ee188022372bdbe80965e39b",
+    "model_dump_sha256": "e8677d57a98b3459d31bfb6fe7eab714e621fe529374eb346caeb6667a96e2c7",
+    "render_sha256": "d3ed10712286dbb29cc6795595a2e5045c8eb3fa6ccde2de361f0208e30dd55b"
+   }
+  },
+  "set-desc-adjacent": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "06d64763ee6a7d8613167c00106bf4601a3d417c0bcd2aeaf592d890100f7b1d",
+    "model_dump_sha256": "6f192e50679c4ada1ea6b217cbc10682b4fb43266659f94782c0b77bb49f70e2",
+    "render_sha256": "8b19914ee0f04745ebadeaa3d212ad46ce8d30750c62dcfec992dd80d9ff669f"
+   }
+  },
+  "set-notes-nested-adjacent": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n- sub\n\n  subnotes\n\n* adjacent sub likely cause: a line starting with '-', '*', or '+' begins a new CommonMark list, which the declared fields have nothing left to consume; if this was meant to continue the previous paragraph, remove the marker or indent the line so it belongs to the preceding block instead."
+   }
+  },
+  "txt-findings-adjacent": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "4ff8223ba04b76a07f34cc5d2e853dd5ed588b9f7fa623eb61b337b732147271",
+    "model_dump_sha256": "5254c951d63391c99e6f222bd62319d996084301e5cca092da74d3beedd8c260",
+    "render_sha256": "a9b9fb0641f44716c755ce428457016e0cb5a5e76e434d5204baa3385aacceae"
+   }
+  },
+  "txt-ordered-adjacent": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "0c6fc60ae7e09d50fd415aaac3aa1179ddc29afa82fa616550d7f55d7cb2f585",
+    "model_dump_sha256": "5c3145387df681111bbfbccc7034ffc15f62133050e72f5585c27a5b0ba08586",
+    "render_sha256": "c97a226a92aad240bef340c30c655557932352fa097d8ac3034d8d191aa510d6"
+   }
+  },
+  "feat-req-adjacent": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 43,
+    "nodes_sha256": "8fd69976c49727875ab030ca1df30697228f9c21c83fe2eb0585a0898a4fecad",
+    "model_dump_sha256": "68e2c5b99393403e59f9bd564136f1ea68f8361332c05e317bc8158795588d66",
+    "render_sha256": "40c508704f334ebefcb626e2d18a84cac08791ddb9ec7d945da5389bb66c5a50"
+   }
+  },
+  "feat-scope-adjacent": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "6e0cdd52f6bfcb34156bb2eb2ea28f72ddf5f5c21fc509967e8476e10ffdc374",
+    "model_dump_sha256": "89b5f9a6d40195e902c77138080e71221cf0f6629a0e8fdca67b7367bc69940e",
+    "render_sha256": "684350a5eae8b416bfabae7b7eb841c54eae7791e61226852ab0cfdabac73b32"
+   }
+  },
+  "uc-pre-adjacent": {
+   "type": "uc",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 135,
+    "nodes_sha256": "be46e7c621bd6fa8287aa1bb3c55f0938dd23f33aa8ad6a8508f75729c268c84",
+    "model_dump_sha256": "f768dde749a3624066703a6d581ad9e5f600310aa2ad3efef0da3cf6857fa9c7",
+    "render_sha256": "543440bb32e77325ca0694a51269ad6b0a4b49e7de4687e750853b9c59d64fef"
+   }
+  },
+  "set-notes-nested-h2": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set: text left over after processing all fields, starting at line 33 of the normalized body:\n## Nested heading\n\nnested text\n\n- REQ 8f2a7d3b-5c4a-4b0f-9d6e-3a7f0b2c4d5e: Maximum Engine Temperature... (truncated)"
+   }
+  },
+  "set-notes-nested-h3": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n### Nested heading\n\nnested text"
+   }
+  },
+  "set-notes-setext": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set: text left over after processing all fields, starting at line 33 of the normalized body:\n# Setext\n\n- REQ 8f2a7d3b-5c4a-4b0f-9d6e-3a7f0b2c4d5e: Maximum Engine Temperature\n\n- REQ 9a3b8e4c-6d5b-4c1a-ae7f-4b8a1c3d5e6f: Coolant Pump Shutdown Temperature... (truncated)"
+   }
+  },
+  "txt-findings-nested-h2": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "b61deda86163f01d8ccb0b77138547f049c4ca2ff7ad86232b624d27f4ccd966",
+    "model_dump_sha256": "4ffdd0d089f930721b09b5e1baaa5ebd2ab6c27e74a820e85afadb5f03c97338",
+    "render_sha256": "a078c72d9e4f8895478abb92ffc0084b2a1826ecc5134a22eedc51b611afc598"
+   }
+  },
+  "txt-findings-nested-h3": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "a76da11822c28b2d3a4313931380e03a3016b73439dbf2fd3311fb5df5168f25",
+    "model_dump_sha256": "55229904327a1502f17a8e38c36bef895af097e8b39a369169cc01a2b5cb9a27",
+    "render_sha256": "7eb6fcd6d4e82184a046c5b196b591ccab3385fdf6e126a4540e18add01c49c0"
+   }
+  },
+  "req-tags-nested-h2": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Requirement: text left over after processing all fields, starting at line 32 of the normalized body:\n## Source\n\nThe International Safety Board Association (TISBA)\n\n## Related Artifacts... (truncated)"
+   }
+  },
+  "feat-req-nested-h3": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "ValidationError",
+    "error": "1 validation error for AcceptanceCriteria\n  Assertion failed, Feature > Plan > AcceptanceCriteria > AcceptanceCriterionItem (line 17): expected a '- [ ]'/'- [x]' checkbox marker, got 'REQ-002: The widget must be keyboard-navigable.' [type=assertion_error, input_value={'items': [- [ ] ACC-009:...e keyboard-navigable.\n]}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.13/v/assertion_error"
+   }
+  },
+  "feat-req-nested-setext": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Feature > Plan > AcceptanceCriteria: expected AcceptanceCriteria (heading 'Acceptance Criteria'), found no match; remaining text starts at line 12 of the normalized body (0 line(s)) and begins with:\n"
+   }
+  },
+  "req-separators-desc": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "358909bfd12f3339f0764d15b9e28f2526514050d42d971d2a4c6487f99b250b",
+    "model_dump_sha256": "edfeff74760661454acce1f17544c2d53b9227fbb7fd0b8d09615ed5bfaf1a92",
+    "render_sha256": "11c765103efd4dc4b589070eae9d1a9b476d6996e8ea8e0b806e3e3a1f05a9ce"
+   }
+  },
+  "set-separator-notes": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "67fd70bc008ea9fcc93ecf2e2eee557fc4a7f77134e8152421739e199b952d3c",
+    "model_dump_sha256": "619ab6f6ffc549538b8c399e20347f0558a7881087cdb4cde93f7b01cdfce39c",
+    "render_sha256": "97854f3b8cc0b3f4e77233a7e1b3ef084a3b2c9072658bf280d98e603019772f"
+   }
+  },
+  "txt-separator-quote": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "text is not in 'mdformat' -- first difference at line 16 (relative to this text's own numbering): got '> quoted ', mdformat produces '> quoted'"
+   }
+  },
+  "feat-separator-req": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "174933c220c47538e917caec4649cf5e53129e25aecd4d6e097d98f54f030105",
+    "model_dump_sha256": "1216c52925beb02d16074c7024a92848a77bee00a31c2d7137a55932e637509f",
+    "render_sha256": "ab9b532ea6f17fabccc96183836380ef812815eb9f9b4a3bff21bbfae11252cd"
+   }
+  },
+  "txt-ordered-ten-notes": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "e367be439151cf3c3a9ebcbc0a6cd421205ffa11ae1a24ff0933acb51958cd21",
+    "model_dump_sha256": "b882a3700d09b2725708222fa5b464f434bec28913c55d20381ba596799b2db3",
+    "render_sha256": "bc41adf32a722febb9fa66b1bd20fa8d9c7abaca4c011857bfd32573d8f520a6"
+   }
+  },
+  "set-notes-ordered-ten": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n10. ten\n\n    notes of ten"
+   }
+  },
+  "txt-reference-definition": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "214442497d083cff26f63f838d4e5fa4ac91a9212eaa9985566c4c34ca9d422f",
+    "model_dump_sha256": "4c15062471f52de92bd3d119dc669147c4af53af287a14268c348a2e9bc9e740",
+    "render_sha256": "2f84bc96adcdb7b3afbaaa64f050847b7e834064b27af880c11a427f5236e5c2"
+   }
+  },
+  "req-reference-definition": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "7a0399636f8a7a8971b31321ffa11fb0eac0db4eb78182f9c9ff1e90f76cdff6",
+    "model_dump_sha256": "648f9639a9a4d1fc340313876c141383df1b38b19f8c56dda73369128294c546",
+    "render_sha256": "041d441d26b88c0b0dbce0d3e4b6b9062fe206743b914178a656faa3b355354a"
+   }
+  },
+  "set-notes-fence-ws": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n```\na\n   \nb\n```"
+   }
+  },
+  "set-notes-comment-ml": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n<!--\n  x\n     \n    y\n  -->"
+   }
+  },
+  "set-notes-blockquote": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n> quote\n>\n> <!-- c -->"
+   }
+  },
+  "set-notes-tab": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n```\n\tx\n```"
+   }
+  },
+  "set-notes-autolink": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "66d935fad7e923d6abca8bef3707429968d2de07242b5eb3faca295ac43febfb",
+    "model_dump_sha256": "39bccb44db476acde97c0350df542d2c31b11593adda44c90be3af1c973787f5",
+    "render_sha256": "7bd5ba9a549f567b233c1c740fa245be792086d6119b5f6496fe430926d76c59"
+   }
+  },
+  "set-notes-thematic": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Set > Items > items: text left over after processing all fields, starting at line 33 of the normalized body:\n---\n\nafter"
+   }
+  },
+  "txt-fence-ws": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "09ba4ac1b67501e67593d83fcafb8056f390b94a2cee94117963ebc7ca91e5f5",
+    "model_dump_sha256": "f07c9fb56a41264ce0057c7595d9da6c20a91a454dd380a59cba029599dae091",
+    "render_sha256": "5717db715fcdc2e8d039aabaad0475749f558c57bf448f2beae95cca15a9a35b"
+   }
+  },
+  "feat-req-notes-fence": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "aa920df36afde2fc2dd87ca535742fe6c7a698e096fa084416b4b0b479833f99",
+    "model_dump_sha256": "1216c52925beb02d16074c7024a92848a77bee00a31c2d7137a55932e637509f",
+    "render_sha256": "3737f9ef17038401d0bb4ed101dc93eaba28deb1949fc2fb5391b28f93799899"
+   }
+  },
+  "feat-req-notes-comment": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "34f40656a32192071dd0b4b866f98f3938ca5f18bb1a7eef0c34a408362dfbe2",
+    "model_dump_sha256": "1216c52925beb02d16074c7024a92848a77bee00a31c2d7137a55932e637509f",
+    "render_sha256": "b92175eab56714f161f10361e553cd7cf2d0d5a13275a37ea683aab350c7be45"
+   }
+  },
+  "req-crlf": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "9c01577f4903d8e9285d7c0177764c5fe6afde96c9912d3dac5004572100fe73",
+    "model_dump_sha256": "326d247f3cdfd62e891fb1eebde9efefc2a7c8e800e0b5f37a72a663ac72307f",
+    "render_sha256": "1a0b45ea9bee9aaab65da85710e12b2e702f108ef4db8a506872eab522a6928d"
+   }
+  },
+  "req-trailing-ws": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "9c01577f4903d8e9285d7c0177764c5fe6afde96c9912d3dac5004572100fe73",
+    "model_dump_sha256": "326d247f3cdfd62e891fb1eebde9efefc2a7c8e800e0b5f37a72a663ac72307f",
+    "render_sha256": "1a0b45ea9bee9aaab65da85710e12b2e702f108ef4db8a506872eab522a6928d"
+   }
+  },
+  "gol-tags-adjacent": {
+   "type": "gol",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 27,
+    "nodes_sha256": "b4bfd4655d24c8212f6bb13d021ea103843169e935ffbf77ebda22367e1d0a0b",
+    "model_dump_sha256": "6b307a42d567dcc8dbb086181a3755ca32385c8de305cc9ec5c152189ad3489c",
+    "render_sha256": "cc3545fe4d198f3215d75425c4990eedffaf7fa4b05a0c9baf0d50e0455926bb"
+   }
+  },
+  "gol-tags-nested-h2": {
+   "type": "gol",
+   "group": "mutation",
+   "old": {
+    "ok": false,
+    "error_type": "AssertionError",
+    "error": "Goal > Source: expected Source (heading 'Source'), found no match; remaining text starts at line 27 of the normalized body (44 line(s)) and begins with:\n## Nested\n\n- Combustion Engines\n\n- Vehicles... (truncated)"
+   }
+  },
+  "req-plain": {
+   "type": "req",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "9c01577f4903d8e9285d7c0177764c5fe6afde96c9912d3dac5004572100fe73",
+    "model_dump_sha256": "326d247f3cdfd62e891fb1eebde9efefc2a7c8e800e0b5f37a72a663ac72307f",
+    "render_sha256": "1a0b45ea9bee9aaab65da85710e12b2e702f108ef4db8a506872eab522a6928d"
+   }
+  },
+  "uc-plain": {
+   "type": "uc",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 134,
+    "nodes_sha256": "5dd46e589b81d7846a356531bc1a101c2014fbc62ccfa7fb8914c7be19da54ed",
+    "model_dump_sha256": "e99e16f827afde155b7442146db00ed2eee651e98c0730b8b32f7adbee54798e",
+    "render_sha256": "fc9a3eb61e02da5147c7b8e215b3f9ecfaa495baddaaf6dac44c6acafcacdd2f"
+   }
+  },
+  "tsk-plain": {
+   "type": "tsk",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "5a1108f3d1b62e23431dd674112e11ae6fef99b5b804f8889852e053d08f254f",
+    "model_dump_sha256": "015d32920d9522124f843b85b5d49f6ff48acba2261a9658fee3e4cf5dd63247",
+    "render_sha256": "7a9aa5749df057d3f760781a4f6dc82d432feed384409da1171e5f3d6196f060"
+   }
+  },
+  "qa-plain": {
+   "type": "qa",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 82,
+    "nodes_sha256": "c16bed91a9cc45ea46ca2f868e58147c6003e18612909f8c7b4810703bc30eb9",
+    "model_dump_sha256": "ce1067dc064399a96a542ad2c83e01940f50ac5e3d7638e84b03de5c735b14a4",
+    "render_sha256": "3259224bbce2bfc0e6c6ff0e98372fc90cfaa924e29787b77d7a6f37c8819f6e"
+   }
+  },
+  "prb-plain": {
+   "type": "prb",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "bb2e98ec809e7584984cd0cef4c964a622fddca172a731c3ff959c572c36a5f6",
+    "model_dump_sha256": "229cc092102f916d54cd5e2edd2e286fc74ad48c4ce0d7773f16aa7839dc2b7e",
+    "render_sha256": "95f5c31720be42cedf775c26779834287e0877cecd2d8954cd25630a04e76946"
+   }
+  },
+  "gol-plain": {
+   "type": "gol",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 26,
+    "nodes_sha256": "fccb96f3136cb56df1fe4c8475aac8ea60217db2797e9f25efd68d95d36bf1f8",
+    "model_dump_sha256": "d2683fc35a58592ff55d04d68107391899d426b1e47deba2e5a7fc86f39608ce",
+    "render_sha256": "0a0789aa8aba533c90c372dd1fb2e9771c9ac88f681ec24eba890a042fa0ce34"
+   }
+  },
+  "rsk-plain": {
+   "type": "rsk",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 26,
+    "nodes_sha256": "9d11ad4e9fc13fd82672bfc455439003db4d23a3a5f9ba60f3a27e23fd97af29",
+    "model_dump_sha256": "04920ac41c60dde02b512d7366fb5b15d3394132943b3296ce379d6608c3634c",
+    "render_sha256": "0cc755e2bbcd3c289280c499ac02068efe4fff30bc7ffb2ade8ed3bce27cae45"
+   }
+  },
+  "dec-plain": {
+   "type": "dec",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 43,
+    "nodes_sha256": "ed6dc3aa5bc594b0ee2bbbf8fb93fb80a0392d70b82e4d4b80ad47b1d5c660b2",
+    "model_dump_sha256": "1012013dff1a8e30b30f3b517f1b75d49ff31f49bf74e44cf0ce4c9b918b2526",
+    "render_sha256": "eb2dae38b82bf3c852bc6e4337cd8f7f526ac331069aeb9b922a5224b5e87566"
+   }
+  },
+  "sop-plain": {
+   "type": "sop",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "56c8d3f08f0b56b3f0d6bef9311e8d81ef5bb38b846f0ee16fc563f61732041b",
+    "model_dump_sha256": "9e2e395b8e9e7410a8495295fa3b080496bd963c7e52c2a19a958d2e765e6ddb",
+    "render_sha256": "0934d99e17df106d38044c8d81923c06769dee2522170dfffcfbf6d343f3ea09"
+   }
+  },
+  "feat-plain": {
+   "type": "feat",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 42,
+    "nodes_sha256": "3752be8767fec17b3c0e5aaeec9e9537b7ee3232df223c45e55d4a82f863bba5",
+    "model_dump_sha256": "1216c52925beb02d16074c7024a92848a77bee00a31c2d7137a55932e637509f",
+    "render_sha256": "0a9472415b5b41442eb260bb972b9f0ee87119af4d1539494e6d2e318ae3a985"
+   }
+  },
+  "vcr-plain": {
+   "type": "vcr",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 30,
+    "nodes_sha256": "96d36b041b2df3c0fbf976f0bd252786b3acbb10514acdbf0653c5c070c41bbb",
+    "model_dump_sha256": "1d7e6b459651f2107d744afa70ad4657adde54e6cbb750d3139d443ae1f79034",
+    "render_sha256": "3a508fd1353952fe442a5ec468d28444320f3525bcdd59e3f7723292eebea658"
+   }
+  },
+  "sysrs-plain": {
+   "type": "sysrs",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 131,
+    "nodes_sha256": "4e6442e93b26cb77782438fe59cb814af3120fa844c38b64add1564a015a354e",
+    "model_dump_sha256": "fba67d424f0f837725121a9ac367b7c21d081ee600d40f9c21e6563e5db2c589",
+    "render_sha256": "3adbc51ddc1d5ac1d6cc2e8b8f024eb78e686548c4e0433924b0e4d9fc5d4996"
+   }
+  },
+  "txt-plain": {
+   "type": "txt",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 10,
+    "nodes_sha256": "26e11d0cf6a1b3bd7a8023f5b93c69391460ebaf677b82486b0381a1091b7f39",
+    "model_dump_sha256": "1871fddfcb95cbae83913583bc0c92cc34bef80d82ea8ba3a92547dd004bb92e",
+    "render_sha256": "95a6b38aa91a64af7aa84e1b40a6714355a153190a06827be52bda3e86325a8a"
+   }
+  },
+  "set-plain": {
+   "type": "set",
+   "group": "mutation",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "9fabd3f768e289561fff46a11872eff83e8b82b8ee188022372bdbe80965e39b",
+    "model_dump_sha256": "e8677d57a98b3459d31bfb6fe7eab714e621fe529374eb346caeb6667a96e2c7",
+    "render_sha256": "d3ed10712286dbb29cc6795595a2e5045c8eb3fa6ccde2de361f0208e30dd55b"
+   }
+  },
+  "corpus/dec-l-1": {
+   "type": "dec",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 31,
+    "nodes_sha256": "446cb1d497d73250881375d009ff45b3e2fcf8a90fea8048666b2aa084b79932",
+    "model_dump_sha256": "e66f729a5771e1963da12b403d69bd420ae399bc09d02dc61b075e4a11bd301d",
+    "render_sha256": "b23d327996c5631b1760d330ecb6fb63d3b25e280bc4ef32530a9f63dd4a4ef9"
+   }
+  },
+  "corpus/dec-m-1": {
+   "type": "dec",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 25,
+    "nodes_sha256": "0f99ef02e992233ec1d4b46a11ae8b76e6810330195d79667578076017ec04de",
+    "model_dump_sha256": "37bdc17248e98e9971b6e669e43f9644bed68d3a958d369979ef1aa580967e99",
+    "render_sha256": "1f640f9dcd778352d75cd6c736c3fc85706e887dad5aa11cedb5b6ae81e9ee18"
+   }
+  },
+  "corpus/dec-p90-1": {
+   "type": "dec",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 28,
+    "nodes_sha256": "bc2194c0b130eebe712ec82264d09b2789d0e904bdbc278d846141b771be49c0",
+    "model_dump_sha256": "23688b1e1157ebaaca0a47de6885e37dc00811afb2e4ef3a59c5732300706bb6",
+    "render_sha256": "a54a1783370bb70d5fc0e5a88a8e1a744825c8e63c855a38bb0747040f13cf5a"
+   }
+  },
+  "corpus/dec-s-1": {
+   "type": "dec",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 20,
+    "nodes_sha256": "a13106258b4ea197ba230426a4a03340ff39b0502168317674cdba6c55d23314",
+    "model_dump_sha256": "7a8ee26d7aaff31252e59db11a23377032a88e4341367f72429add144d7c82c1",
+    "render_sha256": "19b5c731bdb41605cd652618f5d957b8fa6f375e57c9751f15bf0d13a50c6a99"
+   }
+  },
+  "corpus/feat-l-1": {
+   "type": "feat",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 249,
+    "nodes_sha256": "b74b90fded40252e2be6ad9f82c67904fcf169371bdd6b38500385b82ae8c348",
+    "model_dump_sha256": "2a28ad64a0c69d1647442df88b9f29989744dd379ee734f03e149fd0b3b26fc2",
+    "render_sha256": "6f4558e08cc5c64a36012cf29939f6f15de04e450c15a7ce7a9bbbf37ed0b725"
+   }
+  },
+  "corpus/feat-m-1": {
+   "type": "feat",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 115,
+    "nodes_sha256": "8e218c029655e940db9ab2f6d89c17b1c2f30af6a639005d4599786f97725013",
+    "model_dump_sha256": "beb3b7f7491a17754102a2fbf996dc2fa98dcec752a8b514795a06a05760f142",
+    "render_sha256": "1e766e8b22df6b4d8b5ad182ac367cdfe9e08c44d04d8ee63c68f6cad14ae271"
+   }
+  },
+  "corpus/feat-p90-1": {
+   "type": "feat",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 103,
+    "nodes_sha256": "9cd9e5f460132290edd79b9a1f243e265c4a05bff701c611bb2565ea675e130d",
+    "model_dump_sha256": "4a4b642a8dd91ed70fac1ca926af1a43b3facf5a2e5fd6f081bb5a51e2db3a11",
+    "render_sha256": "d39b1719f0a61d80c420f0a046cf38a54c20b03c27262363a331740081279898"
+   }
+  },
+  "corpus/feat-s-1": {
+   "type": "feat",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 27,
+    "nodes_sha256": "bdf3426096346c1a059d7df8ece95390395c8ade356ddb1f3320dcfe0029e312",
+    "model_dump_sha256": "00cf9ecc7f381ec2415ec720267cb40fb63ac3f0847562e402a4fbf9582c1759",
+    "render_sha256": "7258745fe81d44b62e9abd5af48f31baaf44c35a6123d2d896b69450e1a238ad"
+   }
+  },
+  "corpus/gol-l-1": {
+   "type": "gol",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 8,
+    "nodes_sha256": "4b92becc30882dcf84da3f64fcddb58003efec63e4306e91938cbae86414cb6f",
+    "model_dump_sha256": "344efcf69de1978e9a36749abb8ffde294dbcb9c2ccccd5b2daedb63621a2e0e",
+    "render_sha256": "30fa2faf227516888f9a63e635aa3dc383417593a3da062c4508403bcd55f3bc"
+   }
+  },
+  "corpus/gol-s-1": {
+   "type": "gol",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 8,
+    "nodes_sha256": "10a258ca1c771edc9938b29e09d88ce504e94e0457616323731694ffdb5584e8",
+    "model_dump_sha256": "d99ea14bad435a9ecca57a120a504539e55bfd29c2a9b24e783ce725357331c7",
+    "render_sha256": "330a62b86cac925f00daf3ecb7260d80fd8a8ac2d0bfb297b666928208a71a06"
+   }
+  },
+  "corpus/prb-example-1": {
+   "type": "prb",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "bb2e98ec809e7584984cd0cef4c964a622fddca172a731c3ff959c572c36a5f6",
+    "model_dump_sha256": "3d13b01b24548d78cabdfe900c7973a455a2a6a153944eb345225a1c963391f1",
+    "render_sha256": "95f5c31720be42cedf775c26779834287e0877cecd2d8954cd25630a04e76946"
+   }
+  },
+  "corpus/prb-n0025-1": {
+   "type": "prb",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "bc24e867fdfb54cba5f288f967d15d0534e8751063caaa58444081cda79c2fe1",
+    "model_dump_sha256": "1bfbaf9b8f68d300f6c24ae9bc8b3251448ae8793d9d4f59f1433301f5d37ce8",
+    "render_sha256": "3822f07b6f7cff51568b5273a534b6631308fbfd10bb7ccb753a85e9a8196628"
+   }
+  },
+  "corpus/prb-n0050-1": {
+   "type": "prb",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "9254c75bc6cfeceb152f79a8668eef576082a5cc1ee21eba570e4b3ed0414214",
+    "model_dump_sha256": "261dd6eabbf1973eace615cf11422be5f6beb0365d8ca9049a5f5c9b5c8d0e93",
+    "render_sha256": "ca1c89bcfa57fbc02078ff51664363f30d2e59970b940d632521dc72db603663"
+   }
+  },
+  "corpus/prb-n0100-1": {
+   "type": "prb",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "9e9b7ba294a8b932340ed63ec71f432075a7e6d1e1d2a5fd53d163a18cf199af",
+    "model_dump_sha256": "055907b0e11678104eead39312db8a6518a70e0bdb1319cebb851af575a2a378",
+    "render_sha256": "3b67c1525f73772c766b52324fa458435393372259307cbcbb6ea5e71faadc2d"
+   }
+  },
+  "corpus/prb-n0200-1": {
+   "type": "prb",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 19,
+    "nodes_sha256": "71c7b41d415eca9495778f1479ed2bae54f0c60aa9d706d1cff9336b729cf823",
+    "model_dump_sha256": "0caceaf6e496a35f1587a663fe5c9b0fd8f2094c1cd229f61f4440ddbd1cdd88",
+    "render_sha256": "06623780333ea1466cf5514216e58a1cdfa76803963a38e8c19f43025d33b624"
+   }
+  },
+  "corpus/qa-l-1": {
+   "type": "qa",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 225,
+    "nodes_sha256": "63b1d1956009b2070ea458e6ae4ab787d856e89f40e2be9b2ba61fdd90cebe5b",
+    "model_dump_sha256": "9141e3c9dcc7d5455c4985e80f545ec94fcb2117155628dfae7ab007a0d7d31d",
+    "render_sha256": "ac43c64c2a6bc086d2c473d8d4c4ffe13e7e3e673fe2dee91733de672abc0ede"
+   }
+  },
+  "corpus/qa-m-1": {
+   "type": "qa",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 89,
+    "nodes_sha256": "1b8ed23621e692156e00ebd2f657b8d1e9a14795da446aadd9677a8de4d4d150",
+    "model_dump_sha256": "bd2dc7ba35cdf920aac9a58f17cda176f7f29d391f6cb68f48039c6ca1110957",
+    "render_sha256": "90967a4bbb2bb5d4150a52cac1b6a094d38efbb0db87578746309145c89ae8ab"
+   }
+  },
+  "corpus/qa-s-1": {
+   "type": "qa",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 36,
+    "nodes_sha256": "874aadfb37344f49f936c3fd5b45cdb7d305f2b43fd452619e8440cfcbe9f261",
+    "model_dump_sha256": "f7a7eb7df85c0c351d402977e71f5f26dca1a8fb029dfc5d62b276c2b787bbf4",
+    "render_sha256": "156d2f7d2f6348df4d02f13112ed9dd52d764e2e272e60e222685186bf542f21"
+   }
+  },
+  "corpus/req-l-1": {
+   "type": "req",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "84ea53094b91b323066cc9e10f5fcb61780d78f5dc57ca30d9e2f129278ba50e",
+    "model_dump_sha256": "c8b6b213d64cc28ff82dd86f4a1efdf90ffa3265c5f2a27d33c25da7b0d110b7",
+    "render_sha256": "084dc28dbf8870c536e198b2551b3e2500e8ee1b04ae4c9c7b4418199658a204"
+   }
+  },
+  "corpus/req-m-1": {
+   "type": "req",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "f8476738c91f8d6dc249e398f257cfd531a1c9a8b82173cc0667a0acc1fe1b94",
+    "model_dump_sha256": "b9ef362986e1dae6ae81c4c51765ccbd81e48e3e1562dbf2613f53e57a2d6863",
+    "render_sha256": "f063a72ec81dd6b321adb2599d9c52fdba305be26106c9ace77568c5300ce0a0"
+   }
+  },
+  "corpus/req-p90-1": {
+   "type": "req",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "0e76a7e6d9a7b92dba1efaebd25d782c398ea8c6b6bde60b9a1472a96a694ad1",
+    "model_dump_sha256": "82e2eb113004d55bb758b09d3aa44848b5d35b99326b5f82982a27f60df31fc6",
+    "render_sha256": "f1a67e6046625ab50401159ebc213debc3229e39815b55e0324a7e441a85700d"
+   }
+  },
+  "corpus/req-s-1": {
+   "type": "req",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "1824cbb35dfedbd88ce48f96414cc54edc589e277eeb93a60b56c580aa9bed5e",
+    "model_dump_sha256": "5bcd8f845cb98f4236858065cf30611f6f1b92a91f4477301220fe4ec55265cf",
+    "render_sha256": "23810f6a1848e67a13a1f1e00a633efada9f5ca96f5c29432ea30004e9382c07"
+   }
+  },
+  "corpus/rsk-example-1": {
+   "type": "rsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 26,
+    "nodes_sha256": "9d11ad4e9fc13fd82672bfc455439003db4d23a3a5f9ba60f3a27e23fd97af29",
+    "model_dump_sha256": "7dfc42a1e1d76724891f333c5c72068a22a8f098fe5d530ba4705f497077ada1",
+    "render_sha256": "0cc755e2bbcd3c289280c499ac02068efe4fff30bc7ffb2ade8ed3bce27cae45"
+   }
+  },
+  "corpus/rsk-n0025-1": {
+   "type": "rsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 51,
+    "nodes_sha256": "47fe1816dbf2ef9cd34e1f2c88a02b103cb6eae43fa75ce90de3816c6151f6ad",
+    "model_dump_sha256": "00361a382d40cd5ea6be0438b4a360648d822140458be89669aa27328de6cff2",
+    "render_sha256": "a003b3b44c6386df7e5fe82b3d56877278b525b52fbd71e6f0bb65cafd5c3961"
+   }
+  },
+  "corpus/rsk-n0050-1": {
+   "type": "rsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 76,
+    "nodes_sha256": "f4cac6a3bdfb882343fdad8d884d1efe01da480bb264158b49344592f8db4d00",
+    "model_dump_sha256": "41eb4e75fc02bb7f1e5a9f2cebf6ba90ba4ce9e146945964fede314083827cde",
+    "render_sha256": "36dad83e74358694798895497a41f999c9b3e2d0de93f143bc3db43c3dcdc31b"
+   }
+  },
+  "corpus/rsk-n0100-1": {
+   "type": "rsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 126,
+    "nodes_sha256": "5aa60fdd6dbde852fd8f5b3bdec314b28c1a8d62e2a0f86c8a5e5dbfdbf3ebe2",
+    "model_dump_sha256": "49212fd4862f740a1c385602284e7733d8f4bdf2d5d84f6a79c18a7bcf861079",
+    "render_sha256": "ab8dac938ee573e51a5228638a333abb2befc9f1b4f617e5a9ece9b8fe9d0afc"
+   }
+  },
+  "corpus/rsk-n0200-1": {
+   "type": "rsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 226,
+    "nodes_sha256": "785424c3f97a85485f47231eda46b9f80ff076e2ca3ca991b6aaf80a19193287",
+    "model_dump_sha256": "917e5f4af7bfc5e32cd7056d11e23002444415a2be3c2e928d2af5a047e7e3d8",
+    "render_sha256": "0e5b36a1d068a181c3e511d06a1c0767a4fcbb254cb0fcfe8c1b00fc23d3337f"
+   }
+  },
+  "corpus/set-example-1": {
+   "type": "set",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 13,
+    "nodes_sha256": "9fabd3f768e289561fff46a11872eff83e8b82b8ee188022372bdbe80965e39b",
+    "model_dump_sha256": "a07b0b4f033555bb595bbcb6e2ad4e4ba29003abf3bd7fe680e85950438bf7c2",
+    "render_sha256": "d3ed10712286dbb29cc6795595a2e5045c8eb3fa6ccde2de361f0208e30dd55b"
+   }
+  },
+  "corpus/set-n0025-1": {
+   "type": "set",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 63,
+    "nodes_sha256": "9abe0d180711169fc274102f7b5577dca91f77193b3b75c4736265919c42e884",
+    "model_dump_sha256": "247382ab5b6abf3c27fd6a09cca5f198ac403465f9cfe5a1f0dd0cc80af174ae",
+    "render_sha256": "30d859ad2efcedb3241739d4ea716473f90cf8a20056238376df62a0878c04e1"
+   }
+  },
+  "corpus/set-n0050-1": {
+   "type": "set",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 113,
+    "nodes_sha256": "00a9bab6e2db9c9999bc400bd32ca24ac9fc8ac29c7d0dd00c40276f442554de",
+    "model_dump_sha256": "396237d970d8b72911b23df8583cd803c99e0be9bcfc49950c626a08809d117f",
+    "render_sha256": "4be23af0c77973cb9b53d98f85a4ee35bee87fb1ad158eb46e4330fbb9342406"
+   }
+  },
+  "corpus/set-n0100-1": {
+   "type": "set",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 213,
+    "nodes_sha256": "e43fbb187094ae34573d29c4bc1ebc2439a557c17d0ca0b371fc4c09f2b4b041",
+    "model_dump_sha256": "986e5672ae36a956f563b67c72e9390c0329f9a903dd554941b241091cc4c47a",
+    "render_sha256": "a22593c094e07b26f62c64b60ce77e5681d4c2aa68be45cc4749cd1386a3153a"
+   }
+  },
+  "corpus/set-n0200-1": {
+   "type": "set",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 413,
+    "nodes_sha256": "bd78223411df785f52d4e78e18aeea709ee23df0c471fc61e414184dd177e554",
+    "model_dump_sha256": "c9e7651ad75ae40341aa23ed2b1295fc025813cce19acd8a013f39c4e4e47c69",
+    "render_sha256": "bcda98704d83309c6f9aa5a5c7c6126ec1c089b53cb6cf7c5efe724818ebb566"
+   }
+  },
+  "corpus/sop-l-1": {
+   "type": "sop",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 53,
+    "nodes_sha256": "914c235f8e0cb81434925b566b181ec810455cd406b555d6c7d38e6f5eed0dd5",
+    "model_dump_sha256": "da267e2261e42787d4490fb28840c3c41b68857e26f940663a07f30ccaf31ceb",
+    "render_sha256": "eabbe359d1ea7d98bd748b7d2ec4bad0f375d933702be4e2f076d35d4b92568c"
+   }
+  },
+  "corpus/sop-m-1": {
+   "type": "sop",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 35,
+    "nodes_sha256": "918bda2211c8d523beb2872d7009d3bed14173a41c8d85a4c0e940e7d53203da",
+    "model_dump_sha256": "065027969eafddf6e5219d3f06c7213930f48b4a042083858dbe2d7113e7ec97",
+    "render_sha256": "27f74deb3142cd00223c719b3f4403546c811d4f21b1fdec1d97dfef24c929aa"
+   }
+  },
+  "corpus/sop-s-1": {
+   "type": "sop",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 30,
+    "nodes_sha256": "2ebf9ccaf6270c4ef9c5162f716f6913414b7ac6c1b9a9bbc7260f1f264c771a",
+    "model_dump_sha256": "6825bc2d6e8e0ac92b2a08c26690f452d972a9052109b62173a2e5506db3f37a",
+    "render_sha256": "865bc47b864b56f5d187519277ccee96ab052bc7505e42f8e23eeefabefb4ba7"
+   }
+  },
+  "corpus/sysrs-l-1": {
+   "type": "sysrs",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 81,
+    "nodes_sha256": "ea594ef659bbab9b56581b84dad25fed42f36e5944296fa0acc672681b808797",
+    "model_dump_sha256": "5d2d8067ea74f8f4c0c7d5e1157a442b543dd9bc675832b2035f3b4c359b9002",
+    "render_sha256": "34e4426ecc61537a48f4e4bb90e1fb46e3153dc7e711e731fdda23db8fe9c1e8"
+   }
+  },
+  "corpus/tsk-l-1": {
+   "type": "tsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 36,
+    "nodes_sha256": "9a257df59e456266661e8597bac273d70d41c3f702286b9540b443f83c626931",
+    "model_dump_sha256": "28b0f11cc06910b5c38f3b628f2df19685e0871c2a74491a914fb25b5e227cae",
+    "render_sha256": "3ae984fda2dd7a9a2c51c2c75302410014444f45cd4fd8dce681d1229a08d18b"
+   }
+  },
+  "corpus/tsk-m-1": {
+   "type": "tsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 16,
+    "nodes_sha256": "afebf5935edacc338ca27245456f298defe10b413797bb1c276d3d3d6d79f005",
+    "model_dump_sha256": "4ab59dd04f6115f82208bcb2d57120f9e12a2f963208097beb879327f9dc077a",
+    "render_sha256": "bd96bd1472a5b2b29daf387c93be8780475c4f6e43dd7a6e0bbdd1d5d10d38f6"
+   }
+  },
+  "corpus/tsk-s-1": {
+   "type": "tsk",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 14,
+    "nodes_sha256": "43c34d3ff06a238c1373c85ac12a7b7e775ba26366020f3dcae1b62dfc3011f4",
+    "model_dump_sha256": "860adc4ea10fd8c95cc6e2ee9073159c940a97e32c1cb59bde6ffb58eff638a4",
+    "render_sha256": "c0946e69b45ed252bc5d62efaa1b44d63830b68fb0dc34498564e68a0a99d132"
+   }
+  },
+  "corpus/txt-l-1": {
+   "type": "txt",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 8,
+    "nodes_sha256": "b1a4984eb3d34d6da70e9dd7752b84d0ffc18f26e676dbd2e8b1e21eceeca0c2",
+    "model_dump_sha256": "4467f98bbffd6bf2992f5236246c6ee89727e6459fcb03905b785aefacbee2b0",
+    "render_sha256": "26d08c71f3e323feaef4f7a1aa452d8d953a309adb3664c518d823dc4b366564"
+   }
+  },
+  "corpus/uc-example-1": {
+   "type": "uc",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 134,
+    "nodes_sha256": "5dd46e589b81d7846a356531bc1a101c2014fbc62ccfa7fb8914c7be19da54ed",
+    "model_dump_sha256": "2320ed805eca1044b2c2cd1966aaef2888b891ec237e6784b59fbc8fb627f518",
+    "render_sha256": "fc9a3eb61e02da5147c7b8e215b3f9ecfaa495baddaaf6dac44c6acafcacdd2f"
+   }
+  },
+  "corpus/uc-n0025-1": {
+   "type": "uc",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 159,
+    "nodes_sha256": "11ba8968f3d6aa023bc788b645bb92be57241f40a208ed9f79d6e47f35cbf0f8",
+    "model_dump_sha256": "6a0b0a4256484c7fc4c005303d7febce0ad538d1e3ed213cba39dc7faddb52c2",
+    "render_sha256": "b70ed00b3175829c3111e3bc403c6b00f41220eaaacc385d009fa605d55b9590"
+   }
+  },
+  "corpus/uc-n0050-1": {
+   "type": "uc",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 184,
+    "nodes_sha256": "37ddebe3a7f129b78ca10e08900ed9c2ed93cca71c1517c7410fcaf4980e0cfb",
+    "model_dump_sha256": "0551ae533e752c439db042863849888ab7bcdaf153c5703ee9f483377e73a198",
+    "render_sha256": "79335cc675203522f0024f96c1a0f7980c1cd7f72ad756cbc6b85623bc7a3ecf"
+   }
+  },
+  "corpus/uc-n0100-1": {
+   "type": "uc",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 234,
+    "nodes_sha256": "1cd22b2bc67ea51c4f2b2a5a54f1b08245ef9012be58fb086e3912a85c07a9fb",
+    "model_dump_sha256": "d64e2888006996989e0be96962330c513e973c02c3ec16523597b1838702fb6c",
+    "render_sha256": "3f4c00d1cef0c98554b841d237659e37f0446606de9b304abb43d793bcf541ed"
+   }
+  },
+  "corpus/uc-n0200-1": {
+   "type": "uc",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 334,
+    "nodes_sha256": "025d456dad010c1c59a3fc2cab6c2974f1c36539652affee55b2393d90421e4e",
+    "model_dump_sha256": "e96659c08c2146097832cb9fe5536b388da6190f9541f1d1445ff57fa7f0f5d7",
+    "render_sha256": "e3b90aeb2611ae6ea36c0231186c1bdd0b41b1c3fa9f12972c6f2b204a6a6a3b"
+   }
+  },
+  "corpus/vcr-example-1": {
+   "type": "vcr",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 30,
+    "nodes_sha256": "96d36b041b2df3c0fbf976f0bd252786b3acbb10514acdbf0653c5c070c41bbb",
+    "model_dump_sha256": "7d54cf71efb81c10edc64833d3857453f5f6ebcb7cccb2aa3e0f524a50b2708e",
+    "render_sha256": "3a508fd1353952fe442a5ec468d28444320f3525bcdd59e3f7723292eebea658"
+   }
+  },
+  "corpus/vcr-n0025-1": {
+   "type": "vcr",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 80,
+    "nodes_sha256": "b5cc729b00bc42de6bb72acb2d1d034db28e1c12c820392e307a176988b724ac",
+    "model_dump_sha256": "d6fbe1b306f3515014b420da0af7c4249bbc89dd4cd3e40bf3eff71364718840",
+    "render_sha256": "5459c5b5360df2f54521cffad0dd12e85f1d6b4cbf9b8277dbbd50b4358e75cf"
+   }
+  },
+  "corpus/vcr-n0050-1": {
+   "type": "vcr",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 130,
+    "nodes_sha256": "ab8fc26d9de073aefd348f9fadf84f91aa1428127cc0e9043107c6e48dc76b9c",
+    "model_dump_sha256": "919ae962d34b9b6cfbf2be566b43be0e63bb0691c6f0728158014b53c8514eba",
+    "render_sha256": "1f618e18a0e288915ab9cd4b6c6532d4d46bf7bb062d1911ba426ccd5dcb1b7e"
+   }
+  },
+  "corpus/vcr-n0100-1": {
+   "type": "vcr",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 230,
+    "nodes_sha256": "34dfecce7854d70d60259e49ae04ea44e679fc00ffdee4b5dc162467d21fcc64",
+    "model_dump_sha256": "fc4a1c7cd0deea0f17915417a102a375f88c62740c61da62e21e20d6b6c9c33f",
+    "render_sha256": "8e6e227ca27ae41e9796d29874b83c58313abbf3dca1ea93821d3d8c543e5f98"
+   }
+  },
+  "corpus/vcr-n0200-1": {
+   "type": "vcr",
+   "group": "corpus",
+   "old": {
+    "ok": true,
+    "nodes": 430,
+    "nodes_sha256": "bbb0ddfa62af0eee007f69eb692b2904fc50a01149c252740521cce504a67d8c",
+    "model_dump_sha256": "5fd3d51c19f682640af4e05f64d8a562d9dc29f8231b5852264eff0e99fdf9f5",
+    "render_sha256": "8fbdaa743d6a60a1706390ae2e4262c82fc2773dd37438ce5276cf87c82d7437"
+   }
+  }
+ }
+}

@@ -39,6 +39,29 @@ _LIST_OPEN_TYPES = ("bullet_list_open", "ordered_list_open")
 _MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)]) ")
 
 
+def _content_offset(first_line: str, owner: str) -> int:
+    """Return the content offset of a list item: its marker plus the one following space, in characters.
+
+    The one place that computes it (feat-288, decision D3): `MarkdownListItem.from_text`
+    removes it from the item's continuation before the hand-off, and `MarkdownListItem.__str__`
+    re-indents the children's output by it, so the two can never disagree. `mdformat` always
+    writes exactly one space after the marker and indents a continuation by this width:
+    `- ` gives 2 (also for a `- [ ]` checkbox item, whose checkbox belongs to the item's
+    text), `1. ` gives 3, `10. ` gives 4, `100. ` gives 5.
+
+    Args:
+        first_line: the item's own first line, marker included.
+        owner: the class name to report in the assertion message.
+
+    Returns:
+        The length of the `_MARKER_RE` match at the start of `first_line`.
+    """
+    match = _MARKER_RE.match(first_line)
+    assert match, f"{owner}: expected a list item marker at the start of {first_line!r}"
+    result = match.end()
+    return result
+
+
 class MarkdownListItem(MarkdownStr):
     """One item ("li") of a markdown bullet or numbered list.
 
@@ -52,9 +75,13 @@ class MarkdownListItem(MarkdownStr):
     complete extent verbatim, marker included. Composite (a subclass declares
     fields): `_value` holds only the item's own leading paragraph, marker
     included -- the marker cannot be reconstructed from class metadata alone,
-    so it is kept verbatim -- and the remainder is dedented and delegated to
-    nested field parsing; `__str__` re-indents the children's rendered output
-    by the marker's own width before recombining.
+    so it is kept verbatim -- and the remainder is dedented by the item's own
+    content offset (the marker plus its one following space, `_content_offset`)
+    and delegated to nested field parsing; `__str__` re-indents the children's
+    rendered output by the same offset before recombining. `mdformat` does
+    not dedent the remainder by itself: re-normalized at margin 0, a
+    continuation indented by four or more spaces (under a `10.` or `100.`
+    marker) would be an indented code block (feat-288, issue #288).
 
     Round-trip note: a tight source list currently round-trips to a
     structurally-equivalent loose list rather than byte-exact (loose lists
@@ -159,12 +186,20 @@ class MarkdownListItem(MarkdownStr):
         included, verbatim).
 
         Otherwise the item's own leading paragraph's line span is stripped
-        off `text`, the remainder is dedented (`mdformat` dedents an
-        indented sub-block automatically once it is renormalized on its own)
-        and delegated to `MarkdownStr.from_text` (via `super()`) for the
+        off `text`, and the remainder is dedented by the item's own content
+        offset (`_content_offset`: the marker plus its one following space,
+        e.g. 2 for `- `, 3 for `1. `, 4 for `10. `) through
+        `consume_leading_lines(..., dedent=...)`, re-normalized, and
+        delegated to `MarkdownStr.from_text` (via `super()`) for the
         declared fields' population, at an offset advanced by the line count
         actually consumed (the leading paragraph plus the blank separator
         line the re-normalization removes -- see `consume_leading_lines`).
+        The re-normalization alone does not dedent: at margin 0 a
+        continuation indented by four or more spaces is an indented code
+        block, so without the dedent the notes of an item numbered 10 or
+        higher would be rendered as a fenced block (feat-288, issue #288).
+        A multi-line HTML comment in the continuation likewise keeps only
+        its own relative indentation.
         `_value` is set to the leading paragraph's own lines verbatim,
         *marker included* -- unlike `MarkdownParagraph`, whose marker-free
         `_value` needs no reconstruction, an item cannot reconstruct its own
@@ -229,7 +264,10 @@ class MarkdownListItem(MarkdownStr):
         # Hand the rest on at the actually-consumed line count (feat-253): the
         # re-normalization also removes the blank line after the item's own
         # paragraph, so `own_lines` alone would start every note one line too low.
-        body_text, consumed = consume_leading_lines(text, own_lines)
+        # Dedent the rest by the item's content offset first (feat-288): at margin 0,
+        # a continuation indented by 4+ spaces (`10.`, `100.`) is an indented code block.
+        indent_width = _content_offset(lines[0], cls.__name__)
+        body_text, consumed = consume_leading_lines(text, own_lines, dedent=indent_width)
 
         instance = super().from_text(body_text, _path=own_path, _offset=_offset + consumed)
         instance._value = "\n".join(lines[:own_lines])
@@ -247,18 +285,18 @@ class MarkdownListItem(MarkdownStr):
 
         Composite case: re-indents `super().__str__()`'s children output (the
         declared fields' own rendering, dedented since `from_text`) by this
-        item's own marker width, derived from `_value`'s first line, then
-        recombines it with `_value` -- mirroring `MarkdownSection.__str__`'s
-        composite reconstruction, just with a marker-width indent instead of
-        a heading prefix.
+        item's content offset (its marker plus the one following space),
+        derived from `_value`'s first line, then recombines it with `_value`
+        -- mirroring `MarkdownSection.__str__`'s composite reconstruction,
+        just with a content-offset indent instead of a heading prefix. The
+        indent is the same `_content_offset` that `from_text` dedented the
+        children by.
         """
         if not self._get_field_names():
             return super().__str__()
 
         first_line = self._value.splitlines()[0] if self._value else ""
-        match = _MARKER_RE.match(first_line)
-        assert match, f"{type(self).__name__}: expected a list item marker at the start of {first_line!r}"
-        indent_width = match.end()
+        indent_width = _content_offset(first_line, type(self).__name__)
 
         body = super().__str__()
         reindented = "\n".join((" " * indent_width + line) if line else "" for line in body.splitlines())

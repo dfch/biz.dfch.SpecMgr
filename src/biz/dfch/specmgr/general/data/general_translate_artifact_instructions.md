@@ -7,10 +7,18 @@ Target:
 - source language: `$source_language`
 - target language: `$language`
 
-Scope: only the thirteen i18n-eligible domains (`req`, `uc`, `tsk`, `qa`,
-`prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`). `feat` is always
-English and is out of scope: it has no language variants, and this flow
-never touches it.
+Scope: only the fourteen i18n-eligible domains (`req`, `uc`, `tsk`, `qa`,
+`prb`, `gol`, `rsk`, `dec`, `sop`, `vcr`, `sysrs`, `txt`, `set`, `svg`).
+`feat` is always English and is out of scope: it has no language variants,
+and this flow never touches it.
+
+`svg` is an image, not markdown: it has no headings, so step 5 does not
+apply to it, and steps 6 and 7 follow section 5.3 of `specmgr://i18n`
+(translate the root `title`, the root `desc` and the visible text labels;
+never the specmgr block, `id` attributes or the structure; store a
+translated file with `adopt_svg(path, language="$language", id=$id)`, which
+creates the variant or imports the file again; a `ValidateResult` from it is
+relayed and fixed like any other).
 
 Make a todo list and use the `question` tool whenever something is
 ambiguous -- do not guess. Use only the existing specmgr tools for every
@@ -143,8 +151,12 @@ these from the source exactly:
   and `## Updates`) are free text, not schema headings -- keep them exactly as
   in the source (only `## Updates` itself is translated, through the table).
   A translated free body heading no longer matches the source's structure.
+- `svg`: the specmgr block (`<metadata id="specmgr">`; never copy it into
+  your text), every `id` attribute and every `#...` fragment pointing at one,
+  element and attribute names, the structure, coordinates and styles; only
+  the root `title`, the root `desc` and the visible text are translated;
 - `set`: the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the
-  11 reference tags; the tag, the id, and the title text stay exactly as in
+  12 reference tags; the tag, the id, and the title text stay exactly as in
   the source -- only the notes paragraph under a bullet is translated) and
   the `status` values (`draft`, `progress`, `done`, `review`); the headings
   inside `## Description` are free text, not schema headings -- keep them

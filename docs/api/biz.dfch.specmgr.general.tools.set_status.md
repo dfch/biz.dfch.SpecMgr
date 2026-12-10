@@ -3,7 +3,7 @@
 ``@mcp.tool()`` wrapper: set_status (feat-22-consolidate-mutation-tools, Phase 4).
 
 The generic, cross-domain status-change tool for every document type
-(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``).
+(``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``).
 It dispatches on the explicit ``type`` parameter to a private per-domain
 adapter (``_set_status_<d>``), each a **verbatim port** of the
 corresponding per-domain status tool's function body (same domain lock,
@@ -26,6 +26,18 @@ file-per-document directory scan (see
 ``general.tools._timestamps.now_timestamp()``) as every other domain --
 an earlier, deliberate divergence (a plain ``YYYY-MM-DD`` date) was
 reversed for cross-domain consistency; see that feature's Decisions Made.
+
+The ``svg`` adapter (``_set_status_svg``, feat-275-svg Task 140.100) has the
+shape of every UUID domain's adapter, but its frontmatter is the specmgr
+``metadata`` block of an SVG file, not a leading YAML block: it rewrites the
+block only (the stored file split into block and body, the unchanged body
+composed with the new frontmatter in the canonical block, the complete text
+validated in full, then the file replaced atomically), so the body stays
+byte-identical (feat-275 REQ-005, REQ-015, ACC-011). A new frontmatter whose
+specmgr block would exceed its 64 KiB limit is a caller-usage ``ValueError``
+(feat-275 Task 250.110, the guard of ``set_classification``: checked with a
+provisional frontmatter before any file access, and with the exact new
+frontmatter before the stored file is read for the rewrite; nothing written).
 
 The parameter is intentionally named ``type`` (it matches the frontmatter
 field vocabulary the client already knows); no enabled ruff rule objects
@@ -71,7 +83,7 @@ An existing-but-broken document (feat-170-update-edit-parse-failure,
 GitHub issue #170, DEC b8c9bfea-6dcf-4158-bfc5-4ec17abb842f -- case 4 of
 the DEC 519d1206-4d2a-4500-9046-6db635209996 non-raising, structured-result
 workaround chain): on a target ``id`` whose only matching on-disk file
-fails to parse, each of the 14 whole-body adapters now returns the
+fails to parse, each of the 15 whole-body adapters now returns the
 non-raising :class:`~biz.dfch.specmgr.general.models.ParseFailureResult`
 (``error``/``path``/``id``) instead of raising the domain's own
 ``XNotFoundError`` -- the adapter catches the ``load_by_id`` failure
@@ -306,6 +318,26 @@ the unchanged-status no-op compares against the variant's own current status -- 
 (bytes, ``updated``, cache entry) is never touched by a non-default ``language`` call.
 
 
+### `_set_status_svg(id_: 'str', status: 'str', language: 'str' = 'en') -> 'SvgFrontmatter | ParseFailureResult | InvalidStatusTransitionResult'`
+
+Replace the status of the ``svg`` document identified by ``id_`` (feat-275-svg Task 140.100).
+
+The shape of :func:`_set_status_set` (same lock, ``load_by_id``, ``ParseFailureResult``
+channel, no-op comparison, state-machine check and cache warming; see
+:func:`_set_status_req` for the full semantics), with the one difference the ``svg`` format
+forces: the frontmatter is not a leading YAML block but the specmgr ``metadata`` block, so the
+stored file is re-read and split into its block and its body, the body is composed with the
+new frontmatter in the canonical block and the complete text is validated in full
+(``svg.tools._write.recompose_stored``, REQ-005), and only then is the file replaced
+atomically (``write_svg_file``). The body stays byte-identical (REQ-005 P2, ACC-011); a block
+another tool rewrote, moved or pretty-printed becomes canonical on this write. On any failure
+nothing is written.
+
+**Language variants (feat-197-i18n, REQ-019).** ``language`` (the caller's already-guarded
+value; default ``"en"``) selects the variant file: the id is scanned for in
+``svg_base_dir(language)``, the lock is the variant's own, and only that one file is written.
+
+
 ### `_set_status_sysrs(id_: 'str', status: 'str', language: 'str' = 'en') -> 'SysrsFrontmatter | ParseFailureResult | InvalidStatusTransitionResult'`
 
 Replace the status of the System Requirements Specification identified by ``id_``.
@@ -400,7 +432,7 @@ Replace the status of an existing document, across every domain.
 
        Cross-domain generic for every document type
        (``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/
-       ``vcr``/``sysrs``/``txt``/``set``);
+       ``vcr``/``sysrs``/``txt``/``set``/``svg``);
        dispatches on ``type`` to the domain's own ported adapter (same lock,
        same id resolution, same body handling, same domain not-found error).
 
@@ -443,7 +475,7 @@ Replace the status of an existing document, across every domain.
        type:
            The document type / domain: one of ``req``, ``uc``, ``tsk``,
            ``qa``, ``prb``, ``gol``, ``rsk``, ``dec``, ``sop``, ``feat``,
-           ``vcr``, ``sysrs``, ``txt``, ``set``.
+           ``vcr``, ``sysrs``, ``txt``, ``set``, ``svg``.
        status:
            The new status. Must be one of the dispatched domain's own
            accepted values (see its ``XFrontmatter.status`` field).
@@ -465,8 +497,8 @@ Replace the status of an existing document, across every domain.
         -------
     ReqFrontmatter | UcFrontmatter | TskFrontmatter | QaFrontmatter | PrbFrontmatter |
     GolFrontmatter | RskFrontmatter | DecFrontmatter | FeatFrontmatter | SopFrontmatter |
-VcrFrontmatter | SysrsFrontmatter | InvalidStatusResult | ParseFailureResult |
-InvalidStatusTransitionResult
+VcrFrontmatter | SysrsFrontmatter | TxtFrontmatter | SetFrontmatter | SvgFrontmatter |
+InvalidStatusResult | ParseFailureResult | InvalidStatusTransitionResult
         On success, the updated document's frontmatter only (no body) of the
          dispatched domain type. Use the corresponding ``get_<d>`` tool to
          fetch the full document afterward. When the requested
@@ -510,7 +542,9 @@ InvalidStatusTransitionResult
             malformed ``language`` (not an ISO 639-1-shaped lowercase two-letter
             code), a non-default ``language`` with ``type`` ``feat`` (always
             English), or a non-default ``language`` without a packaged
-            heading-mapping table.
+            heading-mapping table. For ``type`` ``svg``, also raised when the
+            new frontmatter would make the specmgr block exceed 64 KiB
+            (after the lookup, before the rewrite; nothing is written).
         pydantic.ValidationError
             Does **not** raise for an out-of-vocabulary ``status`` -- that
             one case is pre-checked before dispatch (see Returns above) and
@@ -526,7 +560,8 @@ InvalidStatusTransitionResult
             validation in practice.
         ReqNotFoundError / UcNotFoundError / TskNotFoundError / QaNotFoundError /
         PrbNotFoundError / GolNotFoundError / RskNotFoundError / DecNotFoundError /
-        FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError
+        FeatNotFoundError / SopNotFoundError / VcrNotFoundError / SysrsNotFoundError /
+        TxtNotFoundError / SetNotFoundError / SvgNotFoundError
             The target id is truly absent (no file on disk matches it at all)
             -- the domain's own not-found error, unchanged from the per-domain
             tools. An existing-but-broken document returns the non-raising

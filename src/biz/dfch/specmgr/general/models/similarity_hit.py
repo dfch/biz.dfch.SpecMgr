@@ -56,7 +56,8 @@ class SimilarityHit(BaseModel):
     type:
         The hit's domain name: one of the whole-body domains
         (``req``, ``uc``, ``tsk``, ``qa``, ``prb``, ``gol``, ``rsk``,
-        ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``).
+        ``dec``, ``sop``, ``feat``, ``vcr``, ``sysrs``, ``txt``, ``set``,
+        ``svg``).
     id:
         The hit document's specmgr-assigned id (the validated frontmatter
         value, the domain's own defaults applied for a blank key --

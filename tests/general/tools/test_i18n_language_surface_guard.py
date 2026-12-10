@@ -55,6 +55,9 @@ _ARGUMENTS: dict[str, Any] = {
     "new_str": "b",
     "type": "dec",
     "source_language": "en",
+    # feat-275-svg Phase 120: ``adopt_svg``'s required ``path`` (a ``.svg`` name, so the suffix check passes and the
+    # ``language`` check is what rejects the call; the file is never read).
+    "path": "never-read.svg",
 }
 
 
@@ -107,7 +110,9 @@ class TestEveryLanguageCarryingSurfaceGuardsBeforeTheFilesystem(unittest.TestCas
         self.assertEqual(list(self.parent.iterdir()), [])
 
     def test_the_discovered_surface_is_the_expected_size(self):
-        self.assertEqual(len(self.tool_functions), 45)
+        """49 tools: 14 language-aware domains (``svg`` included since feat-275-svg Task 130.100) x get/list/create
+        = 42, + 5 generic write tools + ``check_translation_drift`` = 48, + ``adopt_svg`` (feat-275-svg Phase 120) = 49."""
+        self.assertEqual(len(self.tool_functions), 49)
         self.assertEqual(set(self.prompt_functions), {"translate_artifact"})
         self.assertEqual(set(self.template_functions), {"specmgr://i18n/headings/{language}"})
 
