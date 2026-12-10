@@ -4,7 +4,7 @@ created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
 status: progress
 type: feat
-updated: '2026-12-10T21:00:00.000+01:00'
+updated: '2026-12-10T21:10:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -28,15 +28,15 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `tests/general/models/test_heading_table_drift.py` passes for `fr.json` (covers exactly the derived set, no missing or surplus entries, identity entries allowed, no duplicate raw JSON keys, NFC keys, none of U+00A0/U+202F/U+2019 in a key) and `load_heading_table("fr")` succeeds; the drift test still passes for `de.json`; a test pins that a raw table with a duplicate key fails with a message naming the key and both canonical headings.
-- [ ] ACC-002: For each of the fourteen language-aware domains, a French variant of an EN source can be created, read, listed, updated, edited, status-changed, classified and deleted, and `list_languages` reports `fr` for it. For the thirteen markdown domains this is pinned by the all-domain suite parametrized over `de` and `fr`, including that the parsed model equals the canonical document; for `svg` it is pinned by `fr` counterparts of the `de` cases in the `tests/svg/tools/` modules (create, get/list, update/edit, set_status/set_classification, delete).
-- [ ] ACC-003: For the thirteen markdown domains, `check_translation_drift(type, id, "fr")` reports `in_sync` for a fresh, complete French variant and reports `missing`/`extra`/`reordered` findings for a deliberately drifted one. For `svg`, it reports no structural finding, reports staleness when the EN source is newer, and reports `unparseable` for a French variant that fails to parse.
-- [ ] ACC-004: `specmgr lint` passes for well-formed documents under `docs/<type>/fr/<xx>/` and reports a parse failure for a broken one.
-- [ ] ACC-005: A PRB French variant whose question headings use a normal space before `?` parses. Each of the following is not mapped, so the heading reaches the parser untranslated and the variant fails to parse; each test pins that `get_<d>(language="fr")` returns a `ParseFailureResult` (no change to the error text): (a) a PRB question heading with U+00A0 before `?`; (b) the same with U+202F; (c) a mandatory heading whose `fr.json` key contains an elision (for example VCR `Critères d'acceptation`), written with U+2019 instead of U+0027; (d) a mandatory heading whose `fr.json` key contains an accented capital or accented letter, written once without the accent (for example `Etat`) and once in NFD. The test cases select their headings from `fr.json` (a key containing `'`, a key containing a non-ASCII letter), not from hard-coded strings.
-- [ ] ACC-006: A French variant that keeps one heading in English parses exactly as the same case does for `de`; this includes the identity-entry headings (`## Description` in a French variant maps to itself).
-- [ ] ACC-007: No test uses `fr` as a table-less language any more; the no-table tests pass with `zz`.
-- [ ] ACC-008: `specmgr://i18n`, the `translate_artifact` instructions and the `.opencode` translate/translation-status command and skill files name `fr`; a test pins that `specmgr://i18n` documents the REQ-003 typography rules (normal space before `?`, ASCII apostrophe, no-break spaces and U+2019 not mapped) and the one-spelling-per-heading limit, and that the `translate_artifact` instructions tell the translator to copy each heading character for character from `specmgr://i18n/headings/<language>`; the resource template `specmgr://i18n/headings/fr` returns the `fr.json` table (pinned by a test); the repository `README.md` "Adding a language" and the `AGENTS.md` feat-197 paragraph describe identity entries and the new table checks; the harness bundle, `docs/MCP.md` and `docs/GENERATED.md` are regenerated without drift.
-- [ ] ACC-009: The owner has reviewed and approved the French terms in `fr.json`; the approval is recorded as a dated entry in Decisions Made that names the approved `fr.json` commit.
+- [x] ACC-001: `tests/general/models/test_heading_table_drift.py` passes for `fr.json` (covers exactly the derived set, no missing or surplus entries, identity entries allowed, no duplicate raw JSON keys, NFC keys, none of U+00A0/U+202F/U+2019 in a key) and `load_heading_table("fr")` succeeds; the drift test still passes for `de.json`; a test pins that a raw table with a duplicate key fails with a message naming the key and both canonical headings.
+- [x] ACC-002: For each of the fourteen language-aware domains, a French variant of an EN source can be created, read, listed, updated, edited, status-changed, classified and deleted, and `list_languages` reports `fr` for it. For the thirteen markdown domains this is pinned by the all-domain suite parametrized over `de` and `fr`, including that the parsed model equals the canonical document; for `svg` it is pinned by `fr` counterparts of the `de` cases in the `tests/svg/tools/` modules (create, get/list, update/edit, set_status/set_classification, delete).
+- [x] ACC-003: For the thirteen markdown domains, `check_translation_drift(type, id, "fr")` reports `in_sync` for a fresh, complete French variant and reports `missing`/`extra`/`reordered` findings for a deliberately drifted one. For `svg`, it reports no structural finding, reports staleness when the EN source is newer, and reports `unparseable` for a French variant that fails to parse.
+- [x] ACC-004: `specmgr lint` passes for well-formed documents under `docs/<type>/fr/<xx>/` and reports a parse failure for a broken one.
+- [x] ACC-005: A PRB French variant whose question headings use a normal space before `?` parses. Each of the following is not mapped, so the heading reaches the parser untranslated and the variant fails to parse; each test pins that `get_<d>(language="fr")` returns a `ParseFailureResult` (no change to the error text): (a) a PRB question heading with U+00A0 before `?`; (b) the same with U+202F; (c) a mandatory heading whose `fr.json` key contains an elision (for example VCR `Critères d'acceptation`), written with U+2019 instead of U+0027; (d) a mandatory heading whose `fr.json` key contains an accented capital or accented letter, written once without the accent (for example `Etat`) and once in NFD. The test cases select their headings from `fr.json` (a key containing `'`, a key containing a non-ASCII letter), not from hard-coded strings.
+- [x] ACC-006: A French variant that keeps one heading in English parses exactly as the same case does for `de`; this includes the identity-entry headings (`## Description` in a French variant maps to itself).
+- [x] ACC-007: No test uses `fr` as a table-less language any more; the no-table tests pass with `zz`.
+- [x] ACC-008: `specmgr://i18n`, the `translate_artifact` instructions and the `.opencode` translate/translation-status command and skill files name `fr`; a test pins that `specmgr://i18n` documents the REQ-003 typography rules (normal space before `?`, ASCII apostrophe, no-break spaces and U+2019 not mapped) and the one-spelling-per-heading limit, and that the `translate_artifact` instructions tell the translator to copy each heading character for character from `specmgr://i18n/headings/<language>`; the resource template `specmgr://i18n/headings/fr` returns the `fr.json` table (pinned by a test); the repository `README.md` "Adding a language" and the `AGENTS.md` feat-197 paragraph describe identity entries and the new table checks; the harness bundle, `docs/MCP.md` and `docs/GENERATED.md` are regenerated without drift.
+- [x] ACC-009: The owner has reviewed and approved the French terms in `fr.json`; the approval is recorded as a dated entry in Decisions Made that names the approved `fr.json` commit.
 
 ### Scope
 
@@ -115,7 +115,7 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 - [x] Task 110.090: Change `tests/general/models/test_heading_table_drift.py` per REQ-007: allow identity entries (keep the shadowing check), and add per-table checks for duplicate raw JSON keys (`object_pairs_hook`, the failure message naming the key and every canonical heading mapped to it), NFC keys, and keys without U+00A0, U+202F or U+2019; add a test that a raw table with a duplicate key fails with that message. Make the docstrings and assert messages of `test_every_canonical_heading_has_exactly_one_translation` (`:197`, "two German spellings") and `test_no_translated_key_shadows_a_canonical_heading` (`:241-252`) language-neutral and describe identity entries as allowed. Confirm it passes for `de.json`.
 - [x] Task 110.100: Draft `general/data/headings/fr.json` covering the model-derived set, following the typography rules of REQ-003 (normal space before `?`, ASCII apostrophe, accented capitals, sentence case, NFC) and using identity entries where the French word equals the English one.
 - [x] Task 110.110: Run the heading-table and drift tests for `fr`, then the full suite, so a misclassified `fr` use from Task 100.100 (for example a test that expects `fr` to be rejected or unparseable) fails in this phase.
-- [ ] Task 110.120: Submit the French terms to the owner for review, listing the identity entries and the collision-prone groups of the Design Notes (the list there, unchanged) and asking for the preferred RASCI terms; apply the corrections, and record the approval as a dated Decisions Made entry naming the approved `fr.json` commit (ACC-009).
+- [x] Task 110.120: Submit the French terms to the owner for review, listing the identity entries and the collision-prone groups of the Design Notes (the list there, unchanged) and asking for the preferred RASCI terms; apply the corrections, and record the approval as a dated Decisions Made entry naming the approved `fr.json` commit (ACC-009).
 
 #### Phase 120: Behavioural tests for fr
 
@@ -139,11 +139,15 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-10**: Phases 100, 120 and 130 are done, and Phase 110 is done except the owner review. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. Pending: the owner review of the French terms (Task 110.120, ACC-009); the feature is not done until it is recorded.
+**As of 2026-12-10**: Implementation is complete: Phases 100, 110, 120 and 130 are done. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. The owner reviewed the French terms and the approval is recorded in Decisions Made (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). The feature is ready for review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T20:10:00.000Z - Phase 110 done: owner approved the French terms
+
+Task 110.120: the owner reviewed the drafted French terms on 2026-12-10. Two corrections were applied to `general/data/headings/fr.json` (keys renamed in place, values and key order unchanged): `Safety and Precautions` is now `Sûreté et précautions` (was `Sécurité et précautions`), and `Purpose`/`System Purpose` are now `Objet`/`Objet du système` (were `Finalité`/`Finalité du système`). No test, document or example used the old keys; the tests build their French text from `fr.json`, so none changed. The full quality gate is green (ruff, vulture, the full suite) and `specmgr docs`, `specmgr mcp-docs` and `specmgr harness-bundle` show no drift. The approved table is commit 216128bd. ACC-001 to ACC-008 are ticked as delivered by Phases 100 to 130, and ACC-009 by this task.
 
 #### 2026-12-10T20:00:00.000Z - Phase 130 done: documentation and host surfaces
 
@@ -176,6 +180,10 @@ The plan was created from GitHub issue #298. Finding: many tests use `fr` as the
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-10T20:10:00.000Z - Owner approved the French heading terms
+
+The owner reviewed the French terms of `fr.json` on 2026-12-10 and made two corrections. `Safety and Precautions` is `Sûreté et précautions`, consistent with Safety = `Sûreté` (Security stays `Sécurité`); this supersedes the `Sécurité et précautions` of the draft entry "Draft French terms for RASCI, Owner and Safety/Security" below. `Purpose` is `Objet` and `System Purpose` is `Objet du système` (were `Finalité`/`Finalité du système`). The RASCI terms (`Réalisateur`, `Approbateur`, `Soutien`, `Consulté`, `Informé`) and Owner = `Propriétaire` of that draft entry are approved as drafted, and all other terms are approved as drafted. The approved `fr.json` is commit 216128bdb975ab901b1bbe84b7e5e8cc896ebefa (216128bd).
 
 #### 2026-12-10T18:21:50.000Z - Draft French terms for RASCI, Owner and Safety/Security (pending owner review)
 
@@ -216,3 +224,4 @@ The table uses a normal space (U+0020) before `?`. Heading lookup stays an exact
 ### Related PRs / Commits
 
 - GitHub issue #298: French (fr) heading-mapping table for language variants.
+- Commit 216128bd: the owner-approved `fr.json` (Task 110.120, ACC-009).
