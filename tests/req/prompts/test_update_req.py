@@ -124,7 +124,8 @@ class TestUpdateReqPrompt(unittest.TestCase):
             flat,
         )
         self.assertIn(
-            "That change follows the tool mapping in step 3, and each of those write tools bumps `updated` itself.",
+            "That change follows the tool mapping in step 3, and each of those write tools bumps `updated` itself "
+            "when it writes.",
             flat,
         )
         anchors = (

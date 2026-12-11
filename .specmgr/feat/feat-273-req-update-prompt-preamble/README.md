@@ -4,7 +4,7 @@ created: '2026-12-10T21:33:20.608+01:00'
 id: feat-273-req-update-prompt-preamble
 status: review
 type: feat
-updated: '2026-12-10T22:24:00.842+01:00'
+updated: '2026-12-11T08:28:18.000+01:00'
 version: 1.0.0
 ---
 
@@ -102,13 +102,17 @@ Wrap new and rewritten lines at 78 columns.
 
 ### Current Status
 
-**As of 2026-12-10**: Phase 100 implemented (Tasks 100.100-100.140 done, ACC-001..ACC-008 met); the phase-end gate is green. Not committed yet; ready for review.
+**As of 2026-12-11**: Phase 100 implemented (Tasks 100.100-100.140 done, ACC-001..ACC-008 met) and committed as `e645379d`; status `review`; PR #300 open against `dev`. The post-review fixes (G2, D1, D2, I1, I2) are applied; the gate is green.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-12-10T21:30:00.000Z - Phase 100 complete
+#### 2026-12-11T07:28:18.000Z - Post-review fixes
+
+Applied the feat-reviewer findings: G2 (`### Related PRs / Commits` lists PR #300 and the implementation commit `e645379d`); D1 (`### Current Status` states the committed state, status `review`, and the open PR #300); D2 (the "Phase 100 complete" entry is dated at the implementation commit's author time, 21:16:25Z, and the "Created" entry and its "Mirror the full PRB recovery" decision at the frontmatter `created`, 20:33:20.608Z); I1 (the `update_req.py` module docstring sentence on the `specmgr://req/{id}` resource is in present tense, modeled on `update_prb.py`, and `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` is regenerated); I2 (recovery sub-step 6 says each write tool bumps `updated` itself when it writes; the matching assertion in `tests/req/prompts/test_update_req.py` follows). G1 and I3 (a dry-run loop exit for frontmatter or non-converging defects, and guidance for parse failures other than the `## Level` value, both shared with the PRB prompt) are deferred to a follow-up issue. I4 (the CHANGELOG entry length) is left as is.
+
+#### 2026-12-10T21:16:25.000Z - Phase 100 complete
 
 Rewrote the preamble of `req/data/req_update_instructions.md` (PRB sentence shape: both clauses joined by "and", then "with one exception" naming the "Legacy `## Level` value recovery" block, the host's own file-read/file-write tools, and the byte-for-byte unchanged frontmatter) and the recovery block into the six Design Notes sub-steps; sub-step 6 says "step 2 below", so the `## 2. If no change was specified` heading text occurs once. Rewrote the `update_req.py` module docstring (new "Legacy `## Level` value recovery" paragraph) and the `@mcp.prompt` `description`; regenerated `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` and `docs/MCP.md`. Added three tests to `tests/req/prompts/test_update_req.py` (preamble exception, ACC-001; recovery-block slice with frontmatter rule, dry-run loop, step 3 sentence, unique-anchor order and absences, ACC-002..ACC-004; change-history word check on the rendered preamble and recovery block, ACC-006) and reworded the three expected assertions of `test_mentions_legacy_level_recovery_directive` (ACC-005). Added the `CHANGELOG.md` `[Unreleased]` `Fixed` entry for issue #273 (ACC-007).
 
@@ -118,7 +122,7 @@ Gate (ACC-008): `uv run --frozen ruff format --check` (2597 files already format
 
 Applied the `/refine-feature` findings: E1 (REQ-004 no longer says the change goes through `update`; step 3's tool mapping), G1 (`update_req.py` docstring and description in scope, REQ-006), G2 (expected rewordings named in ACC-005 and Task 100.120), G3 (change-history word check, ACC-006), G4 (CHANGELOG traced by REQ-007/ACC-007), D1 (the new `updated` clause moved to REQ-002 and labeled new), D2 (78-column wrap limited to new and rewritten lines), D3 (the exception covers both preamble clauses), I1 (slice-based order checks with unique anchors, ACC-003), I2 (slice-based absence checks, ACC-004), I3 (`FEAT` tag on the dependency), I4 (six sub-steps in Design Notes), I5 (non-Level defects handled by the dry-run loop). The docstring task is inserted as Task 100.115; every other task keeps its number.
 
-#### 2026-12-10T20:32:54.778Z - Created
+#### 2026-12-10T20:33:20.608Z - Created
 
 Feature plan created from GitHub issue #273 (finding G1 of the feat-248-249-stale-docs review, deferred there as out of scope). Scope decisions recorded under `### Decisions Made`.
 
@@ -130,13 +134,15 @@ Feature plan created from GitHub issue #273 (finding G1 of the feat-248-249-stal
 
 Decided while applying the refinement findings, each following the PRB precedent of PR #271: (1) `update_req.py`'s module docstring and `@mcp.prompt` `description` change, as `update_prb.py`'s did, so the two prompts and their generated docs read the same; (2) the preamble's exception covers both clauses, because the recovery writes raw markdown as well as bypassing the MCP tools; (3) the `validate` dry-run loop fixes every defect it reports, not only the `## Level` value, and does not hand off to the generic `repair` prompt.
 
-#### 2026-12-10T20:32:54.778Z - Mirror the full PRB recovery, not only the preamble
+#### 2026-12-10T20:33:20.608Z - Mirror the full PRB recovery, not only the preamble
 
 The user decided to add both items the issue calls optional or leaves unstated: the `validate(type="req", full=True)` dry run before the write-back, and the PRB frontmatter rule (frontmatter byte-for-byte unchanged, `updated` included; a repair is not an edit). The two recovery blocks then follow the same safety steps.
 
 ### Related PRs / Commits
 
 - PR #271 (`703b2e97`) -- feat-248-249-stale-docs, the PRB fix this feature mirrors.
+- PR #300 -- this feature, open against `dev`.
+- `e645379d` -- Phase 100 implementation commit.
 
 ### More Information
 

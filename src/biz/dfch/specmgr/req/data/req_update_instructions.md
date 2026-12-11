@@ -42,7 +42,7 @@ one of the four ISO 29148 kinds), do not treat this as a fatal error:
 6. Confirm the repair with a real `get_req(id)` call -- it must parse
    successfully -- before proceeding to step 2 below with the originally
    requested change. That change follows the tool mapping in step 3,
-   and each of those write tools bumps `updated` itself.
+   and each of those write tools bumps `updated` itself when it writes.
 
 ## 2. If no change was specified
 If "Requested change" above says "(not given)", ask the user what they
