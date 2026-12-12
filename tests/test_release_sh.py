@@ -1364,3 +1364,36 @@ class ReleaseShBranchCleanupTestCase(ReleaseShCloseoutGateTestCase):
         self.assertIn("branch cleanup: 1 branch(es) deleted, 0 kept/skipped", result.stdout)
         self.assert_local_ref_gone(repo, name)
         self.assertEqual(self.remote_ref(repo, name), "")
+
+
+class ReleaseShCorpusSweepSkipTestCase(unittest.TestCase):
+    """feat-240-full-corpus-lint Task 120.140 / ACC-008 (REQ-012): the release's own push of the
+    bump commit to `dev` skips the local pre-push full-corpus sweep
+    (`SKIP=specmgr-corpus-sweep`), since CI runs the same sweep on that commit and
+    `wait_for_dev_ci` waits for it. A static pin over the file text: `stage_commit_push`'s only
+    push is the skipped push to `dev`, and no unskipped push to `dev` exists anywhere in the file."""
+
+    SKIPPED_PUSH = "SKIP=specmgr-corpus-sweep git push origin dev"
+
+    @staticmethod
+    def _function_body(text: str, name: str) -> list[str]:
+        """The lines of the bash function `name` (from `name() {` up to its closing `}`)."""
+        lines = text.splitlines()
+        start = lines.index(f"{name}() {{")
+        end = lines.index("}", start)
+        result = lines[start : end + 1]
+        return result
+
+    def test_stage_commit_push_pushes_dev_with_the_sweep_skipped(self) -> None:
+        body = self._function_body(RELEASE_SH.read_text(encoding="utf-8"), "stage_commit_push")
+        pushes = [line.strip() for line in body if "git push" in line and not line.strip().startswith("#")]
+
+        self.assertEqual(pushes, [self.SKIPPED_PUSH])
+
+    def test_no_unskipped_push_to_dev(self) -> None:
+        lines = RELEASE_SH.read_text(encoding="utf-8").splitlines()
+        dev_pushes = [
+            line.strip() for line in lines if "git push origin dev" in line and not line.strip().startswith("#")
+        ]
+
+        self.assertEqual(dev_pushes, [self.SKIPPED_PUSH])

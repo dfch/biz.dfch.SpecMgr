@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
-status: planning
+status: progress
 type: feat
-updated: '2026-12-12T10:27:54.153+01:00'
+updated: '2026-12-12T17:41:55.540+01:00'
 version: 1.0.0
 ---
 
@@ -167,27 +167,27 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 #### Phase 100: CI full-sweep job
 
-- [ ] Task 100.100: Add `workflow_dispatch` to the triggers of `.github/workflows/ci.yml`.
-- [ ] Task 100.110: Change the concurrency group and `cancel-in-progress` per Design Notes (REQ-011).
-- [ ] Task 100.120: Add the `lint-corpus` job per the Design Notes sketch (modelled on `plantuml-parser`, job `env`, `timeout-minutes: 20`), with a comment that names this feature and the release gating in words, never quoting the sweep command.
-- [ ] Task 100.130: Confirm against `release.sh` that a manual run is never selected by `latest_dev_run_tsv`/`wait_for_dev_ci` (event filter `push`) and can no longer cancel a push run (concurrency group); record the result in Decisions Made.
+- [x] Task 100.100: Add `workflow_dispatch` to the triggers of `.github/workflows/ci.yml`.
+- [x] Task 100.110: Change the concurrency group and `cancel-in-progress` per Design Notes (REQ-011).
+- [x] Task 100.120: Add the `lint-corpus` job per the Design Notes sketch (modelled on `plantuml-parser`, job `env`, `timeout-minutes: 20`), with a comment that names this feature and the release gating in words, never quoting the sweep command.
+- [x] Task 100.130: Confirm against `release.sh` that a manual run is never selected by `latest_dev_run_tsv`/`wait_for_dev_ci` (event filter `push`) and can no longer cancel a push run (concurrency group); record the result in Decisions Made.
 
 #### Phase 110: Dev-only pre-push hook
 
-- [ ] Task 110.100: Add `scripts/pre_push_dev_only.sh` per Design Notes (executable, `set -euo pipefail`, the three steps, messages naming the fix).
-- [ ] Task 110.110: Add `minimum_pre_commit_version: '3.2.0'`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]` to `.pre-commit-config.yaml`.
-- [ ] Task 110.120: Add the `specmgr-corpus-sweep` hook as the last hook of the file, with a description in the house style (purpose, dev-only, `HEAD`-only, no local configuration, the limitations).
-- [ ] Task 110.130: Change the `stage_commit_push` push in `scripts/release.sh` to `SKIP=specmgr-corpus-sweep git push origin dev`, with a comment: CI runs the sweep on the bump commit, and `wait_for_dev_ci` waits for it.
-- [ ] Task 110.140: Verify stage isolation with `pre-commit run --hook-stage pre-push --all-files`: only `specmgr-corpus-sweep` runs. With `--all-files` no remote branch is set, so it exits 0 at once; this result shows stage isolation only, not a sweep.
-- [ ] Task 110.150: Local walkthrough for ACC-006 against a local bare remote, never `origin`; record it in Updates.
+- [x] Task 110.100: Add `scripts/pre_push_dev_only.sh` per Design Notes (executable, `set -euo pipefail`, the three steps, messages naming the fix).
+- [x] Task 110.110: Add `minimum_pre_commit_version: '3.2.0'`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]` to `.pre-commit-config.yaml`.
+- [x] Task 110.120: Add the `specmgr-corpus-sweep` hook as the last hook of the file, with a description in the house style (purpose, dev-only, `HEAD`-only, no local configuration, the limitations).
+- [x] Task 110.130: Change the `stage_commit_push` push in `scripts/release.sh` to `SKIP=specmgr-corpus-sweep git push origin dev`, with a comment: CI runs the sweep on the bump commit, and `wait_for_dev_ci` waits for it.
+- [x] Task 110.140: Verify stage isolation with `pre-commit run --hook-stage pre-push --all-files`: only `specmgr-corpus-sweep` runs. With `--all-files` no remote branch is set, so it exits 0 at once; this result shows stage isolation only, not a sweep.
+- [x] Task 110.150: Local walkthrough for ACC-006 against a local bare remote, never `origin`; record it in Updates.
 
 #### Phase 120: Pins
 
-- [ ] Task 120.100: Amend `TestLintNoSweepOnCommitPath` per Design Notes (YAML structure for the two allowed places, the text scan over everything); update its docstring to name this feature as the amendment of feat-218 REQ-011.
-- [ ] Task 120.110: Add negative pins: a sweep added to the pull-request step, to a pre-commit-stage hook, in a comment, or to a test file fails the check (fixtures built in memory from `_LINT_CMD`/`_SWEEP_FLAGS` parts, never written to tracked files).
-- [ ] Task 120.120: Add structural pins for ACC-001, ACC-002 and ACC-005 (job `if:`, `timeout-minutes`, command; concurrency group and `cancel-in-progress`; hook `stages`, `always_run`, `pass_filenames`, position as last hook; `default_stages`; `default_install_hook_types`; `minimum_pre_commit_version`), built from parts where they name the sweep command.
-- [ ] Task 120.130: Switch the prefix lookups of the `specmgr-lint` hook to exact-id matches (`test_lint.py` `_hook_files_pattern` and the presence assert, `test_harness_bundle.py`'s ordering test, `test_lint_wrong_suffix.py` through `_hook_files_pattern`), following `test_harness_bundle._hook_block` and `tests/test_parse_perf_corpus.py`.
-- [ ] Task 120.140: Add a pin for ACC-008 (the `release.sh` push carries `SKIP=specmgr-corpus-sweep`) and unit tests for `scripts/pre_push_dev_only.sh` (non-`dev` exits 0 and runs nothing; a non-`HEAD` push exits 1 with the message; a `dev` push of `HEAD` runs the arguments with `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat`, also when the caller's environment sets other values), run in a temporary git repository.
+- [x] Task 120.100: Amend `TestLintNoSweepOnCommitPath` per Design Notes (YAML structure for the two allowed places, the text scan over everything); update its docstring to name this feature as the amendment of feat-218 REQ-011.
+- [x] Task 120.110: Add negative pins: a sweep added to the pull-request step, to a pre-commit-stage hook, in a comment, or to a test file fails the check (fixtures built in memory from `_LINT_CMD`/`_SWEEP_FLAGS` parts, never written to tracked files).
+- [x] Task 120.120: Add structural pins for ACC-001, ACC-002 and ACC-005 (job `if:`, `timeout-minutes`, command; concurrency group and `cancel-in-progress`; hook `stages`, `always_run`, `pass_filenames`, position as last hook; `default_stages`; `default_install_hook_types`; `minimum_pre_commit_version`), built from parts where they name the sweep command.
+- [x] Task 120.130: Switch the prefix lookups of the `specmgr-lint` hook to exact-id matches (`test_lint.py` `_hook_files_pattern` and the presence assert, `test_harness_bundle.py`'s ordering test, `test_lint_wrong_suffix.py` through `_hook_files_pattern`), following `test_harness_bundle._hook_block` and `tests/test_parse_perf_corpus.py`.
+- [x] Task 120.140: Add a pin for ACC-008 (the `release.sh` push carries `SKIP=specmgr-corpus-sweep`) and unit tests for `scripts/pre_push_dev_only.sh` (non-`dev` exits 0 and runs nothing; a non-`HEAD` push exits 1 with the message; a `dev` push of `HEAD` runs the arguments with `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat`, also when the caller's environment sets other values), run in a temporary git repository.
 
 #### Phase 130: Documentation
 
@@ -207,7 +207,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 ### Current Status
 
-**As of 2026-12-12**: Plan written and refined; no implementation yet. Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`. Issue #240 carries a short rescoping comment that points here. The feat-refiner findings (E1-E3, G1-G7, D1-D5, I1-I10) are folded into the plan; see Updates.
+**As of 2026-12-12**: Phases 100 (CI full-sweep job), 110 (dev-only pre-push hook) and 120 (pins) done, all three uncommitted and staged for one combined commit (see Decisions Made). `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types` and `default_stages`, and ends with the `specmgr-corpus-sweep` pre-push hook; `scripts/pre_push_dev_only.sh` is the dev-only, `HEAD`-only guard; `scripts/release.sh` pushes its bump with `SKIP=specmgr-corpus-sweep`. The amended REQ-011 pin (two layers), its negative fixtures, the structural pins, the exact-id hook lookups, the release-push pin and the guard-script tests are in place; the full suite is green. Next: the combined commit of Phases 100 to 120 (orchestrator), then Phase 130 (documentation). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -216,6 +216,35 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 16:41:18.841Z - Phase 120 done: pins
+
+- Task 120.100: `TestLintNoSweepOnCommitPath` (`tests/commands/test_lint.py`) amended to the two layers of Design Notes. Layer 1 composes both files with `yaml.compose` (PyYAML 6.0.3, already a locked dependency through pre-commit and used by `tests/test_parse_perf_corpus.py`) and takes the YAML scalar nodes of the allowed places: the `entry` of the hook whose `id` is exactly `specmgr-corpus-sweep` and whose `stages` is exactly `[pre-push]` (`_allowed_hook_sweep_nodes`), and the step `run` strings of the job `lint-corpus` whose `if:` is exactly the dev-push/dispatch condition (`_allowed_ci_sweep_nodes`). Layer 2 (`_sweep_violations`) keeps the continuation-aware, word-boundary scan over the raw text of both files, comments included, and of every file under `tests/`; a flagged logical line is allowed only when all its physical lines lie inside an allowed node (by the node's start/end marks) and the text of those lines outside the node carries no lint command, so a comment or a trailing comment that quotes the sweep is a violation. `_logical_lines` became a wrapper over the new `_logical_line_spans` (first and last physical line). The docstring names this feature as the amendment of feat-218 REQ-011. A second test asserts that layer 1 finds exactly the hook entry and the job's sweep step, so the scan cannot be green because the allowed places vanished.
+- Task 120.110: `TestLintNoSweepOnCommitPathNegatives`, 11 tests, every fixture the real file text changed in memory and built from `_LINT_CMD`/`_SWEEP_FLAGS`: the unchanged files give no violation; each of these gives exactly one: the sweep flag added to the pull-request step (reported at the first line of the continuation-folded pipeline, ci.yml:357), the allowed run line copied into another job, the job `if:` widened to pull requests, a comment quoting the sweep in ci.yml, a trailing comment on the allowed line, the sweep added to the `specmgr-lint` (pre-commit-stage) hook entry, the corpus-sweep hook at `[pre-commit]`, `[pre-commit, pre-push]` or `[pre-push, pre-commit]`, the hook without `stages`, a comment quoting the hook entry in `.pre-commit-config.yaml`, and three test-file shapes (a call, a comment, a continuation-split command with the type flag).
+- Task 120.120: `TestCorpusSweepPlacementPins` (7 tests, `yaml.safe_load`): triggers include `workflow_dispatch` (the YAML 1.1 `on` key read as `True` handled); `lint-corpus` `if:`, `timeout-minutes: 20`, `permissions`, the two run steps (`uv sync ... --all-extras` and the sweep, built from parts) and the single `python-version: 3.13.13`; the sweep runs in `lint-corpus` only; concurrency group and `cancel-in-progress` exactly as in Design Notes; `minimum_pre_commit_version`, `default_install_hook_types`, `default_stages`; the corpus-sweep hook is the last hook with entry, `language`, `stages`, `always_run`, `pass_filenames` and the guard file present; no other hook declares `stages` (REQ-009).
+- Task 120.130: `_hook_files_pattern` now loads the YAML and selects the hook whose id equals `specmgr-lint` (new helper `_lint_hooks`, the `tests/test_parse_perf_corpus.py` precedent; `test_lint_wrong_suffix.py` uses it unchanged); the presence assert checks exactly one such hook; `test_harness_bundle.py`'s ordering test indexes exact stripped `- id: ...` lines (the `_hook_block` precedent).
+- Task 120.140: `ReleaseShCorpusSweepSkipTestCase` in `tests/test_release_sh.py` (ACC-008): the only `git push` in `stage_commit_push` and the only push to `dev` in the file is `SKIP=specmgr-corpus-sweep git push origin dev`. New `tests/test_pre_push_dev_only_sh.py` (8 tests), each in its own throwaway `tempfile` git repository with `GIT_*`/`PRE_COMMIT_*` removed from the environment and a `sh -c` probe as the command: the script is executable; no command exits 2; a non-`dev` branch (`main`, `feat-x`, `dev-x`, `refs/tags/dev`, bare `dev`, empty) or no branch exits 0 with no output and runs nothing; a push to `dev` of `HEAD~1` or of no commit exits 1 with the message (naming `HEAD`, `HEAD:dev`, `git push --no-verify`) and runs nothing; a push of `HEAD` runs the command with `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat`, also when the caller sets other values, and passes its exit code on (7).
+- No defect found in `ci.yml`, `.pre-commit-config.yaml` or the scripts; none was changed. `docs/GENERATED.md` test-file count 547 to 548 (the new test file), regenerated with `specmgr docs`.
+- Gate: `ruff format --check` (2600 files already formatted), `ruff check` (all checks passed), `vulture` (exit 0); `pytest -n auto --cov=src --cov-report=`: 7338 passed, 18 skipped, 0 failed; `specmgr docs` byte-stable on a second run; `specmgr lint` of this README and `pre-commit run --files` over every changed and new file passed.
+
+#### 2026-12-12 16:33:05.988Z - Phase 110 done: dev-only pre-push hook
+
+- Task 110.100: `scripts/pre_push_dev_only.sh` (mode 755, `set -euo pipefail`): not `refs/heads/dev` exits 0 without output; a `PRE_COMMIT_TO_REF` other than `git rev-parse HEAD` exits 1 with a message naming the fix (push `HEAD:dev`, or `git push --no-verify`); otherwise `exec env SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat "$@"`. A call without a command exits 2 with a usage message (see Decisions Made).
+- Task 110.110: `minimum_pre_commit_version: '3.2.0'`, `default_install_hook_types: [pre-commit, pre-push]`, `default_stages: [pre-commit]` at the top of `.pre-commit-config.yaml`, each with a comment naming its reason.
+- Task 110.120: `specmgr-corpus-sweep` appended as the last hook, entry exactly as in Design Notes, `stages: [pre-push]`, `pass_filenames: false`, `always_run: true`; the description covers purpose, dev-only, `HEAD`-only, no local configuration, CI as the authoritative gate, the release skip and the five limitations, and describes the sweep in words. The hook name differs from the sketch (see Decisions Made).
+- Task 110.130: `stage_commit_push` pushes with `SKIP=specmgr-corpus-sweep git push origin dev`, with a comment that CI runs the sweep on the bump commit and `wait_for_dev_ci` waits for it.
+- Task 110.140: `uv run --frozen pre-commit run --hook-stage pre-push --all-files` ran exactly one hook (`specmgr full-corpus lint sweep (pre-push, dev only)...Passed`, exit 0); no other hook, the remote ruff hooks included, runs at the pre-push stage. As planned, this shows stage isolation only.
+- Task 110.150 (ACC-006): walkthrough in a throw-away clone under `/tmp` (its `origin` removed, a local bare repository as remote `bare`, the working-tree changes committed in the clone only, its own `.venv`); the shared `.git/hooks` of the real repository were not touched. (1) `uv run --frozen pre-commit install` printed `pre-commit installed at .git/hooks/pre-commit` and `pre-commit installed at .git/hooks/pre-push`. (2) `git push bare HEAD:feat-x`: hook `Passed` in 3.3 s, no sweep. (3) A side commit (not `HEAD`, not on the remote) pushed to `dev`: hook `Failed`, exit 1, the REQ-007 message (`refusing to push <sha> to dev: it is not the checked-out HEAD (<sha>)` plus the fix lines), the push rejected. (4) `SKIP=specmgr-corpus-sweep git push bare HEAD:dev`: hook `Skipped`, 0.2 s, pushed. (5) `git push bare HEAD:dev` of a new `HEAD`: hook `Passed` after 3 min 12 s (the sweep), pushed. (6) With a `.env` and exported variables pointing `SPECMGR_DOCS_DIR`/`SPECMGR_FEAT_DIR` at a tree with one broken REQ: the unguarded sweep as control gave `linted=1 failed=1`, exit 1; the push of a new `HEAD` to `dev` passed after 2 min 56 s; the guard called directly with the same environment printed `summary: linted=194 failed=0 skipped=0 layout=0`, exit 0, i.e. the repository's own tree.
+- Finding for Phase 130: pre-commit runs no pre-push hook at all when the pushed commit is already on the remote (nothing new to push). A first attempt at step (3) pushed `HEAD~1`, already on the remote under `feat-x`, to `dev` and passed with no hook output. So a push to `dev` of a commit the remote already has (for example a fast-forward of `dev` to an already pushed branch) is not swept locally; CI still sweeps it. This belongs in the documented known limitations.
+- Gate: `ruff format --check` (2599 files already formatted), `ruff check` (all checks passed), `vulture` (exit 0), `bash -n` on both scripts (ok; shellcheck is not installed), `pre-commit validate-config` (ok). `pytest -n auto --cov=src --cov-report=`: 1 failed, 7308 passed, 18 skipped; the one failure is the expected `TestLintNoSweepOnCommitPath::test_no_sweep_invocation_in_hook_ci_or_tests`, naming exactly `.pre-commit-config.yaml` (the hook entry) and `.github/workflows/ci.yml` (the `lint-corpus` step), amended in Phase 120. No hook-ordering or `_hook_files_pattern` pin failed.
+
+#### 2026-12-12 16:00:27.722Z - Phase 100 done: CI full-sweep job
+
+- Task 100.100: `workflow_dispatch` added to the triggers of `.github/workflows/ci.yml`.
+- Task 100.110: concurrency group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`, `cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}`, with a comment naming REQ-011.
+- Task 100.120: `lint-corpus` job appended after `plantuml-parser`: the exact `if:` of the Design Notes, job `env` (`FORCE_JAVASCRIPT_ACTIONS_TO_NODE24`), `permissions: contents: read`, `timeout-minutes: 20`, the pinned checkout/setup-uv SHAs and the 3.13.13 pin of `plantuml-parser`, `uv sync --frozen --python 3.13.13 --all-extras`, then the sweep step. The job comment describes the sweep and the release gating in words; the only sweep invocation in the file is the step's `run` line.
+- Task 100.130: see Decisions Made.
+- Gate: `ruff format --check` (2599 files already formatted), `ruff check` (all checks passed), `vulture` (exit 0); `pytest -n auto --cov=src --cov-report=`: 1 failed, 7308 passed, 18 skipped. The one failure is the expected `TestLintNoSweepOnCommitPath::test_no_sweep_invocation_in_hook_ci_or_tests`, which names only the job's `run` line (no comment), and is amended in Phase 120. `ci.yml` parses with `yaml.safe_load` (triggers `push`/`pull_request`/`workflow_dispatch`); actionlint is not installed locally, so the workflow syntax is checked by the first manual run (Task 140.110).
 
 #### 2026-12-12 09:23:43.156Z - Refinement findings applied
 
@@ -235,6 +264,22 @@ Plan created from the 2026-12-12 discussion. The owner decided against a nightly
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 16:41:18.841Z - One combined commit for Phases 100 to 120
+
+Owner decision. The feat-218 REQ-011 pin rejected the two new sweep invocations (the `lint-corpus` step and the `specmgr-corpus-sweep` hook entry), so a commit of Phase 100 or 110 alone would have carried a red test suite and failed the pre-commit `pytest` hook. Phases 100, 110 and 120 therefore stay uncommitted until the amended pin is in place and go into one commit after Phase 120.
+
+#### 2026-12-12 16:41:18.841Z - Allowed places matched by YAML node position, not by string
+
+The amended pin allows a sweep line only when it lies inside the YAML scalar node of an allowed place (by the node's start and end marks), not when its text equals an allowed string. A string match would accept the allowed run line copied into another job or a comment that repeats the allowed line verbatim; the position match rejects both, and a trailing comment after an allowed value that quotes the sweep is rejected by checking the text outside the node on the same line.
+
+#### 2026-12-12 16:33:05.988Z - Hook name describes the sweep in words; guard rejects an empty command
+
+The Design Notes sketch named the hook after the sweep command itself. That name line carries the command and a sweep flag, and the Phase 120 text scan treats every such line outside the two allowed strings as a violation, so the hook is named `specmgr full-corpus lint sweep (pre-push, dev only)`; the id and entry are unchanged. The guard also exits 2 with a usage message when it is called without a command, so a broken entry fails loudly instead of running `env` with no arguments (which would print the environment and exit 0).
+
+#### 2026-12-12 16:00:27.722Z - Manual runs are invisible to the release gate (Task 100.130)
+
+Confirmed against `scripts/release.sh`: `latest_dev_run_tsv` selects only runs with `headBranch == "dev"`, `name == "Lint and Test"` and `event == "push"`, and it is the only run lookup behind `wait_for_dev_ci` (`stage_commit_push`), the `stage_precheck` green check and the status report. A manual run has event `workflow_dispatch` and is never selected, so it can neither satisfy nor fail the gate. With `github.event_name` in the concurrency group, a manual run and a push run on the same ref are in different groups, so a manual run on `dev` can no longer cancel the bump commit's push run (which `wait_for_run` would report as failed with conclusion `cancelled`), and with `cancel-in-progress` false on `dev` a later push cannot cancel it either. The job's `timeout-minutes: 20` stays inside `DEV_CI_TIMEOUT_MIN=40`. No `release.sh` change is needed for this; the Phase 110 `SKIP=specmgr-corpus-sweep` change is unrelated to run selection.
 
 #### 2026-12-12 09:23:43.156Z - Hook sweeps without local configuration
 
