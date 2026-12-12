@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-10T17:53:51.738+01:00'
 id: feat-298-fr-headings
-status: review
+status: done
 type: feat
-updated: '2026-12-10T21:16:44.573Z'
+updated: '2026-12-12T08:34:38.161+01:00'
 version: 1.0.0
 ---
 
@@ -185,11 +185,19 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-10**: Implementation is complete: Phases 100 to 160 are done. `fr` variants are pinned across all fourteen language-aware domains, and the documentation and host surfaces name `fr` next to `de` (`specmgr://i18n` with the French typography rules and the one-spelling-per-heading limit, the `translate_artifact` instructions, the `.opencode` translate/translation-status command and skill files, the repository `README.md`, `AGENTS.md`, the CHANGELOG). The full quality gate is green and the generated files show no drift. The owner reviewed the French terms and the approval is recorded in Decisions Made (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). Phase 140 addressed every finding of the post-implementation review (test naming and scope, the table-less test code, the discovery of the parametrized classes, the `fr` key capitalization test, the README, and the plan timestamps). Phase 150 addressed every finding of the second review: table-derived `fr` key-spelling checks, language-neutral names and single-run classes for the language-independent tests, the corrected wording of the loader's duplicate-value docstring and error message (behaviour unchanged, owner decision), a dated Updates entry in DEC 38efdb66, and the AGENTS.md test list. Phase 160 addressed every finding of the third review: a French spelling rule for an unaccented initial `E`/`A` and a permanent mutation test over every `fr.json` key that starts with an accented capital, docstrings that describe exactly what is checked, a narrowed accent-pair check and one word splitting for every check, the corrected item numbers of the DEC 38efdb66 Updates entry, a single-run lock-key class on `unittest.TestCase`, and re-wrapped docstring and CHANGELOG text; the gate is green again. The feature is ready for review.
+**As of 2026-12-12**: Closed out, status `done`. PR #299 was merged to `dev` at 2026-12-10T21:53:37Z as `80873b04`. What shipped is the French heading-mapping table (issue #298): the packaged `general/data/headings/fr.json` and its behaviour across all fourteen language-aware domains (`fr` variants pinned in the all-domain suite, `check_translation_drift` and `specmgr lint`), the REQ-003 typography rules documented in `specmgr://i18n` and the `translate_artifact` instructions, the REQ-007 drift-test checks (identity entries, duplicate raw keys, NFC, forbidden characters), and the documentation and host surfaces naming `fr` next to `de`. GitHub issue #298 was closed by the merge. The owner reviewed the French terms (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). The closeout satisfies the v0.40.0 release precheck's feat-closeout gate (feat-233-update-release). The historical record lives in the dated Updates entries below.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 08:31:24.435+01:00 - Closeout: PR #299 merged to dev, status review -> done
+
+Verified per SOP 1e6d965c:
+- `gh pr view 299`: state `MERGED` at 2026-12-10T21:53:37Z, merge commit `80873b04` on `dev`.
+- GitHub issue #298 is `CLOSED`; the branch name `feat-298-fr-headings` equals the folder id, so the release precheck attributes the delivery to this feature.
+
+Every phase (100 to 160) and every acceptance criterion was ticked before the merge, and the full quality gate is green (the 2026-12-10 Updates entries). The v0.40.0 release precheck's feat-closeout gate (feat-233-update-release) requires every feat with a merged delivery inside `v0.39.0..HEAD` to be `status: done`; this closeout satisfies it.
 
 #### 2026-12-10T21:16:44.573Z - Phase 160 done: third review fixes
 
@@ -290,4 +298,5 @@ The table uses a normal space (U+0020) before `?`. Heading lookup stays an exact
 ### Related PRs / Commits
 
 - GitHub issue #298: French (fr) heading-mapping table for language variants.
+- [PR #299](https://github.com/dfch/biz.dfch.SpecMgr/pull/299): this feature against `dev`; merged as `80873b04` at 2026-12-10T21:53:37Z.
 - Commit 216128bd: the owner-approved `fr.json` (Task 110.120, ACC-009).
