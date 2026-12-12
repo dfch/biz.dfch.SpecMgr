@@ -112,11 +112,10 @@ from pathlib import Path
 from . import container_checks, opencode_facts
 from .checkbase import CHECK_FAILED, CHECK_OK, CHECK_SKIPPED, CheckOutcome, named, write_outcome
 from .checks import OPENCODE_BUNDLE_MANIFEST_NAME, OPENCODE_INPUT_DIR_NAME, OPENCODE_SETUP_SNAPSHOT_NAME
-from .config import RunConfig
+from .config import AREA_HARNESS, RunConfig
 from .host import CommandResult, Host
 
 #: The area whose run produces the OpenCode part's input (the installed setup).
-AREA_HARNESS: str = "harness"
 
 #: The public repository the instance clones (oc-farm clones over HTTPS).
 REPO_URL: str = "https://github.com/dfch/biz.dfch.SpecMgr.git"
@@ -329,7 +328,7 @@ def skip_reason(config: RunConfig) -> str | None:
     assert isinstance(config, RunConfig), type(config)
     if config.skip_opencode:
         return "--skip-opencode given"
-    if config.area is not None and config.area != AREA_HARNESS:
+    if not config.opencode_area_selected():
         result: str | None = (
             f"not a full run (--area {config.area}): the OpenCode part needs the installed setup of the "
             f"{AREA_HARNESS} area, so it runs only in a full run or under --area {AREA_HARNESS}"

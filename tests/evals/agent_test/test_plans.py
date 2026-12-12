@@ -20,6 +20,7 @@ placeholders, the ownership check and the rendering (Task 220.110)."""
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -256,6 +257,58 @@ class TestPlanErrors(_PlansCase):
         changes = {"prompts.toml": PLAN_FILES["prompts.toml"] + _STEP.replace("dec.extra", "prompts.extra")}
 
         self.assertIn("a plan with prompt steps must have prompt steps only", self._error(changes))
+
+    def test_a_prompt_step_parses_its_transcript_requirements(self) -> None:
+        changes = {
+            "prompts.toml": PLAN_FILES["prompts.toml"]
+            + "transcript = [{ tool = ['update', 'edit'], expect = [{ path = 'id', equals = '{{result.id}}' }] }]\n"
+        }
+
+        step = self._load(changes).plan("prompts").steps[0]
+
+        self.assertEqual(len(step.transcript), 1)
+        self.assertEqual(step.transcript[0].tools, ("update", "edit"))
+        self.assertEqual(step.transcript[0].expect[0].value, "{{result.id}}")
+
+    def test_bad_transcript_requirements_are_load_errors(self) -> None:
+        cases = [
+            ("transcript = []", "transcript must be a non-empty list of tables"),
+            ("transcript = [{ tool = 'x', expect = [{ is_error = false }], extra = 1 }]", "unknown key extra"),
+            ("transcript = [{ tool = [], expect = [{ is_error = false }] }]", "tool must be a tool name"),
+            ("transcript = [{ tool = 'x', expect = [] }]", "expect must be a non-empty list"),
+            (
+                "transcript = [{ tool = 'x', expect = [{ exit_code = 0 }] }]",
+                "exit_code is only for a cli or shell step",
+            ),
+        ]
+        for line, message in cases:
+            with self.subTest(message=message):
+                self.assertIn(message, self._error({"prompts.toml": PLAN_FILES["prompts.toml"] + line + "\n"}))
+
+    def test_only_a_prompt_step_has_a_transcript(self) -> None:
+        changes = self._dec('item = "get_dec"\n', 'item = "get_dec"\ntranscript = []\n')
+
+        self.assertIn("a tool step has no transcript", self._error(changes))
+
+    def test_the_result_id_placeholder_is_only_for_the_transcript(self) -> None:
+        changes = {
+            "prompts.toml": PLAN_FILES["prompts.toml"].replace(
+                "a decision about {{seed.dec_main}}", "a decision about {{result.id}}"
+            )
+        }
+
+        self.assertIn("{{result.id}} is only for the transcript of a prompt step", self._error(changes))
+
+    def test_resolve_step_keeps_the_result_id_and_fills_the_rest(self) -> None:
+        changes = {
+            "prompts.toml": PLAN_FILES["prompts.toml"]
+            + "transcript = [{ tool = 'delete', expect = [{ regex = '{{seed.dec_main.title}}/{{result.id}}' }] }]\n"
+        }
+        step = self._load(changes).plan("prompts").steps[0]
+
+        result = plans.resolve_step(step, SEED_VALUES)
+
+        self.assertEqual(result.transcript[0].expect[0].value, re.escape(SEED_TITLE) + "/{{result.id}}")
 
     def test_a_prompt_step_takes_no_instruction(self) -> None:
         changes = {

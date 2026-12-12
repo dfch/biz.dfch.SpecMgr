@@ -104,8 +104,9 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
         for every type but `feat`).
 
     Raises:
-        RuntimeError: A listing failed, or a document's title is in no
-            row or in more than one row of its type's listing.
+        RuntimeError: A listing failed, a document's title is in no row
+            or in more than one row of its type's listing, or its row
+            lacks a declared attribute (an empty `path` or `title`).
     """
     assert isinstance(documents, tuple), type(documents)
     result: dict[str, str] = {}
@@ -126,7 +127,11 @@ def resolve_seed_values(client: ContainerClient, documents: tuple[SeedDocument, 
         result[base] = str(row["id"])
         for attribute in seed_attributes(document.type):
             value = row["id"][:SHARD_DIGITS] if attribute == SEED_SHARD_ATTRIBUTE else row.get(attribute)
-            result[f"{base}.{attribute}"] = value if isinstance(value, str) else ""
+            if not isinstance(value, str) or not value:
+                # An empty value would turn `contains "{{seed.X.attr}}"` into an always-true check.
+                problems.append(f"{document.name}: the {document.type} row has no {attribute}")
+                continue
+            result[f"{base}.{attribute}"] = value
     if problems:
         raise RuntimeError("the seed documents could not be resolved: " + "; ".join(problems))
     return result

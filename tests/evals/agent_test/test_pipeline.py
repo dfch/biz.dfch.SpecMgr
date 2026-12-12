@@ -334,6 +334,30 @@ class TestRunPipelineFailures(_PipelineCase):
         self.assertEqual(outcome.detail, "calls ended with an error: dec")
         self.assertEqual(len(driver.calls), 3)
 
+    def test_area_call_without_result_event_does_not_stop_the_later_calls(self) -> None:
+        driver = StubDriver(_PASS, {"dec.ndjson": _NO_RESULT})
+        sut = self._context(driver)
+
+        def load_plans(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            context.state[pipeline.STATE_SEED_CALL] = pipeline.PlannedCall("seed", "seed plan")
+            context.state[pipeline.STATE_AREA_CALLS] = [
+                pipeline.PlannedCall("dec", "dec plan"),
+                pipeline.PlannedCall("req", "req plan"),
+            ]
+            return pipeline.StageOutcome(pipeline.STATUS_OK)
+
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_LOAD_PLANS, load_plans)
+        for name in ("discover_surface", "resolve_seed_ids"):
+            stages = pipeline.replace_stage(stages, name, _ok)
+
+        result = pipeline.run_pipeline(sut, stages)
+
+        outcome = result.stages[8].outcome
+        self.assertEqual(outcome.status, pipeline.STATUS_FAILED)
+        self.assertTrue(outcome.detail.startswith("calls ended with an error: dec (no result: "), outcome.detail)
+        self.assertNotIn("req", outcome.detail)
+        self.assertEqual(len(driver.calls), 3)
+
     def test_existing_run_directory_fails_prepare_run(self) -> None:
         sut = self._context(StubDriver(_PASS))
         sut.run_dir.mkdir(parents=True)

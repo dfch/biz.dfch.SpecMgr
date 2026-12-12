@@ -1034,6 +1034,27 @@ class TestPromptsRepairPlan(_PlansCase):
 
 
 class TestPromptsPlan(_PlansCase):
+    def test_every_prompt_step_requires_registered_tool_calls_in_its_transcript(self) -> None:
+        # review finding G2: the outcome is the RESULT: line and the transcript, never the line alone (REQ-007)
+        for step in self.plan_set.plan("prompts").steps:
+            with self.subTest(step.id):
+                self.assertTrue(step.transcript, "the step has no transcript requirement")
+                for requirement in step.transcript:
+                    self.assertLessEqual(set(requirement.tools), set(self.surface.tools))
+
+    def test_every_step_with_an_id_result_ties_a_tool_result_to_that_id(self) -> None:
+        for step in self.plan_set.plan("prompts").steps:
+            if step.item in ("generate_uc_sequence_diagram", "refine_feat", "review_feat"):
+                continue  # the result is a path, or the only call is a raw read without the id
+            with self.subTest(step.id):
+                operands = [
+                    str(expression.value)
+                    for requirement in step.transcript
+                    for top in requirement.expect
+                    for expression in (top, *top.alternatives)
+                ]
+                self.assertTrue(any("{{result.id}}" in operand for operand in operands), operands)
+
     def test_one_step_per_registered_prompt_with_its_declared_arguments_as_single_words(self) -> None:
         plan = self.plan_set.plan("prompts")
         declared = {prompt.name: prompt for prompt in self.surface.prompts}

@@ -37,6 +37,10 @@ REPO_ROOT: Path = HARNESS_ROOT.parents[1]
 #: The gitignored root of the run directories and results directories.
 DEFAULT_WORK_ROOT: Path = HARNESS_ROOT / "work"
 
+#: The area that installs the setup the OpenCode part copies; the part
+#: runs only in a full run or under `--area` with this area.
+AREA_HARNESS: str = "harness"
+
 #: The default directory of the committed run records (`--out` overrides it).
 DEFAULT_OUT_DIR: Path = HARNESS_ROOT / "results"
 
@@ -175,6 +179,15 @@ class RunConfig:
     enforce_ownership: bool = True
     secret_dir: Path | None = None
     keep_run_dir: bool = False
+
+    def opencode_area_selected(self) -> bool:
+        """Return True when the selected areas let the OpenCode part run.
+
+        That is a full run or `--area harness`; `--skip-opencode` is not
+        considered here.
+        """
+        result = self.area is None or self.area == AREA_HARNESS
+        return result
 
     def run_dir(self, run_id: str) -> Path:
         """Return the run directory of one run (the container's only mount).

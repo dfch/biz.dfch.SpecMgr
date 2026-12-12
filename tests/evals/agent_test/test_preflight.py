@@ -274,6 +274,24 @@ class TestOcHost(_PreflightCase):
         self.assertEqual(len(result.problems), 1)
         self.assertEqual(host.commands("ssh"), [])
 
+    def test_area_without_the_opencode_part_makes_no_ssh_call(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host=None, area="dec"), host)
+
+        self.assertTrue(result.ok, result.problems)
+        self.assertEqual(host.commands("ssh"), [])
+        self.assertIsNone(result.data["oc_host"])
+
+    def test_area_harness_still_probes_the_host(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="farm", area="harness"), host)
+
+        self.assertTrue(result.ok, result.problems)
+        self.assertEqual(len(host.commands("ssh")), 2)
+        self.assertEqual(host.commands("ssh")[1][-1], preflight.OC_FARM_PROBE)
+
     def test_host_that_looks_like_an_option_never_reaches_ssh(self) -> None:
         host = self._host()
 
@@ -281,6 +299,20 @@ class TestOcHost(_PreflightCase):
 
         self.assertFalse(result.ok)
         self.assertEqual(host.commands("ssh"), [])
+
+
+class TestArea(_PreflightCase):
+    def test_known_area_is_ok(self) -> None:
+        result = preflight.run_preflight(self._config(area="dec"), self._host())
+
+        self.assertTrue(result.ok, result.problems)
+
+    def test_unknown_area_is_a_problem_that_names_the_areas(self) -> None:
+        result = preflight.run_preflight(self._config(area="dex"), self._host())
+
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("--area 'dex' is not an area of the plans", result.problems[0])
+        self.assertIn("dec", result.problems[0])
 
 
 if __name__ == "__main__":

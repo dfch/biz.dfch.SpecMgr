@@ -495,6 +495,19 @@ class TestLeftoverFixtures(_ContextCase):
             ],
         )
 
+    def test_the_repair_fixture_left_is_named_too(self) -> None:
+        repair_id = "baddc0de-0277-4000-8000-0000000000f1"
+        (self.tmp / "fixtures" / checks.REPAIR_FIXTURE_NAME).write_text(
+            f"---\nid: {repair_id}\ntype: req\n---\n\n# Broken\n", encoding="utf-8"
+        )
+        self._write(f"data/docs/req/en/ba/{repair_id}-repaired.md")
+
+        result = checks.check_leftover_fixtures(self._context())
+
+        self.assertEqual(result.status, checkbase.CHECK_FAILED)
+        self.assertEqual(result.data["fixture_ids"], sorted([self._ID, repair_id]))
+        self.assertEqual(result.data["left"], [f"/run-dir/data/docs/req/en/ba/{repair_id}-repaired.md"])
+
     def test_no_fixture_with_a_fixed_id_fails(self) -> None:
         result = checks.check_leftover_fixtures(
             self._context(config=RunConfig(ref="dev", token_file=self.tmp / "t", fixtures_dir=self.tmp / "empty"))

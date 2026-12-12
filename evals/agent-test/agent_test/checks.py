@@ -136,6 +136,10 @@ CONTAINER_DATA_DIR: str = f"{CONTAINER_RUN_DIR}/data"
 #: The directory of the parse-failure fixtures (one broken document per domain).
 PARSE_FAILURE_DIR_NAME: str = "parse-failure"
 
+#: The broken REQ the `repair` prompt step copies into the data directory
+#: (a plan fixture outside `parse-failure/`, with a fixed id of its own).
+REPAIR_FIXTURE_NAME: str = "req-broken.md"
+
 #: A type directory under `data/docs/` (a document type name, as in a plan's
 #: `type`). `feat` documents live under `data/feat/`, never under `data/docs/`.
 _TYPE_DIR = re.compile(r"[a-z]+")
@@ -327,9 +331,12 @@ def judge_step(step: StepResult, area: str) -> StepVerdict:
     command, not a plan text): its check is the whole verdict. The step
     matches when the call produced a result event; its expressions hold
     on the call's error flag and its final text, which carries the
-    `RESULT:` line the step asks for. So a prompt step passes when the
-    call ended without an error and the final text holds what the step
-    expects.
+    `RESULT:` line the step asks for, and its `transcript` requirements
+    hold on the tool calls of the call (REQ-007: the final text is the
+    agent's own report, so it never decides alone). So a prompt step
+    passes when the call ended without an error, the final text holds
+    what the step expects, and the transcript shows the tool calls behind
+    it.
 
     Args:
         step: The matched step.
@@ -688,7 +695,11 @@ def check_seed_set(context: CheckContext) -> CheckOutcome:
 
 
 def fixture_ids(fixtures_dir: Path) -> dict[str, str]:
-    """Return the fixed id of every parse-failure fixture (id to fixture file).
+    """Return the fixed id of every broken fixture (id to fixture file).
+
+    That is every file under `parse-failure/` plus the `repair` prompt's
+    fixture (`REPAIR_FIXTURE_NAME`), so a leftover of either is named by
+    the leftover check, not only as an extra file of the seed check.
 
     Args:
         fixtures_dir: The fixtures directory of the harness.
@@ -698,8 +709,10 @@ def fixture_ids(fixtures_dir: Path) -> dict[str, str]:
     """
     assert isinstance(fixtures_dir, Path), type(fixtures_dir)
     root = fixtures_dir / PARSE_FAILURE_DIR_NAME
+    paths = sorted(root.rglob("*")) if root.is_dir() else []
+    paths.append(fixtures_dir / REPAIR_FIXTURE_NAME)
     result: dict[str, str] = {}
-    for path in sorted(root.rglob("*")) if root.is_dir() else []:
+    for path in paths:
         if not path.is_file():
             continue
         match = _ID_LINE.search(path.read_text(encoding="utf-8", errors="replace"))

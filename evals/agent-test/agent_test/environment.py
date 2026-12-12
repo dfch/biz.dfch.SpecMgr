@@ -99,6 +99,11 @@ BRIDGE_NETWORK: str = "bridge"
 PROXY_MEMORY_LIMIT: str = "256m"
 PROXY_PIDS_LIMIT: int = 128
 
+#: The limits of the PlantUML sidecar (a JVM server: more memory and
+#: threads than the proxy, still bounded like every other container).
+PLANTUML_MEMORY_LIMIT: str = "1g"
+PLANTUML_PIDS_LIMIT: int = 512
+
 #: The label every object of a run carries.
 LABEL_RUN: str = f"{RESOURCE_PREFIX}.run"
 
@@ -466,6 +471,10 @@ def plantuml_run_args(config: RunConfig, names: ResourceNames, run_id: str) -> l
         "--network-alias",
         PLANTUML_ALIAS,
         *HARDENING_ARGS,
+        "--memory",
+        PLANTUML_MEMORY_LIMIT,
+        "--pids-limit",
+        str(PLANTUML_PIDS_LIMIT),
         config.plantuml_image,
     ]
     return result

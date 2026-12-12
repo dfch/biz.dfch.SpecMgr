@@ -26,6 +26,7 @@ the test plan set (`conftest.PLAN_FILES`), built from the same real events.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import tempfile
 import unittest
@@ -386,6 +387,128 @@ class TestCheckPromptStep(_MatchCase):
         result = transcript.check_prompt_step("prompts.create_dec", self.prompt_step, "specmgr", None)
 
         self.assertEqual((result.status, result.check_ok), (STATUS_MISSING, False))
+
+
+class TestPromptTranscriptRequirements(unittest.TestCase):
+    """G2 of the feature review: a prompt step's outcome is the RESULT: line AND the transcript (REQ-007)."""
+
+    _ID = "0123abcd-0000-4000-8000-000000000001"
+
+    def setUp(self) -> None:
+        self.requirement = plans.TranscriptRequirement(
+            tools=("update", "edit"),
+            expect=(
+                _expression({"is_error": False}),
+                _expression({"path": "error", "exists": False}),
+                _expression({"path": "frontmatter.id", "equals": "{{result.id}}"}),
+            ),
+        )
+        self.step = plans.Step(
+            id="prompts.update_dec",
+            kind=plans.STEP_PROMPT,
+            item="update_dec",
+            instruction="",
+            expected="",
+            expect=(_expression({"is_error": False}), _expression({"regex": "RESULT: \\S+ updated"})),
+            arguments="by-title",
+            transcript=(self.requirement,),
+        )
+        self.agent_result = dataclasses.replace(
+            parse_result_event(_PLAN_PROMPT), is_error=False, result_text=f"Done.\nRESULT: {self._ID} updated"
+        )
+
+    def _call(self, index: int, tool: str, text: str, *, is_error: bool = False, server: str = "specmgr"):
+        return transcript.ToolCall(
+            index=index,
+            tool_use_id=f"t{index}",
+            name=f"mcp__{server}__{tool}",
+            kind=transcript.CALL_MCP,
+            server=server,
+            tool=tool,
+            has_result=True,
+            is_error=is_error,
+            text=text,
+        )
+
+    def _written(self, identifier: str) -> str:
+        return json.dumps({"frontmatter": {"id": identifier}, "snippet": None})
+
+    def test_a_matching_write_call_makes_the_step_pass(self) -> None:
+        calls = [self._call(0, "list_dec", "[]"), self._call(1, "edit", self._written(self._ID))]
+
+        result = transcript.check_prompt_step("prompts.update_dec", self.step, "specmgr", self.agent_result, calls)
+
+        self.assertTrue(result.check_ok, [check.detail for check in result.checks])
+        self.assertEqual(len(result.checks), 3)
+        self.assertTrue(result.checks[2].expected.startswith("transcript: a call of update or edit: "))
+
+    def test_a_result_line_without_the_tool_call_fails(self) -> None:
+        # The agent claims the update but never wrote anything.
+        result = transcript.check_prompt_step(
+            "prompts.update_dec", self.step, "specmgr", self.agent_result, [self._call(0, "get_dec", "{}")]
+        )
+
+        self.assertFalse(result.check_ok)
+        self.assertTrue(result.checks[0].ok and result.checks[1].ok)
+        self.assertEqual(result.checks[2].detail, "no call of update or edit with a result")
+
+    def test_a_write_of_another_document_fails(self) -> None:
+        other = "0123abcd-0000-4000-8000-000000000002"
+
+        result = transcript.check_prompt_step(
+            "prompts.update_dec",
+            self.step,
+            "specmgr",
+            self.agent_result,
+            [self._call(3, "update", self._written(other))],
+        )
+
+        self.assertFalse(result.check_ok)
+        self.assertIn("position 3", result.checks[2].detail)
+        self.assertIn("frontmatter.id", result.checks[2].detail)
+
+    def test_a_non_raising_failure_result_does_not_count(self) -> None:
+        failure = json.dumps({"error": "parse failed", "path": "/p", "id": self._ID, "frontmatter": {"id": self._ID}})
+
+        result = transcript.check_prompt_step(
+            "prompts.update_dec", self.step, "specmgr", self.agent_result, [self._call(0, "update", failure)]
+        )
+
+        self.assertFalse(result.check_ok)
+
+    def test_a_call_on_another_server_does_not_count(self) -> None:
+        calls = [self._call(0, "update", self._written(self._ID), server="specmgr-sse")]
+
+        result = transcript.check_prompt_step("prompts.update_dec", self.step, "specmgr", self.agent_result, calls)
+
+        self.assertFalse(result.check_ok)
+
+    def test_without_a_result_line_the_requirement_fails(self) -> None:
+        agent_result = dataclasses.replace(self.agent_result, result_text="I updated it.")
+
+        result = transcript.check_prompt_step(
+            "prompts.update_dec", self.step, "specmgr", agent_result, [self._call(0, "update", self._written(self._ID))]
+        )
+
+        self.assertFalse(result.check_ok)
+        self.assertEqual(result.checks[2].detail, "the final text has no RESULT: line with an id")
+
+    def test_the_last_result_line_names_the_id(self) -> None:
+        self.assertEqual(transcript.result_id("RESULT: a created\ntext\nRESULT: b updated\n"), "b")
+        self.assertIsNone(transcript.result_id("no line here; RESULT: inline does not count"))
+
+    def test_a_regex_operand_gets_the_reported_id_escaped(self) -> None:
+        requirement = plans.TranscriptRequirement(
+            tools=("delete",), expect=(_expression({"regex": "/{{result.id}}$"}),)
+        )
+
+        result = transcript.check_requirement(requirement, [self._call(0, "delete", "/data/a.b-c")], "specmgr", "a.b-c")
+        near_miss = transcript.check_requirement(
+            requirement, [self._call(0, "delete", "/data/aXb-c")], "specmgr", "a.b-c"
+        )
+
+        self.assertTrue(result.ok, result.detail)
+        self.assertFalse(near_miss.ok)
 
 
 class TestParallelCalls(unittest.TestCase):

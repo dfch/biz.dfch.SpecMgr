@@ -17,7 +17,7 @@
 
 """Pytest conftest for the agent-test harness tests (feat-277, Phase 200).
 
-Two responsibilities:
+Four responsibilities:
 
 1. **The import path** -- `evals/` is not part of the wheel; this conftest
    puts the harness root (`evals/agent-test/`) on `sys.path` so

@@ -24,6 +24,13 @@
 # end of the area no document it created is left. If a call fails before its delete, its document is left in
 # the data directory; since `prompts` is the last area, that breaks no earlier listing, and the checks of
 # Phase 240 find it.
+#
+# The `RESULT:` line is the agent's own report, so every step also lists in `transcript` the tool calls its
+# flow must have made (REQ-007, review finding G2): a `create_<d>` call that returned the reported id, a write
+# (`update`/`edit`/`set_status`/`set_classification`) of it that is not a non-raising failure result, the
+# `delete` of it, `check_translation_drift` in sync, `validate_plantuml` green. `{{result.id}}` is the id of the
+# step's `RESULT:` line. `compact_history`, `refine_feat` and `review_feat` work with the host's file tools or
+# a raw read, so they require a successful `get_feat` (and `compact_history` the delete) only.
 area = 'prompts'
 description = 'every registered prompt, invoked as a slash command with pre-given answers; it runs last.'
 
@@ -79,6 +86,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_gol', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_gol'
@@ -88,6 +98,10 @@ arguments = "by-title The id argument above is the placeholder word by-title: fi
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -99,6 +113,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_prb', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_prb'
@@ -108,6 +125,10 @@ arguments = "by-title gap The id argument above is the placeholder word by-title
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -119,6 +140,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_qa', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.refine'
@@ -128,6 +152,9 @@ arguments = "by-title 1 The first argument is a placeholder: the document is the
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} refined' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
 ]
 
 [[step]]
@@ -139,6 +166,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_uc'
@@ -148,6 +179,9 @@ arguments = "download-report The answers: the title is 'Agent prompt use case'; 
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+transcript = [
+  { tool = 'create_uc', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -159,6 +193,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: \S*diagrams/uc/{{seed.uc_main}}\.sequence\.puml written' },
 ]
+transcript = [
+  { tool = 'validate_plantuml', expect = [{ is_error = false }, { path = 'structure_ok', equals = true }, { path = 'errors', length = 0 }] },
+]
 
 [[step]]
 id = 'prompts.update_uc'
@@ -168,6 +205,10 @@ arguments = "by-title extension The id argument above is the placeholder word by
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -179,6 +220,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_req', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_req'
@@ -188,6 +232,10 @@ arguments = "by-title priority The id argument above is the placeholder word by-
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -199,6 +247,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_rsk', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_risk'
@@ -208,6 +259,10 @@ arguments = "by-title residual The id argument above is the placeholder word by-
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -219,6 +274,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_dec', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_dec'
@@ -228,6 +286,10 @@ arguments = "by-title drivers The id argument above is the placeholder word by-t
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -239,6 +301,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_sop', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_sop'
@@ -248,6 +313,10 @@ arguments = "by-title step The id argument above is the placeholder word by-titl
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -259,6 +328,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_vcr', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.update_vcr'
@@ -268,6 +340,10 @@ arguments = "by-title coverage The id argument above is the placeholder word by-
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -279,6 +355,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
 ]
+transcript = [
+  { tool = 'create_tsk', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.implement_task'
@@ -288,6 +367,9 @@ arguments = "by-title The id argument above is the placeholder word by-title: fi
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} implemented' },
+]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
 ]
 
 [[step]]
@@ -299,6 +381,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_txt'
@@ -308,6 +394,9 @@ arguments = "support-notes The answers: the title is 'Agent prompt notes'; the t
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+transcript = [
+  { tool = 'create_txt', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -319,6 +408,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_sysrs'
@@ -328,6 +421,9 @@ arguments = "prompt-system The answers: the title is 'System Requirements Specif
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+transcript = [
+  { tool = 'create_sysrs', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -339,6 +435,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_set'
@@ -348,6 +448,9 @@ arguments = "prompt-bundle The answers: the title is 'Agent prompt set'; the des
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+transcript = [
+  { tool = 'create_set', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -359,6 +462,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_svg'
@@ -368,6 +475,9 @@ arguments = "prompt-image The answers: the image is the SVG file {{run.fixtures}
 expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} created' },
+]
+transcript = [
+  { tool = ['create_svg', 'adopt_svg'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
 ]
 
 [[step]]
@@ -379,6 +489,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} updated and deleted' },
 ]
+transcript = [
+  { tool = 'set_status', expect = [{ is_error = false }, { path = 'valid', exists = false }, { path = 'id', equals = '{{result.id}}' }, { path = 'status', equals = 'review' }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.create_feat'
@@ -388,6 +502,9 @@ arguments = "greeting-file The answers: create the feature with the id feat-0-ag
 expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting created' },
+]
+transcript = [
+  { tool = 'create_feat', expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'id', equals = '{{result.id}}' }] },
 ]
 
 [[step]]
@@ -399,6 +516,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting updated' },
 ]
+transcript = [
+  { tool = ['update', 'edit', 'set_status', 'set_classification'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'valid', exists = false }, { any_of = [{ path = 'id', equals = '{{result.id}}' }, { path = 'frontmatter.id', equals = '{{result.id}}' }] }] },
+]
 
 [[step]]
 id = 'prompts.refine_feat'
@@ -408,6 +528,9 @@ arguments = "feat-0-agent-prompt-greeting Review the plan for readiness and fix 
 expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting refined' },
+]
+transcript = [
+  { tool = 'get_feat', expect = [{ is_error = false }, { path = 'error', exists = false }] },
 ]
 
 [[step]]
@@ -419,6 +542,9 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting implemented' },
 ]
+transcript = [
+  { tool = 'set_status', expect = [{ is_error = false }, { path = 'valid', exists = false }, { path = 'id', equals = '{{result.id}}' }, { path = 'status', equals = 'review' }] },
+]
 
 [[step]]
 id = 'prompts.review_feat'
@@ -428,6 +554,9 @@ arguments = "feat-0-agent-prompt-greeting The diff to review is the scratch repo
 expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting reviewed' },
+]
+transcript = [
+  { tool = 'get_feat', expect = [{ is_error = false }, { path = 'error', exists = false }] },
 ]
 
 [[step]]
@@ -439,6 +568,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: feat-0-agent-prompt-greeting compacted and deleted' },
 ]
+transcript = [
+  { tool = 'get_feat', expect = [{ is_error = false }, { path = 'error', exists = false }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.repair'
@@ -449,6 +582,10 @@ expect = [
   { is_error = false },
   { regex = 'RESULT: baddc0de-0277-4000-8000-0000000000f1 repaired and deleted' },
 ]
+transcript = [
+  { tool = 'get_req', expect = [{ is_error = false }, { path = 'error', exists = false }, { contains = '{{result.id}}' }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+]
 
 [[step]]
 id = 'prompts.translate_artifact'
@@ -458,4 +595,8 @@ arguments = "dec {{seed.dec_main}} de en The document is a seed decision: never 
 expect = [
   { is_error = false },
   { regex = 'RESULT: {{seed.dec_main}} translated and deleted' },
+]
+transcript = [
+  { tool = 'check_translation_drift', expect = [{ is_error = false }, { path = 'id', equals = '{{result.id}}' }, { path = 'language', equals = 'de' }, { path = 'in_sync', equals = true }] },
+  { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }, { contains = '/de/' }] },
 ]

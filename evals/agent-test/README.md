@@ -111,7 +111,7 @@ The run ends with a summary in the terminal and an exit code:
 | --- | --- | --- |
 | `0` | `pass` | every stage and check passed, and the agent agreed on every step |
 | `1` | `fail` (or `incomplete`) | at least one stage, check or step failed; "What failed" in `report.md` names it |
-| `2` | - | a usage error (for example `--oc-host` missing without `--skip-opencode`); nothing ran |
+| `2` | - | a usage error (for example `--oc-host` missing for a full run or `--area harness` without `--skip-opencode`); nothing ran |
 | `3` | `pass-with-review` | every check passed, but for at least one step the agent reported FAIL although the step's check held |
 
 The results of a run are in `evals/agent-test/work/<run-id>.results/`:
@@ -298,8 +298,10 @@ does not fail the step, the check or the run, and the run's verdict becomes
 
 A prompt step has no agent report by design (the call is the slash command,
 not a plan text). Its check is its verdict: it passes when the call ended
-without an error and its expressions hold on the final text (the `RESULT:`
-line the step asks for). The steps of a call that ran after another call failed
+without an error, its expressions hold on the final text (the `RESULT:`
+line the step asks for), and every one of its `transcript` requirements holds
+on the tool calls of that call (see "Prompt steps"), so a `RESULT:` line
+without the tool calls behind it fails. The steps of a call that ran after another call failed
 are judged like every other step; a step whose call never ran, or whose area
 was never planned because an earlier stage failed, is `not_run`.
 
@@ -365,7 +367,10 @@ The stage `opencode_check` runs after the teardown (REQ-009, ACC-007). It runs
 in a full run and under `--area harness`; `--skip-opencode` skips it, and so
 does `--area` of any other area (reason "not a full run": the part needs the
 setup the `harness` area installs). An unreachable `--oc-host`, or one where
-`oc-farm list` fails, without `--skip-opencode` fails the preflight. It is an `always` stage: it runs
+`oc-farm list` fails, without `--skip-opencode` fails the preflight; under
+`--area` of any other area the host is neither required nor probed. An
+`--area` that is not listed in `plans/index.toml` fails the preflight too,
+before anything is cloned or started. It is an `always` stage: it runs
 whenever the `harness_install` check verified the setup snapshot, also after a
 failed step of the Claude Code part, and it is skipped after Ctrl-C or after
 an earlier failed stage that left no verified snapshot.
@@ -594,7 +599,9 @@ A non-raising error result (`ValidateResult`, `InvalidStatusResult`,
 ### Placeholders
 
 `{{name}}` in `instruction`, `expected`, `command`, `uri`, `arguments` and in
-every string operand of `expect` is replaced before the call. In a `regex`
+every string operand of `expect` and of a prompt step's `transcript` is
+replaced before the call; `{{result.id}}` is the one exception (see "Prompt
+steps"). In a `regex`
 operand the value is inserted regex-escaped. An unknown placeholder is a load
 error (so write `{{name}}` exactly, without spaces).
 
@@ -693,6 +700,28 @@ preamble and no report instruction). The step's actual value is the call's
 result event: `is_error` and the agent's final text. A prompt counts as
 covered by the invocation the runner sent, when that call's result has
 `is_error` false.
+
+The final text alone is the agent's own report, so a prompt step also lists
+the tool calls its flow must have made, in `transcript` (REQ-007; every
+shipped prompt step has at least one, pinned by `test_shipped_plans.py`):
+
+    transcript = [
+      { tool = ['update', 'edit'], expect = [{ is_error = false }, { path = 'error', exists = false }, { path = 'frontmatter.id', equals = '{{result.id}}' }] },
+      { tool = 'delete', expect = [{ is_error = false }, { contains = '{{result.id}}' }] },
+    ]
+
+A requirement holds when at least one MCP call of one of its `tool` names, on
+the call's server and with a result, satisfies every expression (`exit_code`
+is not allowed); the order of the calls does not matter. `{{result.id}}` is the
+id of the last `RESULT: <id> ...` line of the final text, filled in when the
+step is checked (regex-escaped in a `regex` operand); it is allowed only in
+`transcript`, and a requirement that uses it fails when the final text has no
+such line. So `RESULT: <id> created` passes only when a `create_<d>` call
+returned that id. Each requirement is one more entry of the step's checks in
+`steps.json` (`transcript: a call of ...`). The non-raising failure results
+(`ParseFailureResult` with `error`, `ValidateResult` and the invalid-status
+results with `valid`) are excluded by `exists = false` expressions, since
+they are not tool errors.
 
 How Claude Code maps `arguments` onto the prompt's declared arguments
 (verified with real runs, Claude Code 2.1.326; `surface.json` lists

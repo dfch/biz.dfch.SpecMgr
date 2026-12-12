@@ -338,6 +338,14 @@ class TestSeedIds(unittest.TestCase):
 
         self.assertEqual(result["seed.dec_main.shard"], "ab")
 
+    def test_a_row_without_a_path_fails_instead_of_an_empty_value(self) -> None:
+        # review finding S1: an empty value would make `contains "{{seed.X.path}}"` always true
+        host = FakeHost()
+        host.tool_answers["list_dec"] = _listing([{"id": SEED_ID, "title": SEED_TITLE}])
+
+        with self.assertRaisesRegex(RuntimeError, "dec_main: the dec row has no path"):
+            seeds.resolve_seed_values(self._client(host), (self._DOCUMENT,))
+
     def test_a_feat_seed_has_no_shard(self) -> None:
         # review finding S2: a feature's id is its folder name, not a sharded file name
         host = FakeHost()

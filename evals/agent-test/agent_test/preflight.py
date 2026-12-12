@@ -37,6 +37,7 @@ import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import plans
 from .config import RunConfig
 from .host import Host
 from .opencode import OC_FARM_PROGRAM, REMOTE_PATH_PREFIX
@@ -291,9 +292,15 @@ def run_preflight(config: RunConfig, host: Host) -> PreflightResult:
 
     result.data["harness_tree"] = harness_tree_state(host, config.plans_dir.parent)
 
+    if config.area is not None:
+        areas = plans.area_names(config.plans_dir)
+        if areas and config.area not in areas:
+            result.problems.append(f"--area {config.area!r} is not an area of the plans (areas: {', '.join(areas)})")
+
+    runs_opencode = not config.skip_opencode and config.opencode_area_selected()
     result.data["skip_opencode"] = config.skip_opencode
-    result.data["oc_host"] = None if config.skip_opencode else config.oc_host
-    if not config.skip_opencode:
+    result.data["oc_host"] = config.oc_host if runs_opencode else None
+    if runs_opencode:
         result.problems.extend(check_oc_host(host, config.oc_host))
 
     return result

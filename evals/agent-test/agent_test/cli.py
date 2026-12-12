@@ -29,7 +29,9 @@ Options:
 - ``--token-file`` -- the raw Claude token file, mode 600 (default:
   ``~/.config/specmgr-agent-test/claude-token``).
 - ``--oc-host`` -- the ssh host name or alias of the oc-farm host; required
-  unless ``--skip-opencode`` is given (there is no default host).
+  for a full run and for ``--area harness`` unless ``--skip-opencode`` is
+  given (there is no default host); with ``--area`` of any other area the
+  OpenCode part never runs, so the host is neither needed nor probed.
 - ``--oc-golden-dir`` -- the ``OC_FARM_GOLDEN_DIR`` value for
   ``oc-farm launch`` (an absolute path on the oc-farm host); by default it
   is read from the ``export OC_FARM_GOLDEN_DIR=...`` line of that host's
@@ -54,8 +56,8 @@ Exit codes:
   passed; the summary and the run record say that it is not a full run).
 - ``1`` -- the run failed, or it is incomplete (a stage reported the
   status ``placeholder``, so nothing was proven; no shipped stage does).
-- ``2`` -- a usage error (argparse, or ``--oc-host`` missing without
-  ``--skip-opencode``).
+- ``2`` -- a usage error (argparse, or ``--oc-host`` missing for a full run
+  or ``--area harness`` without ``--skip-opencode``).
 - ``3`` -- ``pass-with-review``: every check passed, but at least one step
   is a disagreement to review (the check held, the agent reported FAIL);
   the summary and ``report.md`` name each such step.
@@ -70,7 +72,7 @@ import time
 from pathlib import Path
 
 from . import environment, pipeline
-from .config import DEFAULT_OUT_DIR, DEFAULT_TOKEN_FILE, RunConfig
+from .config import AREA_HARNESS, DEFAULT_OUT_DIR, DEFAULT_TOKEN_FILE, RunConfig
 from .driver import AgentDriver, ClaudeCodeDriver
 from .host import Host
 
@@ -136,8 +138,10 @@ def build_config(argv: list[str] | None = None) -> RunConfig:
     """
     parser = build_parser()
     args = parser.parse_args(argv)
-    if not args.skip_opencode and not args.oc_host:
-        parser.error("--oc-host <ssh-host> is required unless --skip-opencode is given")
+    if not args.skip_opencode and not args.oc_host and (args.area is None or args.area == AREA_HARNESS):
+        parser.error(
+            f"--oc-host <ssh-host> is required for a full run or --area {AREA_HARNESS}, unless --skip-opencode is given"
+        )
     if args.area is not None and not args.area.strip():
         parser.error("--area needs a non-empty area name")
     result = RunConfig(

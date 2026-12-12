@@ -55,14 +55,18 @@ from .driver import BLOCK_TYPE_TEXT, BLOCK_TYPE_TOOL_USE, EVENT_TYPE_ASSISTANT, 
 from .expressions import Actual, CheckResult
 from .plans import (
     BASH_STEP_KINDS,
+    PLACEHOLDER_RESULT_ID,
     SERVER_ENTRIES,
     STEP_CLI,
     STEP_PROMPT,
     STEP_RESOURCE,
     STEP_SHELL,
     STEP_TOOL,
+    PlanError,
     Step,
+    TranscriptRequirement,
     runs_cli_item,
+    substitute,
 )
 
 EVENT_TYPE_USER: str = "user"
@@ -92,6 +96,9 @@ MAX_ACTUAL_TEXT_CHARS: int = 2000
 
 _MCP_TOOL_NAME = re.compile(r"mcp__(.+?)__(.+)")
 _EXIT_LINE = re.compile(r"EXIT=(\d+)")
+
+#: The id of the agent's `RESULT: <id> ...` line (the last one counts).
+_RESULT_ID = re.compile(r"^RESULT:\s*(\S+)", re.MULTILINE)
 #: The note Claude Code appends to a Bash result after a command that changed
 #: the directory (`cd ...`): it comes after the command's own output, so after
 #: the `EXIT=<n>` line too (seen for real in Phase 230).
@@ -503,12 +510,79 @@ def match_steps(
     return result
 
 
-def check_prompt_step(call_name: str, step: Step, server: str, agent_result: AgentResult | None) -> StepResult:
-    """Check the one step of a slash-command call against the call's result event.
+def result_id(text: str) -> str | None:
+    """Return the id of the last `RESULT: <id> ...` line of a text, or None."""
+    found = _RESULT_ID.findall(text)
+    result = found[-1] if found else None
+    return result
+
+
+def check_requirement(
+    requirement: TranscriptRequirement, calls: list[ToolCall], server: str, reported_id: str | None
+) -> CheckResult:
+    """Check one transcript requirement of a prompt step (REQ-007).
+
+    It holds when at least one MCP call of one of its tools, on `server`
+    and with a result, satisfies every expression, `{{result.id}}` filled
+    in with the id of the agent's `RESULT:` line.
+
+    Args:
+        requirement: The requirement (every other placeholder filled in).
+        calls: The transcript calls of the prompt call.
+        server: The MCP server entry of the call.
+        reported_id: The id of the agent's `RESULT:` line, or None.
+    """
+    tools = " or ".join(requirement.tools)
+    expected = f"transcript: a call of {tools}: " + "; ".join(expressions.describe(item) for item in requirement.expect)
+    try:
+        values = {} if reported_id is None else {PLACEHOLDER_RESULT_ID: reported_id}
+        checks_of = tuple(
+            expressions.map_strings(
+                item, lambda value, operator: substitute(value, values, escape=operator == expressions.OP_REGEX)
+            )
+            for item in requirement.expect
+        )
+    except PlanError:
+        result = CheckResult(expected=expected, ok=False, detail="the final text has no RESULT: line with an id")
+        return result
+    candidates = [
+        call
+        for call in calls
+        if call.kind == CALL_MCP and call.tool in requirement.tools and call.server == server and call.has_result
+    ]
+    if not candidates:
+        result = CheckResult(expected=expected, ok=False, detail=f"no call of {tools} with a result")
+        return result
+    detail = ""
+    for call in candidates:
+        outcomes = [expressions.evaluate(item, call.actual()) for item in checks_of]
+        if all(outcome.ok for outcome in outcomes):
+            result = CheckResult(expected=expected, ok=True)
+            return result
+        failed = next(outcome for outcome in outcomes if not outcome.ok)
+        detail = (
+            f"{len(candidates)} call(s), none holds; "
+            f"the last (position {call.index}): {failed.expected}: {failed.detail}"
+        )
+    result = CheckResult(expected=expected, ok=False, detail=detail)
+    return result
+
+
+def check_prompt_step(
+    call_name: str,
+    step: Step,
+    server: str,
+    agent_result: AgentResult | None,
+    calls: list[ToolCall] | None = None,
+) -> StepResult:
+    """Check the one step of a slash-command call against its result event and transcript.
 
     A prompt has no tool call of its own in the transcript: the step is
-    matched by the invocation the runner sent, and its actual value is
-    the error flag and the final text of the call.
+    matched by the invocation the runner sent. Its expressions hold on the
+    error flag and the final text of the call (the `RESULT:` line), and
+    each of its transcript requirements must hold on the tool calls the
+    prompt flow made (REQ-007: the outcome is the `RESULT:` line and the
+    transcript, never the agent's line alone).
 
     Args:
         call_name: The call name.
@@ -516,6 +590,7 @@ def check_prompt_step(call_name: str, step: Step, server: str, agent_result: Age
         server: The MCP server entry of the call.
         agent_result: The parsed result event, or None when the call did
             not run or produced none.
+        calls: The transcript calls of the prompt call (None: none).
     """
     assert step.kind == STEP_PROMPT, step.id
     if agent_result is None:
@@ -529,6 +604,23 @@ def check_prompt_step(call_name: str, step: Step, server: str, agent_result: Age
             note="the call has no result event",
         )
         return result
+    actual = Actual(is_error=agent_result.is_error, text=agent_result.result_text)
+    reported_id = result_id(agent_result.result_text)
+    checks = _check(step, actual) + tuple(
+        check_requirement(requirement, calls or [], server, reported_id) for requirement in step.transcript
+    )
+    result = StepResult(
+        call=call_name,
+        step_id=step.id,
+        kind=step.kind,
+        item=step.item,
+        status=STATUS_MATCHED,
+        check_ok=all(check.ok for check in checks),
+        checks=checks,
+        actual=actual,
+        server=server,
+    )
+    return result
     actual = Actual(is_error=agent_result.is_error, text=agent_result.result_text)
     checks = _check(step, actual)
     result = StepResult(

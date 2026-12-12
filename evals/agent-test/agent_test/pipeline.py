@@ -586,8 +586,9 @@ def stage_seed_call(context: RunContext) -> StageOutcome:
 def stage_area_calls(context: RunContext) -> StageOutcome:
     """Run one agent call per planned area, in plan order (run-order step 6).
 
-    Every planned call runs even when an earlier one ended with an error,
-    so one run reports every area.
+    Every planned call runs even when an earlier one ended with an error
+    or produced no result event at all (a crashed or killed `claude`, an
+    API outage), so one run reports every area.
     """
     assert isinstance(context, RunContext), type(context)
     planned_calls = context.state.get(STATE_AREA_CALLS)
@@ -600,8 +601,12 @@ def stage_area_calls(context: RunContext) -> StageOutcome:
     for planned in planned_calls:
         assert isinstance(planned, PlannedCall), type(planned)
         context.progress(f"[{STAGE_AREA_CALLS}] {planned.name}")
-        if run_planned_call(context, planned).is_error:
-            failed.append(planned.name)
+        try:
+            if run_planned_call(context, planned).is_error:
+                failed.append(planned.name)
+        except (RuntimeError, OSError) as error:
+            context.progress(f"[{STAGE_AREA_CALLS}] {planned.name}: {error}")
+            failed.append(f"{planned.name} (no result: {error})")
     if failed:
         result = StageOutcome(STATUS_FAILED, f"calls ended with an error: {', '.join(failed)}")
         return result
@@ -632,7 +637,7 @@ def collect_evidence(context: RunContext) -> list[coverage.CallEvidence]:
         assert agent_result is None or isinstance(agent_result, AgentResult), type(agent_result)
         calls = transcript.read_calls(path)
         if spec.prompt_item is not None:
-            steps = [transcript.check_prompt_step(spec.name, spec.steps[0], spec.server, agent_result)]
+            steps = [transcript.check_prompt_step(spec.name, spec.steps[0], spec.server, agent_result, calls)]
         else:
             report = transcript.parse_agent_report(agent_result.result_text) if agent_result is not None else {}
             steps = transcript.match_steps(spec.name, spec.steps, calls, spec.server, report)

@@ -101,8 +101,9 @@ OWNS_KINDS: dict[str, str] = {
 
 _PLAN_KEYS: frozenset[str] = frozenset({"area", "description", "servers", "owns", "step", "document"})
 _STEP_KEYS: frozenset[str] = frozenset(
-    {"id", "kind", "item", "instruction", "expected", "expect", "uri", "command", "arguments"}
+    {"id", "kind", "item", "instruction", "expected", "expect", "uri", "command", "arguments", "transcript"}
 )
+_REQUIREMENT_KEYS: frozenset[str] = frozenset({"tool", "expect"})
 _DOCUMENT_KEYS: frozenset[str] = frozenset({"name", "type", "title"})
 
 #: The step fields a kind needs and the ones it may also have; every
@@ -117,7 +118,7 @@ _REQUIRED_FIELDS: dict[str, tuple[str, ...]] = {
 _OPTIONAL_FIELDS: dict[str, tuple[str, ...]] = {
     STEP_TOOL: (),
     STEP_RESOURCE: ("uri",),
-    STEP_PROMPT: ("arguments",),
+    STEP_PROMPT: ("arguments", "transcript"),
     STEP_CLI: ("instruction",),
     STEP_SHELL: ("instruction",),
 }
@@ -131,6 +132,12 @@ _TYPE_PATTERN = re.compile(r"[a-z]+")
 _PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
 
 PLACEHOLDER_SERVER: str = "server"
+
+#: The id the agent's `RESULT: <id> ...` line names; filled in only when a
+#: prompt step's `transcript` requirements are checked, so it may appear
+#: only there (it is unknown until the call has ended).
+PLACEHOLDER_RESULT_ID: str = "result.id"
+_LATE_PLACEHOLDERS: frozenset[str] = frozenset({PLACEHOLDER_RESULT_ID})
 PLACEHOLDER_SEED_PREFIX: str = "seed."
 
 #: The attributes of a seed document a placeholder can name
@@ -222,6 +229,24 @@ class PlanError(RuntimeError):
 
 
 @dataclass(frozen=True)
+class TranscriptRequirement:
+    """A tool call a prompt step's transcript must hold (REQ-007).
+
+    The requirement holds when at least one MCP call of one of `tools`,
+    on the call's server and with a result, satisfies every expression;
+    the order of the calls does not matter.
+
+    Attributes:
+        tools: The bare tool names, any of which may make the call.
+        expect: The expressions over that call's result; they may use
+            `{{result.id}}`.
+    """
+
+    tools: tuple[str, ...]
+    expect: tuple[Expression, ...]
+
+
+@dataclass(frozen=True)
 class Step:
     """One step of a plan.
 
@@ -238,6 +263,8 @@ class Step:
         uri: The concrete URI to read when `item` is a resource template.
         command: The exact Bash command of a `cli` or `shell` step.
         arguments: The text after the slash command of a `prompt` step.
+        transcript: The tool calls a `prompt` step's transcript must hold,
+            so its outcome never rests on the agent's `RESULT:` line alone.
     """
 
     id: str
@@ -249,6 +276,7 @@ class Step:
     uri: str | None = None
     command: str | None = None
     arguments: str | None = None
+    transcript: tuple[TranscriptRequirement, ...] = ()
 
     @property
     def read_uri(self) -> str | None:
@@ -450,7 +478,7 @@ def seed_attributes(document_type: str) -> tuple[str, ...]:
     return result
 
 
-def substitute(text: str, values: dict[str, str], *, escape: bool = False) -> str:
+def substitute(text: str, values: dict[str, str], *, escape: bool = False, keep: frozenset[str] = frozenset()) -> str:
     """Fill the placeholders of a text.
 
     Args:
@@ -458,6 +486,7 @@ def substitute(text: str, values: dict[str, str], *, escape: bool = False) -> st
         values: The value per placeholder name.
         escape: True to insert each value regex-escaped (a `regex`
             operand).
+        keep: The placeholder names left as they are (filled in later).
 
     Returns:
         The text with every placeholder replaced.
@@ -470,6 +499,8 @@ def substitute(text: str, values: dict[str, str], *, escape: bool = False) -> st
 
     def replace(match: re.Match[str]) -> str:
         name = match.group(1)
+        if name in keep:
+            return match.group(0)
         if name not in values:
             raise PlanError(f"the placeholder {{{{{name}}}}} has no value")
         found = values[name]
@@ -493,6 +524,9 @@ def resolve_step(step: Step, values: dict[str, str]) -> Step:
     def operand(value: str, operator: str) -> str:
         return substitute(value, values, escape=operator == expressions.OP_REGEX)
 
+    def late_operand(value: str, operator: str) -> str:
+        return substitute(value, values, escape=operator == expressions.OP_REGEX, keep=_LATE_PLACEHOLDERS)
+
     try:
         result = dataclasses.replace(
             step,
@@ -502,6 +536,13 @@ def resolve_step(step: Step, values: dict[str, str]) -> Step:
             command=text(step.command),
             arguments=text(step.arguments),
             expect=tuple(expressions.map_strings(item, operand) for item in step.expect),
+            transcript=tuple(
+                dataclasses.replace(
+                    requirement,
+                    expect=tuple(expressions.map_strings(item, late_operand) for item in requirement.expect),
+                )
+                for requirement in step.transcript
+            ),
         )
     except PlanError as exc:
         raise PlanError(f"step {step.id}: {exc}") from exc
@@ -581,6 +622,22 @@ def _load_index(plans_dir: Path, problems: list[str]) -> list[str]:
     for name in sorted(present - listed):
         problems.append(f"{name}: the plan file is not listed in {where}")
     result = [area for index, area in enumerate(areas) if area not in areas[:index]]
+    return result
+
+
+def area_names(plans_dir: Path) -> list[str]:
+    """Return the areas listed in `index.toml`, in order.
+
+    A cheap read for the preflight's `--area` check; the full validation
+    of the plans stays with `load_plan_set`.
+
+    Returns:
+        The area names, or an empty list when the index has a problem.
+    """
+    assert isinstance(plans_dir, Path), type(plans_dir)
+    problems: list[str] = []
+    areas = _load_index(plans_dir, problems)
+    result = [] if problems else areas
     return result
 
 
@@ -708,6 +765,7 @@ def _parse_step(raw: object, area: str, where: str, problems: list[str]) -> Step
         elif is_template and uri is not None and "{{" not in uri and not template_pattern(item).fullmatch(uri):
             problems.append(f"{where}: uri {uri} does not match the template {item}")
     expect = _parse_expect(raw.get("expect"), kind, where, problems)
+    transcript = _parse_transcript(raw.get("transcript"), where, problems)
     if len(problems) != before:
         return None
     result = Step(
@@ -720,8 +778,35 @@ def _parse_step(raw: object, area: str, where: str, problems: list[str]) -> Step
         uri=uri,
         command=command.strip() if command is not None else None,
         arguments=values["arguments"],
+        transcript=transcript,
     )
     return result
+
+
+def _parse_transcript(value: object, where: str, problems: list[str]) -> tuple[TranscriptRequirement, ...]:
+    """Parse the `transcript` list of a prompt step (absent: no requirement)."""
+    if value is None:
+        return ()
+    if not isinstance(value, list) or not value:
+        problems.append(f"{where}: transcript must be a non-empty list of tables")
+        return ()
+    result: list[TranscriptRequirement] = []
+    for index, table in enumerate(value):
+        at = f"{where}: transcript[{index}]"
+        if not isinstance(table, dict):
+            problems.append(f"{at} must be a table")
+            continue
+        for key in sorted(set(table) - _REQUIREMENT_KEYS):
+            problems.append(f"{at}: unknown key {key}")
+        tool = table.get("tool")
+        tools = [tool] if isinstance(tool, str) else _string_list(tool)
+        if not tools or any(not name.strip() for name in tools):
+            problems.append(f"{at}: tool must be a tool name or a non-empty list of tool names")
+            continue
+        expect = _parse_expect(table.get("expect"), STEP_TOOL, at, problems)
+        if expect:
+            result.append(TranscriptRequirement(tools=tuple(tools), expect=expect))
+    return tuple(result)
 
 
 def _parse_expect(value: object, kind: str, where: str, problems: list[str]) -> tuple[Expression, ...]:
@@ -753,16 +838,35 @@ def _operators(expression: Expression) -> list[str]:
     return result
 
 
-def _step_texts(step: Step) -> list[str]:
-    """Return every text of a step that may hold a placeholder."""
-    result = [step.instruction, step.expected, step.uri or "", step.command or "", step.arguments or ""]
+def _strings(items: tuple[Expression, ...]) -> list[str]:
+    """Return every string operand of the expressions."""
+    result: list[str] = []
 
     def collect(value: str, operator: str) -> str:
         result.append(value)
         return value
 
-    for expression in step.expect:
+    for expression in items:
         expressions.map_strings(expression, collect)
+    return result
+
+
+def _own_texts(step: Step) -> list[str]:
+    """Return the texts of a step without its transcript requirements."""
+    result = [step.instruction, step.expected, step.uri or "", step.command or "", step.arguments or ""]
+    result.extend(_strings(step.expect))
+    return result
+
+
+def _transcript_texts(step: Step) -> list[str]:
+    """Return the texts of a step's transcript requirements."""
+    result = [text for requirement in step.transcript for text in _strings(requirement.expect)]
+    return result
+
+
+def _step_texts(step: Step) -> list[str]:
+    """Return every text of a step that may hold a placeholder."""
+    result = _own_texts(step) + _transcript_texts(step)
     return result
 
 
@@ -820,8 +924,15 @@ def _check_placeholders(plans: list[Plan], problems: list[str]) -> None:
     for plan in plans:
         where = plan.path.name if plan.path is not None else plan.area
         for step in plan.steps:
+            own = {name for text in _own_texts(step) for name in placeholders(text)}
             for name in sorted({name for text in _step_texts(step) for name in placeholders(text)}):
                 if name in known:
+                    continue
+                if name in _LATE_PLACEHOLDERS:
+                    if name in own:
+                        problems.append(
+                            f"{where}: step {step.id}: {{{{{name}}}}} is only for the transcript of a prompt step"
+                        )
                     continue
                 if name in seed_names and plan.area != AREA_SEED:
                     continue

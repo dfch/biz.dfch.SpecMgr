@@ -130,6 +130,15 @@ class TestBuildConfig(unittest.TestCase):
     def test_missing_oc_host_without_skip_is_a_usage_error(self) -> None:
         self.assertEqual(_usage_exit_code(["--ref", "dev"]), 2)
 
+    def test_missing_oc_host_under_area_harness_is_a_usage_error(self) -> None:
+        self.assertEqual(_usage_exit_code(["--ref", "dev", "--area", "harness"]), 2)
+
+    def test_oc_host_is_not_needed_for_an_area_without_the_opencode_part(self) -> None:
+        result = cli.build_config(["--ref", "dev", "--area", "dec"])
+
+        self.assertIsNone(result.oc_host)
+        self.assertFalse(result.skip_opencode)
+
     def test_empty_area_is_a_usage_error(self) -> None:
         self.assertEqual(_usage_exit_code(["--ref", "dev", "--skip-opencode", "--area", " "]), 2)
 
@@ -276,7 +285,8 @@ class TestMain(unittest.TestCase):
         result, output = self._main(driver=driver)
 
         self.assertEqual(result, 1)
-        self.assertIn("[load_plans] failed: PlanError: no plan for the area 'nope'", output)
+        self.assertIn("[preflight] failed: --area 'nope' is not an area of the plans", output)
+        self.assertIn("[start_environment] skipped: not run: stage preflight failed", output)
         self.assertEqual(driver.calls, [])
 
     def test_default_driver_is_claude_code_in_the_run_container(self) -> None:

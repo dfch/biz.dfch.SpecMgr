@@ -129,6 +129,8 @@ class TestCommandConstruction(_EnvironmentCase):
 
         self.assertEqual(_values_after(result, "--network"), [f"{_PREFIX}-net"])
         self.assertEqual(_value_after(result, "--network-alias"), "plantuml")
+        self.assertEqual(_value_after(result, "--memory"), environment.PLANTUML_MEMORY_LIMIT)
+        self.assertEqual(_value_after(result, "--pids-limit"), str(environment.PLANTUML_PIDS_LIMIT))
         self.assertEqual(result[-1], DEFAULT_PLANTUML_IMAGE)
         self.assertNotIn("--env-file", result)
         self.assertNotIn("--publish", result)

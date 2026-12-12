@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: review
+status: progress
 type: feat
-updated: '2026-12-12T20:24:39.374+01:00'
+updated: '2026-12-12T20:10:54.000Z'
 version: 1.0.0
 ---
 
@@ -131,7 +131,7 @@ Agent calls (spike): the `system`/`init` event carries `claude_code_version`, th
 
 Plan files: one TOML file per area with an ordered list of steps. A step has an id, the instruction text for the agent, the item it exercises (tool, resource URI, prompt or CLI command), and an expected result as a machine-checkable expression over the actual value (for example: is an error and the text contains a string; a JSON field equals a value; an exit code). A step whose expected result is an error says so in its instruction text, because the agent otherwise reports the expected error as a failure (spike). The agent ends each call with one JSON object per line, `{"step", "result", "actual"}`. The preamble keeps the rule to make one call at a time and tells the agent that the PASS or FAIL it reports is about the step's result only, never about its own procedure (Phase 250, 2026-11-30). The check matches steps to transcript calls in order: step k is the next call of its declared item after the match of step k-1.
 
-Areas and ownership: `seed` first; then one area per whole-body domain (its own tools and `specmgr://<d>/...` resources, the lifecycle through the generic tools, and its parse-failure steps); `i18n` (`list_languages`, `check_translation_drift`, variants for the 13 language-aware domains); `references-diagrams` (`list_references`, the two reference-diagram tools, the `uc` diagram tools); `general` (the generic tools `update`, `edit`, `set_status`, `set_classification`, `delete`, `validate`, plus `mdformat` and the remaining cross-cutting tools); `similarity`; `plantuml` (`validate_plantuml`, `plantuml_encode`, the `uc` PlantUML template and example tools); `resources` (the cross-cutting resources and the resource template); `cli`; `transports`; `harness`; `prompts` last (every registered prompt). Every registered item is owned by exactly one area, assigned in the plan files; an item that no plan file owns fails the `load_plans` stage (the stage after the discovery, still before any agent call) and is named. Under `--area`, the seed area and that area run, with the coverage check over that area's items and the ACC-014 proof that belongs to it.
+Areas and ownership: `seed` first; then one area per whole-body domain (its own tools and `specmgr://<d>/...` resources, the lifecycle through the generic tools, and its parse-failure steps); `i18n` (`list_languages`, `check_translation_drift`, variants for the 14 language-aware domains); `references-diagrams` (`list_references`, the two reference-diagram tools, the `uc` diagram tools); `general` (the generic tools `update`, `edit`, `set_status`, `set_classification`, `delete`, `validate`, plus `mdformat` and the remaining cross-cutting tools); `similarity`; `plantuml` (`validate_plantuml`, `plantuml_encode`, the `uc` PlantUML template and example tools); `resources` (the cross-cutting resources and the resource template); `cli`; `transports`; `harness`; `prompts` last (every registered prompt). Every registered item is owned by exactly one area, assigned in the plan files; an item that no plan file owns fails the `load_plans` stage (the stage after the discovery, still before any agent call) and is named. Under `--area`, the seed area and that area run, with the coverage check over that area's items and the ACC-014 proof that belongs to it.
 
 Parse-failure steps: `plans/fixtures/` holds one broken document per whole-body domain, each with a fixed id. The step creates the English shard directory `docs/<d>/en/ba/` of the sharded layout of feat-245 (every fixed id starts with `baddc0de`; `feat`: the feature base directory) and copies the fixture into it with the agent's shell, calls `get_<d>`, `list_<d>` and the generic mutation tools, and removes exactly that file with `rm` (the `delete` tool cannot resolve a broken document). For `feat` the step calls `get_feat` before `list_feat` (DEC 3982712a). A fixture that is left behind fails the leftover check, which looks for the fixed ids.
 
@@ -233,6 +233,13 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [x] Task 280.160: Track the remaining review points: open a GitHub issue for G2 (c) (every raised usage error is logged at ERROR level with a traceback; G2 (b) is #282); add S4 (the egress proxy's uncaught over-long header line) as a Phase 400 task. Done 2026-12-04: issue #290, Task 400.190.
 - [x] Task 280.170: Gate and runs: ruff, vulture, the full pytest suite on the merged code; re-run ACC-005 on the sharded layout (`--area dec --skip-opencode` against a throwaway local commit with an injected defect, never pushed; review finding G3); a full real run against the merged HEAD (expected `pass`; its record replaces the one of Task 270.180 as the record to commit); `--area harness` against `dev` HEAD (expected: fail on `opencode_harness` only if `dev` still lacks the `doc-repairer` fix, else pass). Done 2026-12-04: full run `20261204T082143Z` pass (record `results/2026-12-04-6090cb70.json`); ACC-005 re-run fail as expected; `dev` fails on `opencode_harness` only; see Updates.
 
+#### Phase 290: Findings of the feature review of 2026-12-06 (before the pull request)
+
+- [x] Task 290.100: Fix the review findings in the code: G1 (an area call without a result event no longer stops the later areas; it is a failed call), G3 (an `--area` not in `plans/index.toml` fails the preflight, before any clone or container), G4 (the leftover check also knows the `repair` fixture `baddc0de-0277-4000-8000-0000000000f1`), S1 (a seed row without a declared attribute fails the seed resolution instead of an empty value), S3 (the PlantUML sidecar gets `--memory 1g --pids-limit 512`), I1 (`--oc-host` is required and probed only for a full run or `--area harness`); each with a unit test. S2 is not changed (the tests use the stdio default). Done 2026-12-06.
+- [x] Task 290.110: G2 and D4 (owner decision 2026-12-06: enforce the transcript): a prompt step's outcome is its `RESULT:` line and its transcript (REQ-007, ACC-016). A prompt step gains `transcript` requirements (a tool call of one of the named tools, on the call's server, whose result satisfies every expression; `{{result.id}}` is the id of the `RESULT:` line, allowed only there); `check_prompt_step` checks them over the prompt call's own tool calls; all 39 prompt steps have them (56 requirements), pinned by `test_shipped_plans.py`; the harness README, the `prompts.toml` header and the `judge_step` docstring say so. Done 2026-12-06.
+- [x] Task 290.120: Fix the review findings in the documents: D1 (Design Notes: 14 language-aware domains), D2 (the CHANGELOG entry names no bundle file count), D3 (the conftest docstring lists four responsibilities). Done 2026-12-06.
+- [ ] Task 290.130: A full real run against the branch HEAD to confirm the new `transcript` requirements of the `prompts` area against the real prompt flows (expected `pass`; a requirement that fails on a correct flow is fixed in `plans/prompts.toml`, not relaxed in the code); its record replaces `results/2026-12-12-9dd6bc44.json`. I2 and I3 of the review stay open as improvements (Phase 400 candidates).
+
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
 - [ ] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010].
@@ -250,7 +257,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-12**: implementation complete; Phases 100 to 280 are done. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features. `dev` v0.40.0 (feat-298, the French table) is merged. The full run against `9dd6bc44` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-9dd6bc44.json` replaces the record of `6090cb70`. Next: the review and merge of PR #293.
+**As of 2026-12-12**: implementation complete; Phases 100 to 280 are done. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features. `dev` v0.40.0 (feat-298, the French table) is merged. The full run against `9dd6bc44` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-9dd6bc44.json` replaces the record of `6090cb70`. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`) is done except its full real run (Task 290.130): every prompt step is now checked against its transcript as well as its `RESULT:` line (Task 290.110), which the run of `9dd6bc44` predates. Next: the run of Task 290.130, then the review and merge of PR #293.
 
 ### Blockers
 
@@ -259,6 +266,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 20:10:54.000Z - Review of 2026-12-06 fixed; prompt steps checked against the transcript
+
+The `feat-reviewer` review of `64f76582..f73fb5f2` found nothing blocking: G1 to G4, D1 to D4, S1 to S3, I1 to I3, P1 to P9. Phase 290 fixes G1, G3, G4, S1, S3, I1 and D1 to D3 (S2 needs no change). For G2 the owner decided to enforce the transcript: every prompt step now also requires the tool calls behind its `RESULT:` line (Task 290.110), so a `RESULT:` line alone no longer passes. The harness tests pass (863), ruff and vulture are clean. The new requirements are written from the tools' result models, not yet from a real run of the prompts: Task 290.130 (a full real run) is open. The fixes were made on `f73fb5f2` and carried onto `88a4cdb9` (Phase 400 follow-ups, the run of `9dd6bc44`, `dev` with feat-240); they overlap with none of Tasks 400.140 to 400.190.
 
 #### 2026-12-12 19:23:49.000Z - Full run against 9dd6bc44 passes; the repair step's copy command quoted
 
