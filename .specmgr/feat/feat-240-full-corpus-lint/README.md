@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: review
 type: feat
-updated: '2026-12-12T17:58:28.225+01:00'
+updated: '2026-12-12T18:16:03.000+01:00'
 version: 1.0.0
 ---
 
@@ -43,8 +43,8 @@ Measured on 2026-12-12 on the primary dev machine: `specmgr lint --all` over the
 
 - [x] ACC-001: `.github/workflows/ci.yml` has a `lint-corpus` job whose `if:` admits exactly `push` to `refs/heads/dev` and `workflow_dispatch`, with `timeout-minutes`, and whose step runs `specmgr lint --all` on Python 3.13.13 (REQ-001, REQ-002, REQ-003).
 - [x] ACC-002: The workflow's concurrency group contains `github.event_name`, and `cancel-in-progress` is false for `refs/heads/dev` and true elsewhere (REQ-011).
-- [ ] ACC-003: A manual run of the workflow on the feature branch runs the `lint-corpus` job, which ends green with a `summary: linted=N failed=0` line; the pull-request run of the same branch shows the job as skipped, and `gh pr checks <n>` exits 0 once every other check has passed (REQ-002, REQ-003).
-- [ ] ACC-004: A manual run on a throw-away scratch branch with one unparseable document (never merged, deleted afterwards) ends with a red `lint-corpus` job whose log carries the document's path, its parse error and its repair pointer; the same commit locally gives `specmgr lint --all` exit 1 (REQ-004).
+- [x] ACC-003: A manual run of the workflow on the feature branch runs the `lint-corpus` job, which ends green with a `summary: linted=N failed=0` line; the pull-request run of the same branch shows the job as skipped, and `gh pr checks <n>` exits 0 once every other check has passed (REQ-002, REQ-003).
+- [x] ACC-004: A manual run on a throw-away scratch branch with one unparseable document (never merged, deleted afterwards) ends with a red `lint-corpus` job whose log carries the document's path, its parse error and its repair pointer; the same commit locally gives `specmgr lint --all` exit 1 (REQ-004).
 - [x] ACC-005: `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]`, and a `specmgr-corpus-sweep` hook (the last hook of the file) with `stages: [pre-push]`, `always_run: true` and `pass_filenames: false` (REQ-005, REQ-009, REQ-010).
 - [x] ACC-006: A local walkthrough against a local bare remote (never `origin`): `uv run --frozen pre-commit install` reports that it installed `.git/hooks/pre-push`; a push of a non-`dev` branch skips the sweep; a push of `HEAD` to `dev` runs it; a push of another commit to `dev` is refused with the REQ-007 message; `SKIP=specmgr-corpus-sweep` skips it; a `.env` that points `SPECMGR_DOCS_DIR` elsewhere does not change what is swept (REQ-005 to REQ-008, REQ-010, REQ-012).
 - [x] ACC-007: The amended REQ-011 pin passes on the new configuration and fails when a sweep invocation is added to the pull-request step, to any pre-commit-stage hook, or to any file under `tests/` (REQ-013).
@@ -200,15 +200,15 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 #### Phase 140: Verification and close-out
 
 - [x] Task 140.100: Full local quality gate (ACC-010) and `specmgr lint --all` green.
-- [ ] Task 140.110: Push the branch, open the pull request (closes #240), run the workflow manually on the branch, and record ACC-003: the job green on the manual run, skipped on the pull-request run, and the exit code of `gh pr checks <n>` once every other check has passed. If a skipped check makes it exit non-zero, stop and fix `wait_for_pr_checks` before merge.
-- [ ] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
+- [x] Task 140.110: Push the branch, open the pull request (closes #240), run the workflow manually on the branch, and record ACC-003: the job green on the manual run, skipped on the pull-request run, and the exit code of `gh pr checks <n>` once every other check has passed. If a skipped check makes it exit non-zero, stop and fix `wait_for_pr_checks` before merge.
+- [x] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
 - [ ] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-12**: Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`). Task 140.100 done (uncommitted): the full local quality gate (ACC-010) and `specmgr lint --all` are green; ACC-001, ACC-002 and ACC-005 to ACC-010 are checked. Next: Tasks 140.110 to 140.130 (push, pull request, manual workflow runs for ACC-003/ACC-004, post-merge close-out). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`). PR #302 (closes #240) is open against `dev`. Tasks 140.110 (ACC-003) and 140.120 (ACC-004) are done; every acceptance criterion is checked. Remaining: Task 140.130 only, after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -217,6 +217,18 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 17:16:03.000Z - Tasks 140.110 and 140.120 done: ACC-003 and ACC-004 verified on GitHub
+
+- Task 140.110: branch pushed, PR #302 opened against `dev` (https://github.com/dfch/biz.dfch.SpecMgr/pull/302, "Closes #240"), head `66d338de`.
+- ACC-003, manual run: `gh workflow run "Lint and Test" --ref feat-240-full-corpus-lint` (accepted although `dev`'s `ci.yml` has no `workflow_dispatch` yet) gave run 49000855991, event `workflow_dispatch`, conclusion success; `lint-corpus` (job 150717033271), build 3.11/3.12/3.13 and `plantuml-parser` all success. `lint-corpus` log: `summary: linted=194 failed=0 skipped=0 layout=0`.
+- ACC-003, pull-request run: run 49000849112, event `pull_request`, conclusion success; `lint-corpus` skipped (job 150717005724), every other job success.
+- ACC-003, release gate: `gh pr checks 302` (gh 2.4.0) lists `lint-corpus` as `skipping` and exits 0 once every other check passed, so `wait_for_pr_checks` needs no fix.
+- Task 140.120 / ACC-004: scratch branch `scratch/feat-240-acc004-broken-doc`, commit `b3ae1668` (on `66d338de`, committed with `--no-verify`), removed the mandatory `## Level` section (3 lines) from `docs/req/en/10/10b78b36-abad-4bfe-9281-f75677ff7d09-verification-case-record-document-management.md`.
+- ACC-004, local: `uv run --frozen --all-extras specmgr lint --all` in a temporary worktree exited 1 with `✗ docs/req/en/10/10b78b36-...-verification-case-record-document-management.md (req): Requirement > Level: expected Level (heading 'Level'), found no match; ...`, `repair via: /repair req 10b78b36-abad-4bfe-9281-f75677ff7d09` and `summary: linted=194 failed=1 skipped=0 layout=0`.
+- ACC-004, manual run: run 49001300769 on the scratch branch, `lint-corpus` job 150718448329 conclusion failure; its log carries the same `✗` line, the same repair pointer, `summary: linted=194 failed=1 skipped=0 layout=0` and `##[error]Process completed with exit code 1.` The rest of that run was cancelled after the job result was recorded.
+- Clean-up: the scratch branch was deleted on `origin` and locally and the temporary worktree removed; never merged.
+- Note: gh 2.4.0 has no `jobs` JSON field on `gh run view`; job details were read with `gh api repos/dfch/biz.dfch.SpecMgr/actions/runs/<id>/jobs`.
 
 #### 2026-12-12 16:57:35.712Z - Task 140.100 done: full local gate and full sweep green
 
@@ -337,4 +349,9 @@ Owner decision. A nightly-only run finds a defect up to a day late and without t
 
 - Issue #240: https://github.com/dfch/biz.dfch.SpecMgr/issues/240 (rescoping comment 2026-12-12).
 - Issue #218 / FEAT feat-218-in-tree-spec-artifact-parseability-gate (the `specmgr lint` command).
+- PR #302: https://github.com/dfch/biz.dfch.SpecMgr/pull/302 (closes #240, open against `dev`).
 - e5b1b0fc: first plan commit.
+- 0758c2a6: Phases 100 to 120 (CI job, pre-push hook, pins).
+- 817717b5: Phase 130 (AGENTS, README, CHANGELOG, DEC 9c687bb1).
+- 4bdedff3: Task 140.100 record (local gate and full sweep).
+- 66d338de: status set to `review`.
