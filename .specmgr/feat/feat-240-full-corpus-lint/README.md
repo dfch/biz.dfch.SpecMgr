@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
-status: review
+status: done
 type: feat
-updated: '2026-12-12T20:10:15.000+01:00'
+updated: '2026-12-12T21:06:02.000+01:00'
 version: 1.0.0
 ---
 
@@ -206,7 +206,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 - [x] Task 140.100: Full local quality gate (ACC-010) and `specmgr lint --all` green.
 - [x] Task 140.110: Push the branch, open the pull request (closes #240), run the workflow manually on the branch, and record ACC-003: the job green on the manual run, skipped on the pull-request run, and the exit code of `gh pr checks <n>` once every other check has passed. If a skipped check makes it exit non-zero, stop and fix `wait_for_pr_checks` before merge.
 - [x] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
-- [ ] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`.
+- [x] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`. Done 2026-12-12: run 49018866727 on squash `93d4995b`, `lint-corpus` green (`linted=194 failed=0 skipped=0 layout=0`).
 
 #### Phase 150: Review fixes
 
@@ -243,7 +243,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 ### Current Status
 
-**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) committed and pushed (`bea82552`); Task 150.230 (the owner's safe variant of E2) committed and pushed (`4161cfbf`). Phase 160 (second review fixes D1 to D4, G1, G2, S1, I1 to I3) is done: planned in `c7a147dc`, implemented in the Phase 160 implementation commit, both not yet pushed. Only Task 140.130 remains, after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Closed out to `done`. PR #302 was merged to `dev` as squash `93d4995b` (tree identical to the branch head `ad977665`); GitHub issue #240 is closed. The first push-to-`dev` run of "Lint and Test" on `93d4995b` (run 49018866727) ran the `lint-corpus` job green (`linted=194 failed=0 skipped=0 layout=0`), which completes Task 140.130. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Blockers
 
@@ -252,6 +252,14 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12T20:06:02.000Z - Closeout: PR #302 merged to dev, status review -> done, issue #240 closed
+
+- Merge: `gh pr view 302` reports `MERGED`, squash `93d4995b38d6d34dafdaeb027507593e075efed8`; `git ls-remote origin dev` showed `93d4995b` at the tip; `git diff ad977665 93d4995b --stat` was empty (the squash carries the branch head's tree).
+- Task 140.130: the push to `dev` started "Lint and Test" run 49018866727 on `93d4995b`; its `lint-corpus` job ran 2026-12-12 19:53:24Z to 19:56:54Z (about 3.5 minutes) and passed with `summary: linted=194 failed=0 skipped=0 layout=0`. `plantuml-parser` and `build (3.13)` were green at the time of this record; `build (3.11)` and `build (3.12)` were still running.
+- Gate attribution: the branch `feat-240-full-corpus-lint` matches the folder id exactly, so the release precheck attributes PR #302 to this folder.
+- After Phase 160, `ad977665` reflowed the README.md pre-push paragraph and named feat-218 as the origin in the `tests/_shell_lines.py` docstring (no behaviour change).
+- The PR was merged by the agent session on the owner's explicit instruction (SOP 1e6d965c names the merge a user action; deviation reported to the owner).
 
 #### 2026-12-12 19:10:15.000Z - Phase 160 done: second review fixes
 
@@ -452,4 +460,6 @@ Owner decision. A nightly-only run finds a defect up to a day late and without t
 - bea82552: Phase 150 (post-implementation review fixes).
 - 4161cfbf: Task 150.230 (whole-history push to `dev` of a commit other than `HEAD` refused).
 - c7a147dc: Phase 160 plan (second review fixes).
-- Phase 160 implementation commit: `fix(feat-240): apply second review findings (Phase 160)` (the commit that carries this line).
+- 8c1c8461: Phase 160 implementation (second review fixes).
+- ad977665: README.md reflow and `tests/_shell_lines.py` docstring origin.
+- 93d4995b: squash merge of PR #302 into `dev`.
