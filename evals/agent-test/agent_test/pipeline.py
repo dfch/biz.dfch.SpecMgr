@@ -38,8 +38,9 @@ checks of `checks.py` and `container_checks.py`, before the teardown,
 because several need the running container), `teardown`,
 `final_checks` (the host repository unchanged, after the teardown),
 `report` (`report.md`, `report.json`, the run record, then the token
-scan over all of them) and `cleanup` (the run directory is removed
-unless `--keep-run-dir` is given; the results directory stays).
+scan over all of them) and `cleanup` (the run directory of a passing run
+is removed unless `--keep-run-dir` is given; a run that did not pass keeps
+it, Task 400.180; the results directory stays).
 `opencode_check` (after the teardown, Phase 250) runs the OpenCode
 existence check on the oc-farm host (`opencode.py`); `--skip-opencode`
 skips it, and so does `--area` of any area other than `harness`.
@@ -680,8 +681,16 @@ def stage_coverage(context: RunContext) -> StageOutcome:
     detail = f"{len(computed.covered())} of {len(computed.items)} items covered (scope: {computed.scope})"
     failing = computed.failing()
     if failing:
-        names = _named([f"{item.kind} {item.item}" for item in failing])
-        result = StageOutcome(STATUS_FAILED, f"{detail}; never exercised: {names}")
+        never = [f"{item.kind} {item.item}" for item in failing if not item.other_areas]
+        elsewhere = [
+            f"{item.kind} {item.item} (by {', '.join(item.other_areas)}, owner {item.owner})"
+            for item in failing
+            if item.other_areas
+        ]
+        parts = [f"never exercised: {_named(never)}"] if never else []
+        if elsewhere:
+            parts.append(f"exercised only outside the owning area: {_named(elsewhere)}")
+        result = StageOutcome(STATUS_FAILED, f"{detail}; {'; '.join(parts)}")
         return result
     tolerated = len(computed.missing())
     if tolerated:
@@ -807,11 +816,14 @@ def report_input(context: RunContext, verdict: str) -> report.ReportInput:
     opencode_summary = state.get(STATE_OPENCODE)
     base = check_context(context)
     keep = context.config.keep_run_dir
+    preflight_data = state.get(STATE_PREFLIGHT)
+    harness_tree = preflight_data.get("harness_tree") if isinstance(preflight_data, dict) else None
     result = report.ReportInput(
         run_id=context.run_id,
         config=context.config,
         verdict=verdict,
         commit_sha=base.commit_sha,
+        harness_tree=dict(harness_tree) if isinstance(harness_tree, dict) else None,
         started_utc=str(state.get(STATE_STARTED_UTC) or ""),
         ended_utc=_utc_now(),
         wall_time_s=time.monotonic() - started if isinstance(started, float) else 0.0,
@@ -829,9 +841,31 @@ def report_input(context: RunContext, verdict: str) -> report.ReportInput:
         image_ids=dict(image_ids) if isinstance(image_ids, dict) else {},
         variables=list(live.variables) if isinstance(live, environment.Environment) else [],
         versions=dict(versions) if isinstance(versions, dict) else {},
-        run_dir_policy="kept (--keep-run-dir)" if keep else "removed after the report (the results directory stays)",
+        run_dir_policy=run_dir_policy(keep, verdict),
         opencode=dict(opencode_summary) if isinstance(opencode_summary, dict) else None,
     )
+    return result
+
+
+def run_dir_policy(keep: bool, verdict: str) -> str:
+    """Return what happens to the run directory after the report (Task 400.180).
+
+    Args:
+        keep: The value of `--keep-run-dir`.
+        verdict: The verdict of the run.
+
+    Returns:
+        The policy text of the report: kept for `--keep-run-dir` and for
+        every verdict but `pass` (the raw evidence survives), else removed.
+    """
+    assert isinstance(keep, bool), type(keep)
+    assert isinstance(verdict, str), type(verdict)
+    if keep:
+        result = "kept (--keep-run-dir)"
+    elif verdict != VERDICT_PASS:
+        result = f"kept (the run did not pass: {verdict})"
+    else:
+        result = "removed after the report (the results directory stays)"
     return result
 
 
@@ -878,6 +912,7 @@ def stage_report(context: RunContext) -> StageOutcome:
     leaked = scanned.status == checkbase.CHECK_FAILED
     if leaked:
         data.verdict = VERDICT_FAIL
+        data.run_dir_policy = run_dir_policy(context.config.keep_run_dir, data.verdict)
         found = scanned.data.get("files_with_the_token")
         if record is not None and isinstance(found, dict) and record.name in found:
             record.unlink(missing_ok=True)
@@ -897,11 +932,13 @@ def stage_report(context: RunContext) -> StageOutcome:
 
 
 def stage_cleanup(context: RunContext) -> StageOutcome:
-    """Remove the run directory after the report, unless `--keep-run-dir` is given.
+    """Remove the run directory after the report of a passing run, unless `--keep-run-dir` is given.
 
     The results directory (transcripts, check results, report) stays.
-    The directory is kept when the report was not written. A failed
-    removal is a `warning`: it does not change the verdict.
+    The directory is kept when the report was not written, and when the
+    run did not pass (`fail`, `incomplete`, `pass-with-review`), so the raw
+    evidence survives (Task 400.180). A failed removal is a `warning`: it
+    does not change the verdict.
     """
     assert isinstance(context, RunContext), type(context)
     if context.config.keep_run_dir:
@@ -909,6 +946,11 @@ def stage_cleanup(context: RunContext) -> StageOutcome:
         return result
     if not isinstance(context.state.get(STATE_REPORT_PATHS), dict):
         result = StageOutcome(STATUS_SKIPPED, "the report was not written, so the run directory is kept")
+        return result
+    stage_results = context.state.get(STATE_STAGE_RESULTS)
+    verdict = _verdict(stage_results if isinstance(stage_results, list) else [], _step_verdicts(context))
+    if verdict != VERDICT_PASS:
+        result = StageOutcome(STATUS_SKIPPED, f"the run did not pass ({verdict}); {context.run_dir} is kept")
         return result
     if not context.run_dir.exists():
         result = StageOutcome(STATUS_SKIPPED, "no run directory")

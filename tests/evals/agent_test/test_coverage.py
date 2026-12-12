@@ -57,6 +57,23 @@ _SURFACE = surface.Surface(
 )
 
 
+def _without_call(tmp: Path, source: Path, needle: str) -> Path:
+    """Write a copy of a transcript without the call (and result) that contains a text."""
+    events = read_events(source)
+    ids = {
+        block["id"]
+        for event in events
+        if event.get("type") == "assistant"
+        for block in event["message"]["content"]  # type: ignore[index]
+        if block.get("type") == "tool_use" and needle in json.dumps(block)
+    }
+    assert ids, needle
+    kept = [event for event in events if not any(tool_use_id in json.dumps(event) for tool_use_id in ids)]
+    result = tmp / f"without-{len(list(tmp.iterdir()))}.ndjson"
+    result.write_text("".join(json.dumps(event) + "\n" for event in kept), encoding="utf-8")
+    return result
+
+
 class _CoverageCase(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="agent-test-coverage-")
@@ -84,19 +101,8 @@ class _CoverageCase(unittest.TestCase):
 
     def _without_call(self, source: Path, needle: str) -> Path:
         """Write a copy of a transcript without the call (and result) that contains a text."""
-        events = read_events(source)
-        ids = {
-            block["id"]
-            for event in events
-            if event.get("type") == "assistant"
-            for block in event["message"]["content"]  # type: ignore[index]
-            if block.get("type") == "tool_use" and needle in json.dumps(block)
-        }
-        self.assertTrue(ids, needle)
-        kept = [event for event in events if not any(tool_use_id in json.dumps(event) for tool_use_id in ids)]
-        target = self.tmp / f"without-{len(list(self.tmp.iterdir()))}.ndjson"
-        target.write_text("".join(json.dumps(event) + "\n" for event in kept), encoding="utf-8")
-        return target
+        result = _without_call(self.tmp, source, needle)
+        return result
 
 
 class TestComputeCoverage(_CoverageCase):
@@ -192,12 +198,14 @@ class TestComputeCoverage(_CoverageCase):
 
         self.assertEqual([(item.kind, item.item) for item in result.missing()], [("prompt", "create_dec")])
 
-    def test_a_tool_call_inside_a_prompt_call_counts_for_the_tool_not_for_another_prompt(self) -> None:
+    def test_a_tool_call_inside_a_prompt_call_is_recorded_for_the_tool_not_for_another_prompt(self) -> None:
         result = coverage.compute_coverage(_SURFACE, self.plan_set, self._evidence(areas=("prompts",)))
 
-        self.assertEqual(
-            [(item.kind, item.item) for item in result.covered()], [("tool", "create_dec"), ("prompt", "create_dec")]
-        )
+        # the tool call is recorded for `create_dec`, but it counts only for its owner `seed` (Task 400.150)
+        self.assertEqual([(item.kind, item.item) for item in result.covered()], [("prompt", "create_dec")])
+        tool = next(item for item in result.items if (item.kind, item.item) == ("tool", "create_dec"))
+        self.assertEqual([entry.call for entry in tool.exercised], ["prompts.create_dec"])
+        self.assertEqual(tool.other_areas, ("prompts",))
 
     def test_built_in_tools_never_count(self) -> None:
         wider = dataclasses.replace(_SURFACE, tools=(*_SURFACE.tools, "ToolSearch", "Bash", "ReadMcpResourceTool"))
@@ -230,6 +238,27 @@ class TestComputeCoverage(_CoverageCase):
 
         self.assertEqual([(item.item, item.covered) for item in result.items], [("create_dec", True)])
 
+    def test_an_item_exercised_only_by_another_area_is_missing_and_names_that_area(self) -> None:
+        # Task 400.150: `create_dec` is owned by `seed`; without the seed call only the
+        # `prompts` call exercised it, which does not count.
+        result = coverage.compute_coverage(_SURFACE, self.plan_set, self._evidence(areas=("dec", "prompts")))
+
+        create = next(item for item in result.items if item.item == "create_dec" and item.kind == "tool")
+        self.assertFalse(create.covered)
+        self.assertEqual(create.other_areas, ("prompts",))
+        self.assertFalse(result.ok)
+        self.assertEqual([(item.kind, item.item) for item in result.failing()], [("tool", "create_dec")])
+        self.assertEqual(
+            result.to_json()["failing"],
+            [{"kind": "tool", "item": "create_dec", "owner": "seed", "exercised_only_by": ["prompts"]}],
+        )
+
+    def test_an_item_without_an_owner_counts_for_any_area(self) -> None:
+        unowned = coverage.ItemCoverage("tool", "delete", None, (coverage.Exercise("dec", "dec", "specmgr", None),))
+
+        self.assertTrue(unowned.covered)
+        self.assertEqual(unowned.other_areas, ())
+
     def test_a_missing_item_without_an_owner_fails_only_while_the_ownership_is_enforced(self) -> None:
         wider = dataclasses.replace(_SURFACE, tools=(*_SURFACE.tools, "delete"))
 
@@ -248,10 +277,18 @@ class TestComputeCoverage(_CoverageCase):
 
         self.assertFalse(result["ok"])
         self.assertEqual(result["counts"], {"in_scope": 8, "covered": 7, "missing": 1, "failing": 1})
-        self.assertEqual(result["failing"], [{"kind": "prompt", "item": "create_dec", "owner": "prompts"}])
+        self.assertEqual(
+            result["failing"],
+            [{"kind": "prompt", "item": "create_dec", "owner": "prompts", "exercised_only_by": []}],
+        )
         self.assertEqual(
             result["kinds"]["prompt"],
-            {"registered": 1, "in_scope": 1, "covered": [], "missing": [{"item": "create_dec", "owner": "prompts"}]},
+            {
+                "registered": 1,
+                "in_scope": 1,
+                "covered": [],
+                "missing": [{"item": "create_dec", "owner": "prompts", "exercised_only_by": []}],
+            },
         )
         self.assertEqual(
             result["kinds"]["cli"]["covered"][0],
@@ -432,7 +469,9 @@ class TestScriptedStages(_StageCase):
             "8 of 9 items covered (scope: all); 1 missing items have no owner (ownership not enforced)",
         )
         document = self._json(sut, "coverage.json")
-        self.assertEqual(document["kinds"]["tool"]["missing"], [{"item": "delete", "owner": None}])
+        self.assertEqual(
+            document["kinds"]["tool"]["missing"], [{"item": "delete", "owner": None, "exercised_only_by": []}]
+        )
         self.assertFalse(document["enforce_ownership"])
 
     def test_a_long_ownership_failure_is_shortened_in_the_detail_but_whole_in_the_file(self) -> None:
@@ -468,6 +507,21 @@ class TestScriptedStages(_StageCase):
         self.assertEqual(verdicts["prompts.create_dec"].verdict, "fail")
         self.assertEqual(verdicts["dec.get"].verdict, "pass")
 
+    def test_an_item_exercised_only_outside_its_owning_area_fails_the_coverage_stage_and_is_named(self) -> None:
+        seed = stub_transcripts()["seed.ndjson"]
+        without = _without_call(self.tmp, seed, "mcp__specmgr__create_dec")
+        self.driver = StubDriver(_PASS, {**stub_transcripts(), "seed.ndjson": without})
+        sut = self._context()
+
+        result = self._run(sut)
+
+        self.assertEqual(result["coverage"].status, pipeline.STATUS_FAILED)
+        self.assertEqual(
+            result["coverage"].detail,
+            "7 of 8 items covered (scope: all); exercised only outside the owning area: "
+            "tool create_dec (by prompts, owner seed)",
+        )
+
     def test_an_owned_item_whose_step_is_removed_from_the_plan_fails_the_run_and_is_named(self) -> None:
         # ACC-003: the `dec` plan still owns `diagram uc`, but its only step is gone; the
         # transcript still has the Bash call, which counts for no step and so for no item.
@@ -484,7 +538,7 @@ class TestScriptedStages(_StageCase):
         )
         self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
         missing = self._json(sut, "coverage.json")["kinds"]["cli"]["missing"]
-        self.assertEqual(missing, [{"item": "diagram uc", "owner": "dec"}])
+        self.assertEqual(missing, [{"item": "diagram uc", "owner": "dec", "exercised_only_by": []}])
 
     def test_area_runs_the_seed_and_that_area_with_the_coverage_limited_to_its_items(self) -> None:
         sut = self._context(area="dec")

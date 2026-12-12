@@ -449,6 +449,52 @@ class TestReportStage(_PipelineCase):
         self.assertEqual(len(record["calls"]), 3)
         self.assertNotIn(str(self.tmp), json.dumps(record))
         self.assertEqual(sut.state[pipeline.STATE_SUMMARY][0], "=== PASS === full run: all 3 areas")
+        self.assertEqual(document["run_dir"], "removed after the report (the results directory stays)")
+
+    def test_the_report_and_the_record_state_the_harness_tree(self) -> None:
+        # Task 400.160: the plans directory of the stub run is `<tmp>/plans`, so the harness tree is `<tmp>`
+        sut = self._context(StubDriver(_PASS, stub_transcripts()))
+        sut.host.git_status[self.tmp.name] = "?? plans/new.toml\n"  # type: ignore[attr-defined]
+
+        self._run(sut)
+
+        expected = {"commit": FAKE_SHA, "uncommitted_changes": True}
+        document = json.loads((sut.results_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["harness_tree"], expected)
+        self.assertEqual(self._record()["harness_tree"], expected)
+        markdown = (sut.results_dir / "report.md").read_text(encoding="utf-8")
+        self.assertIn(f"- Harness tree (the plans): commit `{FAKE_SHA}`, with uncommitted changes", markdown)
+
+    def test_a_run_that_does_not_pass_keeps_the_run_directory(self) -> None:
+        # Task 400.180: `fail` (here), `incomplete` and `pass-with-review` keep the raw evidence
+        def broken(context: pipeline.RunContext) -> pipeline.StageOutcome:
+            return pipeline.StageOutcome(pipeline.STATUS_FAILED, "broken")
+
+        sut = self._context(StubDriver(_PASS, stub_transcripts()))
+        stages = pipeline.replace_stage(stub_stages(), pipeline.STAGE_CHECKS, broken)
+
+        result = self._run(sut, stages)
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_FAIL)
+        cleanup = self._statuses(result)["cleanup"]
+        self.assertEqual(cleanup.status, pipeline.STATUS_SKIPPED)
+        self.assertIn("the run did not pass (fail)", cleanup.detail)
+        self.assertTrue(sut.run_dir.is_dir())
+        document = json.loads((sut.results_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["run_dir"], "kept (the run did not pass: fail)")
+
+    def test_the_run_directory_policy_per_verdict(self) -> None:
+        cases = {
+            (False, pipeline.VERDICT_PASS): "removed after the report (the results directory stays)",
+            (False, pipeline.VERDICT_FAIL): "kept (the run did not pass: fail)",
+            (False, pipeline.VERDICT_INCOMPLETE): "kept (the run did not pass: incomplete)",
+            (False, pipeline.VERDICT_PASS_WITH_REVIEW): "kept (the run did not pass: pass-with-review)",
+            (True, pipeline.VERDICT_PASS): "kept (--keep-run-dir)",
+            (True, pipeline.VERDICT_FAIL): "kept (--keep-run-dir)",
+        }
+        for (keep, verdict), expected in cases.items():
+            with self.subTest(keep=keep, verdict=verdict):
+                self.assertEqual(pipeline.run_dir_policy(keep, verdict), expected)
 
     def test_keep_run_dir_keeps_the_run_directory(self) -> None:
         sut = self._context(StubDriver(_PASS, stub_transcripts()), keep_run_dir=True)
@@ -588,6 +634,9 @@ class TestDisagreementsThroughThePipeline(_PipelineCase):
         summary = sut.state[pipeline.STATE_SUMMARY]
         self.assertEqual(summary[0], "=== PASS-WITH-REVIEW === full run: all 3 areas")
         self.assertTrue(summary[1].startswith("TO REVIEW: 1 step(s)"))
+        # Task 400.180: a run to review keeps its run directory
+        self.assertEqual(statuses["cleanup"].status, pipeline.STATUS_SKIPPED)
+        self.assertTrue(sut.run_dir.is_dir())
 
     def test_a_step_to_review_never_hides_a_false_pass_in_the_same_run(self) -> None:
         old = '\\"step\\": \\"dec.get\\", \\"result\\": \\"PASS\\"'

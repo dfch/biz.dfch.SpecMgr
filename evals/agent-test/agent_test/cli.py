@@ -40,7 +40,9 @@ Options:
 - ``--keep-run-dir`` -- keep the run directory ``work/<run-id>/`` (about
   1 GB of checkouts and the data directory) after the report, for
   debugging; by default it is removed once the report and the run record
-  are written, and only ``work/<run-id>.results/`` stays.
+  of a passing run are written, and only ``work/<run-id>.results/`` stays.
+  A run that does not pass (``fail``, ``incomplete``, ``pass-with-review``)
+  always keeps it, so the raw evidence survives.
 - ``--no-enforce-ownership`` -- do not fail the run for a registered item
   that no plan file owns (the ownership check and the coverage check then
   only list such items). The enforcement is ON by default; this option is
@@ -110,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--keep-run-dir",
         action="store_true",
-        help="keep the run directory (checkouts, data) after the report, for debugging",
+        help="keep the run directory (checkouts, data) after a passing run too (a failed run keeps it anyway)",
     )
     result.add_argument(
         "--no-enforce-ownership",

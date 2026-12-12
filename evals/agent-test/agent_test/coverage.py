@@ -34,6 +34,12 @@ Built-in tools never count, and the runner's own reads never count: the
 coverage is taken from the agent's transcripts and from the calls the
 runner sent, nothing else.
 
+Coverage goes through the owner (Task 400.150): an owned item counts as
+covered only when its owning area exercised it. An item that only other
+areas exercised is `missing`, and `coverage.json` names those areas
+(`exercised_only_by`); an item without an owner counts when any area
+exercised it.
+
 Without `--area` the scope is the whole surface. With `--area` the scope
 is the items that area owns. An item in the scope that was not exercised
 is `missing`; the check fails when a missing item has an owner, and,
@@ -120,8 +126,19 @@ class ItemCoverage:
 
     @property
     def covered(self) -> bool:
-        """Return True when the item was exercised at least once."""
-        result = bool(self.exercised)
+        """Return True when the owning area exercised the item (Task 400.150).
+
+        An item without an owner counts when any area exercised it.
+        """
+        result = any(self.owner is None or entry.area == self.owner for entry in self.exercised)
+        return result
+
+    @property
+    def other_areas(self) -> tuple[str, ...]:
+        """Return the areas other than the owner that exercised the item, in order."""
+        result = tuple(
+            dict.fromkeys(entry.area for entry in self.exercised if self.owner is not None and entry.area != self.owner)
+        )
         return result
 
 
@@ -177,7 +194,11 @@ class CoverageResult:
                     for item in in_scope
                     if item.covered
                 ],
-                "missing": [{"item": item.item, "owner": item.owner} for item in in_scope if not item.covered],
+                "missing": [
+                    {"item": item.item, "owner": item.owner, "exercised_only_by": list(item.other_areas)}
+                    for item in in_scope
+                    if not item.covered
+                ],
             }
         result: dict[str, object] = {
             "ok": self.ok,
@@ -190,7 +211,10 @@ class CoverageResult:
                 "missing": len(self.missing()),
                 "failing": len(self.failing()),
             },
-            "failing": [{"kind": item.kind, "item": item.item, "owner": item.owner} for item in self.failing()],
+            "failing": [
+                {"kind": item.kind, "item": item.item, "owner": item.owner, "exercised_only_by": list(item.other_areas)}
+                for item in self.failing()
+            ],
             "kinds": kinds,
         }
         return result

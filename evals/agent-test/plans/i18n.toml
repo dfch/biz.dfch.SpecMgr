@@ -11,10 +11,13 @@
 # Then `list_languages`, `check_translation_drift` (clean, and with drift after an `edit` with `language`),
 # the other generic tools with `language`, the guard errors (a wrong language shape, a language without a
 # table, a variant without its EN source, an existing variant, `feat` is always English), and at the end the
-# 14 variants are deleted with `delete(language="de")`, so no variant is left (a `find` proves it).
-# The seed documents themselves are never changed: a variant is its own file under `docs/<d>/de/`.
+# 14 variants are deleted with `delete(language="de")`. Then one French (`fr`) round trip for `gol` (the
+# French heading table of feat-298; its headings are read as the canonical sections): `create_gol`,
+# `get_gol` and `list_gol` with `language="fr"`, and `delete(language="fr")`, so no variant of either
+# language is left (a `find` proves it; the empty `de`/`fr` language directories stay, which is harmless).
+# The seed documents themselves are never changed: a variant is its own file under `docs/<d>/<language>/`.
 area = 'i18n'
-description = 'the language variants (de) of the 14 language-aware domains, the language tools, and the feat rejection.'
+description = 'the language variants (de) of the 14 language-aware domains, one French (fr) round trip, the language tools, and the feat rejection.'
 
 [owns]
 tools = ["list_languages", "check_translation_drift"]
@@ -2444,6 +2447,104 @@ expect = [
 ]
 
 [[step]]
+id = 'i18n.create-fr-gol'
+kind = 'tool'
+item = 'create_gol'
+instruction = '''
+Call the tool create_gol with exactly these arguments and no other argument:
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+- language: "fr"
+- id: "{{seed.gol_main}}"
+<<<BEGIN CONTENT
+# Réduire la durée de formation des partenaires
+
+The company shall reduce the onboarding time of a new partner to one day.
+
+## Description
+
+The goal belongs to the partner portal of the agent test.
+
+## Priorité
+
+10
+
+## Mots-clés
+
+- agent-test
+
+## Source
+
+The management board of the agent test.
+
+## Informations complémentaires
+
+This document belongs to the data of the agent test.
+END CONTENT>>>
+'''
+expected = 'the frontmatter of the French variant: the same id as the English seed document, the type gol, the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'id', equals = '{{seed.gol_main}}' },
+  { path = 'type', equals = 'gol' },
+  { path = 'status', equals = 'draft' },
+  { path = 'classification', is_null = true },
+]
+
+[[step]]
+id = 'i18n.get-fr-gol'
+kind = 'tool'
+item = 'get_gol'
+instruction = '''
+Call the tool get_gol with exactly these arguments and no other argument:
+- id: "{{seed.gol_main}}"
+- language: "fr"
+'''
+expected = 'the parsed French variant: the shared id, the French title, and the French headings read as the canonical sections.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.gol_main}}' },
+  { path = 'body.text', equals = 'Réduire la durée de formation des partenaires' },
+  { path = 'body.priority.text', equals = 'Priority' },
+  { path = 'body.priority.value.text', equals = '10' },
+  { path = 'body.tags.text', equals = 'Tags' },
+  { path = 'body.more_information.text', contains = '## More Information' },
+]
+
+[[step]]
+id = 'i18n.list-fr-gol'
+kind = 'tool'
+item = 'list_gol'
+instruction = '''
+Call the tool list_gol with exactly these arguments and no other argument:
+- language: "fr"
+'''
+expected = 'the French listing with exactly one row: the variant, with the French title.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 1 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.gol_main}}' },
+  { path = 'results.0.title', equals = 'Réduire la durée de formation des partenaires' },
+  { path = 'results.0.path', contains = '{{run.docs_dir}}/gol/fr/{{seed.gol_main.shard}}/{{seed.gol_main}}-' },
+]
+
+[[step]]
+id = 'i18n.delete-fr-gol'
+kind = 'tool'
+item = 'delete'
+instruction = '''
+Call the tool delete with exactly these arguments and no other argument:
+- type: "gol"
+- id: "{{seed.gol_main}}"
+- language: "fr"
+'''
+expected = 'the path of the deleted French variant (the English seed document stays).'
+expect = [
+  { is_error = false },
+  { path = '', regex = '^{{run.docs_dir}}/gol/fr/{{seed.gol_main.shard}}/{{seed.gol_main}}-[a-z0-9-]+\.md$' },
+]
+
+[[step]]
 id = 'i18n.languages-after'
 kind = 'tool'
 item = 'list_languages'
@@ -2477,8 +2578,8 @@ expect = [
 [[step]]
 id = 'i18n.no-variant-left'
 kind = 'shell'
-command = "find {{run.docs_dir}} -regex '{{run.docs_dir}}/[^/]*/de/.*' -type f"
-expected = 'the exit code 0 and no output: no variant file is left.'
+command = "find {{run.docs_dir}} -regex '{{run.docs_dir}}/[^/]*/\\(de\\|fr\\)/.*' -type f"
+expected = 'the exit code 0 and no output: no variant file (de or fr) is left.'
 expect = [
   { exit_code = 0 },
   { regex = '^\s*$' },

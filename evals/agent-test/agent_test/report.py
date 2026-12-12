@@ -160,6 +160,9 @@ class ReportInput:
         config: The run configuration.
         verdict: The verdict.
         commit_sha: The commit under test, or None.
+        harness_tree: The harness tree the run is measured with (Task 400.160):
+            `commit` and `uncommitted_changes`, or None when the preflight
+            did not record it.
         started_utc: The start of the run (ISO 8601, UTC).
         ended_utc: The time of the report (ISO 8601, UTC).
         wall_time_s: The wall time of the run up to the report.
@@ -185,6 +188,7 @@ class ReportInput:
     config: RunConfig
     verdict: str
     commit_sha: str | None = None
+    harness_tree: dict[str, object] | None = None
     started_utc: str = ""
     ended_utc: str = ""
     wall_time_s: float = 0.0
@@ -432,6 +436,7 @@ def build_report(data: ReportInput) -> dict[str, object]:
         },
         "ref": config.ref,
         "commit_sha": data.commit_sha,
+        "harness_tree": dict(data.harness_tree) if data.harness_tree is not None else None,
         "started_utc": data.started_utc,
         "ended_utc": data.ended_utc,
         "wall_time_s": {
@@ -526,6 +531,7 @@ def build_run_record(report: dict[str, object]) -> dict[str, object]:
         "scope": report.get("scope"),
         "ref": report.get("ref"),
         "commit_sha": report.get("commit_sha"),
+        "harness_tree": report.get("harness_tree"),
         "started_utc": report.get("started_utc"),
         "ended_utc": report.get("ended_utc"),
         "wall_time_s": report.get("wall_time_s"),
@@ -785,6 +791,15 @@ def _failure_text(step: dict[str, object]) -> str:
     return result
 
 
+def _harness_tree_line(tree: object) -> str:
+    """Return the harness-tree line of report.md (Task 400.160)."""
+    commit = tree.get("commit") if isinstance(tree, dict) else None
+    changes = tree.get("uncommitted_changes") if isinstance(tree, dict) else None
+    state = {True: "with uncommitted changes", False: "no uncommitted changes"}.get(changes, "changes unknown")
+    result = f"- Harness tree (the plans): commit `{commit or 'unknown'}`, {state}"
+    return result
+
+
 def _coverage_line(coverage: dict[str, object] | None) -> str:
     """Return the coverage line of report.md."""
     counts = coverage.get("counts") if isinstance(coverage, dict) else None
@@ -873,6 +888,7 @@ def render_markdown(report: dict[str, object]) -> str:
     lines += [
         f"- Scope: {scope.get('statement')}",
         f"- Run: `{report.get('run_id')}`, ref `{report.get('ref')}`, commit `{report.get('commit_sha')}`",
+        _harness_tree_line(report.get("harness_tree")),
         f"- Time: {report.get('started_utc')} to {report.get('ended_utc')} (UTC), wall time {wall.get('total')} s, "
         f"of it {wall.get('agent_calls')} s in agent calls",
         f"- Versions: specmgr {versions.get('specmgr')}, "

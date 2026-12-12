@@ -136,5 +136,69 @@ class TestProxyOnLoopback(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.startswith(b"HTTP/1.1 403"))
 
 
+class _RecordingWriter:
+    """A stream writer stand-in that records what the proxy writes."""
+
+    def __init__(self) -> None:
+        self.data = b""
+        self.closed = False
+
+    def write(self, data: bytes) -> None:
+        self.data += data
+
+    async def drain(self) -> None:
+        return None
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class TestBadRequests(unittest.IsolatedAsyncioTestCase):
+    """Task 400.190: an over-long line or too many header lines get `400`."""
+
+    _LIMIT: int = 1024
+
+    async def _handle(self, request: bytes) -> _RecordingWriter:
+        reader = asyncio.StreamReader(limit=self._LIMIT)
+        reader.feed_data(request)
+        reader.feed_eof()
+        writer = _RecordingWriter()
+        with contextlib.redirect_stdout(io.StringIO()):
+            await egress_proxy.handle_client(reader, writer, frozenset({_LOOPBACK}), 443)  # type: ignore[arg-type]
+        return writer
+
+    async def test_over_long_request_line_gets_400(self) -> None:
+        request = b"CONNECT " + b"a" * (2 * self._LIMIT) + b":443 HTTP/1.1\r\n\r\n"
+
+        result = await self._handle(request)
+
+        self.assertTrue(result.data.startswith(b"HTTP/1.1 400"))
+        self.assertTrue(result.closed)
+
+    async def test_over_long_header_line_gets_400(self) -> None:
+        request = b"CONNECT 127.0.0.1:443 HTTP/1.1\r\nX: " + b"b" * (2 * self._LIMIT) + b"\r\n\r\n"
+
+        result = await self._handle(request)
+
+        self.assertTrue(result.data.startswith(b"HTTP/1.1 400"))
+
+    async def test_more_than_max_header_lines_gets_400(self) -> None:
+        headers = b"X: y\r\n" * (egress_proxy.MAX_HEADER_LINES + 1)
+        request = b"CONNECT 127.0.0.1:443 HTTP/1.1\r\n" + headers + b"\r\n"
+
+        result = await self._handle(request)
+
+        self.assertTrue(result.data.startswith(b"HTTP/1.1 400"))
+
+    async def test_max_header_lines_are_still_accepted(self) -> None:
+        headers = b"X: y\r\n" * egress_proxy.MAX_HEADER_LINES
+        request = b"GET / HTTP/1.1\r\n" + headers + b"\r\n"
+
+        result = await self._handle(request)
+
+        # the header block is complete, so the request reaches the method check
+        self.assertTrue(result.data.startswith(b"HTTP/1.1 405"))
+
+
 if __name__ == "__main__":
     unittest.main()

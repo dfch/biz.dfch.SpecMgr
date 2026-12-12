@@ -31,6 +31,7 @@ from unittest import mock
 
 from agent_test import preflight
 from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, RunConfig
+from agent_test.host import CommandResult
 
 from .conftest import FAKE_SHA, FakeHost, write_token_file
 
@@ -118,14 +119,50 @@ class TestRunPreflight(_PreflightCase):
         result = preflight.run_preflight(self._config(ref="--upload-pack=x"), host)
 
         self.assertFalse(result.ok)
-        self.assertEqual(host.commands("git"), [])
+        # only the harness-tree probe (Task 400.160) reaches git, never the ref
+        self.assertFalse(any("--upload-pack=x" in " ".join(call) for call in host.commands("git")))
 
     def test_ref_is_resolved_to_a_commit_in_the_configured_repository(self) -> None:
         host = self._host()
 
         preflight.run_preflight(self._config(), host)
 
-        self.assertEqual(host.commands("git"), [["git", "rev-parse", "--verify", "--quiet", "dev^{commit}"]])
+        self.assertIn(["git", "rev-parse", "--verify", "--quiet", "dev^{commit}"], host.commands("git"))
+
+
+class TestHarnessTree(_PreflightCase):
+    """Task 400.160: the run records the harness tree's commit and whether it has uncommitted changes."""
+
+    def test_a_clean_harness_tree_is_recorded_with_its_commit(self) -> None:
+        host = self._host()
+
+        result = preflight.run_preflight(self._config(plans_dir=self.tmp / "harness" / "plans"), host)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data["harness_tree"], {"commit": FAKE_SHA, "uncommitted_changes": False})
+        self.assertIn(["git", "rev-parse", "HEAD"], host.commands("git"))
+        self.assertIn(["git", "status", "--porcelain", "--", "."], host.commands("git"))
+
+    def test_an_uncommitted_change_below_the_harness_is_recorded(self) -> None:
+        host = self._host()
+        host.git_status["harness"] = " M plans/dec.toml\n"
+
+        result = preflight.run_preflight(self._config(plans_dir=self.tmp / "harness" / "plans"), host)
+
+        self.assertEqual(result.data["harness_tree"], {"commit": FAKE_SHA, "uncommitted_changes": True})
+
+    def test_a_failing_git_is_recorded_as_unknown_and_is_no_problem(self) -> None:
+        host = self._host()
+        host.override = lambda argv: (
+            CommandResult(128, stderr="not a git repository")
+            if argv[:2] in (["git", "status"], ["git", "rev-parse"]) and argv[-1] in ("HEAD", ".")
+            else None
+        )
+
+        result = preflight.run_preflight(self._config(), host)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(result.data["harness_tree"], {"commit": None, "uncommitted_changes": None})
 
     def test_every_problem_is_reported_in_one_run(self) -> None:
         self.token_file.chmod(0o644)
@@ -197,8 +234,31 @@ class TestOcHost(_PreflightCase):
         result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="farm"), host)
 
         self.assertTrue(result.ok)
-        self.assertEqual(len(host.commands("ssh")), 1)
+        self.assertEqual(len(host.commands("ssh")), 2)
+        self.assertEqual(host.commands("ssh")[1][-1], preflight.OC_FARM_PROBE)
         self.assertEqual(result.data["oc_host"], "farm")
+
+    def test_broken_oc_farm_is_a_problem(self) -> None:
+        host = self._host()
+        host.override = lambda argv: (
+            CommandResult(127, stderr="oc-farm: command not found")
+            if argv[0] == "ssh" and argv[-1] == preflight.OC_FARM_PROBE
+            else None
+        )
+
+        result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="farm"), host)
+
+        self.assertFalse(result.ok)
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("oc-farm list", result.problems[0])
+        self.assertIn("exit 127", result.problems[0])
+
+    def test_unreachable_host_skips_the_oc_farm_probe(self) -> None:
+        host = self._host()
+
+        preflight.run_preflight(self._config(skip_opencode=False, oc_host="elsewhere"), host)
+
+        self.assertEqual(len(host.commands("ssh")), 1)
 
     def test_unreachable_host_is_a_problem(self) -> None:
         result = preflight.run_preflight(self._config(skip_opencode=False, oc_host="elsewhere"), self._host())

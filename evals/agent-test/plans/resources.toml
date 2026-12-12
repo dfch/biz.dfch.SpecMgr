@@ -3,7 +3,7 @@
 #
 # `specmgr://config` must report every base directory inside the run directory (ACC-006), the similarity
 # extra installed and enabled, and the url PlantUML source (ACC-014); `specmgr://version` the version keys; the
-# knowledge resources their headings; the template the German table, and an error for `en` (canonical, no
+# knowledge resources their headings; the template the German and the French table, and an error for `en` (canonical, no
 # table), for `zz` (no table: a code of the valid shape that ISO 639-1 does not assign, so it never gets one) and for `DE` (wrong shape). The template errors reach the client without the
 # server's message text (the MCP SDK replaces it with "Error creating resource from template <uri>"; DEC
 # 80305c52 restores the text for tools only), so those steps check the error and the URI only. `specmgr://harness-bundle`
@@ -184,6 +184,21 @@ expect = [
   { path = 'Quelle', equals = 'Source' },
   { path = 'Ziele', equals = 'Goals' },
   { path = 'Abdeckung', equals = 'Coverage' },
+  { path = '', min_length = 100 },
+]
+
+[[step]]
+id = 'resources.headings-fr'
+kind = 'resource'
+item = 'specmgr://i18n/headings/{language}'
+uri = 'specmgr://i18n/headings/fr'
+instruction = 'Read the MCP resource specmgr://i18n/headings/fr from the server "{{server}}".'
+expected = 'the French heading table as a JSON object (French heading to English heading).'
+expect = [
+  { is_error = false },
+  { path = 'Objectifs', equals = 'Goals' },
+  { path = 'Couverture', equals = 'Coverage' },
+  { path = 'Mises à jour', equals = 'Updates' },
   { path = '', min_length = 100 },
 ]
 

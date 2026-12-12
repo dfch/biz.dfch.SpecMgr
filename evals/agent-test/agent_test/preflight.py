@@ -20,7 +20,10 @@
 Checks, before anything is cloned or started: the Docker daemon is
 rootless, the images are present, the token file exists with mode 600,
 `--ref` resolves to a commit in the local repository, and (only when the
-OpenCode part is not skipped) the oc-farm host answers over ssh.
+OpenCode part is not skipped) the oc-farm host answers over ssh and
+`oc-farm list` runs there (Task 400.140). It also records which harness
+tree the run is measured with: its commit and whether it has uncommitted
+changes (Task 400.160, never a problem).
 
 The token file is only ever inspected with `stat`: its content is never
 read here, so it cannot reach a log, an exception message or the recorded
@@ -36,6 +39,7 @@ from pathlib import Path
 
 from .config import RunConfig
 from .host import Host
+from .opencode import OC_FARM_PROGRAM, REMOTE_PATH_PREFIX
 
 #: The `docker info` SecurityOptions entry a rootless daemon reports.
 ROOTLESS_SECURITY_OPTION: str = "name=rootless"
@@ -48,6 +52,11 @@ EMPTY_FILE_SIZE: int = 0
 
 #: The prefix that would make a ref or a host name parse as an option.
 OPTION_PREFIX: str = "-"
+
+#: The cheap oc-farm command of the preflight (Task 400.140): `oc-farm list`
+#: reads oc-farm's own state and changes nothing; the OpenCode part runs the
+#: same command, so a missing or broken oc-farm fails here, before any agent call.
+OC_FARM_PROBE: str = f"{REMOTE_PATH_PREFIX}{OC_FARM_PROGRAM} list"
 
 
 @dataclass
@@ -173,7 +182,10 @@ def check_token_file(token_file: Path) -> tuple[list[str], dict[str, object]]:
 
 
 def check_oc_host(host: Host, oc_host: str | None) -> list[str]:
-    """Check that the oc-farm host answers over non-interactive ssh.
+    """Check that the oc-farm host answers over non-interactive ssh and oc-farm runs there.
+
+    The second ssh call, `oc-farm list` (Task 400.140), is made only when the
+    host answers.
 
     Args:
         host: The host tools.
@@ -193,6 +205,42 @@ def check_oc_host(host: Host, oc_host: str | None) -> list[str]:
     proc = host.ssh(oc_host, ["true"])
     if not proc.ok:
         result.append(f"oc-farm host {oc_host!r} is not reachable over ssh (or give --skip-opencode)")
+        return result
+    probe = host.ssh(oc_host, [OC_FARM_PROBE])
+    if not probe.ok:
+        result.append(
+            f"`{OC_FARM_PROGRAM} list` failed on the oc-farm host {oc_host!r} (exit {probe.returncode}): "
+            f"oc-farm is missing or broken (or give --skip-opencode)"
+        )
+    return result
+
+
+def harness_tree_state(host: Host, harness_dir: Path) -> dict[str, object]:
+    """Return which harness tree (plans included) a run is measured with (Task 400.160).
+
+    Never a preflight problem: a harness outside a git repository is
+    recorded with None values.
+
+    Args:
+        host: The host tools.
+        harness_dir: The harness directory (`evals/agent-test/`, the parent
+            of the plans directory).
+
+    Returns:
+        `commit`: the commit checked out in the harness's repository (HEAD),
+        or None; `uncommitted_changes`: True when `git status --porcelain`
+        lists a tracked change or an untracked file below the harness
+        directory (ignored files, such as `work/`, do not count), or None
+        when git fails.
+    """
+    assert isinstance(host, Host), type(host)
+    assert isinstance(harness_dir, Path), type(harness_dir)
+    head = host.git(["rev-parse", "HEAD"], cwd=harness_dir)
+    status = host.git(["status", "--porcelain", "--", "."], cwd=harness_dir)
+    result: dict[str, object] = {
+        "commit": (head.stdout.strip() or None) if head.ok else None,
+        "uncommitted_changes": bool(status.stdout.strip()) if status.ok else None,
+    }
     return result
 
 
@@ -240,6 +288,8 @@ def run_preflight(config: RunConfig, host: Host) -> PreflightResult:
     result.data["commit_sha"] = commit_sha
     if commit_sha is None:
         result.problems.append(f"--ref {config.ref!r} does not resolve to a commit in {config.repo_root}")
+
+    result.data["harness_tree"] = harness_tree_state(host, config.plans_dir.parent)
 
     result.data["skip_opencode"] = config.skip_opencode
     result.data["oc_host"] = None if config.skip_opencode else config.oc_host

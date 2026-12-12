@@ -310,6 +310,19 @@ class TestOwnership(_PlansCase):
                     with self.subTest(domain=domain, item=item):
                         self.assertIn(item, exercised)
 
+    def test_every_area_has_a_step_for_every_item_it_owns(self) -> None:
+        # Coverage goes through the owner (Task 400.150): an owned item that only another area
+        # exercises fails a real run, so every area, every kind, needs its own step for it.
+        owned = 0
+        for plan in self.plan_set.plans:
+            exercised = {step.item for step in plan.steps}
+            for kind, items in plan.owns.items():
+                for item in items:
+                    owned += 1
+                    with self.subTest(area=plan.area, kind=kind, item=item):
+                        self.assertIn(item, exercised)
+        self.assertGreater(owned, 0)
+
     def test_every_domain_tool_and_resource_of_the_surface_has_an_owner(self) -> None:
         result = plans.check_ownership(self.plan_set, self.surface, enforce=False)
         unowned = set(result.unowned.get(surface.KIND_TOOL, [])) | set(result.unowned.get(surface.KIND_RESOURCE, []))
@@ -760,7 +773,37 @@ class TestI18nPlan(_PlansCase):
         self.assertIn(
             "{{run.docs_dir}}/dec/de/{{seed.dec_main.shard}}/{{seed.dec_main}}-", contained(steps["create-existing"])
         )
-        self.assertEqual(texts.count(".shard}}"), 2 * len(LANGUAGE_DOMAINS) + 2)
+        # plus the French round trip (Task 400.170): its listed and its deleted path
+        self.assertEqual(texts.count(".shard}}"), 2 * len(LANGUAGE_DOMAINS) + 2 + 2)
+
+    def test_one_french_round_trip_that_is_deleted_again(self) -> None:
+        # Task 400.170: create, get, list and delete of one French variant, with the shipped French table
+        table = json.loads(
+            (Path(__file__).resolve().parents[3] / "src/biz/dfch/specmgr/general/data/headings/fr.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        steps = self.steps("i18n")
+        names = ("create-fr-gol", "get-fr-gol", "list-fr-gol", "delete-fr-gol")
+        create, get, listed, deleted = (steps[name] for name in names)
+        order = list(steps)
+
+        self.assertEqual([order.index(name) for name in names], sorted(order.index(name) for name in names))
+        self.assertGreater(order.index("delete-fr-gol"), order.index("delete-svg"))
+        self.assertLess(order.index("delete-fr-gol"), order.index("no-variant-left"))
+        self.assertEqual(
+            [(step.item, _argument(step, "language")) for step in (create, get, listed, deleted)],
+            [("create_gol", '"fr"'), ("get_gol", '"fr"'), ("list_gol", '"fr"'), ("delete", '"fr"')],
+        )
+        self.assertEqual(_argument(create, "id"), '"{{seed.gol_main}}"')
+        headings = re.findall(r"^#{2,6} (.+)$", create.instruction, re.MULTILINE)
+        self.assertGreaterEqual(
+            len([heading for heading in headings if heading in table and heading != table[heading]]), 2
+        )
+        self.assertEqual(_operand(get, "equals", "body.priority.text"), "Priority")
+        self.assertEqual(_operand(listed, "equals", "total"), 1)
+        self.assertIn("gol/fr/", _operand(deleted, expressions.OP_REGEX, ""))
+        self.assertIn("fr", steps["no-variant-left"].command or "")
 
     def test_no_i18n_step_changes_an_english_seed_document(self) -> None:
         for step in self.plan_set.plan("i18n").steps:
@@ -881,9 +924,25 @@ class TestResourcesPlan(_PlansCase):
         ]
 
         self.assertEqual(
-            [step.uri for step in steps], [f"specmgr://i18n/headings/{lang}" for lang in ("de", "en", "zz", "DE")]
+            [step.uri for step in steps],
+            [f"specmgr://i18n/headings/{lang}" for lang in ("de", "fr", "en", "zz", "DE")],
         )
-        self.assertEqual([step.expects_error for step in steps], [False, True, True, True])
+        self.assertEqual([step.expects_error for step in steps], [False, False, True, True, True])
+
+    def test_the_french_table_step_checks_mapped_headings_of_the_shipped_table(self) -> None:
+        # Task 400.170: two or three headings of the shipped French table
+        table = json.loads(
+            (Path(__file__).resolve().parents[3] / "src/biz/dfch/specmgr/general/data/headings/fr.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        step = self.steps("resources")["headings-fr"]
+        checked = {item.path: item.value for item in step.expect if item.operator == expressions.OP_EQUALS}
+
+        self.assertGreaterEqual(len(checked), 2)
+        for heading, canonical in checked.items():
+            with self.subTest(heading):
+                self.assertEqual(table[heading], canonical)
 
 
 class TestTransportsPlan(_PlansCase):

@@ -21,8 +21,9 @@ The Claude Code container sits on an `--internal` Docker network and has
 no route out; this proxy, on that network and on `bridge`, is its only
 way to the outside. It accepts `CONNECT <host>:<port>` only, and only for
 an exact host name of the allowlist on the one allowed port; everything
-else is answered with `403` (or `405` for another method) and logged as
-`DENY`. It never looks into the tunnelled bytes.
+else is answered with `403` (or `405` for another method, `400` for a
+line longer than the stream limit or more than `MAX_HEADER_LINES` header
+lines) and logged as `DENY`. It never looks into the tunnelled bytes.
 
 Standard library only and self-contained (no import from the harness
 package), because it runs as a single mounted file in the sidecar:
@@ -56,6 +57,7 @@ UPSTREAM_CONNECT_TIMEOUT_S: float = 30.0
 _END_OF_HEADERS: tuple[bytes, ...] = (b"\r\n", b"\n", b"")
 
 _RESPONSE_ESTABLISHED: bytes = b"HTTP/1.1 200 Connection established\r\n\r\n"
+_RESPONSE_BAD_REQUEST: bytes = b"HTTP/1.1 400 Bad Request\r\n\r\n"
 _RESPONSE_FORBIDDEN: bytes = b"HTTP/1.1 403 Forbidden\r\n\r\n"
 _RESPONSE_METHOD_NOT_ALLOWED: bytes = b"HTTP/1.1 405 Method Not Allowed\r\n\r\n"
 _RESPONSE_BAD_GATEWAY: bytes = b"HTTP/1.1 502 Bad Gateway\r\n\r\n"
@@ -132,6 +134,27 @@ async def _reply_and_close(writer: asyncio.StreamWriter, response: bytes) -> Non
         writer.close()
 
 
+async def _read_request_head(reader: asyncio.StreamReader) -> list[str] | None:
+    """Read the request line and the header block of one request.
+
+    Args:
+        reader: The client stream reader.
+
+    Returns:
+        The tokens of the request line, or None when the header block has
+        more than `MAX_HEADER_LINES` lines (the request is rejected).
+
+    Raises:
+        ValueError: A line is longer than the stream limit (from `readline`).
+    """
+    tokens = (await reader.readline()).decode("latin-1").split()
+    # One read more than MAX_HEADER_LINES: the line that ends the block.
+    for _ in range(MAX_HEADER_LINES + 1):
+        if (await reader.readline()) in _END_OF_HEADERS:
+            return tokens
+    return None
+
+
 async def handle_client(
     reader: asyncio.StreamReader,
     writer: asyncio.StreamWriter,
@@ -147,10 +170,16 @@ async def handle_client(
         allowed_port: The only allowed port.
     """
     try:
-        tokens = (await reader.readline()).decode("latin-1").split()
-        for _ in range(MAX_HEADER_LINES):
-            if (await reader.readline()) in _END_OF_HEADERS:
-                break
+        try:
+            tokens = await _read_request_head(reader)
+        except ValueError as exc:  # a line longer than the stream limit (`readline`)
+            print(f"DENY bad request {type(exc).__name__}", flush=True)
+            await _reply_and_close(writer, _RESPONSE_BAD_REQUEST)
+            return
+        if tokens is None:
+            print(f"DENY bad request more than {MAX_HEADER_LINES} header lines", flush=True)
+            await _reply_and_close(writer, _RESPONSE_BAD_REQUEST)
+            return
         if len(tokens) < MIN_REQUEST_TOKENS or tokens[0].upper() != METHOD_CONNECT:
             print(f"DENY method {' '.join(tokens[:MIN_REQUEST_TOKENS])}", flush=True)
             await _reply_and_close(writer, _RESPONSE_METHOD_NOT_ALLOWED)

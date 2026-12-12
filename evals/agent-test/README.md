@@ -41,7 +41,9 @@ standard library and the packages of `uv sync --all-extras`.
   example `oc-host`), with oc-farm (dfch/biz.dfch.LlmOps feat-11, merged; 0.2.0
   or later) installed there as a uv tool in `~/.local/bin`, and its golden
   directory exported as `OC_FARM_GOLDEN_DIR` in that host's `~/.bashrc` (or
-  given with `--oc-golden-dir`). Without this, give `--skip-opencode`.
+  given with `--oc-golden-dir`). Without this, give `--skip-opencode`. The
+  preflight checks the host with `ssh <host> true` and then runs `oc-farm list`
+  there, so a missing or broken oc-farm fails the run before any agent call.
 
 ## Running a pre-release test
 
@@ -60,9 +62,15 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --
 # one area only (the seed area runs first); --area harness also runs the OpenCode part
 uv run --frozen python evals/agent-test/run.py --ref <commit> --area dec --skip-opencode
 
-# keep the run directory work/<run-id>/ (two checkouts and the data, about 1 GB) for debugging
+# keep the run directory work/<run-id>/ (two checkouts and the data, about 1 GB) after a passing run too
 uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --keep-run-dir
 ```
+
+- The run directory `work/<run-id>/` is removed after the report only when the
+  run passes; a run that does not pass (`fail`, `incomplete`,
+  `pass-with-review`) keeps it, so the raw evidence survives (`report.md`,
+  "Run directory", says which). Remove it by hand once you are done with it.
+  `--keep-run-dir` keeps it after a passing run too.
 
 - `--ref` is a commit or branch of the local repository; it does not need to
   be pushed (the OpenCode part takes it to the oc-farm host as a git bundle).
@@ -177,7 +185,7 @@ evals/agent-test/
 ├── agent_test/         # the importable package
 │   ├── config.py       # locations, defaults (limits, image tags, allowlist, container paths), RunConfig
 │   ├── host.py         # the Docker, git and ssh wrappers (replaced in the unit tests)
-│   ├── preflight.py    # run-order step 1: Docker mode, images, token file mode, --ref, oc-farm host
+│   ├── preflight.py    # run-order step 1: Docker mode, images, token file mode, --ref, oc-farm host and `oc-farm list`, the harness tree
 │   ├── workspace.py    # the run directory: clones, data directories, fixtures, scratch repository
 │   ├── environment.py  # image build, network, sidecars, container, token env file, MCP configs, teardown
 │   ├── egress_proxy.py # the allowlisting CONNECT proxy (runs as a mounted file in the proxy sidecar)
@@ -218,7 +226,7 @@ the run directory, never mounted into the container) as soon as it is known:
 | `transcripts/<call>.ndjson` | the driver | the full `stream-json` transcript of each agent call |
 | `seed-ids.json` | `resolve_seed_ids` | the value of every `{{seed.*}}` placeholder |
 | `steps.json` | `coverage` | one entry per step: expected, actual (from the transcript), the outcome per expression, the agent's own report |
-| `coverage.json` | `coverage` | per kind the covered items (with the call, the server entry and the step that exercised each) and the missing items, each with its owner |
+| `coverage.json` | `coverage` | per kind the covered items (with the call, the server entry and the step that exercised each) and the missing items, each with its owner and the other areas that exercised it (`exercised_only_by`) |
 | `checks/<check>.json` | `checks`, `final_checks`, `report` | one file per check, written when the check is done: status, detail, where it ran, its area, the recorded facts |
 | `step-verdicts.json` | `checks` (`steps`) | the verdict of every step (`pass`, `review` or `fail`) with its reason and, for a disagreement, its kind |
 | `checks.json` | `checks` | the outcomes of the checks of the `checks` stage |
@@ -330,6 +338,11 @@ actual, per area; the `_envregistry` variables.
 
 The run record `results/<yyyy-MM-dd>-<short sha>.json` is the small part that
 is committed to compare releases: the verdict, the scope, the commit, the
+harness tree the run was measured with (`harness_tree`: `commit`, the commit
+checked out in the local repository of the harness and its plans, and
+`uncommitted_changes`, true when `git status --porcelain` lists a change or an
+untracked file below `evals/agent-test/`; both taken in the preflight, null
+when git fails; `report.md` shows them in the "Harness tree" line), the
 versions, the image ids, the limits, the allowlist, the variables (name, rule,
 state), the surface counts, the coverage counts, the step counts (passed, to review,
 failed) with the ids of the failed, the disagreeing and the to-review steps
@@ -351,8 +364,8 @@ time, the tokens, the skipped parts and the paths of the report and the record.
 The stage `opencode_check` runs after the teardown (REQ-009, ACC-007). It runs
 in a full run and under `--area harness`; `--skip-opencode` skips it, and so
 does `--area` of any other area (reason "not a full run": the part needs the
-setup the `harness` area installs). An unreachable `--oc-host` without
-`--skip-opencode` fails the preflight. It is an `always` stage: it runs
+setup the `harness` area installs). An unreachable `--oc-host`, or one where
+`oc-farm list` fails, without `--skip-opencode` fails the preflight. It is an `always` stage: it runs
 whenever the `harness_install` check verified the setup snapshot, also after a
 failed step of the Claude Code part, and it is skipped after Ctrl-C or after
 an earlier failed stage that left no verified snapshot.
@@ -643,11 +656,16 @@ not exercised, as `missing` with `"owner": null` in `coverage.json`, and they
 fail neither stage. A missing item that HAS an owner always fails the coverage
 check.
 
-Ownership decides two things: who is responsible for an item (the report), and
+Ownership decides three things: who is responsible for an item (the report),
 the scope of the coverage check under `--area <name>` (the items that area
-owns). An item counts as covered wherever the scripted pass exercised it, so
-under `--area dec` an item that `dec` owns but only the `seed` call exercises
-is covered. To keep `--area` runs green, let each area exercise what it owns.
+owns), and where an item must be exercised: **coverage goes through the
+owner**. An owned item counts as covered only when its owning area exercised
+it; an item that only other areas exercised is `missing`, fails the coverage
+check, and is named with those areas (`exercised_only_by` in `coverage.json`,
+"exercised only outside the owning area" in the stage detail). So each area
+must exercise every item it owns (pinned for the shipped plans by
+`test_shipped_plans.py`); an unowned item (only with
+`--no-enforce-ownership`) counts wherever it was exercised.
 
 ### MCP server entries
 
@@ -757,7 +775,9 @@ by a call with its bare name; a resource by a read of its URI; a resource
 template by a read of a URI that matches it (and is not a registered resource
 itself); a prompt by its invocation; a CLI command by a matched `cli` step
 whose output has the `EXIT=<n>` line. What the runner reads itself never
-counts.
+counts. The exercise must come from the area that owns the item (see "Areas
+and ownership"); every exercise, the other areas' included, is still listed in
+`coverage.json`.
 
 ## The shipped plans
 
@@ -875,12 +895,12 @@ Each plan's header comment says what it does and why. In short:
 
 | Area | Owns | Steps |
 | --- | --- | --- |
-| `i18n` | `list_languages`, `check_translation_drift` | the German (`de`) variant of the seed document `<d>_main` for each of the 14 language-aware domains (`create_<d>` with `language` and the EN id, the whole German text in the step, fixed-text headings from the shipped `de` table; `svg` has no headings, only a German root `title`), `get_<d>` and `list_<d>` with `language`, the English listing unchanged, the language tools (a clean drift result, and drift after an `edit` with `language`), `update`, `set_status` and `set_classification` with `language`, the guard errors, `feat` always English, and the 14 variants deleted again (a `find` proves that none is left) |
+| `i18n` | `list_languages`, `check_translation_drift` | the German (`de`) variant of the seed document `<d>_main` for each of the 14 language-aware domains (`create_<d>` with `language` and the EN id, the whole German text in the step, fixed-text headings from the shipped `de` table; `svg` has no headings, only a German root `title`), `get_<d>` and `list_<d>` with `language`, the English listing unchanged, the language tools (a clean drift result, and drift after an `edit` with `language`), `update`, `set_status` and `set_classification` with `language`, the guard errors, `feat` always English, the 14 variants deleted again, then one French (`fr`) round trip for `gol` (`create_gol`, `get_gol` (the French headings read as the canonical sections) and `list_gol` with `language="fr"`, `delete` with `language="fr"`; headings from the shipped `fr` table), and a `find` that proves no `de` or `fr` variant is left (the empty language directories stay) |
 | `references-diagrams` | `list_references`, `get_reference_diagram`, `get_reference_diagram_all`, the three uc diagram tools | the references, the unresolved REQ reference, paging, the diagrams (depth, the red cycle edges, the unresolved node, `reverse`, `include_feat`, `title`, the guards), the exact uc diagrams, and the `ParseFailureResult` of the diagram tools with the broken uc fixture |
 | `general` | `update`, `edit`, `set_status`, `set_classification`, `delete`, `validate`, `mdformat` | the generic tools on an own text document (created and deleted): every mode and guard of `update` and `edit`, the no-op status change, the clearing classification, `validate` with `full`, and `mdformat` on copies of fixtures |
 | `similarity` | `find_related`, `find_similar_text` | hits over the seed documents with a pinned top hit; every step checks that the result has no `available` key, so the `{available: false}` result fails it |
 | `plantuml` | `validate_plantuml`, `plantuml_encode`, the uc PlantUML template and example tools, the `specmgr://uc/plantuml*` resources | the real backend (`checked_by` `url`, `source_state` `ok`), a diagram the backend rejects, the broken fixture, the pinned encoding |
-| `resources` | the other cross-cutting resources and the template `specmgr://i18n/headings/{language}` | `specmgr://config` (every base directory in the run directory, similarity on, the url PlantUML source), the knowledge resources, the template for `de` and its errors |
+| `resources` | the other cross-cutting resources and the template `specmgr://i18n/headings/{language}` | `specmgr://config` (every base directory in the run directory, similarity on, the url PlantUML source), the knowledge resources, the template for `de` and `fr` (two or three mapped headings each) and its errors |
 | `transports` | nothing | a few read-only steps once through `specmgr-sse` and once through `specmgr-http` |
 | `cli` | the 15 CLI commands | every command in `{{run.cli_checkout}}` with the expected result of the feature plan's Design Notes "CLI area"; each command ends with `2>&1`, so the output keeps its order and the `EXIT=` line stays last |
 | `harness` | `specmgr://harness-bundle` | the agent installs the bundle into `{{run.harness_setup}}` by its own instructions, with the root given and no question left; the installed file list (the sha256 comparison is the `harness_install` check) |
