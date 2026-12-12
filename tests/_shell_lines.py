@@ -31,10 +31,11 @@ def logical_line_spans(text: str) -> list[tuple[int, int, str]]:
     A physical line whose last character is a backslash is joined with the
     next physical line (the backslash is dropped, a single space inserted),
     so an invocation split across lines by trailing-backslash continuations
-    is scanned as the single logical line the shell executes it as (Phase
-    160, I4: before the fold, a continuation-split invocation -- the command
-    on line N ending in a backslash, a sweep flag on line N+1 -- escaped the
-    per-physical-line command-name-plus-flag check). Each logical line
+    is scanned as the single logical line the shell executes it as
+    (feat-218 Phase 160, I4: before the fold, a continuation-split
+    invocation -- the command on line N ending in a backslash, a sweep flag
+    on line N+1 -- escaped the per-physical-line command-name-plus-flag
+    check). Each logical line
     reports the 1-based numbers of the FIRST and the LAST physical line it
     spans, so a violation's file:line points at the line a reader sees the
     invocation begin on, and the feat-240 allowed-place check can require
