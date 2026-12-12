@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.39.0] - 2026-12-09
+## [0.40.0] - 2026-12-12
 
 ### Added
 
@@ -32,6 +32,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and rejects a duplicate raw JSON key, a non-NFC key and a key with U+00A0,
   U+202F or U+2019. Tests that used `fr` as the example of a language
   without a table now use `zz`.
+
+## [0.39.0] - 2026-12-09
+
+### Added
+
 - **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
   917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
   tool (Structurizr, PlantUML, ...) is stored as a specmgr document whose
