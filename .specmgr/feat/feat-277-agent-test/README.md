@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: review
+status: done
 type: feat
-updated: '2026-12-12T23:19:27.000+01:00'
+updated: '2026-12-12T23:39:47.000+01:00'
 version: 1.0.0
 ---
 
@@ -267,7 +267,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-12**: Phases 100 to 300 are done; Phase 300 (the findings of the review of 2026-12-12: E1, S1, I1 to I6, D1 to D6) is fixed and covered by unit tests, no real run. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`): every prompt step is checked against its transcript as well as its `RESULT:` line (Task 290.110), confirmed by the real run of Task 290.130. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features, and I2 and I3 of the 2026-12-06 review stay open as improvements. `dev` v0.40.0 (feat-298) and feat-240 are merged. The full run against `cb5ef3e3` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-cb5ef3e3.json` is the only record in `results/`. Next: the review and merge of PR #293.
+**As of 2026-12-12**: feature done; Phases 100 to 300 are done, the owner confirmed the Phase 300 choices; Phase 300 (the findings of the review of 2026-12-12: E1, S1, I1 to I6, D1 to D6) is fixed and covered by unit tests, no real run. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`): every prompt step is checked against its transcript as well as its `RESULT:` line (Task 290.110), confirmed by the real run of Task 290.130. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features, and I2 and I3 of the 2026-12-06 review stay open as improvements. `dev` v0.40.0 (feat-298) and feat-240 are merged. The full run against `cb5ef3e3` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-cb5ef3e3.json` is the only record in `results/`. PR #293 merged into `dev`; Tasks 400.100 to 400.120 remain as their own features.
 
 ### Blockers
 
@@ -276,6 +276,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 22:39:47.000Z - Phase 300 choices confirmed; feature done
+
+The owner confirmed the four Phase 300 choices (I5, I6, I3, I4). Status set to `done`; PR #293 is merged into `dev`.
 
 #### 2026-12-12 22:19:27.000Z - Phase 300 done: the findings of the review of 2026-12-12 fixed; feature to review
 
@@ -583,12 +587,12 @@ Plan created from the requirements interview QA aed61f42-d131-4188-ac58-66de3cfc
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-12-12 22:19:27.000Z - Phase 300 choices
+#### 2026-12-12 22:19:27.000Z - Phase 300 choices (confirmed by the owner 2026-12-12)
 
-- I5: the `report` stage writes the intent for a passing run (`to be removed after the report ...`), and the `cleanup` stage, after the removal, writes `report.json`, `report.md`, the run record and the summary again with only the run directory text changed (removed, kept because the removal failed, or no run directory). The removal stays after the token scan, so a token hit still keeps the run directory (Task 400.180); the second write adds only harness text, so the scan is not repeated. If that second write fails, the cleanup stage is a `warning` and the report keeps the intent. Owner to confirm.
-- I6: the index problems are reported only under `--area` (the finding's case, next to the G3 check of Task 290.100); a full run with a broken index still fails at `load_plans`, as before. Owner to confirm.
-- I3: `result_id` reads the last `RESULT:` line only, as `report.py` does, so a bare last line has no id even when an earlier line has one. Owner to confirm.
-- I4: a skill's markdown files other than `SKILL.md` (references, notices) and command files may have no frontmatter; `Path.read_text` already turns CRLF into LF, so the CRLF-aware reader is a guard that does not depend on that. Owner to confirm.
+- I5: the `report` stage writes the intent for a passing run (`to be removed after the report ...`), and the `cleanup` stage, after the removal, writes `report.json`, `report.md`, the run record and the summary again with only the run directory text changed (removed, kept because the removal failed, or no run directory). The removal stays after the token scan, so a token hit still keeps the run directory (Task 400.180); the second write adds only harness text, so the scan is not repeated. If that second write fails, the cleanup stage is a `warning` and the report keeps the intent. Confirmed by the owner 2026-12-12.
+- I6: the index problems are reported only under `--area` (the finding's case, next to the G3 check of Task 290.100); a full run with a broken index still fails at `load_plans`, as before. Confirmed by the owner 2026-12-12.
+- I3: `result_id` reads the last `RESULT:` line only, as `report.py` does, so a bare last line has no id even when an earlier line has one. Confirmed by the owner 2026-12-12.
+- I4: a skill's markdown files other than `SKILL.md` (references, notices) and command files may have no frontmatter; `Path.read_text` already turns CRLF into LF, so the CRLF-aware reader is a guard that does not depend on that. Confirmed by the owner 2026-12-12.
 
 #### 2026-12-12 16:31:11.000Z - Phase 400 defaults (three of them confirmed by the owner 2026-12-12)
 
