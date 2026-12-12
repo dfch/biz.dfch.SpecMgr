@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: progress
 type: feat
-updated: '2026-12-12T17:41:55.540+01:00'
+updated: '2026-12-12T17:57:35.714+01:00'
 version: 1.0.0
 ---
 
@@ -41,16 +41,16 @@ Measured on 2026-12-12 on the primary dev machine: `specmgr lint --all` over the
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `.github/workflows/ci.yml` has a `lint-corpus` job whose `if:` admits exactly `push` to `refs/heads/dev` and `workflow_dispatch`, with `timeout-minutes`, and whose step runs `specmgr lint --all` on Python 3.13.13 (REQ-001, REQ-002, REQ-003).
-- [ ] ACC-002: The workflow's concurrency group contains `github.event_name`, and `cancel-in-progress` is false for `refs/heads/dev` and true elsewhere (REQ-011).
+- [x] ACC-001: `.github/workflows/ci.yml` has a `lint-corpus` job whose `if:` admits exactly `push` to `refs/heads/dev` and `workflow_dispatch`, with `timeout-minutes`, and whose step runs `specmgr lint --all` on Python 3.13.13 (REQ-001, REQ-002, REQ-003).
+- [x] ACC-002: The workflow's concurrency group contains `github.event_name`, and `cancel-in-progress` is false for `refs/heads/dev` and true elsewhere (REQ-011).
 - [ ] ACC-003: A manual run of the workflow on the feature branch runs the `lint-corpus` job, which ends green with a `summary: linted=N failed=0` line; the pull-request run of the same branch shows the job as skipped, and `gh pr checks <n>` exits 0 once every other check has passed (REQ-002, REQ-003).
 - [ ] ACC-004: A manual run on a throw-away scratch branch with one unparseable document (never merged, deleted afterwards) ends with a red `lint-corpus` job whose log carries the document's path, its parse error and its repair pointer; the same commit locally gives `specmgr lint --all` exit 1 (REQ-004).
-- [ ] ACC-005: `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]`, and a `specmgr-corpus-sweep` hook (the last hook of the file) with `stages: [pre-push]`, `always_run: true` and `pass_filenames: false` (REQ-005, REQ-009, REQ-010).
-- [ ] ACC-006: A local walkthrough against a local bare remote (never `origin`): `uv run --frozen pre-commit install` reports that it installed `.git/hooks/pre-push`; a push of a non-`dev` branch skips the sweep; a push of `HEAD` to `dev` runs it; a push of another commit to `dev` is refused with the REQ-007 message; `SKIP=specmgr-corpus-sweep` skips it; a `.env` that points `SPECMGR_DOCS_DIR` elsewhere does not change what is swept (REQ-005 to REQ-008, REQ-010, REQ-012).
-- [ ] ACC-007: The amended REQ-011 pin passes on the new configuration and fails when a sweep invocation is added to the pull-request step, to any pre-commit-stage hook, or to any file under `tests/` (REQ-013).
-- [ ] ACC-008: A pin over `scripts/release.sh` asserts that the `stage_commit_push` push to `dev` carries `SKIP=specmgr-corpus-sweep` (REQ-012).
-- [ ] ACC-009: `grep -in nightly AGENTS.md` finds no statement that a nightly sweep is remaining or follow-up work; README.md, CHANGELOG.md `[Unreleased]` and DEC 9c687bb1 describe the dev-only sweep; the dated CHANGELOG release sections are unchanged (REQ-014).
-- [ ] ACC-010: The quality gates pass: `ruff format --check`, `ruff check`, `vulture`, `pytest -n auto`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` byte-stable.
+- [x] ACC-005: `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]`, and a `specmgr-corpus-sweep` hook (the last hook of the file) with `stages: [pre-push]`, `always_run: true` and `pass_filenames: false` (REQ-005, REQ-009, REQ-010).
+- [x] ACC-006: A local walkthrough against a local bare remote (never `origin`): `uv run --frozen pre-commit install` reports that it installed `.git/hooks/pre-push`; a push of a non-`dev` branch skips the sweep; a push of `HEAD` to `dev` runs it; a push of another commit to `dev` is refused with the REQ-007 message; `SKIP=specmgr-corpus-sweep` skips it; a `.env` that points `SPECMGR_DOCS_DIR` elsewhere does not change what is swept (REQ-005 to REQ-008, REQ-010, REQ-012).
+- [x] ACC-007: The amended REQ-011 pin passes on the new configuration and fails when a sweep invocation is added to the pull-request step, to any pre-commit-stage hook, or to any file under `tests/` (REQ-013).
+- [x] ACC-008: A pin over `scripts/release.sh` asserts that the `stage_commit_push` push to `dev` carries `SKIP=specmgr-corpus-sweep` (REQ-012).
+- [x] ACC-009: `grep -in nightly AGENTS.md` finds no statement that a nightly sweep is remaining or follow-up work; README.md, CHANGELOG.md `[Unreleased]` and DEC 9c687bb1 describe the dev-only sweep; the dated CHANGELOG release sections are unchanged (REQ-014).
+- [x] ACC-010: The quality gates pass: `ruff format --check`, `ruff check`, `vulture`, `pytest -n auto`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` byte-stable.
 
 ### Scope
 
@@ -199,7 +199,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 #### Phase 140: Verification and close-out
 
-- [ ] Task 140.100: Full local quality gate (ACC-010) and `specmgr lint --all` green.
+- [x] Task 140.100: Full local quality gate (ACC-010) and `specmgr lint --all` green.
 - [ ] Task 140.110: Push the branch, open the pull request (closes #240), run the workflow manually on the branch, and record ACC-003: the job green on the manual run, skipped on the pull-request run, and the exit code of `gh pr checks <n>` once every other check has passed. If a skipped check makes it exit non-zero, stop and fix `wait_for_pr_checks` before merge.
 - [ ] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
 - [ ] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`.
@@ -208,7 +208,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 ### Current Status
 
-**As of 2026-12-12**: Phases 100 to 120 committed (`0758c2a6`); Phase 130 (documentation) done and uncommitted: AGENTS.md, README.md, CHANGELOG.md `[Unreleased]` and DEC 9c687bb1 describe the dev-only full sweep, and the hook description in `.pre-commit-config.yaml` names the already-on-remote limitation. Next: Phase 140 (verification and close-out: full local gate, pull request, manual workflow runs for ACC-003/ACC-004). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`). Task 140.100 done (uncommitted): the full local quality gate (ACC-010) and `specmgr lint --all` are green; ACC-001, ACC-002 and ACC-005 to ACC-010 are checked. Next: Tasks 140.110 to 140.130 (push, pull request, manual workflow runs for ACC-003/ACC-004, post-merge close-out). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -217,6 +217,20 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 16:57:35.712Z - Task 140.100 done: full local gate and full sweep green
+
+- Quality gate (ACC-010) on the clean tree at `817717b5`: `ruff format --check` (2600 files already formatted), `ruff check` (all checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0); `pytest -n auto --cov=src --cov-report=`: 7338 passed, 18 skipped, 15829 subtests passed, 0 failed (55 s).
+- Drift: `specmgr docs`, `specmgr mcp-docs`, the 16 `specmgr schema` invocations of `.pre-commit-config.yaml` (the base one and the 15 package copies with `--type T --output-dir src/biz/dfch/specmgr/T/data`) and `specmgr harness-bundle` all exited 0; afterwards `git status --short` and `git diff --stat` were empty (byte-stable).
+- `time uv run --frozen --all-extras specmgr lint --all`: `summary: linted=194 failed=0 skipped=0 layout=0`, exit 0, wall time 2 min 56.5 s.
+- ACC-001: `lint-corpus` in `.github/workflows/ci.yml` (the Design Notes `if:`, `timeout-minutes: 20`, `python-version: "3.13.13"`, `uv sync --frozen --python 3.13.13 --all-extras`, then the sweep); pinned by `TestCorpusSweepPlacementPins.test_ci_triggers_include_the_manual_trigger`, `test_lint_corpus_job_condition_timeout_and_command`, `test_the_sweep_runs_in_the_lint_corpus_job_only`.
+- ACC-002: group `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`, `cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}`; pinned by `TestCorpusSweepPlacementPins.test_concurrency_group_carries_the_event_and_dev_is_never_cancelled`.
+- ACC-005: `minimum_pre_commit_version: '3.2.0'`, `default_install_hook_types: [pre-commit, pre-push]`, `default_stages: [pre-commit]`; `specmgr-corpus-sweep` is the last of the 27 hooks with `stages: [pre-push]`, `pass_filenames: false`, `always_run: true`; pinned by `TestCorpusSweepPlacementPins.test_pre_commit_top_level_settings`, `test_corpus_sweep_hook_is_the_last_hook_with_its_shape`, `test_no_other_hook_declares_stages`.
+- ACC-006: checked on the Phase 110 Updates entry (Task 110.150), which records all six items: the install message for `.git/hooks/pre-push`, the non-`dev` skip, the run on a push of `HEAD` to `dev`, the REQ-007 refusal, the `SKIP=specmgr-corpus-sweep` skip and the `.env` that does not change the swept tree.
+- ACC-007: `TestLintNoSweepOnCommitPath.test_no_sweep_invocation_in_hook_ci_or_tests` and `test_the_two_allowed_places_are_found_structurally` pass on the new configuration; `TestLintNoSweepOnCommitPathNegatives` (11 tests) fails the check for a sweep in the pull-request step (`test_a_sweep_added_to_the_pull_request_step_is_a_violation`), in a pre-commit-stage hook (`test_a_sweep_added_to_a_pre_commit_stage_hook_is_a_violation`, `test_the_corpus_sweep_hook_moved_to_the_pre_commit_stage_is_a_violation`, `test_the_corpus_sweep_hook_without_stages_is_a_violation`) and in a test file (`test_a_sweep_in_a_test_file_is_a_violation`).
+- ACC-008: `scripts/release.sh` line 946 `SKIP=specmgr-corpus-sweep git push origin dev`; pinned by `ReleaseShCorpusSweepSkipTestCase.test_stage_commit_push_pushes_dev_with_the_sweep_skipped` and `test_no_unskipped_push_to_dev` (`tests/test_release_sh.py`).
+- ACC-009: `grep -in nightly AGENTS.md` finds nothing; README.md ("Install pre-commit hooks (one-time)"), CHANGELOG.md `[Unreleased]` `### Changed` and the DEC 9c687bb1 Updates entry describe the dev-only sweep; `git diff 484d3938 -- CHANGELOG.md` is one additive hunk (no removed line) ending before `## [0.40.0] - 2026-12-12`.
+- ACC-003 and ACC-004 stay open (Tasks 140.110 and 140.120).
 
 #### 2026-12-12 16:49:54.000Z - Phase 130 done: documentation
 
