@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-12
+
+### Added
+
+- **French (`fr`) language variants** (feat-298-fr-headings, GitHub issue
+  #298): the package ships the heading-mapping table
+  `general/data/headings/fr.json`, so every language-aware domain can
+  create, read, list, update, edit, change the status or classification of,
+  delete, check drift of and lint French variants, the same as German ones.
+  The only code change is a wording fix: the heading-table loader's error
+  for two translated headings that map to the same canonical heading now
+  says so and names both headings (it described the opposite case); the
+  loader's behaviour is unchanged. The table uses a normal space before `?`
+  and the ASCII apostrophe; heading lookup stays an exact match, so a
+  no-break space (U+00A0, U+202F), a typographic apostrophe (U+2019), an
+  unaccented capital or a decomposed (NFD) accent is not mapped.
+  `specmgr://i18n` documents these typography rules and the
+  one-spelling-per-heading limit, the `translate_artifact` instructions tell
+  the translator to copy each heading character for character from
+  `specmgr://i18n/headings/<language>`, and the OpenCode translate and
+  translation-status surfaces name `fr` next to `de`. The heading-table
+  drift test now allows identity entries (`"Description": "Description"`)
+  and rejects a duplicate raw JSON key, a non-NFC key and a key with U+00A0,
+  U+202F or U+2019. Tests that used `fr` as the example of a language
+  without a table now use `zz`.
+
+## [0.39.0] - 2026-12-09
+
 ### Added
 
 - The repository-only pre-release agent acceptance test `evals/agent-test/`
@@ -201,11 +229,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The new `set` artifact domain (issue #173's second work package): a
   convenience bundle of one or more already-existing specmgr artifacts
    of any (mixed) type via forward references only — `SET` is not a tag
-   of the shared 11-tag reference vocabulary and nothing in an item ever
+   of the shared reference-tag vocabulary and nothing in an item ever
   points back to the set (the items remain the source of truth). The
   body is strictly H1 → `## Description` (mandatory, opaque free
   markdown) → `## Items` (mandatory flat bullet list, at least one
-   `<TAG> <uuid>: <title>` bullet from the shared 11-tag vocabulary in
+   `<TAG> <uuid>: <title>` bullet from the shared reference-tag vocabulary in
   any mix — `FEAT` carrying a `feat-NNN-slug` or bare `feat-NNN` id —
   optional per-bullet notes, a duplicate `(tag, id)` pair rejected); no
   other sections. `SetFrontmatter.status` is the SET-specific
@@ -225,8 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tables, e.g. `de.json`'s `Beschreibung`/`Elemente`, plus the
   never-translate line in `specmgr://i18n` and the
    `translate_artifact` instructions), and the reference graph carries
-   the 15th palette entry (`SET` coloured `Wheat`, after `TXT`, before
-   `UNRESOLVED`) with its dated rulebook §2.5/§3.2/§3.3 amendment note
+   a `SET` palette entry (coloured `Wheat`, after `TXT`, before `SVG`
+   and `UNRESOLVED`) with its dated rulebook §2.5/§3.2/§3.3 amendment note
    (feat-173-req-iso29148-level-set, GitHub issue #173, Phase 180).
 
 - The new `implement_feat` and `review_feat` MCP prompts
@@ -267,8 +295,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.opencode/command/review-feature.md`'s report-section enumeration
   gains the new conditional section. The harness bundle is regenerated
   over the four edited `.opencode/` files (their sha256/content entries
-  change; the file count stays 32, the count pin unchanged)
-  (feat-263-delegation-prompts Phase 110, GitHub issue #263).
+   change; the file count stays 32, the count pin unchanged)
+   (feat-263-delegation-prompts Phase 110, GitHub issue #263).
+
+- The new self-triggering OpenCode skill
+  `structurizr-validate-loop` (`.opencode/skill/structurizr-validate-loop/`,
+  in the regenerated harness bundle with its
+  `references/dsl-gotchas.md` and `references/validate-vs-inspect.md`):
+  for checking or validating a Structurizr DSL model with the Structurizr
+  MCP server, it narrates the mandatory loop over that server's `parse`,
+  `validate` and `inspect` tools — parse until clean, then validate and
+  fix until `validate` answers `OK` (the only green light; a parsed-only
+  or reported-only result is not a pass, the same rule as the repo's own
+  PlantUML validation chain, DEC
+  7a626b12-b189-4561-a51d-ffb2e9e193b4), then inspect and triage every
+  finding into exactly one of `fix`, `expected under the MCP limits`
+  (only the missing-`!docs`/`!adrs` findings) or `reported in the final
+  answer`, and return the exact text that last got `OK` — plus the
+  server's hard limits (single-file DSL text only; `!include`/`!docs`/
+  `!adrs` refused; the export tools emit diagram source only, never
+  images) and the Code Mode calling rules that keep the loop verifiable
+  (one MCP call per block, the raw answer, the final `validate` inlining
+  the file's exact text; when the server is absent on the host, the
+  result is unvalidated and is said so) (feat-250-c4-structurizr-skills,
+  GitHub issue #250).
 
 ### Changed
 

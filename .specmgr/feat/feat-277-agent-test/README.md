@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: review
 type: feat
-updated: '2026-12-04T13:28:51.000+01:00'
+updated: '2026-12-12T10:26:48.797+01:00'
 version: 1.0.0
 ---
 
@@ -242,7 +242,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [ ] Task 400.140: The preflight also runs a cheap oc-farm status or version command on the oc-farm host over ssh, so a missing or broken oc-farm installation fails the run before the agent calls, not after about 70 minutes in the OpenCode part (owner decision 2026-12-02 on Phase 200 (6)).
 - [ ] Task 400.150: Coverage through the owner: an owned item counts as covered only when its owning area exercised it; an item exercised only by another area fails coverage and is named (owner decision 2026-12-02 on Phase 220 (5), option (b)).
 - [ ] Task 400.160: The run record states which plans a run was measured with: the commit of the harness tree and whether it had uncommitted changes (owner decision 2026-12-02 on Phase 220 (13)).
-- [ ] Task 400.170: When the French heading table `general/data/headings/fr.json` ships, extend the harness by one positive `resources` step that reads `specmgr://i18n/headings/fr` and checks two or three mapped headings, plus one French variant round trip for one domain in `i18n` (create, list, get, delete); the negative no-table steps already use `zz` (owner decision 2026-12-03 on Phase 230 second half (2)).
+- [ ] Task 400.170: When the French heading table `general/data/headings/fr.json` ships, extend the harness by one positive `resources` step that reads `specmgr://i18n/headings/fr` and checks two or three mapped headings, plus one French variant round trip for one domain in `i18n` (create, list, get, delete); the negative no-table steps already use `zz` (owner decision 2026-12-03 on Phase 230 second half (2)). Trigger met 2026-12-12: `fr.json` shipped with v0.40.0 (feat-298, merged into this branch); the steps are not written yet.
 - [ ] Task 400.190: The egress proxy (`agent_test/egress_proxy.py`, `handle_client`): a request or header line longer than the stream limit raises an uncaught `ValueError` from `readline`, and the header loop does not reject a request after `MAX_HEADER_LINES` lines but goes on as if the headers ended; catch the error and answer `400` (review finding S4, 2026-12-04).
 - [ ] Task 400.180: Keep the run directory automatically when a run does not pass (`fail`, `incomplete`, `pass-with-review`), so the raw evidence survives; a passing run still removes it unless `--keep-run-dir` (owner decision 2026-12-03 on Phase 240 (12)).
 
@@ -259,6 +259,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 09:26:03.929Z - dev v0.40.0 merged; every spec artifact parses
+
+`git merge origin/dev` (v0.39.0 and v0.40.0: the release bumps and feat-298, the French heading table `fr.json`). The only conflict was the test-file count in `docs/GENERATED.md`, regenerated with `specmgr docs` (569 test files); the harness bundle was regenerated with `specmgr harness-bundle`. The breaking changes of these releases (sharded layout, `req` `## Level`, `svg`) were already on this branch. `specmgr lint --all`: `summary: linted=195 failed=0 skipped=0 layout=0`. `tests/evals` and `tests/opencode`: 979 passed. The plans need no change: the no-table steps already use `zz`, and the `specmgr://i18n` and `de` table assertions of `resources` still hold against the new content. The trigger of Task 400.170 (the French table) is met; its steps are still open. No real run was made against v0.40.0.
 
 #### 2026-12-04 12:28:51.000Z - Phase 280 decisions confirmed; the last ssh alias removed; feature to review
 

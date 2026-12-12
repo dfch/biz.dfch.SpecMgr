@@ -281,5 +281,15 @@ class TestSurfaceMatchesTheRegisteredPrompt(unittest.TestCase):
         self.assertIn("specmgr://i18n/headings/{language}", templates)
 
 
+class TestNamesFrenchAsAnExampleLanguage(unittest.TestCase):
+    """feat-298 Task 130.110 / ACC-008: the skill and the command name `fr` next to `de` as an example language."""
+
+    def test_skill_and_command_name_de_and_fr(self):
+        for path in (_SKILL_PATH, _COMMAND_PATH):
+            text = " ".join(_read_text(path).split())
+            with self.subTest(path=path.name):
+                self.assertIn("`de` or `fr`", text)
+
+
 if __name__ == "__main__":
     unittest.main()

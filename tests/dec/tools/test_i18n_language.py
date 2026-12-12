@@ -266,13 +266,13 @@ class TestGetDecLanguage(unittest.TestCase):
         self.assertIn("'../../etc'", str(ctx.exception))
 
     def test_unusable_language_is_rejected_before_any_filesystem_access(self):
-        """A shape-valid language without a packaged heading table (e.g. 'fr') is rejected up front
+        """A shape-valid language without a packaged heading table (e.g. 'zz') is rejected up front
         with the table loader's actionable error, before any filesystem access."""
         with mock.patch("biz.dfch.specmgr.dec.tools.get_dec.load_by_id", side_effect=AssertionError("must not run")):
             with self.assertRaises(ValueError) as ctx:
-                get_dec(self.doc_id, language="fr")
+                get_dec(self.doc_id, language="zz")
         message = str(ctx.exception)
-        self.assertIn("'fr'", message)
+        self.assertIn("'zz'", message)
         self.assertIn("no heading-mapping table", message)
 
     def test_absent_id_in_de_raises_not_found(self):
@@ -392,7 +392,7 @@ class TestListDecLanguage(unittest.TestCase):
         """A shape-valid language without a table is rejected up front (listing a document set
         that could never be parsed is not a meaningful outcome)."""
         with self.assertRaises(ValueError) as ctx:
-            list_dec(language="fr")
+            list_dec(language="zz")
         self.assertIn("no heading-mapping table", str(ctx.exception))
 
     def test_reconcile_covers_the_domain_wide_union(self):
@@ -484,19 +484,19 @@ class TestParseDecLanguage(unittest.TestCase):
         self.assertEqual(result.body.text, "Choose a Document Store")
 
     def test_a_path_under_a_tableless_language_directory_raises_the_loader_error(self):
-        """A file under a shape-valid {language} directory without a packaged table (docs/dec/fr/)
+        """A file under a shape-valid {language} directory without a packaged table (docs/dec/zz/)
         fails with the table loader's actionable ValueError at parse time (the language is
         shape-valid but unusable, DEC 38efdb66 item 3/6)."""
-        fr_dir = self.docs_root / "dec" / "fr"
-        fr_dir.mkdir(parents=True)
+        zz_dir = self.docs_root / "dec" / "zz"
+        zz_dir.mkdir(parents=True)
         frontmatter = self.en_file.read_text(encoding="utf-8").split("---\n")[1]
-        fr_file = fr_dir / self.en_file.name
-        fr_file.write_text(f"---\n{frontmatter}---\n{_DE_BODY}", encoding="utf-8")
+        zz_file = zz_dir / self.en_file.name
+        zz_file.write_text(f"---\n{frontmatter}---\n{_DE_BODY}", encoding="utf-8")
 
         with self.assertRaises(ValueError) as ctx:
-            parse_dec(str(fr_file))
+            parse_dec(str(zz_file))
         message = str(ctx.exception)
-        self.assertIn("'fr'", message)
+        self.assertIn("'zz'", message)
         self.assertIn("no heading-mapping table", message)
 
 

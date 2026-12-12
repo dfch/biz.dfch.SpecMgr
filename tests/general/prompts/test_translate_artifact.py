@@ -67,14 +67,15 @@ class TestTranslateArtifactRendering(unittest.TestCase):
 
     def test_source_language_defaults_to_en_and_can_be_overridden(self):
         self.assertEqual(translate_fn("dec", _ID, "de"), translate_fn("dec", _ID, "de", "en"))
-        # only `de` ships a table today, so the table probe is stubbed to exercise a non-default source language
+        # `zz` (an unassigned code) has no table, so the table probe is stubbed to exercise a non-default source
+        # language through the case-insensitive path
         with mock.patch(
             "biz.dfch.specmgr.general.prompts.translate_artifact.resolve_heading_table", return_value={}
         ) as probe:
-            result = translate_fn("dec", _ID, "de", "FR")
-        self.assertIn("source language: `fr`", result)
+            result = translate_fn("dec", _ID, "de", "ZZ")
+        self.assertIn("source language: `zz`", result)
         self.assertIn("target language: `de`", result)
-        self.assertEqual([call.args[0] for call in probe.call_args_list], ["de", "fr"])
+        self.assertEqual([call.args[0] for call in probe.call_args_list], ["de", "zz"])
 
     def test_reads_the_i18n_resource_first(self):
         result = translate_fn("dec", _ID, "de")
@@ -115,11 +116,22 @@ class TestTranslateArtifactRendering(unittest.TestCase):
         # step 5 does not depend on host file tools for the happy path
         self.assertNotIn("Read the target language's heading table: the JSON file", result)
 
+    def test_headings_are_copied_character_for_character_from_the_table(self):
+        """feat-298 Task 130.100 / ACC-008: copy each heading verbatim from ``specmgr://i18n/headings/<language>``."""
+        result = _one_line(translate_fn("prb", _ID, "fr"))
+        self.assertIn("Copy each heading character for character from `specmgr://i18n/headings/<language>`.", result)
+        self.assertIn("Do not retype it.", result)
+        self.assertIn("each canonical heading has exactly one translated spelling", result)
+        self.assertIn("no-break space (U+00A0 or U+202F) before `?`", result)
+        self.assertIn("typographic apostrophe (U+2019)", result)
+        self.assertIn("`specmgr://i18n` section 3.1", result)
+        self.assertIn("target language: `fr`", result)
+
     def test_non_en_source_reads_the_source_table_through_the_resource_too(self):
         with mock.patch("biz.dfch.specmgr.general.prompts.translate_artifact.resolve_heading_table", return_value={}):
-            result = _one_line(translate_fn("dec", _ID, "de", "fr"))
+            result = _one_line(translate_fn("dec", _ID, "de", "zz"))
         self.assertIn("`specmgr://i18n/headings/de`", result)
-        self.assertIn("also read `specmgr://i18n/headings/fr`", result)
+        self.assertIn("also read `specmgr://i18n/headings/zz`", result)
 
     def test_a_failing_table_resource_read_is_a_stop_condition(self):
         result = _one_line(translate_fn("dec", _ID, "de"))
@@ -267,10 +279,10 @@ class TestTranslateArtifactValidation(unittest.TestCase):
 
     def test_language_without_a_heading_table_is_rejected_actionably(self):
         with self.assertRaises(ValueError) as ctx:
-            translate_fn("dec", _ID, "fr")
+            translate_fn("dec", _ID, "zz")
         self.assertIn("no heading-mapping table", str(ctx.exception))
         with self.assertRaises(ValueError) as ctx2:
-            translate_fn("dec", _ID, "de", "fr")
+            translate_fn("dec", _ID, "de", "zz")
         self.assertIn("no heading-mapping table", str(ctx2.exception))
 
 

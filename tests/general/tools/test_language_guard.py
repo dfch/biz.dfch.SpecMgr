@@ -178,7 +178,7 @@ class TestGuardLanguage(unittest.TestCase):
         for type_ in LANGUAGE_AWARE_DOMAINS:
             with self.subTest(type=type_):
                 with self.assertRaises(ValueError) as ctx:
-                    guard_language(type_, "fr")
+                    guard_language(type_, "zz")
                 self.assertIn("no heading-mapping table", str(ctx.exception))
 
     def test_shape_guard_runs_for_every_type_including_rejected_ones(self):
@@ -250,7 +250,7 @@ class TestGenericToolsRejectNonDefaultLanguageBeforeAnyFilesystemAccess(unittest
                             self.assertIn(repr(value), str(ctx.exception))
 
     def test_tableless_language_is_rejected_by_every_tool_for_every_language_aware_type(self):
-        """A shape-valid, table-less language ('fr') is rejected for every aware type before any filesystem access."""
+        """A shape-valid, table-less language ('zz') is rejected for every aware type before any filesystem access."""
         for name, _tool, module, types, make_call in _TOOLS:
             with (
                 mock.patch.object(module, "_ADAPTERS", _booby_trapped_adapters(types)),
@@ -259,7 +259,7 @@ class TestGenericToolsRejectNonDefaultLanguageBeforeAnyFilesystemAccess(unittest
                 for type_ in _aware(name):
                     with self.subTest(tool=name, type=type_):
                         with self.assertRaises(ValueError) as ctx:
-                            make_call(type_, _UUID, language="fr")()
+                            make_call(type_, _UUID, language="zz")()
                         self.assertIn("no heading-mapping table", str(ctx.exception))
 
     def test_default_language_dispatches_exactly_as_before(self):

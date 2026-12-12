@@ -216,10 +216,10 @@ class TestLoadHeadingTable(unittest.TestCase):
         """A shape-valid code without a packaged table file is unusable: an actionable ValueError
         naming the missing file (DEC 38efdb66 item 3/6)."""
         with self.assertRaises(ValueError) as ctx:
-            load_heading_table("fr")
+            load_heading_table("zz")
         message = str(ctx.exception)
-        self.assertIn("'fr'", message)
-        self.assertIn("general/data/headings/fr.json", message)
+        self.assertIn("'zz'", message)
+        self.assertIn("general/data/headings/zz.json", message)
         self.assertIn("shape-valid but unusable", message)
 
     def test_a_failed_load_is_not_cached(self):
@@ -228,9 +228,9 @@ class TestLoadHeadingTable(unittest.TestCase):
             "biz.dfch.specmgr.general.models.heading_table.heading_table_path", wraps=heading_table_path
         ) as wrapped:
             with self.assertRaises(ValueError):
-                load_heading_table("fr")
+                load_heading_table("zz")
             with self.assertRaises(ValueError):
-                load_heading_table("fr")
+                load_heading_table("zz")
             self.assertEqual(wrapped.call_count, 2)
 
     def test_malformed_json_is_rejected(self):
@@ -264,9 +264,9 @@ class TestLoadHeadingTable(unittest.TestCase):
         self.assertIn("flat JSON object", str(ctx.exception))
 
     def test_duplicate_values_are_rejected(self):
-        """Two distinct canonical headings translated to the same string are rejected -- the values
-        must be pairwise distinct (a document heading to that string would be structurally
-        ambiguous)."""
+        """Two translated headings that map to the same canonical heading are rejected -- the values
+        must be pairwise distinct (each canonical heading has exactly one translation); the message
+        names both translated headings and the canonical one."""
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "xx.json"
             _write_json(path, {"Änderungen": "Updates", "Kürzliche Änderungen": "Updates"})
@@ -274,7 +274,8 @@ class TestLoadHeadingTable(unittest.TestCase):
                 with self.assertRaises(ValueError) as ctx:
                     load_heading_table("xx")
         message = str(ctx.exception)
-        self.assertIn("'Updates'", message)
+        self.assertIn("map to the same canonical heading 'Updates'", message)
+        self.assertIn("exactly one translation", message)
         self.assertIn("pairwise distinct", message)
         self.assertIn("Änderungen", message)
         self.assertIn("Kürzliche Änderungen", message)
@@ -304,7 +305,7 @@ class TestResolveHeadingTable(unittest.TestCase):
     def test_missing_table_propagates_the_loader_error(self):
         """A shape-valid language without a table raises the loader's actionable ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            resolve_heading_table("fr")
+            resolve_heading_table("zz")
         self.assertIn("shape-valid but unusable", str(ctx.exception))
 
 
@@ -505,8 +506,8 @@ class TestDeJsonIntegrity(unittest.TestCase):
         self.table = load_heading_table("de")
 
     def test_values_are_pairwise_distinct(self):
-        """No two distinct canonical headings may translate to the same German string (the loader's
-        own invariant, re-pinned here against the packaged file)."""
+        """No two German headings may map to the same canonical heading (the loader's own
+        invariant, re-pinned here against the packaged file)."""
         values = list(self.table.values())
         self.assertEqual(len(values), len(set(values)))
 
@@ -518,16 +519,15 @@ class TestDeJsonIntegrity(unittest.TestCase):
         invented = set(self.table.values()) - canonical
         self.assertEqual(invented, set(), f"de.json maps to headings no document model declares: {sorted(invented)}")
 
-    def test_no_entry_is_the_identity_map_and_no_data_carrying_heading_is_mapped(self):
-        """Every entry is a genuine translation (the German key differs from the canonical value), and
-        no value is a data-carrying heading prefix (``Option {N}:``/``Step {N}:``/``AC-{NNN} (...)``
+    def test_no_data_carrying_heading_is_mapped(self):
+        """No value is a data-carrying heading prefix (``Option {N}:``/``Step {N}:``/``AC-{NNN} (...)``
         carry free text and hold no table entry, REQ-010 -- the timestamp-led update entries cannot
         occur either, since no fixed string matches them; the derived-set test above already pins
-        full membership)."""
+        full membership). Identity entries (key equal to the canonical value) are allowed by the table
+        contract (feat-298) and are not checked here."""
         data_carrying_prefixes = ("Option ", "Step ", "AC-")
         for key, value in self.table.items():
             with self.subTest(key=key):
-                self.assertNotEqual(key, value)
                 self.assertFalse(value.startswith(data_carrying_prefixes))
 
     def test_the_adr_example_entries_are_present(self):
