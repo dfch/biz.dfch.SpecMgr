@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: review
 type: feat
-updated: '2026-12-12T19:00:56.426+01:00'
+updated: '2026-12-12T20:24:39.374+01:00'
 version: 1.0.0
 ---
 
@@ -250,15 +250,19 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-12**: implementation complete; Phases 100 to 280 are done. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy); 400.100 to 400.120 stay open as their own features. `dev` v0.40.0 (feat-298, the French table) is merged. The Phase 400 changes are verified by unit tests and, for the French steps, against the real server over stdio; no real container run was made for them, so the last full run is still `pass` against `6090cb70` (`evals/agent-test/results/2026-12-04-6090cb70.json`, 891 of 891 steps). Next: the owner confirms the Phase 400 defaults (Decisions Made, 2026-12-12), a full run against the release candidate, and the pull request.
+**As of 2026-12-12**: implementation complete; Phases 100 to 280 are done. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features. `dev` v0.40.0 (feat-298, the French table) is merged. The full run against `9dd6bc44` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-9dd6bc44.json` replaces the record of `6090cb70`. Next: the review and merge of PR #293.
 
 ### Blockers
 
-- The intermittent `sse` reset (GitHub issue #284) can still fail a full run; it did not occur in the runs of Phases 260, 270 and 280.
+- The intermittent `sse` reset (GitHub issue #284) can still fail a full run; it did not occur in the runs of Phases 260, 270, 280 and 400.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 19:23:49.000Z - Full run against 9dd6bc44 passes; the repair step's copy command quoted
+
+The full run `run.py --ref 9dd6bc44 --oc-host <oc-host>` (`20261212T182206Z`, specmgr 0.40.0, Claude Code 2.1.326): pass, exit 0, 3631 s (3318 s in 65 agent calls), 57 098 906 tokens: 896 of 896 steps (the 891 of `6090cb70` plus `resources.headings-fr` and the four French `i18n` steps), 0 to review, 0 disagreements, 229 of 229 items covered through their owners (Task 400.150), 19 of 19 checks (`lint` `summary: linted=30 failed=0 skipped=0 layout=0`), 1388 files under `docs` and `.specmgr` unchanged, no token in 220 files. The preflight ran `oc-farm list` on the oc-farm host (Task 400.140; 0.13 s by hand, no `OC_FARM_GOLDEN_DIR` needed). OpenCode: instance `87a0d6c9...`, `specmgr-test` connected after 38.4 s, 46/46 resources, 1/1 template, 39/39 prompts, 12 commands, 7 agents, 11 skills, 0 sessions, removed; no `sse` reset. The record names the harness tree (Task 400.160: commit `9dd6bc44`, no uncommitted changes) and is committed as `evals/agent-test/results/2026-12-12-9dd6bc44.json`; the record of `6090cb70` is removed (git history keeps it). The passing run removed its run directory (Task 400.180). Found in the transcript of `prompts.repair`: the agent read the sentence's period after the copy command (`... .md . The defect`) as a third `cp` argument; the command failed, the agent repaired its own mistake and the step passed. The command in `plans/prompts.toml` is now in backticks, with the period outside; the change is to the step text only and was not re-run.
 
 #### 2026-12-12 16:31:11.000Z - Phase 400 follow-ups 400.140 to 400.190 done
 

@@ -1,6 +1,6 @@
 {
   "schema": "agent-test-run-record/1",
-  "run_id": "20261204T082143Z",
+  "run_id": "20261212T182206Z",
   "verdict": "pass",
   "scope": {
     "full_run": true,
@@ -36,17 +36,21 @@
     ],
     "ownership_enforced": true
   },
-  "ref": "6090cb7036f7b378392d6672149a69cd60a977e6",
-  "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
-  "started_utc": "2026-12-04T08:21:43Z",
-  "ended_utc": "2026-12-04T09:23:19Z",
+  "ref": "9dd6bc44",
+  "commit_sha": "9dd6bc447adc7d2a2159805e657d77eb183cce25",
+  "harness_tree": {
+    "commit": "9dd6bc447adc7d2a2159805e657d77eb183cce25",
+    "uncommitted_changes": false
+  },
+  "started_utc": "2026-12-12T18:22:06Z",
+  "ended_utc": "2026-12-12T19:22:37Z",
   "wall_time_s": {
-    "total": 3696.4,
-    "agent_calls": 3325.4
+    "total": 3631.4,
+    "agent_calls": 3317.7
   },
   "versions": {
     "python": "3.13.13",
-    "specmgr": "0.38.0",
+    "specmgr": "0.40.0",
     "fastembed": "0.9.1",
     "claude_code": [
       "2.1.326"
@@ -199,8 +203,8 @@
   },
   "steps": {
     "judged": true,
-    "total": 891,
-    "passed": 891,
+    "total": 896,
+    "passed": 896,
     "review": 0,
     "failed": 0,
     "disagreements": 0,
@@ -213,8 +217,8 @@
       "area": "seed",
       "calls": 1,
       "turns": 48,
-      "wall_time_s": 120.8,
-      "tokens": 2872236,
+      "wall_time_s": 131.4,
+      "tokens": 2857900,
       "status": "pass",
       "reason": "",
       "steps": 46,
@@ -227,8 +231,8 @@
       "area": "req",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 83.9,
-      "tokens": 1855352,
+      "wall_time_s": 87.4,
+      "tokens": 1851528,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -241,8 +245,8 @@
       "area": "uc",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 82.3,
-      "tokens": 2088249,
+      "wall_time_s": 91.3,
+      "tokens": 2034962,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -255,8 +259,8 @@
       "area": "tsk",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 80.8,
-      "tokens": 1720230,
+      "wall_time_s": 83.4,
+      "tokens": 1717525,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -269,8 +273,8 @@
       "area": "qa",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 87.9,
-      "tokens": 2141622,
+      "wall_time_s": 88.6,
+      "tokens": 2124365,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -283,8 +287,8 @@
       "area": "prb",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 79.1,
-      "tokens": 1844353,
+      "wall_time_s": 82.1,
+      "tokens": 1799252,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -297,8 +301,8 @@
       "area": "gol",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 80.2,
-      "tokens": 1798214,
+      "wall_time_s": 87.2,
+      "tokens": 1792483,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -311,8 +315,8 @@
       "area": "rsk",
       "calls": 1,
       "turns": 40,
-      "wall_time_s": 85.6,
-      "tokens": 2019206,
+      "wall_time_s": 91.6,
+      "tokens": 2029721,
       "status": "pass",
       "reason": "",
       "steps": 38,
@@ -325,8 +329,8 @@
       "area": "dec",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 83.3,
-      "tokens": 2208282,
+      "wall_time_s": 86.7,
+      "tokens": 2210176,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -339,8 +343,8 @@
       "area": "sop",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 82.8,
-      "tokens": 2141318,
+      "wall_time_s": 86.8,
+      "tokens": 2134163,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -353,8 +357,8 @@
       "area": "feat",
       "calls": 1,
       "turns": 42,
-      "wall_time_s": 88.0,
-      "tokens": 2316876,
+      "wall_time_s": 96.4,
+      "tokens": 2309219,
       "status": "pass",
       "reason": "",
       "steps": 40,
@@ -367,8 +371,8 @@
       "area": "vcr",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 79.1,
-      "tokens": 1933516,
+      "wall_time_s": 83.0,
+      "tokens": 1930296,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -381,8 +385,8 @@
       "area": "sysrs",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 86.1,
-      "tokens": 2121498,
+      "wall_time_s": 85.6,
+      "tokens": 2110610,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -395,8 +399,8 @@
       "area": "txt",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 79.6,
-      "tokens": 1693497,
+      "wall_time_s": 88.4,
+      "tokens": 1704188,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -409,8 +413,8 @@
       "area": "set",
       "calls": 1,
       "turns": 38,
-      "wall_time_s": 82.1,
-      "tokens": 1656469,
+      "wall_time_s": 79.2,
+      "tokens": 1653431,
       "status": "pass",
       "reason": "",
       "steps": 36,
@@ -424,7 +428,7 @@
       "calls": 1,
       "turns": 45,
       "wall_time_s": 97.1,
-      "tokens": 2215066,
+      "tokens": 2218820,
       "status": "pass",
       "reason": "",
       "steps": 43,
@@ -436,13 +440,13 @@
     {
       "area": "i18n",
       "calls": 1,
-      "turns": 101,
-      "wall_time_s": 242.9,
-      "tokens": 10628873,
+      "turns": 103,
+      "wall_time_s": 287.3,
+      "tokens": 11201622,
       "status": "pass",
       "reason": "",
-      "steps": 94,
-      "passed": 94,
+      "steps": 98,
+      "passed": 98,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -451,8 +455,8 @@
       "area": "references-diagrams",
       "calls": 1,
       "turns": 33,
-      "wall_time_s": 85.9,
-      "tokens": 1330523,
+      "wall_time_s": 78.0,
+      "tokens": 1311528,
       "status": "pass",
       "reason": "",
       "steps": 31,
@@ -465,8 +469,8 @@
       "area": "general",
       "calls": 1,
       "turns": 41,
-      "wall_time_s": 108.2,
-      "tokens": 1628295,
+      "wall_time_s": 100.0,
+      "tokens": 1626422,
       "status": "pass",
       "reason": "",
       "steps": 39,
@@ -479,8 +483,8 @@
       "area": "similarity",
       "calls": 1,
       "turns": 12,
-      "wall_time_s": 56.4,
-      "tokens": 286264,
+      "wall_time_s": 53.2,
+      "tokens": 286909,
       "status": "pass",
       "reason": "",
       "steps": 10,
@@ -493,8 +497,8 @@
       "area": "plantuml",
       "calls": 1,
       "turns": 13,
-      "wall_time_s": 38.4,
-      "tokens": 348461,
+      "wall_time_s": 34.9,
+      "tokens": 348465,
       "status": "pass",
       "reason": "",
       "steps": 11,
@@ -506,13 +510,13 @@
     {
       "area": "resources",
       "calls": 1,
-      "turns": 15,
-      "wall_time_s": 54.7,
-      "tokens": 461055,
+      "turns": 16,
+      "wall_time_s": 55.7,
+      "tokens": 661864,
       "status": "pass",
       "reason": "",
-      "steps": 13,
-      "passed": 13,
+      "steps": 14,
+      "passed": 14,
       "review": 0,
       "failed": 0,
       "disagreements": 0
@@ -521,8 +525,8 @@
       "area": "transports",
       "calls": 2,
       "turns": 16,
-      "wall_time_s": 55.4,
-      "tokens": 395509,
+      "wall_time_s": 48.9,
+      "tokens": 395308,
       "status": "pass",
       "reason": "",
       "steps": 12,
@@ -535,8 +539,8 @@
       "area": "cli",
       "calls": 1,
       "turns": 41,
-      "wall_time_s": 183.1,
-      "tokens": 1177999,
+      "wall_time_s": 164.6,
+      "tokens": 1180879,
       "status": "pass",
       "reason": "",
       "steps": 40,
@@ -548,9 +552,9 @@
     {
       "area": "harness",
       "calls": 1,
-      "turns": 6,
-      "wall_time_s": 23.2,
-      "tokens": 128146,
+      "turns": 7,
+      "wall_time_s": 26.3,
+      "tokens": 150435,
       "status": "pass",
       "reason": "",
       "steps": 3,
@@ -562,9 +566,9 @@
     {
       "area": "prompts",
       "calls": 39,
-      "turns": 291,
-      "wall_time_s": 1098.5,
-      "tokens": 7661351,
+      "turns": 292,
+      "wall_time_s": 1022.6,
+      "tokens": 7456835,
       "status": "pass",
       "reason": "",
       "steps": 39,
@@ -582,14 +586,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 48,
-      "wall_time_s": 120.8,
-      "duration_ms": 117215,
+      "wall_time_s": 131.4,
+      "duration_ms": 127848,
       "tokens": {
         "input_tokens": 96,
-        "output_tokens": 14874,
-        "cache_creation_input_tokens": 21628,
-        "cache_read_input_tokens": 2835638,
-        "total": 2872236
+        "output_tokens": 14736,
+        "cache_creation_input_tokens": 60978,
+        "cache_read_input_tokens": 2782090,
+        "total": 2857900
       }
     },
     {
@@ -599,14 +603,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 83.9,
-      "duration_ms": 80537,
+      "wall_time_s": 87.4,
+      "duration_ms": 84361,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5817,
-        "cache_creation_input_tokens": 44831,
-        "cache_read_input_tokens": 1804628,
-        "total": 1855352
+        "output_tokens": 5701,
+        "cache_creation_input_tokens": 44819,
+        "cache_read_input_tokens": 1800932,
+        "total": 1851528
       }
     },
     {
@@ -616,14 +620,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 82.3,
-      "duration_ms": 79226,
+      "wall_time_s": 91.3,
+      "duration_ms": 88232,
       "tokens": {
-        "input_tokens": 78,
-        "output_tokens": 5898,
-        "cache_creation_input_tokens": 51877,
-        "cache_read_input_tokens": 2030396,
-        "total": 2088249
+        "input_tokens": 76,
+        "output_tokens": 5970,
+        "cache_creation_input_tokens": 52214,
+        "cache_read_input_tokens": 1976702,
+        "total": 2034962
       }
     },
     {
@@ -633,14 +637,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 80.8,
-      "duration_ms": 77639,
+      "wall_time_s": 83.4,
+      "duration_ms": 80389,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5803,
-        "cache_creation_input_tokens": 40670,
-        "cache_read_input_tokens": 1673681,
-        "total": 1720230
+        "output_tokens": 5738,
+        "cache_creation_input_tokens": 40509,
+        "cache_read_input_tokens": 1671202,
+        "total": 1717525
       }
     },
     {
@@ -650,14 +654,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 87.9,
-      "duration_ms": 84755,
+      "wall_time_s": 88.6,
+      "duration_ms": 85462,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 6237,
-        "cache_creation_input_tokens": 55958,
-        "cache_read_input_tokens": 2079351,
-        "total": 2141622
+        "output_tokens": 6076,
+        "cache_creation_input_tokens": 55690,
+        "cache_read_input_tokens": 2062523,
+        "total": 2124365
       }
     },
     {
@@ -667,14 +671,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 79.1,
-      "duration_ms": 76004,
+      "wall_time_s": 82.1,
+      "duration_ms": 79053,
       "tokens": {
-        "input_tokens": 76,
-        "output_tokens": 5762,
-        "cache_creation_input_tokens": 45132,
-        "cache_read_input_tokens": 1793383,
-        "total": 1844353
+        "input_tokens": 74,
+        "output_tokens": 5847,
+        "cache_creation_input_tokens": 45519,
+        "cache_read_input_tokens": 1747812,
+        "total": 1799252
       }
     },
     {
@@ -684,14 +688,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 80.2,
-      "duration_ms": 76938,
+      "wall_time_s": 87.2,
+      "duration_ms": 84147,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5705,
-        "cache_creation_input_tokens": 43208,
-        "cache_read_input_tokens": 1749225,
-        "total": 1798214
+        "output_tokens": 5920,
+        "cache_creation_input_tokens": 43175,
+        "cache_read_input_tokens": 1743312,
+        "total": 1792483
       }
     },
     {
@@ -701,14 +705,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 40,
-      "wall_time_s": 85.6,
-      "duration_ms": 82566,
+      "wall_time_s": 91.6,
+      "duration_ms": 88496,
       "tokens": {
         "input_tokens": 80,
-        "output_tokens": 6203,
-        "cache_creation_input_tokens": 48974,
-        "cache_read_input_tokens": 1963949,
-        "total": 2019206
+        "output_tokens": 6231,
+        "cache_creation_input_tokens": 49158,
+        "cache_read_input_tokens": 1974252,
+        "total": 2029721
       }
     },
     {
@@ -718,14 +722,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 83.3,
-      "duration_ms": 80008,
+      "wall_time_s": 86.7,
+      "duration_ms": 83659,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5977,
-        "cache_creation_input_tokens": 13404,
-        "cache_read_input_tokens": 2188825,
-        "total": 2208282
+        "output_tokens": 5907,
+        "cache_creation_input_tokens": 56692,
+        "cache_read_input_tokens": 2147501,
+        "total": 2210176
       }
     },
     {
@@ -735,14 +739,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 82.8,
-      "duration_ms": 79627,
+      "wall_time_s": 86.8,
+      "duration_ms": 83689,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5951,
-        "cache_creation_input_tokens": 54751,
-        "cache_read_input_tokens": 2080540,
-        "total": 2141318
+        "output_tokens": 6025,
+        "cache_creation_input_tokens": 55021,
+        "cache_read_input_tokens": 2073041,
+        "total": 2134163
       }
     },
     {
@@ -752,14 +756,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 42,
-      "wall_time_s": 88.0,
-      "duration_ms": 84996,
+      "wall_time_s": 96.4,
+      "duration_ms": 93321,
       "tokens": {
         "input_tokens": 84,
-        "output_tokens": 6313,
-        "cache_creation_input_tokens": 52273,
-        "cache_read_input_tokens": 2258206,
-        "total": 2316876
+        "output_tokens": 6326,
+        "cache_creation_input_tokens": 52059,
+        "cache_read_input_tokens": 2250750,
+        "total": 2309219
       }
     },
     {
@@ -769,14 +773,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 79.1,
-      "duration_ms": 75957,
+      "wall_time_s": 83.0,
+      "duration_ms": 79895,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5942,
-        "cache_creation_input_tokens": 47954,
-        "cache_read_input_tokens": 1879544,
-        "total": 1933516
+        "output_tokens": 5907,
+        "cache_creation_input_tokens": 47856,
+        "cache_read_input_tokens": 1876457,
+        "total": 1930296
       }
     },
     {
@@ -786,14 +790,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 86.1,
-      "duration_ms": 83059,
+      "wall_time_s": 85.6,
+      "duration_ms": 82442,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 6282,
-        "cache_creation_input_tokens": 59634,
-        "cache_read_input_tokens": 2055506,
-        "total": 2121498
+        "output_tokens": 6072,
+        "cache_creation_input_tokens": 59397,
+        "cache_read_input_tokens": 2045065,
+        "total": 2110610
       }
     },
     {
@@ -803,14 +807,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 79.6,
-      "duration_ms": 76457,
+      "wall_time_s": 88.4,
+      "duration_ms": 85319,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5703,
-        "cache_creation_input_tokens": 39782,
-        "cache_read_input_tokens": 1647936,
-        "total": 1693497
+        "output_tokens": 5702,
+        "cache_creation_input_tokens": 39997,
+        "cache_read_input_tokens": 1658413,
+        "total": 1704188
       }
     },
     {
@@ -820,14 +824,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 38,
-      "wall_time_s": 82.1,
-      "duration_ms": 79044,
+      "wall_time_s": 79.2,
+      "duration_ms": 75982,
       "tokens": {
         "input_tokens": 76,
-        "output_tokens": 5841,
-        "cache_creation_input_tokens": 38807,
-        "cache_read_input_tokens": 1611745,
-        "total": 1656469
+        "output_tokens": 5617,
+        "cache_creation_input_tokens": 38698,
+        "cache_read_input_tokens": 1609040,
+        "total": 1653431
       }
     },
     {
@@ -838,13 +842,13 @@
       "is_error": false,
       "num_turns": 45,
       "wall_time_s": 97.1,
-      "duration_ms": 93894,
+      "duration_ms": 93920,
       "tokens": {
         "input_tokens": 90,
-        "output_tokens": 7157,
-        "cache_creation_input_tokens": 51644,
-        "cache_read_input_tokens": 2156175,
-        "total": 2215066
+        "output_tokens": 7068,
+        "cache_creation_input_tokens": 51718,
+        "cache_read_input_tokens": 2159944,
+        "total": 2218820
       }
     },
     {
@@ -853,15 +857,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 101,
-      "wall_time_s": 242.9,
-      "duration_ms": 239743,
+      "num_turns": 103,
+      "wall_time_s": 287.3,
+      "duration_ms": 284198,
       "tokens": {
-        "input_tokens": 198,
-        "output_tokens": 21868,
-        "cache_creation_input_tokens": 118520,
-        "cache_read_input_tokens": 10488287,
-        "total": 10628873
+        "input_tokens": 200,
+        "output_tokens": 22278,
+        "cache_creation_input_tokens": 119817,
+        "cache_read_input_tokens": 11059327,
+        "total": 11201622
       }
     },
     {
@@ -871,14 +875,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 33,
-      "wall_time_s": 85.9,
-      "duration_ms": 82770,
+      "wall_time_s": 78.0,
+      "duration_ms": 74909,
       "tokens": {
         "input_tokens": 66,
-        "output_tokens": 5146,
-        "cache_creation_input_tokens": 40334,
-        "cache_read_input_tokens": 1284977,
-        "total": 1330523
+        "output_tokens": 5102,
+        "cache_creation_input_tokens": 40137,
+        "cache_read_input_tokens": 1266223,
+        "total": 1311528
       }
     },
     {
@@ -888,14 +892,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 41,
-      "wall_time_s": 108.2,
-      "duration_ms": 105014,
+      "wall_time_s": 100.0,
+      "duration_ms": 97037,
       "tokens": {
         "input_tokens": 82,
-        "output_tokens": 7187,
-        "cache_creation_input_tokens": 31835,
-        "cache_read_input_tokens": 1589191,
-        "total": 1628295
+        "output_tokens": 7037,
+        "cache_creation_input_tokens": 31665,
+        "cache_read_input_tokens": 1587638,
+        "total": 1626422
       }
     },
     {
@@ -905,14 +909,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 12,
-      "wall_time_s": 56.4,
-      "duration_ms": 53230,
+      "wall_time_s": 53.2,
+      "duration_ms": 50143,
       "tokens": {
         "input_tokens": 26,
-        "output_tokens": 1725,
-        "cache_creation_input_tokens": 12465,
-        "cache_read_input_tokens": 272048,
-        "total": 286264
+        "output_tokens": 1925,
+        "cache_creation_input_tokens": 12493,
+        "cache_read_input_tokens": 272465,
+        "total": 286909
       }
     },
     {
@@ -922,14 +926,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 13,
-      "wall_time_s": 38.4,
-      "duration_ms": 35298,
+      "wall_time_s": 34.9,
+      "duration_ms": 32081,
       "tokens": {
         "input_tokens": 28,
-        "output_tokens": 1817,
-        "cache_creation_input_tokens": 21864,
-        "cache_read_input_tokens": 324752,
-        "total": 348461
+        "output_tokens": 1806,
+        "cache_creation_input_tokens": 21869,
+        "cache_read_input_tokens": 324762,
+        "total": 348465
       }
     },
     {
@@ -938,15 +942,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 15,
-      "wall_time_s": 54.7,
-      "duration_ms": 51337,
+      "num_turns": 16,
+      "wall_time_s": 55.7,
+      "duration_ms": 52810,
       "tokens": {
-        "input_tokens": 28,
-        "output_tokens": 1962,
-        "cache_creation_input_tokens": 49062,
-        "cache_read_input_tokens": 410003,
-        "total": 461055
+        "input_tokens": 34,
+        "output_tokens": 2019,
+        "cache_creation_input_tokens": 52624,
+        "cache_read_input_tokens": 607187,
+        "total": 661864
       }
     },
     {
@@ -956,14 +960,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 35.0,
-      "duration_ms": 33783,
+      "wall_time_s": 32.7,
+      "duration_ms": 31678,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 976,
-        "cache_creation_input_tokens": 13707,
-        "cache_read_input_tokens": 183634,
-        "total": 198335
+        "output_tokens": 960,
+        "cache_creation_input_tokens": 13693,
+        "cache_read_input_tokens": 183555,
+        "total": 198226
       }
     },
     {
@@ -973,14 +977,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 20.4,
-      "duration_ms": 13092,
+      "wall_time_s": 16.2,
+      "duration_ms": 13865,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 956,
-        "cache_creation_input_tokens": 13560,
-        "cache_read_input_tokens": 182640,
-        "total": 197174
+        "output_tokens": 957,
+        "cache_creation_input_tokens": 13546,
+        "cache_read_input_tokens": 182561,
+        "total": 197082
       }
     },
     {
@@ -990,14 +994,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 41,
-      "wall_time_s": 183.1,
-      "duration_ms": 179840,
+      "wall_time_s": 164.6,
+      "duration_ms": 161572,
       "tokens": {
         "input_tokens": 80,
-        "output_tokens": 6369,
-        "cache_creation_input_tokens": 21495,
-        "cache_read_input_tokens": 1150055,
-        "total": 1177999
+        "output_tokens": 6366,
+        "cache_creation_input_tokens": 21421,
+        "cache_read_input_tokens": 1153012,
+        "total": 1180879
       }
     },
     {
@@ -1006,15 +1010,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 6,
-      "wall_time_s": 23.2,
-      "duration_ms": 19606,
+      "num_turns": 7,
+      "wall_time_s": 26.3,
+      "duration_ms": 22792,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 847,
-        "cache_creation_input_tokens": 9782,
-        "cache_read_input_tokens": 117503,
-        "total": 128146
+        "input_tokens": 16,
+        "output_tokens": 1013,
+        "cache_creation_input_tokens": 9960,
+        "cache_read_input_tokens": 139446,
+        "total": 150435
       }
     },
     {
@@ -1024,14 +1028,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 18.5,
-      "duration_ms": 14609,
+      "wall_time_s": 18.7,
+      "duration_ms": 15014,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 545,
-        "cache_creation_input_tokens": 27280,
-        "cache_read_input_tokens": 104739,
-        "total": 132572
+        "output_tokens": 667,
+        "cache_creation_input_tokens": 27291,
+        "cache_read_input_tokens": 104745,
+        "total": 132711
       }
     },
     {
@@ -1040,15 +1044,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 7,
-      "wall_time_s": 26.9,
-      "duration_ms": 23461,
+      "num_turns": 8,
+      "wall_time_s": 27.0,
+      "duration_ms": 23896,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 842,
-        "cache_creation_input_tokens": 18369,
-        "cache_read_input_tokens": 177775,
-        "total": 197000
+        "output_tokens": 1007,
+        "cache_creation_input_tokens": 27104,
+        "cache_read_input_tokens": 221175,
+        "total": 249300
       }
     },
     {
@@ -1058,14 +1062,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 27.9,
-      "duration_ms": 24505,
+      "wall_time_s": 31.3,
+      "duration_ms": 28102,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 1282,
-        "cache_creation_input_tokens": 31640,
-        "cache_read_input_tokens": 150031,
-        "total": 182965
+        "input_tokens": 14,
+        "output_tokens": 1500,
+        "cache_creation_input_tokens": 38182,
+        "cache_read_input_tokens": 200021,
+        "total": 239717
       }
     },
     {
@@ -1074,15 +1078,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 9,
-      "wall_time_s": 35.0,
-      "duration_ms": 31756,
+      "num_turns": 10,
+      "wall_time_s": 35.4,
+      "duration_ms": 32260,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 1529,
-        "cache_creation_input_tokens": 32034,
-        "cache_read_input_tokens": 280345,
-        "total": 313926
+        "output_tokens": 1709,
+        "cache_creation_input_tokens": 32407,
+        "cache_read_input_tokens": 281114,
+        "total": 315248
       }
     },
     {
@@ -1092,14 +1096,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 21.7,
-      "duration_ms": 18395,
+      "wall_time_s": 22.6,
+      "duration_ms": 19183,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 818,
-        "cache_creation_input_tokens": 28934,
-        "cache_read_input_tokens": 140008,
-        "total": 169772
+        "output_tokens": 861,
+        "cache_creation_input_tokens": 28941,
+        "cache_read_input_tokens": 139990,
+        "total": 169804
       }
     },
     {
@@ -1109,14 +1113,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 40.2,
-      "duration_ms": 36899,
+      "wall_time_s": 34.3,
+      "duration_ms": 31288,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1052,
-        "cache_creation_input_tokens": 27111,
-        "cache_read_input_tokens": 173163,
-        "total": 201340
+        "output_tokens": 1233,
+        "cache_creation_input_tokens": 27033,
+        "cache_read_input_tokens": 173148,
+        "total": 201428
       }
     },
     {
@@ -1126,14 +1130,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 33.6,
-      "duration_ms": 30078,
+      "wall_time_s": 32.5,
+      "duration_ms": 29450,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1006,
-        "cache_creation_input_tokens": 28328,
-        "cache_read_input_tokens": 225727,
-        "total": 255075
+        "output_tokens": 998,
+        "cache_creation_input_tokens": 15378,
+        "cache_read_input_tokens": 160776,
+        "total": 177166
       }
     },
     {
@@ -1143,14 +1147,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 22.0,
-      "duration_ms": 18587,
+      "wall_time_s": 22.3,
+      "duration_ms": 19102,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 833,
-        "cache_creation_input_tokens": 25806,
-        "cache_read_input_tokens": 137022,
-        "total": 163673
+        "output_tokens": 775,
+        "cache_creation_input_tokens": 22503,
+        "cache_read_input_tokens": 127136,
+        "total": 150426
       }
     },
     {
@@ -1159,15 +1163,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 10,
-      "wall_time_s": 38.3,
-      "duration_ms": 34962,
+      "num_turns": 7,
+      "wall_time_s": 27.9,
+      "duration_ms": 22775,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 2441,
-        "cache_creation_input_tokens": 27908,
-        "cache_read_input_tokens": 204442,
-        "total": 234805
+        "input_tokens": 10,
+        "output_tokens": 1738,
+        "cache_creation_input_tokens": 22410,
+        "cache_read_input_tokens": 128577,
+        "total": 152735
       }
     },
     {
@@ -1177,14 +1181,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 28.7,
-      "duration_ms": 25282,
+      "wall_time_s": 32.5,
+      "duration_ms": 29277,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 950,
-        "cache_creation_input_tokens": 15368,
-        "cache_read_input_tokens": 160358,
-        "total": 176690
+        "output_tokens": 1099,
+        "cache_creation_input_tokens": 15439,
+        "cache_read_input_tokens": 160520,
+        "total": 177072
       }
     },
     {
@@ -1194,14 +1198,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 27.2,
-      "duration_ms": 23663,
+      "wall_time_s": 22.2,
+      "duration_ms": 18900,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 1009,
-        "cache_creation_input_tokens": 30474,
-        "cache_read_input_tokens": 142017,
-        "total": 173512
+        "output_tokens": 822,
+        "cache_creation_input_tokens": 29766,
+        "cache_read_input_tokens": 140592,
+        "total": 171192
       }
     },
     {
@@ -1210,15 +1214,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 8,
-      "wall_time_s": 29.5,
-      "duration_ms": 26006,
+      "num_turns": 9,
+      "wall_time_s": 27.2,
+      "duration_ms": 23805,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 955,
-        "cache_creation_input_tokens": 28450,
-        "cache_read_input_tokens": 261896,
-        "total": 291319
+        "output_tokens": 1130,
+        "cache_creation_input_tokens": 28740,
+        "cache_read_input_tokens": 262517,
+        "total": 292405
       }
     },
     {
@@ -1228,14 +1232,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 22.8,
-      "duration_ms": 19436,
+      "wall_time_s": 24.5,
+      "duration_ms": 20583,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 947,
-        "cache_creation_input_tokens": 25178,
-        "cache_read_input_tokens": 135473,
-        "total": 161610
+        "input_tokens": 8,
+        "output_tokens": 757,
+        "cache_creation_input_tokens": 27340,
+        "cache_read_input_tokens": 104963,
+        "total": 133068
       }
     },
     {
@@ -1244,15 +1248,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 7,
-      "wall_time_s": 29.6,
-      "duration_ms": 25897,
+      "num_turns": 8,
+      "wall_time_s": 27.3,
+      "duration_ms": 24099,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 969,
-        "cache_creation_input_tokens": 15039,
-        "cache_read_input_tokens": 132580,
-        "total": 148600
+        "input_tokens": 18,
+        "output_tokens": 951,
+        "cache_creation_input_tokens": 28711,
+        "cache_read_input_tokens": 261875,
+        "total": 291555
       }
     },
     {
@@ -1262,14 +1266,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 24.5,
-      "duration_ms": 21085,
+      "wall_time_s": 26.1,
+      "duration_ms": 20913,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 908,
-        "cache_creation_input_tokens": 27452,
-        "cache_read_input_tokens": 141253,
-        "total": 169625
+        "output_tokens": 1027,
+        "cache_creation_input_tokens": 28185,
+        "cache_read_input_tokens": 142711,
+        "total": 171935
       }
     },
     {
@@ -1279,14 +1283,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 27.9,
-      "duration_ms": 24600,
+      "wall_time_s": 27.4,
+      "duration_ms": 24094,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 830,
-        "cache_creation_input_tokens": 19351,
-        "cache_read_input_tokens": 182809,
-        "total": 203004
+        "output_tokens": 884,
+        "cache_creation_input_tokens": 19086,
+        "cache_read_input_tokens": 182566,
+        "total": 202550
       }
     },
     {
@@ -1296,14 +1300,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 24.3,
-      "duration_ms": 20585,
+      "wall_time_s": 23.4,
+      "duration_ms": 19806,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 1074,
-        "cache_creation_input_tokens": 27413,
-        "cache_read_input_tokens": 141145,
-        "total": 169644
+        "output_tokens": 1039,
+        "cache_creation_input_tokens": 27482,
+        "cache_read_input_tokens": 141155,
+        "total": 169688
       }
     },
     {
@@ -1313,14 +1317,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 29.6,
-      "duration_ms": 26278,
+      "wall_time_s": 26.6,
+      "duration_ms": 23294,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 887,
-        "cache_creation_input_tokens": 15221,
-        "cache_read_input_tokens": 163018,
-        "total": 179140
+        "output_tokens": 938,
+        "cache_creation_input_tokens": 15179,
+        "cache_read_input_tokens": 162901,
+        "total": 179032
       }
     },
     {
@@ -1330,14 +1334,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 20.8,
-      "duration_ms": 17172,
+      "wall_time_s": 19.5,
+      "duration_ms": 16105,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 793,
-        "cache_creation_input_tokens": 28317,
-        "cache_read_input_tokens": 106765,
-        "total": 135883
+        "output_tokens": 754,
+        "cache_creation_input_tokens": 28291,
+        "cache_read_input_tokens": 106793,
+        "total": 135846
       }
     },
     {
@@ -1347,14 +1351,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 29.1,
-      "duration_ms": 25687,
+      "wall_time_s": 26.7,
+      "duration_ms": 23686,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 792,
-        "cache_creation_input_tokens": 18877,
-        "cache_read_input_tokens": 180543,
-        "total": 200226
+        "output_tokens": 776,
+        "cache_creation_input_tokens": 18866,
+        "cache_read_input_tokens": 180491,
+        "total": 200147
       }
     },
     {
@@ -1364,14 +1368,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 17.0,
-      "duration_ms": 13609,
+      "wall_time_s": 17.1,
+      "duration_ms": 13886,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 555,
-        "cache_creation_input_tokens": 26480,
-        "cache_read_input_tokens": 103802,
-        "total": 130845
+        "output_tokens": 561,
+        "cache_creation_input_tokens": 26509,
+        "cache_read_input_tokens": 103820,
+        "total": 130898
       }
     },
     {
@@ -1381,14 +1385,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 25.7,
-      "duration_ms": 22169,
+      "wall_time_s": 21.2,
+      "duration_ms": 17908,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 905,
-        "cache_creation_input_tokens": 22650,
-        "cache_read_input_tokens": 160018,
-        "total": 183587
+        "input_tokens": 10,
+        "output_tokens": 933,
+        "cache_creation_input_tokens": 18533,
+        "cache_read_input_tokens": 116573,
+        "total": 136049
       }
     },
     {
@@ -1398,14 +1402,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 26.8,
-      "duration_ms": 23270,
+      "wall_time_s": 25.8,
+      "duration_ms": 22664,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 912,
-        "cache_creation_input_tokens": 28203,
-        "cache_read_input_tokens": 261848,
-        "total": 290981
+        "output_tokens": 1075,
+        "cache_creation_input_tokens": 28579,
+        "cache_read_input_tokens": 262569,
+        "total": 292241
       }
     },
     {
@@ -1415,14 +1419,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 17.9,
-      "duration_ms": 14105,
+      "wall_time_s": 17.5,
+      "duration_ms": 14296,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 502,
-        "cache_creation_input_tokens": 26880,
-        "cache_read_input_tokens": 104482,
-        "total": 131872
+        "output_tokens": 692,
+        "cache_creation_input_tokens": 26893,
+        "cache_read_input_tokens": 104503,
+        "total": 132096
       }
     },
     {
@@ -1432,14 +1436,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 9,
-      "wall_time_s": 30.4,
-      "duration_ms": 26979,
+      "wall_time_s": 27.5,
+      "duration_ms": 24436,
       "tokens": {
         "input_tokens": 18,
-        "output_tokens": 1193,
-        "cache_creation_input_tokens": 25539,
-        "cache_read_input_tokens": 244850,
-        "total": 271600
+        "output_tokens": 1164,
+        "cache_creation_input_tokens": 25542,
+        "cache_read_input_tokens": 244798,
+        "total": 271522
       }
     },
     {
@@ -1449,14 +1453,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 33.9,
-      "duration_ms": 30622,
+      "wall_time_s": 32.7,
+      "duration_ms": 29731,
       "tokens": {
         "input_tokens": 12,
-        "output_tokens": 1201,
-        "cache_creation_input_tokens": 34571,
-        "cache_read_input_tokens": 152715,
-        "total": 188499
+        "output_tokens": 1170,
+        "cache_creation_input_tokens": 32807,
+        "cache_read_input_tokens": 149208,
+        "total": 183197
       }
     },
     {
@@ -1466,14 +1470,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 29.9,
-      "duration_ms": 26407,
+      "wall_time_s": 26.5,
+      "duration_ms": 23384,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 915,
-        "cache_creation_input_tokens": 16085,
-        "cache_read_input_tokens": 164893,
-        "total": 181907
+        "output_tokens": 936,
+        "cache_creation_input_tokens": 15640,
+        "cache_read_input_tokens": 164493,
+        "total": 181083
       }
     },
     {
@@ -1483,14 +1487,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 6,
-      "wall_time_s": 18.7,
-      "duration_ms": 15372,
+      "wall_time_s": 17.6,
+      "duration_ms": 14477,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 649,
-        "cache_creation_input_tokens": 25927,
-        "cache_read_input_tokens": 102503,
-        "total": 129087
+        "output_tokens": 667,
+        "cache_creation_input_tokens": 25959,
+        "cache_read_input_tokens": 102517,
+        "total": 129151
       }
     },
     {
@@ -1499,15 +1503,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 8,
-      "wall_time_s": 29.7,
-      "duration_ms": 26525,
+      "num_turns": 7,
+      "wall_time_s": 30.4,
+      "duration_ms": 27406,
       "tokens": {
-        "input_tokens": 18,
-        "output_tokens": 1100,
-        "cache_creation_input_tokens": 28589,
-        "cache_read_input_tokens": 264242,
-        "total": 293949
+        "input_tokens": 14,
+        "output_tokens": 1218,
+        "cache_creation_input_tokens": 15008,
+        "cache_read_input_tokens": 161219,
+        "total": 177459
       }
     },
     {
@@ -1517,14 +1521,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 4,
-      "wall_time_s": 17.8,
-      "duration_ms": 14286,
+      "wall_time_s": 15.6,
+      "duration_ms": 12289,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 522,
+        "output_tokens": 495,
         "cache_creation_input_tokens": 25405,
-        "cache_read_input_tokens": 103182,
-        "total": 129117
+        "cache_read_input_tokens": 103197,
+        "total": 129105
       }
     },
     {
@@ -1534,14 +1538,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 7,
-      "wall_time_s": 22.9,
-      "duration_ms": 19574,
+      "wall_time_s": 22.4,
+      "duration_ms": 19184,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 706,
-        "cache_creation_input_tokens": 25839,
-        "cache_read_input_tokens": 216493,
-        "total": 243052
+        "output_tokens": 652,
+        "cache_creation_input_tokens": 18726,
+        "cache_read_input_tokens": 181105,
+        "total": 200497
       }
     },
     {
@@ -1550,15 +1554,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 7,
-      "wall_time_s": 30.2,
-      "duration_ms": 26944,
+      "num_turns": 6,
+      "wall_time_s": 22.5,
+      "duration_ms": 19093,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 1558,
-        "cache_creation_input_tokens": 27374,
-        "cache_read_input_tokens": 180600,
-        "total": 209546
+        "input_tokens": 12,
+        "output_tokens": 985,
+        "cache_creation_input_tokens": 26571,
+        "cache_read_input_tokens": 141205,
+        "total": 168773
       }
     },
     {
@@ -1568,14 +1572,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 5,
-      "wall_time_s": 22.1,
-      "duration_ms": 18729,
+      "wall_time_s": 19.2,
+      "duration_ms": 16053,
       "tokens": {
         "input_tokens": 10,
-        "output_tokens": 595,
-        "cache_creation_input_tokens": 20385,
-        "cache_read_input_tokens": 123622,
-        "total": 144612
+        "output_tokens": 615,
+        "cache_creation_input_tokens": 20360,
+        "cache_read_input_tokens": 123554,
+        "total": 144539
       }
     },
     {
@@ -1584,15 +1588,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 10,
-      "wall_time_s": 36.6,
-      "duration_ms": 33327,
+      "num_turns": 9,
+      "wall_time_s": 32.9,
+      "duration_ms": 29876,
       "tokens": {
-        "input_tokens": 16,
-        "output_tokens": 2246,
-        "cache_creation_input_tokens": 24727,
-        "cache_read_input_tokens": 229164,
-        "total": 256153
+        "input_tokens": 14,
+        "output_tokens": 2118,
+        "cache_creation_input_tokens": 23166,
+        "cache_read_input_tokens": 191379,
+        "total": 216677
       }
     },
     {
@@ -1601,15 +1605,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 9,
-      "wall_time_s": 30.1,
-      "duration_ms": 26764,
+      "num_turns": 10,
+      "wall_time_s": 30.2,
+      "duration_ms": 27276,
       "tokens": {
-        "input_tokens": 12,
-        "output_tokens": 1251,
-        "cache_creation_input_tokens": 24434,
-        "cache_read_input_tokens": 171913,
-        "total": 197610
+        "input_tokens": 16,
+        "output_tokens": 1354,
+        "cache_creation_input_tokens": 27431,
+        "cache_read_input_tokens": 215951,
+        "total": 244752
       }
     },
     {
@@ -1618,15 +1622,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 9,
-      "wall_time_s": 21.3,
-      "duration_ms": 17916,
+      "num_turns": 10,
+      "wall_time_s": 23.7,
+      "duration_ms": 20701,
       "tokens": {
         "input_tokens": 8,
-        "output_tokens": 1197,
-        "cache_creation_input_tokens": 11933,
-        "cache_read_input_tokens": 77122,
-        "total": 90260
+        "output_tokens": 1470,
+        "cache_creation_input_tokens": 13347,
+        "cache_read_input_tokens": 77238,
+        "total": 92063
       }
     },
     {
@@ -1636,14 +1640,14 @@
       "ran": true,
       "is_error": false,
       "num_turns": 8,
-      "wall_time_s": 33.8,
-      "duration_ms": 30431,
+      "wall_time_s": 29.5,
+      "duration_ms": 26475,
       "tokens": {
         "input_tokens": 14,
-        "output_tokens": 1785,
-        "cache_creation_input_tokens": 13841,
-        "cache_read_input_tokens": 124589,
-        "total": 140229
+        "output_tokens": 1708,
+        "cache_creation_input_tokens": 13471,
+        "cache_read_input_tokens": 124030,
+        "total": 139223
       }
     },
     {
@@ -1652,15 +1656,15 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 10,
-      "wall_time_s": 39.7,
-      "duration_ms": 36298,
+      "num_turns": 12,
+      "wall_time_s": 34.7,
+      "duration_ms": 31796,
       "tokens": {
-        "input_tokens": 14,
-        "output_tokens": 2121,
-        "cache_creation_input_tokens": 19264,
-        "cache_read_input_tokens": 181022,
-        "total": 202421
+        "input_tokens": 16,
+        "output_tokens": 2146,
+        "cache_creation_input_tokens": 19913,
+        "cache_read_input_tokens": 212701,
+        "total": 234776
       }
     },
     {
@@ -1669,37 +1673,37 @@
       "server": "specmgr",
       "ran": true,
       "is_error": false,
-      "num_turns": 12,
-      "wall_time_s": 55.9,
-      "duration_ms": 52498,
+      "num_turns": 11,
+      "wall_time_s": 40.2,
+      "duration_ms": 37105,
       "tokens": {
         "input_tokens": 16,
-        "output_tokens": 2356,
-        "cache_creation_input_tokens": 54480,
-        "cache_read_input_tokens": 328791,
-        "total": 385643
+        "output_tokens": 2158,
+        "cache_creation_input_tokens": 46881,
+        "cache_read_input_tokens": 290654,
+        "total": 339709
       }
     }
   ],
   "tokens": {
     "input_tokens": 2326,
-    "output_tokens": 197049,
-    "cache_creation_input_tokens": 2024307,
-    "cache_read_input_tokens": 54448778,
-    "total": 56672460
+    "output_tokens": 197088,
+    "cache_creation_input_tokens": 2089800,
+    "cache_read_input_tokens": 54809692,
+    "total": 57098906
   },
   "stages": [
     {
       "name": "preflight",
       "status": "ok",
-      "wall_time_s": 1.4,
-      "detail": "commit 6090cb7036f7b378392d6672149a69cd60a977e6"
+      "wall_time_s": 3.6,
+      "detail": "commit 9dd6bc447adc7d2a2159805e657d77eb183cce25"
     },
     {
       "name": "prepare_run",
       "status": "ok",
-      "wall_time_s": 10.1,
-      "detail": "<run> at 6090cb7036f7b378392d6672149a69cd60a977e6"
+      "wall_time_s": 9.6,
+      "detail": "<run> at 9dd6bc447adc7d2a2159805e657d77eb183cce25"
     },
     {
       "name": "build_image",
@@ -1710,37 +1714,37 @@
     {
       "name": "start_environment",
       "status": "ok",
-      "wall_time_s": 40.4,
-      "detail": "specmgr-agent-test-20261204T082143Z-claude up, 13 variables checked, 3 configs"
+      "wall_time_s": 29.3,
+      "detail": "specmgr-agent-test-20261212T182206Z-claude up, 13 variables checked, 3 configs"
     },
     {
       "name": "discover_surface",
       "status": "ok",
-      "wall_time_s": 48.4,
+      "wall_time_s": 44.9,
       "detail": "128 tools, 46 resources, 1 resource templates, 39 prompts, 15 CLI commands"
     },
     {
       "name": "load_plans",
       "status": "ok",
       "wall_time_s": 0.1,
-      "detail": "26 plans, 885 steps"
+      "detail": "26 plans, 890 steps"
     },
     {
       "name": "seed_call",
       "status": "ok",
-      "wall_time_s": 120.8,
-      "detail": "48 turns, 117215 ms"
+      "wall_time_s": 131.4,
+      "detail": "48 turns, 127848 ms"
     },
     {
       "name": "resolve_seed_ids",
       "status": "ok",
-      "wall_time_s": 21.6,
+      "wall_time_s": 18.2,
       "detail": "30 seed documents resolved, 64 area calls planned"
     },
     {
       "name": "area_calls",
       "status": "ok",
-      "wall_time_s": 3205.0,
+      "wall_time_s": 3186.3,
       "detail": "64 calls"
     },
     {
@@ -1752,26 +1756,26 @@
     {
       "name": "checks",
       "status": "ok",
-      "wall_time_s": 129.1,
+      "wall_time_s": 73.9,
       "detail": "19 checks: 19 ok"
     },
     {
       "name": "teardown",
       "status": "ok",
-      "wall_time_s": 1.4,
-      "detail": "removed specmgr-agent-test-20261204T082143Z-*"
+      "wall_time_s": 1.3,
+      "detail": "removed specmgr-agent-test-20261212T182206Z-*"
     },
     {
       "name": "opencode_check",
       "status": "ok",
-      "wall_time_s": 117.6,
-      "detail": "specmgr-test connected, 46 resources, 39 prompts, installed commands/agents/skills listed, 0 sessions; instance 11bf247d-b746-49d6-8a90-b206aafcf358 removed"
+      "wall_time_s": 132.3,
+      "detail": "specmgr-test connected, 46 resources, 39 prompts, installed commands/agents/skills listed, 0 sessions; instance 87a0d6c9-f602-465e-a5cf-38e42b7ade39 removed"
     },
     {
       "name": "final_checks",
       "status": "ok",
       "wall_time_s": 0.1,
-      "detail": "1383 files under docs and .specmgr unchanged"
+      "detail": "1388 files under docs and .specmgr unchanged"
     }
   ],
   "checks": [
@@ -1780,7 +1784,7 @@
       "status": "ok",
       "area": null,
       "where": "transcripts",
-      "detail": "891 of 891 steps passed, 0 to review, 0 failed, 0 disagreements"
+      "detail": "896 of 896 steps passed, 0 to review, 0 failed, 0 disagreements"
     },
     {
       "name": "mcp_connected",
@@ -1815,7 +1819,7 @@
       "status": "ok",
       "area": null,
       "where": "server",
-      "detail": "no language variant is left in the data directory (14 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
+      "detail": "no language variant is left in the data directory (15 empty language directories; the i18n steps read each variant through the server before the area deleted them)"
     },
     {
       "name": "checkouts",
@@ -1850,7 +1854,7 @@
       "status": "ok",
       "area": null,
       "where": "container",
-      "detail": "Python 3.13.13, specmgr 0.38.0, Claude Code 2.1.326"
+      "detail": "Python 3.13.13, specmgr 0.40.0, Claude Code 2.1.326"
     },
     {
       "name": "server_logs",
@@ -1913,7 +1917,7 @@
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
+      "detail": "bundle 21101817 bytes at 9dd6bc44, 34 setup files, no token in the 36 files to copy"
     },
     {
       "name": "opencode_golden_dir",
@@ -1927,21 +1931,21 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
+      "detail": "instance 87a0d6c9-f602-465e-a5cf-38e42b7ade39, container oc-87a0d6c9-f602-465e-a5cf-38e42b7ade39"
     },
     {
       "name": "opencode_checkout",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+      "detail": "biz.dfch.SpecMgr at 9dd6bc44 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
     },
     {
       "name": "opencode_mcp",
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "specmgr-test connected after 40.5 s (1 polls)"
+      "detail": "specmgr-test connected after 38.4 s (1 polls)"
     },
     {
       "name": "opencode_resources",
@@ -1976,7 +1980,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
+      "detail": "2 specmgr mcp processes, all started after the checkout of 9dd6bc44"
     },
     {
       "name": "opencode_inspect",
@@ -1990,14 +1994,14 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
+      "detail": "removed 87a0d6c9-f602-465e-a5cf-38e42b7ade39: not in oc-farm list, no container, no network, no run directory"
     },
     {
       "name": "host_repository",
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "1383 files under docs and .specmgr unchanged"
+      "detail": "1388 files under docs and .specmgr unchanged"
     }
   ],
   "token_scan": {
@@ -2021,24 +2025,24 @@
     "status": "ok",
     "reason": "",
     "oc_host": "<oc-host>",
-    "commit_sha": "6090cb7036f7b378392d6672149a69cd60a977e6",
+    "commit_sha": "9dd6bc447adc7d2a2159805e657d77eb183cce25",
     "instance": {
       "launch_image": {
         "ref": "oc-farm:2.2.5",
         "id": "sha256:077661ad99a5db040925715aee3cb21c70b9d81e87e2a35de538707c044d8d23"
       },
-      "id": "11bf247d-b746-49d6-8a90-b206aafcf358",
-      "container": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
-      "clone": "<oc-farm>/runs/11bf247d-b746-49d6-8a90-b206aafcf358/src/biz.dfch.SpecMgr",
-      "api_up_after_s": 24.2,
+      "id": "87a0d6c9-f602-465e-a5cf-38e42b7ade39",
+      "container": "oc-87a0d6c9-f602-465e-a5cf-38e42b7ade39",
+      "clone": "<oc-farm>/runs/87a0d6c9-f602-465e-a5cf-38e42b7ade39/src/biz.dfch.SpecMgr",
+      "api_up_after_s": 26.9,
       "api_polls": 3,
-      "checkout_epoch": 1796376142.0
+      "checkout_epoch": 1797103295.0
     },
     "mcp": {
       "entry": "specmgr-test",
       "status": "connected",
       "error": null,
-      "waited_s": 40.5,
+      "waited_s": 38.4,
       "polls": 1,
       "entries": {
         "asdste100": "connected",
@@ -2083,7 +2087,7 @@
       "cpus": 8.0,
       "pids": 4096,
       "published_ports": [],
-      "network_mode": "oc-11bf247d-b746-49d6-8a90-b206aafcf358",
+      "network_mode": "oc-87a0d6c9-f602-465e-a5cf-38e42b7ade39",
       "env_names": [
         "GIT_TOKEN",
         "GIT_USERNAME",
@@ -2103,22 +2107,22 @@
     },
     "cleanup": {
       "list_before_rm": {
-        "11bf247d-b746-49d6-8a90-b206aafcf358": "01    11bf247d-b746-49d6-8a90-b206aafcf358  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
+        "87a0d6c9-f602-465e-a5cf-38e42b7ade39": "01    87a0d6c9-f602-465e-a5cf-38e42b7ade39  https://github.com/dfch/biz.dfch.SpecMgr.git  -       running  idle"
       },
       "rm_output": {
-        "11bf247d-b746-49d6-8a90-b206aafcf358": "rm 11bf247d-b746-49d6-8a90-b206aafcf358: done (purge=yes, forced=yes)"
+        "87a0d6c9-f602-465e-a5cf-38e42b7ade39": "rm 87a0d6c9-f602-465e-a5cf-38e42b7ade39: done (purge=yes, forced=yes)"
       },
       "status": "ok",
-      "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory",
+      "detail": "removed 87a0d6c9-f602-465e-a5cf-38e42b7ade39: not in oc-farm list, no container, no network, no run directory",
       "instances": [
-        "11bf247d-b746-49d6-8a90-b206aafcf358"
+        "87a0d6c9-f602-465e-a5cf-38e42b7ade39"
       ]
     },
     "checks": [
       {
         "name": "opencode_inputs",
         "status": "ok",
-        "detail": "bundle 21126219 bytes at 6090cb70, 34 setup files, no token in the 36 files to copy"
+        "detail": "bundle 21101817 bytes at 9dd6bc44, 34 setup files, no token in the 36 files to copy"
       },
       {
         "name": "opencode_golden_dir",
@@ -2128,17 +2132,17 @@
       {
         "name": "opencode_launch",
         "status": "ok",
-        "detail": "instance 11bf247d-b746-49d6-8a90-b206aafcf358, container oc-11bf247d-b746-49d6-8a90-b206aafcf358"
+        "detail": "instance 87a0d6c9-f602-465e-a5cf-38e42b7ade39, container oc-87a0d6c9-f602-465e-a5cf-38e42b7ade39"
       },
       {
         "name": "opencode_checkout",
         "status": "ok",
-        "detail": "biz.dfch.SpecMgr at 6090cb70 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+        "detail": "biz.dfch.SpecMgr at 9dd6bc44 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
       },
       {
         "name": "opencode_mcp",
         "status": "ok",
-        "detail": "specmgr-test connected after 40.5 s (1 polls)"
+        "detail": "specmgr-test connected after 38.4 s (1 polls)"
       },
       {
         "name": "opencode_resources",
@@ -2163,7 +2167,7 @@
       {
         "name": "opencode_server_process",
         "status": "ok",
-        "detail": "2 specmgr mcp processes, all started after the checkout of 6090cb70"
+        "detail": "2 specmgr mcp processes, all started after the checkout of 9dd6bc44"
       },
       {
         "name": "opencode_inspect",
@@ -2173,7 +2177,7 @@
       {
         "name": "opencode_cleanup",
         "status": "ok",
-        "detail": "removed 11bf247d-b746-49d6-8a90-b206aafcf358: not in oc-farm list, no container, no network, no run directory"
+        "detail": "removed 87a0d6c9-f602-465e-a5cf-38e42b7ade39: not in oc-farm list, no container, no network, no run directory"
       }
     ]
   },
