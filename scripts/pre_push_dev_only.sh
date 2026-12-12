@@ -25,7 +25,9 @@
 #      other than HEAD, the push is refused the same way; when it
 #      resolves to HEAD, is unset or empty, or cannot be resolved, there
 #      is nothing to compare, and the command runs on the working tree
-#      as it is (step 3).
+#      as it is (step 3), after a one-line note on stderr that says
+#      which of the two applies. PRE_COMMIT_LOCAL_BRANCH is read only
+#      when PRE_COMMIT_TO_REF is unset or empty.
 #   3. Otherwise run the command with SPECMGR_DOCS_DIR and
 #      SPECMGR_FEAT_DIR set to the repository's own tree (REQ-008).
 #      python-dotenv never overrides a variable that is already set, so
@@ -53,8 +55,12 @@ if [ -z "$to_ref" ]; then
     # an unresolvable name leaves local_commit empty instead of aborting (set -e)
     local_commit="$(git rev-parse --verify --quiet "${local_ref}^{commit}" 2>/dev/null)" || local_commit=""
   fi
-  if [ -z "$local_commit" ] || [ "$local_commit" = "$head_ref" ]; then
-    echo "pre-push (dev only): the push carries the remote's whole history and names no pushed commit; checking the working tree." >&2
+  if [ -z "$local_commit" ]; then
+    echo "pre-push (dev only): the push carries the remote's whole history and names no comparable pushed commit (local side unset, empty or unresolvable); checking the working tree." >&2
+    exec env SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat "$@"
+  fi
+  if [ "$local_commit" = "$head_ref" ]; then
+    echo "pre-push (dev only): the push carries the remote's whole history; its local side ${local_ref} is the checked-out HEAD; checking the working tree." >&2
     exec env SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat "$@"
   fi
   to_ref="$local_commit"

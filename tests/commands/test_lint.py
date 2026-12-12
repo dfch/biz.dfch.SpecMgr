@@ -141,6 +141,7 @@ from biz.dfch.specmgr.general.tools._domains import (
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from tests import conftest
+from tests._shell_lines import logical_line_spans, logical_lines
 
 runner = CliRunner()
 
@@ -194,10 +195,12 @@ _CORPUS_SWEEP_JOB_IF = (
 _CORPUS_SWEEP_JOB_TIMEOUT_MINUTES = 20
 _CORPUS_SWEEP_CI_RUN = "uv run --frozen --all-extras --python 3.13.13 " + _SWEEP_INVOCATION
 
-#: feat-240-full-corpus-lint (REQ-011 of this feature): the CI concurrency settings. Every run on
-#: dev has a group of its own (the run id in place of the ref, Phase 150 E1): GitHub keeps at most
-#: one running and one pending run per group and cancels an older pending run whatever
-#: ``cancel-in-progress`` says.
+#: feat-240-full-corpus-lint (REQ-011 of this feature): the CI concurrency settings. The group
+#: carries ``github.event_name``, so a pull-request run and a push run of the same ref never share
+#: a group. Every run on dev has a group of its own (``github.run_id`` in place of the ref, Phase
+#: 150 E1): GitHub keeps at most one running and one pending run per group and cancels an older
+#: pending run whatever ``cancel-in-progress`` says, so a run on dev alone in its group is never
+#: cancelled by a newer one.
 _CI_CONCURRENCY_GROUP = (
     "${{ github.workflow }}-${{ github.event_name }}-"
     "${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}"
@@ -216,41 +219,6 @@ def _line_carries_sweep_flag(line: str) -> bool:
     ``-`` or a word character) still counts.
     """
     return any(re.search(flag + r"(?![\w-])", line) for flag in _SWEEP_FLAGS)
-
-
-def _logical_line_spans(text: str) -> list[tuple[int, int, str]]:
-    """The physical lines of ``text`` folded at shell-style continuations, with their spans.
-
-    A physical line whose last character is a backslash is joined with the
-    next physical line (the backslash is dropped, a single space inserted),
-    so an invocation split across lines by trailing-backslash continuations
-    is scanned as the single logical line the shell executes it as (Phase
-    160, I4: before the fold, a continuation-split invocation -- the command
-    on line N ending in a backslash, a sweep flag on line N+1 -- escaped the
-    per-physical-line command-name-plus-flag check). Each logical line
-    reports the 1-based numbers of the FIRST and the LAST physical line it
-    spans, so a violation's file:line points at the line a reader sees the
-    invocation begin on, and the feat-240 allowed-place check can require
-    every physical line of it to lie inside an allowed YAML string.
-    """
-    lines = text.splitlines()
-    result: list[tuple[int, int, str]] = []
-    index = 0
-    while index < len(lines):
-        start = index
-        logical = lines[index]
-        while logical.endswith("\\") and index + 1 < len(lines):
-            logical = logical[:-1] + " " + lines[index + 1]
-            index += 1
-        result.append((start + 1, index + 1, logical))
-        index += 1
-    return result
-
-
-def _logical_lines(text: str) -> list[tuple[int, str]]:
-    """The logical lines of ``text`` (:func:`_logical_line_spans`), each with its FIRST physical line number."""
-    result = [(first, logical) for first, _, logical in _logical_line_spans(text)]
-    return result
 
 
 def _yaml_mapping_value(node: yaml.Node | None, key: str) -> yaml.Node | None:
@@ -338,7 +306,7 @@ def _sweep_violations(label: str, text: str, allowed: list[yaml.Node]) -> list[s
     included, so a comment that quotes the sweep command is a violation too)."""
     lines = text.splitlines()
     result: list[str] = []
-    for first, last, logical in _logical_line_spans(text):
+    for first, last, logical in logical_line_spans(text):
         if _LINT_CMD not in logical or not _line_carries_sweep_flag(logical):
             continue
         if any(_inside_allowed_node(node, first, last, lines) for node in allowed):
@@ -355,10 +323,10 @@ def _yaml_position(node: yaml.Node) -> tuple[int, int]:
 
 
 def _carries_sweep(text: str) -> bool:
-    """True when one logical line of ``text`` (:func:`_logical_line_spans`) carries the lint command
+    """True when one logical line of ``text`` (:func:`logical_line_spans`) carries the lint command
     and a standalone sweep flag."""
     result = any(
-        _LINT_CMD in logical and _line_carries_sweep_flag(logical) for _, _, logical in _logical_line_spans(text)
+        _LINT_CMD in logical and _line_carries_sweep_flag(logical) for _, _, logical in logical_line_spans(text)
     )
     return result
 
@@ -1478,7 +1446,7 @@ class TestLintNoSweepOnCommitPath(unittest.TestCase):
     word-boundary match), so the pull-request step's own mandated line (``--all-extras``
     adjacent to the command name, mandatory for the mcp extra) is no false positive (feat-218
     Phase 130). The scan is CONTINUATION-AWARE (feat-218 Phase 160, I4): physical lines are
-    folded at trailing-backslash continuations (:func:`_logical_line_spans`) before matching, so
+    folded at trailing-backslash continuations (:func:`logical_line_spans`) before matching, so
     a continuation-split invocation cannot escape the check; a violation is reported at the
     logical line's FIRST physical line. The command name and the flags are built from parts (see
     :data:`_LINT_CMD`/:data:`_SWEEP_FLAGS`), so this file's own source cannot trip the scan it
@@ -1541,7 +1509,7 @@ class TestLintNoSweepOnCommitPath(unittest.TestCase):
         mandated one-line invocation stays unflagged (the negative
         control)."""
         text = "run " + _LINT_CMD + " \\\n    --all\n" + _LINT_CMD + " --skip-unrecognized\n"
-        folded = _logical_lines(text)
+        folded = logical_lines(text)
 
         self.assertEqual([number for number, _ in folded], [1, 3])
         self.assertTrue(_line_carries_sweep_flag(folded[0][1]))
@@ -1824,10 +1792,8 @@ class TestCorpusSweepPlacementPins(unittest.TestCase):
     def test_concurrency_group_carries_the_event_and_dev_is_never_cancelled(self):
         concurrency = self._ci()["concurrency"]
 
+        # the exact value pins the event and the dev run id (see the comment on the constant)
         self.assertEqual(concurrency["group"], _CI_CONCURRENCY_GROUP)
-        self.assertIn("github.event_name", concurrency["group"])
-        # Phase 150 E1: a run on dev is alone in its group, so no newer pending run can cancel it
-        self.assertIn("github.ref == 'refs/heads/dev' && github.run_id", concurrency["group"])
         self.assertEqual(concurrency["cancel-in-progress"], _CI_CANCEL_IN_PROGRESS)
 
     def test_pre_commit_top_level_settings(self):

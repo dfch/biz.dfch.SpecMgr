@@ -53,6 +53,7 @@ import unittest
 from pathlib import Path
 
 from tests._git_env import clean_git_env
+from tests._shell_lines import logical_lines
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RELEASE_SH = REPO_ROOT / "scripts" / "release.sh"
@@ -1394,6 +1395,17 @@ class ReleaseShCorpusSweepSkipTestCase(unittest.TestCase):
                 return True
         return False
 
+    @classmethod
+    def _dev_pushes(cls, text: str) -> list[str]:
+        """The stripped logical lines of `text` (backslash continuations joined, Phase 160 G2) that
+        push to `dev` (`_is_push_to_dev`), comment lines excluded."""
+        result = [
+            logical.strip()
+            for _, logical in logical_lines(text)
+            if cls._is_push_to_dev(logical) and not logical.strip().startswith("#")
+        ]
+        return result
+
     def test_the_dev_push_matcher(self) -> None:
         pushes_to_dev = (
             "git push origin dev",
@@ -1402,6 +1414,8 @@ class ReleaseShCorpusSweepSkipTestCase(unittest.TestCase):
             "git push origin +dev",
             "git push origin HEAD:refs/heads/dev --quiet",
             "SKIP=x git push origin dev",
+            "git push origin \\\n  dev",
+            'git push --quiet \\\n  "$remote" \\\n  HEAD:refs/heads/dev',
         )
         no_push_to_dev = (
             "git push origin main --quiet",
@@ -1416,13 +1430,12 @@ class ReleaseShCorpusSweepSkipTestCase(unittest.TestCase):
         )
         for line in pushes_to_dev:
             with self.subTest(line=line):
-                self.assertTrue(self._is_push_to_dev(line))
+                self.assertEqual(len(self._dev_pushes(line)), 1)
         for line in no_push_to_dev:
             with self.subTest(line=line):
-                self.assertFalse(self._is_push_to_dev(line))
+                self.assertEqual(self._dev_pushes(line), [])
 
     def test_no_unskipped_push_to_dev(self) -> None:
-        lines = RELEASE_SH.read_text(encoding="utf-8").splitlines()
-        dev_pushes = [line.strip() for line in lines if self._is_push_to_dev(line) and not line.strip().startswith("#")]
+        dev_pushes = self._dev_pushes(RELEASE_SH.read_text(encoding="utf-8"))
 
         self.assertEqual(dev_pushes, [self.SKIPPED_PUSH])

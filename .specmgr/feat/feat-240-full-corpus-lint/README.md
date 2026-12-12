@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: review
 type: feat
-updated: '2026-12-12T21:00:00.000+01:00'
+updated: '2026-12-12T20:10:15.000+01:00'
 version: 1.0.0
 ---
 
@@ -227,23 +227,23 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 #### Phase 160: Second review fixes (re-review of `3fd2f089..HEAD`)
 
-- [ ] Task 160.100: D1: AGENTS.md, the "No table-of-contents generation for `.specmgr/` content" bullet: replace the stale reference to the "Still genuinely missing" section above with a reference to the parseability paragraph under "Developer Commands" (moved there by Task 150.150).
-- [ ] Task 160.110: D2: plan "Current Status": state that Task 150.230 is committed (`4161cfbf`) and pushed, that Phase 160 is done, and that only Task 140.130 remains.
-- [ ] Task 160.120: D3: plan "Related PRs / Commits": add `3fd2f089` (ACC-003/ACC-004 record), `bea82552` (Phase 150), `4161cfbf` (Task 150.230), the Phase 160 plan commit and the Phase 160 implementation commit.
-- [ ] Task 160.130: D4: plan "Decisions Made": add a dated "amended by Phase 150 E1 (run id in the group)" note to "Manual runs are invisible to the release gate (Task 100.130)" (the statement that a later push cannot cancel it is wrong: a newer pending run cancels an older pending run in the same group) and to "No cancellation on dev; event in the concurrency group", in the style of the existing superseded notes.
-- [ ] Task 160.140: G1: `tests/test_pre_push_dev_only_sh.py`: pin that `PRE_COMMIT_TO_REF` wins over `PRE_COMMIT_LOCAL_BRANCH` whenever it is set: `TO_REF` resolving to `HEAD` with `LOCAL_BRANCH` naming another commit runs the command; `TO_REF` naming another commit with `LOCAL_BRANCH=HEAD` is refused, the message naming the `TO_REF` commit.
-- [ ] Task 160.150: G2: `tests/test_release_sh.py`: make `_is_push_to_dev` / `test_no_unskipped_push_to_dev` see backslash-continued commands (join continuation lines into logical lines, reusing or sharing the continuation-aware helper of `tests/commands/test_lint.py` where practical), and add a table case with the `dev` refspec on a continuation line.
-- [ ] Task 160.160: S1: `tests/test_pre_push_dev_only_sh.py`: remove the duplication between `test_a_push_to_dev_without_a_pushed_commit_runs_the_command` and `test_a_whole_history_push_with_an_unset_or_unresolvable_local_side_runs_the_command` (fold the empty/unset `TO_REF` variants into the newer test, or reduce the older one to the no-local-side case), and make its docstring state the Task 150.230 rule.
-- [ ] Task 160.170: I1: `scripts/pre_push_dev_only.sh`: separate stderr notes for "the local side resolves to HEAD" and "no comparable pushed commit (unset, empty or unresolvable)"; adjust tests that assert the note.
-- [ ] Task 160.180: I2: README.md: the whole-history run cases name "unset or empty" too, matching AGENTS.md, the script header and Design Notes.
-- [ ] Task 160.190: I3: `tests/commands/test_lint.py`: drop the redundant `assertIn` on the concurrency group (implied by the exact `assertEqual`) and put the explanation in a comment on the constant.
-- [ ] Task 160.200: Phase-end gate (ruff format/check, vulture, `pytest -n auto`, `specmgr docs`/`mcp-docs`/`harness-bundle` no diff, `specmgr lint` of this README) and Progress update.
+- [x] Task 160.100: D1: AGENTS.md, the "No table-of-contents generation for `.specmgr/` content" bullet: replace the stale reference to the "Still genuinely missing" section above with a reference to the parseability paragraph under "Developer Commands" (moved there by Task 150.150).
+- [x] Task 160.110: D2: plan "Current Status": state that Task 150.230 is committed (`4161cfbf`) and pushed, that Phase 160 is done, and that only Task 140.130 remains.
+- [x] Task 160.120: D3: plan "Related PRs / Commits": add `3fd2f089` (ACC-003/ACC-004 record), `bea82552` (Phase 150), `4161cfbf` (Task 150.230), the Phase 160 plan commit and the Phase 160 implementation commit.
+- [x] Task 160.130: D4: plan "Decisions Made": add a dated "amended by Phase 150 E1 (run id in the group)" note to "Manual runs are invisible to the release gate (Task 100.130)" (the statement that a later push cannot cancel it is wrong: a newer pending run cancels an older pending run in the same group) and to "No cancellation on dev; event in the concurrency group", in the style of the existing superseded notes.
+- [x] Task 160.140: G1: `tests/test_pre_push_dev_only_sh.py`: pin that `PRE_COMMIT_TO_REF` wins over `PRE_COMMIT_LOCAL_BRANCH` whenever it is set: `TO_REF` resolving to `HEAD` with `LOCAL_BRANCH` naming another commit runs the command; `TO_REF` naming another commit with `LOCAL_BRANCH=HEAD` is refused, the message naming the `TO_REF` commit.
+- [x] Task 160.150: G2: `tests/test_release_sh.py`: make `_is_push_to_dev` / `test_no_unskipped_push_to_dev` see backslash-continued commands (join continuation lines into logical lines, reusing or sharing the continuation-aware helper of `tests/commands/test_lint.py` where practical), and add a table case with the `dev` refspec on a continuation line.
+- [x] Task 160.160: S1: `tests/test_pre_push_dev_only_sh.py`: remove the duplication between `test_a_push_to_dev_without_a_pushed_commit_runs_the_command` and `test_a_whole_history_push_with_an_unset_or_unresolvable_local_side_runs_the_command` (fold the empty/unset `TO_REF` variants into the newer test, or reduce the older one to the no-local-side case), and make its docstring state the Task 150.230 rule.
+- [x] Task 160.170: I1: `scripts/pre_push_dev_only.sh`: separate stderr notes for "the local side resolves to HEAD" and "no comparable pushed commit (unset, empty or unresolvable)"; adjust tests that assert the note.
+- [x] Task 160.180: I2: README.md: the whole-history run cases name "unset or empty" too, matching AGENTS.md, the script header and Design Notes.
+- [x] Task 160.190: I3: `tests/commands/test_lint.py`: drop the redundant `assertIn` on the concurrency group (implied by the exact `assertEqual`) and put the explanation in a comment on the constant.
+- [x] Task 160.200: Phase-end gate (ruff format/check, vulture, `pytest -n auto`, `specmgr docs`/`mcp-docs`/`harness-bundle` no diff, `specmgr lint` of this README) and Progress update.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) committed and pushed (`bea82552`); Task 150.230 (the owner's safe variant of E2) is implemented and its gate is green, not yet committed. Remaining: commit and push Task 150.230, then Task 140.130 after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) committed and pushed (`bea82552`); Task 150.230 (the owner's safe variant of E2) committed and pushed (`4161cfbf`). Phase 160 (second review fixes D1 to D4, G1, G2, S1, I1 to I3) is done: planned in `c7a147dc`, implemented in the Phase 160 implementation commit, both not yet pushed. Only Task 140.130 remains, after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -252,6 +252,20 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 19:10:15.000Z - Phase 160 done: second review fixes
+
+- D1 (Task 160.100): AGENTS.md, the "No table-of-contents generation for `.specmgr/` content" bullet now points at the parseability paragraph ("The in-tree spec artifacts are checked for parseability") under "Developer Commands" instead of the "Still genuinely missing" section.
+- D2 (Task 160.110): Current Status names `4161cfbf` as committed and pushed, Phase 160 as done, and Task 140.130 as the only remaining task.
+- D3 (Task 160.120): Related PRs / Commits lists `3fd2f089`, `bea82552`, `4161cfbf`, `c7a147dc` and the Phase 160 implementation commit.
+- D4 (Task 160.130): dated "Amended on 2026-12-12 18:20:00.000Z by Phase 150 E1 (run id in the group)" notes on "Manual runs are invisible to the release gate (Task 100.130)" and "No cancellation on dev; event in the concurrency group": a newer pending run cancels an older pending run in the same group whatever `cancel-in-progress` says, so only the run id in the group keeps every run on `dev`.
+- G1 (Task 160.140): new `test_the_pushed_commit_wins_over_the_local_side` in `tests/test_pre_push_dev_only_sh.py`: `PRE_COMMIT_TO_REF` at `HEAD` with `PRE_COMMIT_LOCAL_BRANCH` at another commit runs the command (no whole-history note); `TO_REF` at another commit with `LOCAL_BRANCH=HEAD` exits 1 naming the `TO_REF` commit. Verified by a temporary swap (the local side read whenever set): the test failed, then the script was restored. The helper `_whole_history_push` is now `_push_to_dev`, since it also serves this case.
+- G2 (Task 160.150): the continuation fold moved from `tests/commands/test_lint.py` to the new support module `tests/_shell_lines.py` (`logical_line_spans`, `logical_lines`; not a `test_*.py` file, so the `docs/GENERATED.md` count is unchanged); `tests/test_release_sh.py` gains `_dev_pushes` (logical lines, comments excluded), used by `test_no_unskipped_push_to_dev` and `test_the_dev_push_matcher`, which has two new cases with the `dev` refspec on a continuation line.
+- S1 (Task 160.160): `test_a_push_to_dev_without_a_pushed_commit_runs_the_command` removed; its cases (empty and unset `PRE_COMMIT_TO_REF`, a redirecting `SPECMGR_DOCS_DIR`) are folded into `test_a_whole_history_push_with_an_unset_or_unresolvable_local_side_runs_the_command` (2 x 3 subtests), whose docstring states the Task 150.230 rule.
+- I1 (Task 160.170): `scripts/pre_push_dev_only.sh` prints one note when the local side resolves to `HEAD` (`... its local side <ref> is the checked-out HEAD; checking the working tree.`) and another when there is no comparable pushed commit (`... names no comparable pushed commit (local side unset, empty or unresolvable); checking the working tree.`); the header says a note names which case applies and that `PRE_COMMIT_LOCAL_BRANCH` is read only when `PRE_COMMIT_TO_REF` is unset or empty. Both tests assert their note and the absence of the other. No description quoted the old note verbatim, so none other changed.
+- I2 (Task 160.180): README.md: "when it is `HEAD`, is unset or empty, or cannot be resolved".
+- I3 (Task 160.190): `test_concurrency_group_carries_the_event_and_dev_is_never_cancelled` keeps only the exact `assertEqual`; the comment on `_CI_CONCURRENCY_GROUP` explains the event and the dev run id.
+- Gate (Task 160.200): `ruff format --check` (2602 files already formatted), `ruff check` (all checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0); `pytest -n auto --cov=src --cov-report=`: 7351 passed, 18 skipped, 15860 subtests passed, 0 failed; `specmgr docs`, `mcp-docs`, `harness-bundle` left no diff; `bash -n scripts/pre_push_dev_only.sh` ok; `specmgr lint` of this README: `linted=1 failed=0`.
 
 #### 2026-12-12 19:00:00.000Z - Task 150.230 done: E2 safe variant
 
@@ -394,7 +408,7 @@ The Design Notes sketch named the hook after the sweep command itself. That name
 
 #### 2026-12-12 16:00:27.722Z - Manual runs are invisible to the release gate (Task 100.130)
 
-Confirmed against `scripts/release.sh`: `latest_dev_run_tsv` selects only runs with `headBranch == "dev"`, `name == "Lint and Test"` and `event == "push"`, and it is the only run lookup behind `wait_for_dev_ci` (`stage_commit_push`), the `stage_precheck` green check and the status report. A manual run has event `workflow_dispatch` and is never selected, so it can neither satisfy nor fail the gate. With `github.event_name` in the concurrency group, a manual run and a push run on the same ref are in different groups, so a manual run on `dev` can no longer cancel the bump commit's push run (which `wait_for_run` would report as failed with conclusion `cancelled`), and with `cancel-in-progress` false on `dev` a later push cannot cancel it either. The job's `timeout-minutes: 20` stays inside `DEV_CI_TIMEOUT_MIN=40`. No `release.sh` change is needed for this; the Phase 110 `SKIP=specmgr-corpus-sweep` change is unrelated to run selection.
+Amended on 2026-12-12 18:20:00.000Z by Phase 150 E1 (run id in the group). This entry's statement that, with `cancel-in-progress` false on `dev`, a later push cannot cancel the bump commit's run is wrong: GitHub keeps at most one running and one pending run per concurrency group and cancels an older pending run when a newer one arrives, whatever `cancel-in-progress` says. Since Phase 150 every run on `dev` has a group of its own (`github.run_id` in place of the ref), so no run on `dev` is ever cancelled; the rest of this entry (run selection by `release.sh`, the event in the group, the timeout) stands. Confirmed against `scripts/release.sh`: `latest_dev_run_tsv` selects only runs with `headBranch == "dev"`, `name == "Lint and Test"` and `event == "push"`, and it is the only run lookup behind `wait_for_dev_ci` (`stage_commit_push`), the `stage_precheck` green check and the status report. A manual run has event `workflow_dispatch` and is never selected, so it can neither satisfy nor fail the gate. With `github.event_name` in the concurrency group, a manual run and a push run on the same ref are in different groups, so a manual run on `dev` can no longer cancel the bump commit's push run (which `wait_for_run` would report as failed with conclusion `cancelled`), and with `cancel-in-progress` false on `dev` a later push cannot cancel it either. The job's `timeout-minutes: 20` stays inside `DEV_CI_TIMEOUT_MIN=40`. No `release.sh` change is needed for this; the Phase 110 `SKIP=specmgr-corpus-sweep` change is unrelated to run selection.
 
 #### 2026-12-12 09:23:43.156Z - Hook sweeps without local configuration
 
@@ -406,7 +420,7 @@ The sweep reads the working tree. Checking it against a different pushed commit 
 
 #### 2026-12-12 09:23:43.156Z - No cancellation on dev; event in the concurrency group
 
-Every push to `dev` keeps its own complete run, so a defect is reported on the commit that caused it, and the release bump's run cannot be cancelled by a later push or by a manual run. The cost is one extra run per closely spaced push to `dev`, which is rare.
+Amended on 2026-12-12 18:20:00.000Z by Phase 150 E1 (run id in the group). `cancel-in-progress: false` alone does not keep every run on `dev`: GitHub keeps at most one running and one pending run per group and cancels an older pending run when a newer one arrives. The group therefore carries `github.run_id` in place of the ref for `dev`, so every run on `dev` is alone in its group and is never cancelled; the event stays in the group. Every push to `dev` keeps its own complete run, so a defect is reported on the commit that caused it, and the release bump's run cannot be cancelled by a later push or by a manual run. The cost is one extra run per closely spaced push to `dev`, which is rare.
 
 #### 2026-12-12 09:23:43.156Z - release.sh skips the local sweep
 
@@ -434,3 +448,8 @@ Owner decision. A nightly-only run finds a defect up to a day late and without t
 - 817717b5: Phase 130 (AGENTS, README, CHANGELOG, DEC 9c687bb1).
 - 4bdedff3: Task 140.100 record (local gate and full sweep).
 - 66d338de: status set to `review`.
+- 3fd2f089: Tasks 140.110/140.120 record (ACC-003/ACC-004 CI evidence).
+- bea82552: Phase 150 (post-implementation review fixes).
+- 4161cfbf: Task 150.230 (whole-history push to `dev` of a commit other than `HEAD` refused).
+- c7a147dc: Phase 160 plan (second review fixes).
+- Phase 160 implementation commit: `fix(feat-240): apply second review findings (Phase 160)` (the commit that carries this line).

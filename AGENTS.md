@@ -1773,8 +1773,10 @@ documentation in `docs/`:
    now live in `.specmgr/feat/` with their respective feature folders.
 - **No table-of-contents generation for `.specmgr/` content** is wired into
   hooks or CI (the `specmgr lint` pre-commit hook, feat-218, does validate
-  the feature `README.md` files by full parse — see the "Still genuinely
-  missing" section above — but no TOC-equivalent generation step exists).
+  the feature `README.md` files by full parse — see the parseability
+  paragraph ("The in-tree spec artifacts are checked for parseability")
+  under "Developer Commands" below — but no TOC-equivalent generation step
+  exists).
 - **No live citations of feature-folder sibling files**: a feature folder may
   contain other local files beyond `README.md`/optional `history.md`
   (session transcripts, reference copies, templates, etc.), but nothing in

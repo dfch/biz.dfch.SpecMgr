@@ -146,26 +146,6 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
         self.assertIn("git push --no-verify", result.stderr)
         self.assertFalse((self.repo / PROBE_OUT).exists())
 
-    def test_a_push_to_dev_without_a_pushed_commit_runs_the_command(self) -> None:
-        """Phase 150 E2: pre-commit's whole-history branch (`dev` pushed to an empty remote) sets
-        the remote branch but no `PRE_COMMIT_TO_REF`; the guard then runs the command on the
-        working tree, with the repository's own tree, instead of refusing."""
-        for variables in ({"PRE_COMMIT_TO_REF": ""}, {}):
-            with self.subTest(variables=variables):
-                (self.repo / PROBE_OUT).unlink(missing_ok=True)
-
-                result = self._run(
-                    [*PROBE, "0"],
-                    PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH,
-                    SPECMGR_DOCS_DIR="/elsewhere/docs",
-                    **variables,
-                )
-
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertNotIn("refusing", result.stderr)
-                self.assertIn("whole history", result.stderr)
-                self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
-
     def test_a_push_of_head_to_dev_runs_the_command_with_the_repository_tree(self) -> None:
         result = self._run([*PROBE, "0", "a b"], PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH, PRE_COMMIT_TO_REF=self.head)
 
@@ -190,8 +170,9 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertTrue((self.repo / PROBE_OUT).exists())
 
-    def _whole_history_push(self, **variables: str) -> subprocess.CompletedProcess[str]:
-        """The guard for a whole-history push to `dev`: no `PRE_COMMIT_TO_REF`, plus `variables`."""
+    def _push_to_dev(self, **variables: str) -> subprocess.CompletedProcess[str]:
+        """The guard for a push to `dev` with only `variables` added (a whole-history push sets no
+        `PRE_COMMIT_TO_REF`), after removing an earlier probe output."""
         (self.repo / PROBE_OUT).unlink(missing_ok=True)
         result = self._run([*PROBE, "0"], PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH, **variables)
         return result
@@ -201,10 +182,12 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
         self._git("branch", "-f", "pushed", self.head)
         for local_branch in ("refs/heads/pushed", "HEAD", self.head):
             with self.subTest(local_branch=local_branch):
-                result = self._whole_history_push(PRE_COMMIT_LOCAL_BRANCH=local_branch)
+                result = self._push_to_dev(PRE_COMMIT_LOCAL_BRANCH=local_branch)
 
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("whole history", result.stderr)
+                self.assertIn(f"its local side {local_branch} is the checked-out HEAD", result.stderr)
+                self.assertNotIn("no comparable pushed commit", result.stderr)
                 self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
 
     def test_a_whole_history_push_of_another_commit_is_refused(self) -> None:
@@ -213,7 +196,7 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
         self._git("branch", "-f", "pushed", self.first)
         for local_branch in ("refs/heads/pushed", "HEAD~1", self.first):
             with self.subTest(local_branch=local_branch):
-                result = self._whole_history_push(PRE_COMMIT_LOCAL_BRANCH=local_branch)
+                result = self._push_to_dev(PRE_COMMIT_LOCAL_BRANCH=local_branch)
 
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn(f"refusing to push {local_branch} ({self.first}) to dev", result.stderr)
@@ -223,12 +206,45 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
                 self.assertFalse((self.repo / PROBE_OUT).exists())
 
     def test_a_whole_history_push_with_an_unset_or_unresolvable_local_side_runs_the_command(self) -> None:
-        """Task 150.230: nothing to compare -- no local side, an empty one, or a name that does not
-        resolve (which must not abort the script under `set -euo pipefail`)."""
-        for variables in ({}, {"PRE_COMMIT_LOCAL_BRANCH": ""}, {"PRE_COMMIT_LOCAL_BRANCH": "refs/heads/no-such"}):
-            with self.subTest(variables=variables):
-                result = self._whole_history_push(**variables)
+        """Phase 150 E2 and Task 150.230: pre-commit's whole-history branch (`dev` pushed to an empty
+        remote) sets the remote branch but no `PRE_COMMIT_TO_REF` (unset; an empty value is read the
+        same way). With no comparable pushed commit -- `PRE_COMMIT_LOCAL_BRANCH` unset, empty, or a
+        name that does not resolve (which must not abort the script under `set -euo pipefail`) --
+        the guard runs the command on the working tree with the repository's own tree, whatever
+        the caller's `SPECMGR_DOCS_DIR`, and says so in a stderr note; only a local side resolving
+        to a commit other than `HEAD` is refused."""
+        local_sides = ({}, {"PRE_COMMIT_LOCAL_BRANCH": ""}, {"PRE_COMMIT_LOCAL_BRANCH": "refs/heads/no-such"})
+        for to_ref in ({}, {"PRE_COMMIT_TO_REF": ""}):
+            for local_side in local_sides:
+                variables = {**to_ref, **local_side}
+                with self.subTest(variables=variables):
+                    result = self._push_to_dev(SPECMGR_DOCS_DIR="/elsewhere/docs", **variables)
 
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertNotIn("refusing", result.stderr)
-                self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertNotIn("refusing", result.stderr)
+                    self.assertIn("whole history", result.stderr)
+                    self.assertIn("no comparable pushed commit", result.stderr)
+                    self.assertNotIn("is the checked-out HEAD", result.stderr)
+                    self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
+
+    def test_the_pushed_commit_wins_over_the_local_side(self) -> None:
+        """Task 160.140: whenever `PRE_COMMIT_TO_REF` is set, it alone is compared with `HEAD` and
+        `PRE_COMMIT_LOCAL_BRANCH` is ignored. `TO_REF` at `HEAD` runs the command although the local
+        side names another commit; `TO_REF` at another commit is refused, naming that commit,
+        although the local side is `HEAD`."""
+        self._git("branch", "-f", "pushed", self.first)
+
+        result = self._push_to_dev(PRE_COMMIT_TO_REF=self.head, PRE_COMMIT_LOCAL_BRANCH="refs/heads/pushed")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("refusing", result.stderr)
+        self.assertNotIn("whole history", result.stderr)
+        self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
+
+        result = self._push_to_dev(PRE_COMMIT_TO_REF=self.first, PRE_COMMIT_LOCAL_BRANCH="HEAD")
+
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(f"refusing to push {self.first} to dev", result.stderr)
+        self.assertIn(f"checked-out HEAD ({self.head})", result.stderr)
+        self.assertNotIn("whole history", result.stderr)
+        self.assertFalse((self.repo / PROBE_OUT).exists())
