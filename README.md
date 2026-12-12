@@ -834,7 +834,27 @@ uv run --frozen pre-commit install
 
 `uv sync` only installs Python dependencies into the venv — it never
 registers the hooks from `.pre-commit-config.yaml` with git, so run
-this once per clone before your first commit.
+this once per clone before your first commit. It installs two hooks:
+`.git/hooks/pre-commit` (every check of the file except the last) and
+`.git/hooks/pre-push`, which runs one check only, the full-corpus
+`specmgr lint --all` sweep (`specmgr-corpus-sweep`, a few minutes), and
+only for a push of the checked-out `HEAD` to `dev`: a push to any other
+branch skips it at once, and a push to `dev` of another commit is refused
+(the sweep reads the working tree). The CI job `lint-corpus` runs the same
+sweep on every push to `dev` and is the authoritative gate.
+
+Existing clones installed before the pre-push hook existed run
+`uv run --frozen pre-commit install` once again to get it. The hooks
+directory is shared by every git worktree of a clone, so run it from the
+main checkout, not from a worktree (a hook pointing at a deleted worktree's
+venv breaks every commit and push). Known limitations of the local
+pre-push check (CI covers each of them): only the first ref of a push is
+checked, so push `dev` on its own; a push to `dev` of a commit the remote
+already has (for example a fast-forward to an already pushed branch) runs
+no pre-push check at all; untracked documents in the working tree are
+swept too; and every push fails while `.pre-commit-config.yaml` has
+unstaged changes or the index has unmerged paths. `git push --no-verify`
+bypasses the local check in an emergency.
 
 ### Run linters
 

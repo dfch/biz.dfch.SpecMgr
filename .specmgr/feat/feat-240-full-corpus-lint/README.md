@@ -123,7 +123,7 @@ default_install_hook_types: [pre-commit, pre-push]
 default_stages: [pre-commit]
 ...
       - id: specmgr-corpus-sweep
-        name: specmgr lint --all (pre-push, dev only)
+        name: specmgr full-corpus lint sweep (pre-push, dev only)
         entry: scripts/pre_push_dev_only.sh uv run --frozen --all-extras specmgr lint --all
         language: system
         stages: [pre-push]
@@ -146,6 +146,7 @@ The sweep command stays in the hook entry, not in the script, so the REQ-011 pin
 Known limitations of the pre-push hook, documented in AGENTS.md; CI is the authoritative gate:
 
 - pre-commit reads only the first pushed ref. A push of several refs (`git push origin feat-x dev`, `--all`, `--mirror`) is checked only when `dev` comes first; push `dev` on its own.
+- A push to `dev` of a commit the remote already has (for example a fast-forward of `dev` to the commit of an already pushed branch) runs no pre-push hook at all, because git and pre-commit see nothing new to push; it is not swept locally, and CI still sweeps it (found in Task 110.150).
 - The sweep reads the working tree: an untracked document under `docs/` or `.specmgr/feat/` is swept too. Unstaged changes to tracked files are stashed and restored around the push.
 - Every push, to any branch, fails while `.pre-commit-config.yaml` has unstaged changes or the index has unmerged paths (pre-commit's own rule, now also at the pre-push stage).
 - A stale `INSTALL_PYTHON` pointer in the shared hooks now also breaks `.git/hooks/pre-push`, for pushes to any branch. The reinstall runs from the main checkout (`~/src/biz.dfch.SpecMgr`, branch `dev`), as AGENTS.md already says for the pre-commit hook; `git push --no-verify` is the emergency bypass.
@@ -191,10 +192,10 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 #### Phase 130: Documentation
 
-- [ ] Task 130.100: AGENTS.md: rewrite the first "Still genuinely missing" bullet (the gap is closed by the dev-only sweep); rewrite the `specmgr lint` CLI bullet's "NO hook/CI/test file invokes a sweep" statement and its "Accepted limitation" sentence (line 2078 area); extend the pre-commit paragraph (the pre-push stage, the hook, its limitations, the reinstall from the main checkout, `git push --no-verify`, the `INSTALL_PYTHON` note now covering `.git/hooks/pre-push`); update the `# one-time: enable pre-commit hooks` comment in Developer Commands.
-- [ ] Task 130.110: README.md: the "Install pre-commit hooks (one-time)" section (the pre-push hook, the reinstall).
-- [ ] Task 130.130: CHANGELOG.md `[Unreleased]`: a `### Changed` entry (CI job and concurrency, pre-push hook and its limitations, `release.sh` skip, rerun `pre-commit install` once from the main checkout). The dated release sections stay unchanged.
-- [ ] Task 130.140: DEC 9c687bb1: add a dated Updates entry via the generic `update` tool.
+- [x] Task 130.100: AGENTS.md: rewrite the first "Still genuinely missing" bullet (the gap is closed by the dev-only sweep); rewrite the `specmgr lint` CLI bullet's "NO hook/CI/test file invokes a sweep" statement and its "Accepted limitation" sentence (line 2078 area); extend the pre-commit paragraph (the pre-push stage, the hook, its limitations, the reinstall from the main checkout, `git push --no-verify`, the `INSTALL_PYTHON` note now covering `.git/hooks/pre-push`); update the `# one-time: enable pre-commit hooks` comment in Developer Commands.
+- [x] Task 130.110: README.md: the "Install pre-commit hooks (one-time)" section (the pre-push hook, the reinstall).
+- [x] Task 130.130: CHANGELOG.md `[Unreleased]`: a `### Changed` entry (CI job and concurrency, pre-push hook and its limitations, `release.sh` skip, rerun `pre-commit install` once from the main checkout). The dated release sections stay unchanged.
+- [x] Task 130.140: DEC 9c687bb1: add a dated Updates entry via the generic `update` tool.
 
 #### Phase 140: Verification and close-out
 
@@ -207,7 +208,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 ### Current Status
 
-**As of 2026-12-12**: Phases 100 (CI full-sweep job), 110 (dev-only pre-push hook) and 120 (pins) done, all three uncommitted and staged for one combined commit (see Decisions Made). `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types` and `default_stages`, and ends with the `specmgr-corpus-sweep` pre-push hook; `scripts/pre_push_dev_only.sh` is the dev-only, `HEAD`-only guard; `scripts/release.sh` pushes its bump with `SKIP=specmgr-corpus-sweep`. The amended REQ-011 pin (two layers), its negative fixtures, the structural pins, the exact-id hook lookups, the release-push pin and the guard-script tests are in place; the full suite is green. Next: the combined commit of Phases 100 to 120 (orchestrator), then Phase 130 (documentation). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Phases 100 to 120 committed (`0758c2a6`); Phase 130 (documentation) done and uncommitted: AGENTS.md, README.md, CHANGELOG.md `[Unreleased]` and DEC 9c687bb1 describe the dev-only full sweep, and the hook description in `.pre-commit-config.yaml` names the already-on-remote limitation. Next: Phase 140 (verification and close-out: full local gate, pull request, manual workflow runs for ACC-003/ACC-004). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -216,6 +217,15 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 16:49:54.000Z - Phase 130 done: documentation
+
+- Task 130.100: AGENTS.md. The first "Still genuinely missing" bullet now records the gap as closed at change scope and at full-corpus scope (the CI `lint-corpus` job and the dev-only pre-push hook), with the rejected scheduled run; it no longer names a nightly sweep as remaining or follow-up work. The `specmgr lint` CLI bullet: the "no hook/CI/test file invokes a sweep" statement now names the two allowed places (the dev-gated CI job and the pre-push hook) and the amended `TestLintNoSweepOnCommitPath` pin; the "Accepted limitation" sentence is replaced by the push-to-`dev` sweep and the note that layout violations stay with the change-scoped gates. The pre-commit paragraph: both installed hook types, `default_stages`, the `INSTALL_PYTHON` note extended to `.git/hooks/pre-push` with `git push --no-verify` as the bypass, and a new paragraph on the pre-push stage (the hook, its guard and three steps, the usage exit 2, CI as authoritative gate, the `release.sh` skip, the shared hooks directory, the reinstall from the main checkout) with the five known limitations. The Developer Commands comment reads `one-time (from the main checkout): enable the pre-commit + pre-push hooks`.
+- Task 130.110: README.md "Install pre-commit hooks (one-time)": the two installed hooks, what the pre-push hook does and when, CI as the authoritative gate, the reinstall from the main checkout for existing clones, the limitations and `git push --no-verify`.
+- Task 130.130: CHANGELOG.md `[Unreleased]`: one `### Changed` entry (CI job, manual trigger and concurrency; the pre-push hook, its guard and limitations; the `release.sh` skip; the action required for existing clones). The dated release sections are unchanged (`git diff CHANGELOG.md` touches `[Unreleased]` only).
+- Task 130.140: DEC 9c687bb1: a dated Updates entry, newest first, added with the generic `update` tool (line-range insert); the MCP server resolved this worktree's file (the change shows in this worktree's `git status`, the main checkout stays clean).
+- The Phase 110 finding (a push of a commit the remote already has runs no pre-push hook) is added to the Design Notes limitations, to the hook description in `.pre-commit-config.yaml`, AGENTS.md, README.md, CHANGELOG.md and the DEC entry; the Design Notes hook sketch carries the real hook name.
+- Gate: `ruff format --check` (2600 files already formatted), `ruff check` (all checks passed), `vulture` (exit 0); `pytest tests/commands/test_lint.py` after the hook description edit: 149 passed; `pytest -n auto --cov=src --cov-report=`: 7338 passed, 18 skipped, 0 failed; `specmgr docs`, `mcp-docs` and `harness-bundle` left no diff; `specmgr lint` of this README and the DEC: `linted=2 failed=0`; `grep -in nightly AGENTS.md` finds nothing; `git diff CHANGELOG.md` is one hunk inside `[Unreleased]`.
 
 #### 2026-12-12 16:41:18.841Z - Phase 120 done: pins
 

@@ -454,7 +454,11 @@ repos:
           of "Lint and Test" runs the same sweep on every push to dev,
           and scripts/release.sh skips this hook for its own push
           (SKIP=specmgr-corpus-sweep). Limitations: pre-commit reads only
-          the first pushed ref, so push dev on its own; untracked
+          the first pushed ref, so push dev on its own; a push to dev
+          of a commit the remote already has (for example a
+          fast-forward of dev to an already pushed branch) runs no
+          pre-push check at all, so it is not swept locally (CI still
+          sweeps it); untracked
           documents in the working tree are swept too; every push fails
           while .pre-commit-config.yaml has unstaged changes or the index
           has unmerged paths; a stale INSTALL_PYTHON pointer in the
