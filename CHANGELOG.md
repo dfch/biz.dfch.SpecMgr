@@ -7,6 +7,105 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Full-corpus `specmgr lint` on every push to `dev`**
+  (feat-240-full-corpus-lint, GitHub issue #240): a schema or parser
+  change that breaks a document nobody touched is now caught on the push
+  that brings it to `dev`, instead of passing every change-scoped gate.
+  - CI: the "Lint and Test" workflow gains the `lint-corpus` job, which
+    runs `specmgr lint --all` (Python 3.13.13, `timeout-minutes: 20`) on
+    every push to `dev` and on a manual run on any branch; it never runs
+    for pull requests, other branches or tags (the job shows as skipped
+    there). It runs in parallel with the `build` jobs. Because
+    `scripts/release.sh` waits for the dev push run of this workflow on
+    its bump commit, a document that fails to parse cannot reach `main`.
+  - CI: the workflow gains a `workflow_dispatch` trigger, so it can be
+    started by hand on any branch.
+  - Local: a dev-only pre-push hook, `specmgr-corpus-sweep` (the only
+    hook at the pre-push stage; every other hook stays at the pre-commit
+    stage via `default_stages`), runs the same sweep through the new guard
+    `scripts/pre_push_dev_only.sh`: a push to any other branch exits at
+    once, a push to `dev` of a commit other than the checked-out `HEAD`
+    is refused (the sweep reads the working tree), a push that carries
+    the remote's whole history (e.g. `dev` pushed to an empty remote)
+    is checked against the local side of the refspec instead (refused
+    when it resolves to a commit other than `HEAD`, otherwise swept as
+    the working tree is), and the
+    sweep always reads the repository's own `docs/` and `.specmgr/feat/`
+    whatever the environment or a local `.env` says.
+    `.pre-commit-config.yaml` now declares
+    `minimum_pre_commit_version: '3.2.0'` and
+    `default_install_hook_types: [pre-commit, pre-push]`.
+    Limitations of the local hook (CI covers each): pre-commit checks one
+    ref per push, the first one (in the order git passes them, not the
+    command-line order) that is not a deletion and has something new to
+    check, so push `dev` on its own; a push that creates `dev` on a remote
+    at commits the remote already has runs no pre-push check at all (a
+    fast-forward of an existing `dev` is checked); untracked documents and
+    staged but uncommitted changes in the working tree are swept too
+    (pre-commit stashes only unstaged changes); every push fails while
+    `.pre-commit-config.yaml` has unstaged changes or the index has
+    unmerged paths; a stale `INSTALL_PYTHON` pointer in the shared hooks
+    now also breaks `.git/hooks/pre-push`. `git push --no-verify`
+    bypasses the hook.
+  - **Action required for existing clones:** run
+    `uv run --frozen pre-commit install` once again, from the main
+    checkout (not a worktree), to install the pre-push hook.
+
+- The repository-only pre-release agent acceptance test `evals/agent-test/`
+  (feat-277-agent-test, GitHub issue #277), started by hand with
+  `uv run --frozen python evals/agent-test/run.py --ref <commit>`: Claude
+  Code, run headless in a hardened rootless-Docker container (egress
+  allowlist, no capabilities, resource limits, the subscription token as its
+  only secret), works through a scripted plan of 26 areas against a commit
+  that is not yet released (every MCP tool, resource, resource template and
+  prompt, every CLI command, the harness install, the `similarity` extra, a
+  real PlantUML backend and the `sse`/`streamable-http` transports). The
+  verdict comes from deterministic checks of the transcripts and the data
+  directory, never from the agent's report (`pass` exit 0, `fail` exit 1,
+  `pass-with-review` exit 3 for a step the agent reported as failed although
+  its check held); a coverage check fails the run for any registered item the
+  plan did not exercise. An optional OpenCode part checks on an oc-farm host,
+  without a model call, that OpenCode serves the same surface and lists the
+  installed commands, agents and skills (`--skip-opencode` skips it). The run
+  writes `report.md`/`report.json`, the transcripts and a small run record
+  in `evals/agent-test/results/`. Not part of the wheel or the sdist, never
+  imported from `src/`, no new dependency; unit tests in
+  `tests/evals/agent_test/` with a stub driver. See
+  `evals/agent-test/README.md`.
+
+### Changed
+
+- `.python-version` now says `3.13` instead of the exact `3.13.13`
+  (feat-277-agent-test, GitHub issue #277): a container or host that
+  ships another 3.13 patch release (the oc-farm image has 3.13.5) can
+  run a checkout with `uv run --frozen` without a managed-Python
+  download. The CI drift checks keep their explicit `--python 3.13.13`.
+
+- **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
+  concurrency group now includes the event, so a manual run and a push run
+  never cancel each other, and every run on `dev` has a group of its own
+  (the run id in place of the ref), so no run on `dev` is ever cancelled:
+  GitHub keeps at most one running and one pending run per group and
+  cancels an older pending run when a newer one arrives, whatever
+  `cancel-in-progress` says. Every push to `dev` gets a complete run;
+  pull-request and other branch runs still cancel their older runs.
+- **`scripts/release.sh`** (feat-240-full-corpus-lint) pushes its bump
+  commit with `SKIP=specmgr-corpus-sweep`, so a release runs the sweep
+  once, in CI; every other pre-push hook still runs.
+
+### Fixed
+
+- The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
+  indentation in the folded `description`) and of the `specmgr-set` and
+  `uc-diagram` skills (an unquoted `description` containing `: `) is valid
+  YAML again; OpenCode 2.2.5 silently skipped the `doc-repairer` agent. Found
+  by the pre-release agent acceptance test (feat-277-agent-test, GitHub issue
+  #277); `tests/opencode/test_frontmatter_yaml.py` now parses every harness
+  file's frontmatter with a real YAML parser. The harness bundle is
+  regenerated over the three files.
+
 ## [0.40.0] - 2026-12-12
 
 ### Added
@@ -36,28 +135,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.39.0] - 2026-12-09
 
 ### Added
-
-- The repository-only pre-release agent acceptance test `evals/agent-test/`
-  (feat-277-agent-test, GitHub issue #277), started by hand with
-  `uv run --frozen python evals/agent-test/run.py --ref <commit>`: Claude
-  Code, run headless in a hardened rootless-Docker container (egress
-  allowlist, no capabilities, resource limits, the subscription token as its
-  only secret), works through a scripted plan of 26 areas against a commit
-  that is not yet released (every MCP tool, resource, resource template and
-  prompt, every CLI command, the harness install, the `similarity` extra, a
-  real PlantUML backend and the `sse`/`streamable-http` transports). The
-  verdict comes from deterministic checks of the transcripts and the data
-  directory, never from the agent's report (`pass` exit 0, `fail` exit 1,
-  `pass-with-review` exit 3 for a step the agent reported as failed although
-  its check held); a coverage check fails the run for any registered item the
-  plan did not exercise. An optional OpenCode part checks on an oc-farm host,
-  without a model call, that OpenCode serves the same surface and lists the
-  installed commands, agents and skills (`--skip-opencode` skips it). The run
-  writes `report.md`/`report.json`, the transcripts and a small run record
-  in `evals/agent-test/results/`. Not part of the wheel or the sdist, never
-  imported from `src/`, no new dependency; unit tests in
-  `tests/evals/agent_test/` with a stub driver. See
-  `evals/agent-test/README.md`.
 
 - **The `svg` document type** (feat-275-svg, GitHub issue #275, DEC
   917cd16a-6509-4428-b196-a3f250b379ca): an SVG image produced by another
@@ -322,12 +399,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `.python-version` now says `3.13` instead of the exact `3.13.13`
-  (feat-277-agent-test, GitHub issue #277): a container or host that
-  ships another 3.13 patch release (the oc-farm image has 3.13.5) can
-  run a checkout with `uv run --frozen` without a managed-Python
-  download. The CI drift checks keep their explicit `--python 3.13.13`.
-
 - Parsing a markdown document of any type (every whole-body type except
   `svg`) is now faster, with results and error messages byte-identical by
   construction (GitHub issue #286, feat-286-md-parse-perf, DEC
@@ -559,15 +630,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rollout, held for the whole migration).
 
 ### Fixed
-
-- The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
-  indentation in the folded `description`) and of the `specmgr-set` and
-  `uc-diagram` skills (an unquoted `description` containing `: `) is valid
-  YAML again; OpenCode 2.2.5 silently skipped the `doc-repairer` agent. Found
-  by the pre-release agent acceptance test (feat-277-agent-test, GitHub issue
-  #277); `tests/opencode/test_frontmatter_yaml.py` now parses every harness
-  file's frontmatter with a real YAML parser. The harness bundle is
-  regenerated over the three files (the file count stays 32).
 
 - The shared `models/md` engine's actionable error messages and the
   `_line` of every parsed child now report the correct 1-based line in
