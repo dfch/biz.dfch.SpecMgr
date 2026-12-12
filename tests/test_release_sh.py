@@ -46,10 +46,13 @@ the previous-release branch cleanup (`ReleaseShBranchCleanupTestCase`).
 
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+
+from tests._git_env import clean_git_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RELEASE_SH = REPO_ROOT / "scripts" / "release.sh"
@@ -182,30 +185,9 @@ esac
 """
 
 
-def _clean_git_env() -> dict[str, str]:
-    """A copy of the current environment with every `GIT_*` variable removed.
-
-    Every `git`/`bash` subprocess this test suite spawns for its own
-    throwaway fixture repos must use this, never the ambient environment
-    unmodified: when this suite itself runs as part of `git commit`'s own
-    pre-commit hook (the exact way an agent hits this), git exports
-    `GIT_DIR`/`GIT_INDEX_FILE`/`GIT_WORK_TREE`/`GIT_PREFIX`/
-    `GIT_CONFIG_PARAMETERS` (and friends) into the hook's whole process
-    tree -- pre-commit, then `pytest`, then every subprocess it spawns.
-    Left unsanitized, those variables silently redirect a fixture's "fresh
-    temp repo" git commands onto the *real* enclosing repository instead
-    (e.g. `checkout -b dev` then hits the real repo's actual `dev` branch
-    and fails with "fatal: A branch named 'dev' already exists.", or a
-    fixture commit collides with the real commit-in-progress's staged-only
-    index lock file) -- confusing failures with nothing to do with the
-    fixture's own git history.
-    """
-    return {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-
-
 def _git(args: list[str], cwd: Path) -> str:
     """Run a git command in `cwd` and return its stripped stdout."""
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=_clean_git_env())
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=clean_git_env())
     assert result.returncode == 0, result.stderr
     return result.stdout.strip()
 
@@ -245,14 +227,14 @@ class ReleaseShGateTestCase(unittest.TestCase):
         if git_repo is not None:
             script += f'cd "{git_repo}"\n'
         script += body
-        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=300, env=_clean_git_env())
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=300, env=clean_git_env())
 
     def make_repo(self) -> tuple[Path, str]:
         """Create a bare origin plus a dev checkout with one commit; return (repo, sha)."""
         bare = self.tmp / "origin.git"
         repo = self.tmp / "repo"
         repo.mkdir()
-        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, env=_clean_git_env())
+        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, env=clean_git_env())
         _git(["init"], repo)
         # -B (not -b): `git init`'s own default initial branch may already be
         # "dev" if the environment has `init.defaultBranch=dev` configured
@@ -580,7 +562,7 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
             ["bash", str(RELEASE_SH), "release-notes", "0.9.9", "some text"],
             capture_output=True,
             text=True,
-            env=_clean_git_env(),
+            env=clean_git_env(),
         )
 
         self.assertEqual(result.returncode, 1)
@@ -624,7 +606,7 @@ class ReleaseShCloseoutGateTestCase(ReleaseShGateTestCase):
         bare = self.tmp / "origin.git"
         repo = self.tmp / "repo"
         repo.mkdir()
-        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, env=_clean_git_env())
+        subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True, env=clean_git_env())
         _git(["init"], repo)
         _git(["checkout", "-B", "dev"], repo)
         (repo / "file.txt").write_text("a\n")
@@ -973,7 +955,7 @@ class ReleaseShBranchCleanupTestCase(ReleaseShCloseoutGateTestCase):
             cwd=repo,
             capture_output=True,
             text=True,
-            env=_clean_git_env(),
+            env=clean_git_env(),
         )
         assert result.returncode != 0, result.stdout
 
@@ -1390,10 +1372,57 @@ class ReleaseShCorpusSweepSkipTestCase(unittest.TestCase):
 
         self.assertEqual(pushes, [self.SKIPPED_PUSH])
 
+    #: A `git push` and its arguments up to the end of the shell command (a newline, `;`, `&`,
+    #: `|`, a closing parenthesis or a comment), so `... && git push origin main && git checkout
+    #: dev` inside a message is read as a push of `main` only.
+    _GIT_PUSH = re.compile(r"\bgit\s+push\b([^\n;&|)#]*)")
+
+    #: A refspec whose destination is `dev`: `dev`, `refs/heads/dev`, `HEAD:dev`, `src:refs/heads/dev`,
+    #: each optionally forced (`+`). A bare `:dev` (a deletion) has no source and does not match.
+    _DEV_REFSPEC = re.compile(r"\+?(?:[^:\s]+:)?(?:refs/heads/)?dev")
+
+    @classmethod
+    def _is_push_to_dev(cls, line: str) -> bool:
+        """True when `line` carries a `git push` (any flags, any remote, a variable included)
+        that updates `dev`; a deletion (`--delete`, `-d`, `:dev`) is no push to dev
+        (Phase 150 S2: the former check matched only the literal `git push origin dev`)."""
+        for match in cls._GIT_PUSH.finditer(line):
+            tokens = [token.strip("\"'") for token in match.group(1).split()]
+            if "--delete" in tokens or "-d" in tokens:
+                continue
+            if any(cls._DEV_REFSPEC.fullmatch(token) for token in tokens):
+                return True
+        return False
+
+    def test_the_dev_push_matcher(self) -> None:
+        pushes_to_dev = (
+            "git push origin dev",
+            'git push -q "$remote" HEAD:dev',
+            "git push --force-with-lease origin refs/heads/dev",
+            "git push origin +dev",
+            "git push origin HEAD:refs/heads/dev --quiet",
+            "SKIP=x git push origin dev",
+        )
+        no_push_to_dev = (
+            "git push origin main --quiet",
+            'git push origin "v$v"',
+            'git push origin --delete "$name" >/dev/null || die "..."',
+            "git push origin --delete dev",
+            "git push origin -d dev",
+            "git push origin :dev",
+            "git push origin devx",
+            "git push origin main && git checkout dev",
+            "git checkout dev",
+        )
+        for line in pushes_to_dev:
+            with self.subTest(line=line):
+                self.assertTrue(self._is_push_to_dev(line))
+        for line in no_push_to_dev:
+            with self.subTest(line=line):
+                self.assertFalse(self._is_push_to_dev(line))
+
     def test_no_unskipped_push_to_dev(self) -> None:
         lines = RELEASE_SH.read_text(encoding="utf-8").splitlines()
-        dev_pushes = [
-            line.strip() for line in lines if "git push origin dev" in line and not line.strip().startswith("#")
-        ]
+        dev_pushes = [line.strip() for line in lines if self._is_push_to_dev(line) and not line.strip().startswith("#")]
 
         self.assertEqual(dev_pushes, [self.SKIPPED_PUSH])

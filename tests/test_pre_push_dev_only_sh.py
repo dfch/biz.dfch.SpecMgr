@@ -20,10 +20,14 @@
 
 The guard runs its arguments only for a push of the checked-out `HEAD` to `dev`
 (REQ-005 to REQ-008): a push to any other branch exits 0 and runs nothing; a push to
-`dev` of another commit exits 1 with a message naming the fix; a push of `HEAD` to
-`dev` runs the arguments with `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat`,
+`dev` of another commit exits 1 with a message naming the refused commit and the fix; a
+push of `HEAD` to `dev` runs the arguments with `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat`,
 whatever the caller's environment sets, and passes the command's exit code on (a
-non-zero exit blocks the push). A call without a command is a usage error (exit 2).
+non-zero exit blocks the push). A push to `dev` that names no pushed commit -- pre-commit
+4.6.1 sets `PRE_COMMIT_REMOTE_BRANCH` but no `PRE_COMMIT_TO_REF` when the push carries the
+remote's whole history, e.g. `dev` pushed to an empty remote -- runs the arguments too
+(Phase 150 E2: nothing to compare with `HEAD`, so the working tree is checked as it is). A
+call without a command is a usage error (exit 2).
 
 Every case runs the real script in its own throwaway git repository under a
 `tempfile` directory (robust under pytest-xdist; this repository's git state is never
@@ -39,7 +43,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_release_sh import _clean_git_env
+from tests._git_env import clean_git_env
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GUARD = REPO_ROOT / "scripts" / "pre_push_dev_only.sh"
@@ -85,14 +89,14 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
             "commit.gpgsign=false",
             *args,
         ]
-        completed = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, env=_clean_git_env())
+        completed = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, env=clean_git_env())
         assert completed.returncode == 0, completed.stderr
         result = completed.stdout.strip()
         return result
 
     def _run(self, args: list[str], **variables: str) -> subprocess.CompletedProcess[str]:
         """Run the guard in the throwaway repository with `variables` added to a clean environment."""
-        env = {key: value for key, value in _clean_git_env().items() if not key.startswith("PRE_COMMIT_")}
+        env = {key: value for key, value in clean_git_env().items() if not key.startswith("PRE_COMMIT_")}
         env.update(variables)
         result = subprocess.run([str(GUARD), *args], cwd=self.repo, capture_output=True, text=True, env=env)
         return result
@@ -130,16 +134,34 @@ class PrePushDevOnlyTestCase(unittest.TestCase):
         self.assertFalse((self.repo / PROBE_OUT).exists())
 
     def test_a_push_to_dev_of_another_commit_is_refused(self) -> None:
-        for to_ref in (self.first, ""):
-            with self.subTest(to_ref=to_ref):
-                result = self._run([*PROBE, "0"], PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH, PRE_COMMIT_TO_REF=to_ref)
+        result = self._run([*PROBE, "0"], PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH, PRE_COMMIT_TO_REF=self.first)
 
-                self.assertEqual(result.returncode, 1, result.stderr)
-                self.assertIn("refusing to push", result.stderr)
-                self.assertIn(self.head, result.stderr)
-                self.assertIn("HEAD:dev", result.stderr)
-                self.assertIn("git push --no-verify", result.stderr)
-                self.assertFalse((self.repo / PROBE_OUT).exists())
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn(f"refusing to push {self.first} to dev", result.stderr)
+        self.assertIn(self.head, result.stderr)
+        self.assertIn("HEAD:dev", result.stderr)
+        self.assertIn("git push --no-verify", result.stderr)
+        self.assertFalse((self.repo / PROBE_OUT).exists())
+
+    def test_a_push_to_dev_without_a_pushed_commit_runs_the_command(self) -> None:
+        """Phase 150 E2: pre-commit's whole-history branch (`dev` pushed to an empty remote) sets
+        the remote branch but no `PRE_COMMIT_TO_REF`; the guard then runs the command on the
+        working tree, with the repository's own tree, instead of refusing."""
+        for variables in ({"PRE_COMMIT_TO_REF": ""}, {}):
+            with self.subTest(variables=variables):
+                (self.repo / PROBE_OUT).unlink(missing_ok=True)
+
+                result = self._run(
+                    [*PROBE, "0"],
+                    PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH,
+                    SPECMGR_DOCS_DIR="/elsewhere/docs",
+                    **variables,
+                )
+
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("refusing", result.stderr)
+                self.assertIn("whole history", result.stderr)
+                self.assertEqual(self._probe_lines(), ["docs", ".specmgr/feat", "0"])
 
     def test_a_push_of_head_to_dev_runs_the_command_with_the_repository_tree(self) -> None:
         result = self._run([*PROBE, "0", "a b"], PRE_COMMIT_REMOTE_BRANCH=DEV_BRANCH, PRE_COMMIT_TO_REF=self.head)

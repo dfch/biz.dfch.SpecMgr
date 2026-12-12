@@ -1428,27 +1428,6 @@ it whenever you add/remove/rename a resource, tool, or prompt.
 mirror of that same registration and must never be hand-edited.
 
 Still genuinely missing / not yet done (don't assume otherwise):
-- The former gap — no validate-equivalent check over the repo's
-  own documents via pre-commit or CI — is closed, at change scope and
-  at full-corpus scope: the `specmgr lint` pre-commit hook (feat-218)
-  lints every staged in-tree spec artifact, and the CI pull-request
-  step lints every artifact changed against the base branch, both via
-  the model-level full parse (never the `list_<d>` listing path, whose
-  `list_feat` dirty stage is precisely the masking that hid the
-  feat-214 defect); and the full-corpus sweep `specmgr lint --all`
-  runs on every push to `dev` (feat-240-full-corpus-lint, GitHub issue
-  #240): in CI as the `lint-corpus` job of "Lint and Test" (also on a
-  manual `workflow_dispatch` run, on any branch; never for pull
-  requests, other branches or tags), and locally as the dev-only
-  `specmgr-corpus-sweep` pre-push hook (see the pre-commit paragraph
-  under "Developer Commands"). So a schema or parser change that breaks
-  a document nobody touched is caught on the push that brings it to
-  `dev`, and `scripts/release.sh` (which waits for the dev push run of
-  "Lint and Test" on its bump commit) cannot release it to `main`. A
-  scheduled run was rejected: it would find a defect up to a day late
-  and without the commit that caused it. (DEC
-   9c687bb1-8ee7-41c8-84ec-07606356bc73: "Enforce doc generation/lint/tests
-   locally via pre-commit hook, not just CI")
 - No `ac` (Acceptance Criteria) domain exists yet, despite `server.py`'s
   docstring already reserving a spot for it ("... and later `ac`") — the
    convention for adding it (or any future domain) is fixed by DEC
@@ -1902,16 +1881,43 @@ canonical pointer. The same holds for `.git/hooks/pre-push`, which carries the
 same pointer: a stale one breaks every push, to any branch, until the reinstall
 from the main checkout; `git push --no-verify` is the emergency bypass.
 
+The in-tree spec artifacts are checked for parseability at change scope and
+at full-corpus scope (closing the former gap of no validate-equivalent check
+over the repo's own documents via pre-commit or CI). At change scope, the
+`specmgr lint` pre-commit hook (feat-218) lints every staged in-tree spec
+artifact, and the CI pull-request step lints every artifact changed against
+the base branch, both via the model-level full parse (never the `list_<d>`
+listing path, whose `list_feat` dirty stage is precisely the masking that hid
+the feat-214 defect). At full-corpus scope, the sweep `specmgr lint --all`
+runs on every push to `dev` (feat-240-full-corpus-lint, GitHub issue #240):
+in CI as the `lint-corpus` job of "Lint and Test" (also on a manual
+`workflow_dispatch` run, on any branch; never for pull requests, other
+branches or tags), and locally as the dev-only `specmgr-corpus-sweep`
+pre-push hook (next paragraph). So a schema or parser change that breaks a
+document nobody touched is caught on the push that brings it to `dev`, and
+`scripts/release.sh` (which waits for the dev push run of "Lint and Test" on
+its bump commit) cannot release it to `main`. Every run of "Lint and Test" on
+`dev` has a concurrency group of its own (the run id in place of the ref), so
+no run on `dev` is ever cancelled: GitHub keeps at most one running and one
+pending run per group and cancels an older pending run when a newer one
+arrives, whatever `cancel-in-progress` says. A scheduled run was rejected: it
+would find a defect up to a day late and without the commit that caused it.
+(DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73: "Enforce doc generation/lint/tests
+locally via pre-commit hook, not just CI")
+
 At the pre-push stage exactly one hook runs, the last hook of the file,
 `specmgr-corpus-sweep` (feat-240-full-corpus-lint, GitHub issue #240; display
 name `specmgr full-corpus lint sweep (pre-push, dev only)`; `stages:
 [pre-push]`, `always_run: true`, `pass_filenames: false`): its entry runs
-`specmgr lint --all` (the full-corpus sweep, about 4 minutes on the primary
-dev machine) through the generic guard `scripts/pre_push_dev_only.sh`, which
+`specmgr lint --all` (the full-corpus sweep, about 3 to 4 minutes on the
+primary dev machine, measured 2026-12-12) through the generic guard `scripts/pre_push_dev_only.sh`, which
 (1) exits 0 at once, with no output, when the pushed remote branch is not
 `dev`; (2) refuses a push to `dev` of a commit other than the checked-out
 `HEAD` (exit 1, the message names the fix: push `HEAD:dev`, or `git push
---no-verify`), since the sweep reads the working tree, not the pushed commit;
+--no-verify`), since the sweep reads the working tree, not the pushed commit
+(when pre-commit names no pushed commit, as for a push that carries the
+remote's whole history, e.g. `dev` pushed to an empty remote, there is nothing
+to compare, and the guard goes on to step 3 with the working tree as it is);
 (3) otherwise runs the command with `SPECMGR_DOCS_DIR=docs` and
 `SPECMGR_FEAT_DIR=.specmgr/feat`, so neither the environment nor a local `.env`
 can redirect the sweep away from the repository's own tree. Called without a
@@ -1925,16 +1931,21 @@ no-op except for a push to `dev`. Existing clones get it only by running
 `uv run --frozen pre-commit install` once again, from the main checkout.
 Known limitations of the local hook (CI covers each of them):
 
-- pre-commit reads only the first pushed ref: a push of several refs
-  (`git push origin feat-x dev`, `--all`, `--mirror`) is checked only when
-  `dev` comes first — push `dev` on its own.
-- A push to `dev` of a commit the remote already has (e.g. a fast-forward of
-  `dev` to the commit of an already pushed branch) runs no pre-push check at
-  all (git and pre-commit see nothing new to push), so it is not swept
-  locally; CI still sweeps it.
+- pre-commit checks one ref per push: in the order git passes the refs to
+  the hook (not the command-line order), it skips deletions and refs with
+  nothing new to check, and checks the first remaining ref only. In a push of
+  several refs (`git push origin feat-x dev`, `--all`, `--mirror`) `dev` may
+  therefore go unchecked — push `dev` on its own.
+- A push that creates `dev` on a remote (no remote `dev` yet) at commits the
+  remote already has under another branch runs no pre-push check at all
+  (pre-commit sees nothing new to push), so it is not swept locally; CI still
+  sweeps it. A fast-forward of an existing remote `dev`, even to a commit the
+  remote already has, is checked as usual.
 - The sweep reads the working tree: an untracked document under `docs/` or
-  `.specmgr/feat/` is swept too; unstaged changes to tracked files are
-  stashed and restored around the push.
+  `.specmgr/feat/` is swept too, and so are staged but uncommitted changes
+  (pre-commit stashes only unstaged changes to tracked files, and restores
+  them after the push). A push that carries the remote's whole history is
+  run with nothing stashed, so its unstaged changes are swept too.
 - Every push, to any branch, fails while `.pre-commit-config.yaml` has
   unstaged changes or the index has unmerged paths (pre-commit's own rule,
   now also at the pre-push stage).
@@ -2114,8 +2125,9 @@ extras onto every consumer of the base library.
   `specmgr-corpus-sweep` (feat-240-full-corpus-lint, which amends feat-218
   REQ-011; pinned by `TestLintNoSweepOnCommitPath`, which allows exactly
   those two places by their YAML position and rejects a sweep anywhere
-  else in `.pre-commit-config.yaml`, `ci.yml` or `tests/`, comments
-  included); the sweeps ARE covered in the test suite
+  else in `.pre-commit-config.yaml`, any `.github/workflows/*.yml`,
+  `scripts/` or `tests/`, comments included, and in the command a hook's
+  `entry` plus `args` or a workflow step's parsed `run` value forms); the sweeps ARE covered in the test suite
   via in-process Typer-app invocations (`tests/commands/test_lint.py`, incl.
   the Phase 150 `TestLintSweepAllLanguages`). Exit codes: **0** every
   document parsed (incl. a run where every path was skipped), **1** at least

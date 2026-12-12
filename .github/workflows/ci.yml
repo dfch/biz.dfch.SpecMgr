@@ -12,11 +12,15 @@ on:
 concurrency:
   # feat-240-full-corpus-lint (REQ-011): the event is part of the group, so a
   # manual run and a push run never share a group and neither cancels the
-  # other (scripts/release.sh stops on a cancelled dev push run). Runs on dev
-  # are never cancelled, so every push to dev gets a complete run and a defect
-  # is reported on the commit that caused it; pull-request and other branch
-  # runs still cancel their older runs.
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # other (scripts/release.sh stops on a cancelled dev push run). Every run on
+  # dev gets a group of its own (the run id in place of the ref): GitHub keeps
+  # at most one running and one pending run per group and cancels an older
+  # pending run when a newer one arrives, whatever cancel-in-progress says, so
+  # with a shared group three quick pushes to dev would cancel the middle run.
+  # So every push to dev gets a complete run and a defect is reported on the
+  # commit that caused it; pull-request and other branch runs share a group
+  # per ref and still cancel their older runs.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
@@ -449,7 +453,9 @@ jobs:
     # waits for the dev push run of this workflow on the bump commit to pass
     # (and its precheck requires the latest dev push run to be green), so a
     # document that fails to parse cannot reach main. A manual run has a
-    # different event and is never selected by those lookups.
+    # different event and is never selected by those lookups. The job has no
+    # `needs:` on purpose: it runs in parallel with `build`, so the release's
+    # wait for this workflow is not lengthened by the sweep.
     if: (github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.event_name == 'workflow_dispatch'
     env:
       # Opt-in to Node 24 to avoid Node 20 deprecation warnings (effective June 2026).

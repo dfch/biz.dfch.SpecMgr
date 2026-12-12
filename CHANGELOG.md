@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+### Added
 
 - **Full-corpus `specmgr lint` on every push to `dev`**
   (feat-240-full-corpus-lint, GitHub issue #240): a schema or parser
@@ -15,39 +15,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that brings it to `dev`, instead of passing every change-scoped gate.
   - CI: the "Lint and Test" workflow gains the `lint-corpus` job, which
     runs `specmgr lint --all` (Python 3.13.13, `timeout-minutes: 20`) on
-    every push to `dev` and on a manual `workflow_dispatch` run on any
-    branch; it never runs for pull requests, other branches or tags (the
-    job shows as skipped there). The workflow can now be started by hand.
-    Its concurrency group now includes the event, so a manual run and a
-    push run never cancel each other, and runs on `dev` are never
-    cancelled: every push to `dev` gets a complete run. Because
+    every push to `dev` and on a manual run on any branch; it never runs
+    for pull requests, other branches or tags (the job shows as skipped
+    there). It runs in parallel with the `build` jobs. Because
     `scripts/release.sh` waits for the dev push run of this workflow on
     its bump commit, a document that fails to parse cannot reach `main`.
+  - CI: the workflow gains a `workflow_dispatch` trigger, so it can be
+    started by hand on any branch.
   - Local: a dev-only pre-push hook, `specmgr-corpus-sweep` (the only
     hook at the pre-push stage; every other hook stays at the pre-commit
-    stage via `default_stages`), runs the same sweep through
+    stage via `default_stages`), runs the same sweep through the new guard
     `scripts/pre_push_dev_only.sh`: a push to any other branch exits at
     once, a push to `dev` of a commit other than the checked-out `HEAD`
-    is refused (the sweep reads the working tree), and the sweep always
-    reads the repository's own `docs/` and `.specmgr/feat/` whatever the
-    environment or a local `.env` says. `.pre-commit-config.yaml` now
-    declares `minimum_pre_commit_version: '3.2.0'` and
+    is refused (the sweep reads the working tree), a push that carries
+    the remote's whole history (e.g. `dev` pushed to an empty remote)
+    names no pushed commit and is swept as the working tree is, and the
+    sweep always reads the repository's own `docs/` and `.specmgr/feat/`
+    whatever the environment or a local `.env` says.
+    `.pre-commit-config.yaml` now declares
+    `minimum_pre_commit_version: '3.2.0'` and
     `default_install_hook_types: [pre-commit, pre-push]`.
-    Limitations of the local hook (CI covers each): only the first ref
-    of a push is checked (push `dev` on its own); a push to `dev` of a
-    commit the remote already has (e.g. a fast-forward to an already
-    pushed branch) runs no pre-push check at all; untracked documents in
-    the working tree are swept too; every push fails while
+    Limitations of the local hook (CI covers each): pre-commit checks one
+    ref per push, the first one (in the order git passes them, not the
+    command-line order) that is not a deletion and has something new to
+    check, so push `dev` on its own; a push that creates `dev` on a remote
+    at commits the remote already has runs no pre-push check at all (a
+    fast-forward of an existing `dev` is checked); untracked documents and
+    staged but uncommitted changes in the working tree are swept too
+    (pre-commit stashes only unstaged changes); every push fails while
     `.pre-commit-config.yaml` has unstaged changes or the index has
     unmerged paths; a stale `INSTALL_PYTHON` pointer in the shared hooks
     now also breaks `.git/hooks/pre-push`. `git push --no-verify`
     bypasses the hook.
-  - `scripts/release.sh` pushes its bump commit with
-    `SKIP=specmgr-corpus-sweep`, so a release runs the sweep once, in
-    CI; every other pre-push hook still runs.
   - **Action required for existing clones:** run
     `uv run --frozen pre-commit install` once again, from the main
     checkout (not a worktree), to install the pre-push hook.
+
+### Changed
+
+- **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
+  concurrency group now includes the event, so a manual run and a push run
+  never cancel each other, and every run on `dev` has a group of its own
+  (the run id in place of the ref), so no run on `dev` is ever cancelled:
+  GitHub keeps at most one running and one pending run per group and
+  cancels an older pending run when a newer one arrives, whatever
+  `cancel-in-progress` says. Every push to `dev` gets a complete run;
+  pull-request and other branch runs still cancel their older runs.
+- **`scripts/release.sh`** (feat-240-full-corpus-lint) pushes its bump
+  commit with `SKIP=specmgr-corpus-sweep`, so a release runs the sweep
+  once, in CI; every other pre-push hook still runs.
 
 ## [0.40.0] - 2026-12-12
 

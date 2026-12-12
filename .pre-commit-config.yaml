@@ -447,19 +447,24 @@ repos:
           other branch exits 0 at once), HEAD-only (a push to dev of a
           commit other than the checked-out HEAD is refused, since the
           sweep reads the working tree; push HEAD:dev or bypass with
-          git push --no-verify), and free of local configuration
+          git push --no-verify; a push that carries the remote's whole
+          history names no pushed commit and is swept as the working
+          tree is), and free of local configuration
           (SPECMGR_DOCS_DIR/SPECMGR_FEAT_DIR are set to the repository's
           own tree, so neither the environment nor a local .env can
           redirect it). CI is the authoritative gate: the lint-corpus job
           of "Lint and Test" runs the same sweep on every push to dev,
           and scripts/release.sh skips this hook for its own push
-          (SKIP=specmgr-corpus-sweep). Limitations: pre-commit reads only
-          the first pushed ref, so push dev on its own; a push to dev
-          of a commit the remote already has (for example a
-          fast-forward of dev to an already pushed branch) runs no
-          pre-push check at all, so it is not swept locally (CI still
-          sweeps it); untracked
-          documents in the working tree are swept too; every push fails
+          (SKIP=specmgr-corpus-sweep). Limitations: pre-commit checks
+          one ref per push, the first one (in the order git passes them,
+          not the command-line order) that is not a deletion and has
+          something new to check, so push dev on its own; a push that
+          creates dev on a remote at commits the remote already has
+          runs no pre-push check at all, so it is not swept locally (CI
+          still sweeps it; a fast-forward of an existing dev is
+          checked); untracked documents and staged but uncommitted
+          changes in the working tree are swept too (pre-commit stashes
+          only unstaged changes); every push fails
           while .pre-commit-config.yaml has unstaged changes or the index
           has unmerged paths; a stale INSTALL_PYTHON pointer in the
           shared hooks breaks .git/hooks/pre-push for every push; existing

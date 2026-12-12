@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: review
 type: feat
-updated: '2026-12-12T18:16:03.000+01:00'
+updated: '2026-12-12T19:20:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -34,15 +34,15 @@ Measured on 2026-12-12 on the primary dev machine: `specmgr lint --all` over the
 - REQ-008: The pre-push hook shall sweep the repository's own tree regardless of local configuration: it shall set `SPECMGR_DOCS_DIR=docs` and `SPECMGR_FEAT_DIR=.specmgr/feat` explicitly, so neither the environment nor a local `.env` can point the sweep elsewhere.
 - REQ-009: Every pre-existing pre-commit hook shall keep running at the pre-commit stage only; no pre-existing hook shall start to run at the pre-push stage.
 - REQ-010: `uv run --frozen pre-commit install` shall install both the pre-commit and the pre-push hook, with no extra flag.
-- REQ-011: The CI workflow shall never cancel a run on `dev`, and a manual run shall never cancel a push run (or the reverse) on any branch.
+- REQ-011: The CI workflow shall never cancel a run on `dev`, neither by `cancel-in-progress` nor by a newer pending run of the same concurrency group, and a manual run shall never cancel a push run (or the reverse) on any branch.
 - REQ-012: `scripts/release.sh` shall push its bump commit to `dev` with the pre-push sweep skipped (`SKIP=specmgr-corpus-sweep`); every other pre-push hook still runs.
-- REQ-013: The full sweep shall stay out of the pre-commit stage, the CI pull-request step and the test suite; the feat-218 REQ-011 pin shall be amended to allow a sweep only in the dev-gated CI job and the pre-push hook, and to fail on a sweep anywhere else.
+- REQ-013: The full sweep shall stay out of the pre-commit stage, the CI pull-request step and the test suite; the feat-218 REQ-011 pin shall be amended to allow a sweep only in the dev-gated CI job and the pre-push hook, and to fail on a sweep anywhere else in the hook configuration, the CI workflows, `scripts/` and `tests/`.
 - REQ-014: AGENTS.md, README.md, CHANGELOG.md `[Unreleased]` and DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73 shall describe the dev-only full sweep, and AGENTS.md shall no longer describe a nightly sweep as remaining or follow-up work.
 
 ### Acceptance Criteria
 
 - [x] ACC-001: `.github/workflows/ci.yml` has a `lint-corpus` job whose `if:` admits exactly `push` to `refs/heads/dev` and `workflow_dispatch`, with `timeout-minutes`, and whose step runs `specmgr lint --all` on Python 3.13.13 (REQ-001, REQ-002, REQ-003).
-- [x] ACC-002: The workflow's concurrency group contains `github.event_name`, and `cancel-in-progress` is false for `refs/heads/dev` and true elsewhere (REQ-011).
+- [x] ACC-002: The workflow's concurrency group contains `github.event_name`, and `cancel-in-progress` is false for `refs/heads/dev` and true elsewhere (REQ-011). Amended 2026-12-12 (Phase 150, E1): for `refs/heads/dev` the group contains `github.run_id` in place of `github.ref`, so every run on `dev` is alone in its group and no newer pending run can cancel it.
 - [x] ACC-003: A manual run of the workflow on the feature branch runs the `lint-corpus` job, which ends green with a `summary: linted=N failed=0` line; the pull-request run of the same branch shows the job as skipped, and `gh pr checks <n>` exits 0 once every other check has passed (REQ-002, REQ-003).
 - [x] ACC-004: A manual run on a throw-away scratch branch with one unparseable document (never merged, deleted afterwards) ends with a red `lint-corpus` job whose log carries the document's path, its parse error and its repair pointer; the same commit locally gives `specmgr lint --all` exit 1 (REQ-004).
 - [x] ACC-005: `.pre-commit-config.yaml` declares `minimum_pre_commit_version`, `default_install_hook_types: [pre-commit, pre-push]` and `default_stages: [pre-commit]`, and a `specmgr-corpus-sweep` hook (the last hook of the file) with `stages: [pre-push]`, `always_run: true` and `pass_filenames: false` (REQ-005, REQ-009, REQ-010).
@@ -106,9 +106,11 @@ Concurrency (REQ-011):
 
 ```yaml
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 ```
+
+- Amended 2026-12-12 (Phase 150, E1): GitHub keeps at most one running and one pending run per concurrency group and cancels an older pending run when a newer one arrives, whatever `cancel-in-progress` says. With `github.ref` in the group, three quick pushes to `dev` would cancel the middle run (for example the release bump's run, which `wait_for_dev_ci` then sees as cancelled). Every run on `dev` therefore gets a group of its own (`github.run_id`); every other ref keeps one group per event and ref.
 
 - With the event in the group, a manual run and a push run never share a group, so neither cancels the other (the refiner's E1: a manual run on `dev` could otherwise cancel the release bump's push run, and `wait_for_run`/`stage_precheck` stop on `cancelled`).
 - Without cancellation on `dev`, every push to `dev` gets a complete run, so a defect is reported on the commit that caused it, and the release bump's run cannot be cancelled by a later push. Pull-request and feature-branch runs still cancel their older runs.
@@ -134,7 +136,7 @@ default_stages: [pre-commit]
 `scripts/pre_push_dev_only.sh` is a generic guard that runs its arguments only for a push of `HEAD` to `dev`:
 
 1. If `PRE_COMMIT_REMOTE_BRANCH` is not `refs/heads/dev`, exit 0 without output.
-2. If `PRE_COMMIT_TO_REF` is not `git rev-parse HEAD`, exit 1 with a message: the sweep reads the working tree, so check out the commit you push to `dev`, or bypass with `git push --no-verify` (REQ-007).
+2. If `PRE_COMMIT_TO_REF` is set and is not `git rev-parse HEAD`, exit 1 with a message: the sweep reads the working tree, so check out the commit you push to `dev`, or bypass with `git push --no-verify` (REQ-007). Amended 2026-12-12 (Phase 150, E2): when `PRE_COMMIT_TO_REF` is empty or unset (pre-commit's whole-history branch, e.g. `dev` pushed to an empty remote, sets the remote branch only), there is nothing to compare, and the guard goes on to step 3 with the working tree as it is.
 3. Otherwise `exec env SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat "$@"` (REQ-008). `load_dotenv` never overrides a variable that is already set, so a local `.env` cannot redirect the sweep. Hooks run from the repository root, so the relative values resolve to the repository's own tree, the same tree CI sweeps by default. `SPECMGR_TESTS_NO_DOTENV` is deliberately not used: it is a test-only sentinel (feat-185-uc-diagrams Phase 145, amendment C), documented as never set outside test runs.
 
 The sweep command stays in the hook entry, not in the script, so the REQ-011 pin sees and checks it.
@@ -145,9 +147,9 @@ The sweep command stays in the hook entry, not in the script, so the REQ-011 pin
 
 Known limitations of the pre-push hook, documented in AGENTS.md; CI is the authoritative gate:
 
-- pre-commit reads only the first pushed ref. A push of several refs (`git push origin feat-x dev`, `--all`, `--mirror`) is checked only when `dev` comes first; push `dev` on its own.
-- A push to `dev` of a commit the remote already has (for example a fast-forward of `dev` to the commit of an already pushed branch) runs no pre-push hook at all, because git and pre-commit see nothing new to push; it is not swept locally, and CI still sweeps it (found in Task 110.150).
-- The sweep reads the working tree: an untracked document under `docs/` or `.specmgr/feat/` is swept too. Unstaged changes to tracked files are stashed and restored around the push.
+- pre-commit checks one ref per push: in the order git passes the refs to the hook (not the command-line order), it skips deletions and refs with nothing new to check, and checks the first remaining ref only. In a push of several refs (`git push origin feat-x dev`, `--all`, `--mirror`) `dev` may therefore go unchecked; push `dev` on its own. (Corrected 2026-12-12, Phase 150 D1; the earlier text said the first ref of the command line.)
+- A push that creates `dev` on a remote (no remote `dev` yet) at commits the remote already has under another branch runs no pre-push hook at all, because pre-commit sees nothing new to push; it is not swept locally, and CI still sweeps it (found in Task 110.150). A fast-forward of an existing remote `dev`, even to a commit the remote already has, is checked as usual. (Corrected 2026-12-12, Phase 150 D1; the earlier text said any push of a commit the remote already has.)
+- The sweep reads the working tree: an untracked document under `docs/` or `.specmgr/feat/` is swept too, and so are staged but uncommitted changes: pre-commit stashes only unstaged changes to tracked files and restores them after the push (Phase 150 G1, documented, not guarded). A whole-history push is run with nothing stashed, so its unstaged changes are swept too.
 - Every push, to any branch, fails while `.pre-commit-config.yaml` has unstaged changes or the index has unmerged paths (pre-commit's own rule, now also at the pre-push stage).
 - A stale `INSTALL_PYTHON` pointer in the shared hooks now also breaks `.git/hooks/pre-push`, for pushes to any branch. The reinstall runs from the main checkout (`~/src/biz.dfch.SpecMgr`, branch `dev`), as AGENTS.md already says for the pre-commit hook; `git push --no-verify` is the emergency bypass.
 - Existing clones must run `uv run --frozen pre-commit install` once again, from the main checkout, to get the pre-push hook.
@@ -155,7 +157,9 @@ Known limitations of the pre-push hook, documented in AGENTS.md; CI is the autho
 REQ-011 pin amendment (`tests/commands/test_lint.py`, `TestLintNoSweepOnCommitPath`): two layers.
 
 1. Structure from YAML. `.pre-commit-config.yaml` and `ci.yml` are loaded as YAML to find the allowed places: the `entry` of the hook whose `id` is `specmgr-corpus-sweep` and whose `stages` is exactly `[pre-push]`; the `run` strings of the job `lint-corpus` whose `if:` is the dev-push/dispatch condition.
-2. Text over everything. The existing continuation-aware, word-boundary text scan (`_logical_lines` plus `_line_carries_sweep_flag`) still runs over the raw text of both files, comments included, and of every file under `tests/`. A sweep invocation on a logical line is a violation unless that line is part of one of the allowed strings. A comment that quotes the sweep command is therefore a violation; the job and hook comments describe the sweep in words.
+2. Text over everything. The existing continuation-aware, word-boundary text scan (`_logical_lines` plus `_line_carries_sweep_flag`) still runs over the raw text of both files, comments included, and of every file under `tests/` (since Phase 150 G2 also of every `.github/workflows/*.yml` and every file under `scripts/`). A sweep invocation on a logical line is a violation unless that line is part of one of the allowed strings. A comment that quotes the sweep command is therefore a violation; the job and hook comments describe the sweep in words.
+
+3. Commands from YAML (Phase 150 G2). Every hook's `entry` joined with its `args`, and every workflow step's parsed `run` value (a folded block scalar arrives joined; a literal block is folded at backslash continuations only), are checked with the same matcher, the two allowed places exempt, so a sweep split across `entry` and `args` or over the lines of a folded `run:` scalar is caught.
 
 New pins and their in-memory negative fixtures live under `tests/` and build the command from `_LINT_CMD`/`_SWEEP_FLAGS` parts, never as a literal.
 
@@ -204,11 +208,27 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 - [x] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
 - [ ] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`.
 
+#### Phase 150: Review fixes
+
+- [x] Task 150.100: E1: give every run on `dev` its own concurrency group (`github.run_id` in place of `github.ref` for `refs/heads/dev`, the event kept in the group), because GitHub keeps at most one running and one pending run per group and cancels an older pending run whatever `cancel-in-progress` says; update the `ci.yml` comment, the ACC-002 pin, ACC-002 (dated amendment), REQ-011, Design Notes, AGENTS.md, CHANGELOG.md and the DEC text that explains the concurrency.
+- [x] Task 150.110: E2: when `PRE_COMMIT_TO_REF` is empty or unset for a push to `dev` (pre-commit's whole-history branch, which sets only the remote branch), the guard runs the command instead of refusing; change the empty-`to_ref` case of the refusal test, add a test for this case, and update the descriptions that name it.
+- [x] Task 150.120: G1 (document only, owner choice): staged but uncommitted changes are swept too (pre-commit stashes only unstaged changes); document it in AGENTS.md, README.md, CHANGELOG.md `[Unreleased]`, the hook description and the Design Notes limitations.
+- [x] Task 150.130: G2: widen the REQ-013 text scan to every `.github/workflows/*.yml` and every file under `scripts/`, and add a YAML-level check (each hook's `entry` plus `args`, each workflow step's parsed `run` value) with the two allowed places exempt; negative in-memory fixtures for `args: [...]` and a folded block `run:` scalar.
+- [x] Task 150.140: D1: correct the "first pushed ref" wording (pre-commit skips deletions and refs with nothing new to check and checks the first remaining ref, in the order git passes them, not the command-line order) and the "commit the remote already has" limitation (only a push that creates `dev` at commits the remote already has runs no hook; a fast-forward of an existing `dev` is checked) in AGENTS.md, README.md, CHANGELOG.md, the hook description, Design Notes and the DEC 9c687bb1 Updates entry; keep "push `dev` on its own".
+- [x] Task 150.150: D2: move the "gap is closed" bullet out of AGENTS.md "Still genuinely missing / not yet done".
+- [x] Task 150.160: S1: move `_clean_git_env` into the shared test-support module `tests/_git_env.py` and import it from both test files.
+- [x] Task 150.170: S2: make `test_no_unskipped_push_to_dev` a regex over `git push ... dev` forms (flags, a variable remote, `HEAD:dev`, `refs/heads/dev`), excluding `--delete`.
+- [x] Task 150.180: I1: the refusal test also asserts the refused SHA in the message.
+- [x] Task 150.190: I2: CHANGELOG.md `[Unreleased]`: the new capabilities under `### Added`, the concurrency change and the `release.sh` skip under `### Changed`.
+- [x] Task 150.200: I3: "about 4 minutes" becomes "about 3 to 4 minutes" (measured 2026-12-12) wherever the sweep duration is stated so.
+- [x] Task 150.210: I4: a `ci.yml` comment that `lint-corpus` runs in parallel with `build` (no `needs:`) so the release wait is not lengthened.
+- [x] Task 150.220: Phase-end gate and Progress update.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`). PR #302 (closes #240) is open against `dev`. Tasks 140.110 (ACC-003) and 140.120 (ACC-004) are done; every acceptance criterion is checked. Remaining: Task 140.130 only, after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) is implemented and its gate is green, not yet committed. Remaining: commit and push Phase 150, then Task 140.130 after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -217,6 +237,24 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 18:20:00.000Z - Phase 150 done: review fixes
+
+Every finding was checked against the code first; all were confirmed, and D1 turned up a second wrong statement that is corrected with it.
+
+- E1 (Task 150.100): confirmed (GitHub keeps one running and one pending run per concurrency group and cancels an older pending run whatever `cancel-in-progress` says). `ci.yml` group is now `${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}`, `cancel-in-progress` unchanged; comment rewritten. Pin `_CI_CONCURRENCY_GROUP` plus an assert on the `run_id` part (`tests/commands/test_lint.py`); REQ-011 reworded, ACC-002 amended in place with a dated note, Design Notes amended; AGENTS.md (new full-corpus paragraph, see D2) and CHANGELOG.md `### Changed` explain it. The DEC 9c687bb1 entry does not describe the concurrency, so nothing changed there for E1.
+- E2 (Task 150.110): confirmed in `pre_commit/commands/hook_impl.py` (4.6.1, `_pre_push_ns`): when the first new ancestor is a root commit, pre-commit calls `_ns(all_files=True, remote_branch=..., local_branch=..., remote_name=..., remote_url=...)` with no `from_ref`/`to_ref`; `run.py` then sets `PRE_COMMIT_REMOTE_BRANCH`/`LOCAL_BRANCH`/`REMOTE_NAME`/`REMOTE_URL` but not `PRE_COMMIT_FROM_REF`/`TO_REF`, and (`all_files`) stashes nothing. Reproduced with pre-commit 4.6.1 against a local bare remote: `git push r HEAD:refs/heads/dev` to an empty remote gave `REMOTE=refs/heads/dev TO=unset FROM=unset`. `scripts/pre_push_dev_only.sh` now runs the command (with a one-line note on stderr) when `PRE_COMMIT_TO_REF` is empty or unset; the refusal message names the refused commit unconditionally. `tests/test_pre_push_dev_only_sh.py`: the empty-`to_ref` subcase left the refusal test; new `test_a_push_to_dev_without_a_pushed_commit_runs_the_command` (empty and unset, with a redirecting `SPECMGR_DOCS_DIR`). Script header, hook description, AGENTS.md, README.md, CHANGELOG.md and Design Notes describe the case.
+- G1 (Task 150.120): confirmed (`staged_files_only._unstaged_changes_cleared` diffs the working tree against `git write-tree`, i.e. stashes unstaged changes only). Documented, not guarded (see Decisions Made): AGENTS.md, README.md, CHANGELOG.md `[Unreleased]`, the hook description and the Design Notes limitations.
+- G2 (Task 150.130): confirmed (the scan read only `.pre-commit-config.yaml`, `ci.yml` and `tests/`). New `_sweep_scan_targets` adds every `.github/workflows/*.yml`/`*.yaml` (only `ci.yml` has an allowed place) and every file under `scripts/` (no `__pycache__`); new YAML-level layer `_hook_sweep_violations` (each hook's `entry` plus `args`) and `_workflow_sweep_violations` (each step's parsed `run` value, logical lines), both exempting the allowed places by YAML position (`_yaml_position`, since two compositions build different node objects). A literal block's newlines are not folded (they separate shell commands; folding them would join a lint line with an unrelated flag), only its backslash continuations; a folded `>` scalar arrives joined from the parser. New tests: `test_the_scan_covers_every_workflow_scripts_and_tests`, and 7 negatives/controls (`args: [--all]` on the `specmgr-lint` hook, `run: >` and `run: >-` split over two lines, the literal-block control, the allowed hook with extra args, the sweep job in another workflow, a sweep in a script), fixtures in memory from `_LINT_CMD`/`_SWEEP_FLAGS`. REQ-013 now names the scanned places.
+- D1 (Task 150.140): confirmed and widened. `_pre_push_ns` skips a deletion (`local_sha == Z40`) and, for a new remote branch (or an old remote commit missing locally), a ref with no commit absent from the remote-tracking refs; it returns the first remaining ref. The order is git's, not the command line's: with `aaa` and `dev` both updated, `git push r HEAD:aaa HEAD:dev` and `git push r HEAD:dev HEAD:aaa` both checked `refs/heads/aaa`. The same experiment showed the Phase 110 limitation was overstated: a fast-forward of an existing remote `dev` to an already pushed commit IS checked (`REMOTE=refs/heads/dev TO=<sha> FROM=<sha>`); only creating `dev` at commits the remote already has runs no hook (reproduced: `HEAD:refs/heads/dev2` at a pushed commit, no hook output). Both statements corrected in AGENTS.md, README.md, CHANGELOG.md, the hook description, Design Notes (dated notes) and the DEC 9c687bb1 Updates entry (generic `edit`, `type="dec"`; the change shows in this worktree's `git status`). "Push `dev` on its own" kept.
+- D2 (Task 150.150): the "gap is closed" bullet left "Still genuinely missing / not yet done" (only the `ac` bullet remains); its content is a new paragraph in the pre-commit section of AGENTS.md, ahead of the pre-push paragraph, now with the concurrency note.
+- S1 (Task 150.160): `_clean_git_env` moved to `tests/_git_env.py` as public `clean_git_env` (docstring kept); `tests/test_release_sh.py` and `tests/test_pre_push_dev_only_sh.py` import it. Not a `test_*.py` file, so the `docs/GENERATED.md` count (548) is unchanged; `specmgr docs` left no diff.
+- S2 (Task 150.170): `test_no_unskipped_push_to_dev` uses `_is_push_to_dev`: a `git push` up to the end of the shell command, tokens unquoted, a refspec `\+?(?:[^:\s]+:)?(?:refs/heads/)?dev` (so `dev`, `HEAD:dev`, `refs/heads/dev`, `+dev`, any flags, a variable remote), `--delete`/`-d`/`:dev` excluded. New `test_the_dev_push_matcher` (6 positive, 9 negative lines, including the release's `main` and tag pushes and the `--delete` cleanup). `release.sh` still yields exactly the skipped push.
+- I1 (Task 150.180): the refusal test asserts `refusing to push <first sha> to dev`.
+- I2 (Task 150.190): CHANGELOG.md `[Unreleased]` now has `### Added` (the `lint-corpus` job, the `workflow_dispatch` trigger, the pre-push hook and guard with its limitations, the action for existing clones) and `### Changed` (the concurrency change, the `release.sh` skip); every diff hunk ends before `## [0.40.0] - 2026-12-12`.
+- I3 (Task 150.200): "about 3 to 4 minutes ... measured 2026-12-12" in AGENTS.md and in the Decisions Made entry of this plan; no other occurrence.
+- I4 (Task 150.210): the `lint-corpus` comment says the job has no `needs:` on purpose and runs in parallel with `build`, so the release wait is not lengthened; no comment quotes the sweep command.
+- Gate (Task 150.220): `ruff format --check` (2601 files already formatted), `ruff check` (all checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0); `pytest -n auto --cov=src --cov-report=`: 7348 passed, 18 skipped, 15848 subtests passed, 0 failed; `specmgr docs`, `mcp-docs`, `harness-bundle` left no diff; `pre-commit validate-config` ok; `pre-commit run --hook-stage pre-push --all-files` ran only `specmgr full-corpus lint sweep (pre-push, dev only)...Passed`; `ci.yml` parses with `yaml.safe_load`; `bash -n scripts/pre_push_dev_only.sh` ok; `specmgr lint` of this README and the DEC: `linted=2 failed=0`; `grep -in nightly AGENTS.md` finds nothing.
 
 #### 2026-12-12 17:16:03.000Z - Tasks 140.110 and 140.120 done: ACC-003 and ACC-004 verified on GitHub
 
@@ -301,6 +339,18 @@ Plan created from the 2026-12-12 discussion. The owner decided against a nightly
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-12 18:20:00.000Z - Staged but uncommitted changes: documented, not guarded (G1)
+
+Owner decision. pre-commit stashes only unstaged changes, so the pre-push sweep also reads staged but uncommitted changes and can pass or fail on content that is not pushed. The guard does not refuse such a push; the behaviour is documented as a known limitation (AGENTS.md, README.md, CHANGELOG.md, the hook description, Design Notes). CI, which sweeps the pushed commit, stays the authoritative gate.
+
+#### 2026-12-12 18:20:00.000Z - Whole-history push to dev is swept, not refused (E2)
+
+Owner decision. When pre-commit names no pushed commit (a push carrying the remote's whole history), the guard cannot compare with `HEAD` and runs the sweep on the working tree as it is, with a one-line note on stderr. A stricter variant (comparing `PRE_COMMIT_LOCAL_BRANCH` with `HEAD`) was not built, since the owner asked to run the sweep in this case.
+
+#### 2026-12-12 18:20:00.000Z - YAML-level run check folds literal blocks at continuations only (G2)
+
+The parsed `run` value is checked per logical line, not with every newline folded: a folded `>` scalar arrives joined from the parser, so a command split over its lines is caught, while the lines of a literal `|` block are separate shell commands, and joining them would flag a lint line next to an unrelated flag of another command. Pinned by `test_a_literal_block_run_scalar_is_folded_at_continuations_only`.
+
 #### 2026-12-12 16:41:18.841Z - One combined commit for Phases 100 to 120
 
 Owner decision. The feat-218 REQ-011 pin rejected the two new sweep invocations (the `lint-corpus` step and the `specmgr-corpus-sweep` hook entry), so a commit of Phase 100 or 110 alone would have carried a red test suite and failed the pre-commit `pytest` hook. Phases 100, 110 and 120 therefore stay uncommitted until the amended pin is in place and go into one commit after Phase 120.
@@ -339,7 +389,7 @@ Superseded on 2026-12-12 09:23:43.156Z by "release.sh skips the local sweep". Th
 
 #### 2026-12-12 09:02:54.319Z - Pre-push stage, not pre-commit, for the local hook
 
-Owner decision. The sweep takes about 4 minutes, so it runs once per push to `dev`, not on every commit. A release's own push skips it (see "release.sh skips the local sweep").
+Owner decision. The sweep takes about 3 to 4 minutes (measured 2026-12-12), so it runs once per push to `dev`, not on every commit. A release's own push skips it (see "release.sh skips the local sweep").
 
 #### 2026-12-12 09:02:54.319Z - No nightly run
 

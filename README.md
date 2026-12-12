@@ -840,7 +840,9 @@ this once per clone before your first commit. It installs two hooks:
 `specmgr lint --all` sweep (`specmgr-corpus-sweep`, a few minutes), and
 only for a push of the checked-out `HEAD` to `dev`: a push to any other
 branch skips it at once, and a push to `dev` of another commit is refused
-(the sweep reads the working tree). The CI job `lint-corpus` runs the same
+(the sweep reads the working tree). A push that carries the remote's whole
+history (e.g. `dev` pushed to an empty remote) names no pushed commit, so it
+is swept as the working tree is. The CI job `lint-corpus` runs the same
 sweep on every push to `dev` and is the authoritative gate.
 
 Existing clones installed before the pre-push hook existed run
@@ -848,11 +850,14 @@ Existing clones installed before the pre-push hook existed run
 directory is shared by every git worktree of a clone, so run it from the
 main checkout, not from a worktree (a hook pointing at a deleted worktree's
 venv breaks every commit and push). Known limitations of the local
-pre-push check (CI covers each of them): only the first ref of a push is
-checked, so push `dev` on its own; a push to `dev` of a commit the remote
-already has (for example a fast-forward to an already pushed branch) runs
-no pre-push check at all; untracked documents in the working tree are
-swept too; and every push fails while `.pre-commit-config.yaml` has
+pre-push check (CI covers each of them): only one ref of a push is
+checked, the first one (in the order git passes the refs, not the
+command-line order) that is not a deletion and has something new to check,
+so push `dev` on its own; a push that creates `dev` on a remote at commits
+the remote already has runs no pre-push check at all (a fast-forward of an
+existing `dev` is checked); untracked documents and staged but uncommitted
+changes in the working tree are swept too (pre-commit stashes only unstaged
+changes); and every push fails while `.pre-commit-config.yaml` has
 unstaged changes or the index has unmerged paths. `git push --no-verify`
 bypasses the local check in an emergency.
 
