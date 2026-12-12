@@ -1428,21 +1428,6 @@ it whenever you add/remove/rename a resource, tool, or prompt.
 mirror of that same registration and must never be hand-edited.
 
 Still genuinely missing / not yet done (don't assume otherwise):
-- The former gap — no validate-equivalent check over the repo's
-  own documents via pre-commit or CI — is closed at change scope:
-  the `specmgr lint` pre-commit hook (feat-218) lints every staged
-  in-tree spec artifact, and the CI pull-request step lints every
-  artifact changed against the base branch, both via the model-level
-  full parse (never the `list_<d>` listing path, whose `list_feat`
-  dirty stage is precisely the masking that hid the feat-214 defect).
-  What remains not yet done is the scheduled (nightly) full-corpus
-  sweep — the full sweep is CLI-only today (`specmgr lint --type T` /
-  `--all`), available for an on-demand or future nightly run; the
-  follow-up issue for that nightly workflow owns the accepted
-  limitation that a schema or parser change can break untouched
-   documents without failing any change-scoped gate. (DEC
-   9c687bb1-8ee7-41c8-84ec-07606356bc73: "Enforce doc generation/lint/tests
-   locally via pre-commit hook, not just CI")
 - No `ac` (Acceptance Criteria) domain exists yet, despite `server.py`'s
   docstring already reserving a spot for it ("... and later `ac`") — the
    convention for adding it (or any future domain) is fixed by DEC
@@ -1788,8 +1773,10 @@ documentation in `docs/`:
    now live in `.specmgr/feat/` with their respective feature folders.
 - **No table-of-contents generation for `.specmgr/` content** is wired into
   hooks or CI (the `specmgr lint` pre-commit hook, feat-218, does validate
-  the feature `README.md` files by full parse — see the "Still genuinely
-  missing" section above — but no TOC-equivalent generation step exists).
+  the feature `README.md` files by full parse — see the parseability
+  paragraph ("The in-tree spec artifacts are checked for parseability")
+  under "Developer Commands" below — but no TOC-equivalent generation step
+  exists).
 - **No live citations of feature-folder sibling files**: a feature folder may
   contain other local files beyond `README.md`/optional `history.md`
   (session transcripts, reference copies, templates, etc.), but nothing in
@@ -1811,7 +1798,7 @@ documentation in `docs/`:
 
 ```bash
 uv sync --all-extras                                                   # install deps
-uv run --frozen pre-commit install                                     # one-time: enable pre-commit hooks
+uv run --frozen pre-commit install                                     # one-time (from the main checkout): enable the pre-commit + pre-push hooks
 uv run --frozen ruff format --check && uv run --frozen ruff check      # lint (enforced)
 uv run --frozen pylint $(git ls-files '*.py')                          # lint (advisory only; CI runs it with `|| true`)
 uv run --frozen vulture src/ whitelist.py --min-confidence 60          # dead-code check (enforced)
@@ -1839,7 +1826,10 @@ Without `--all-extras` on `uv run`, only base dependencies are installed, causin
 `pylint` only sees files tracked by git (`git ls-files`) — new files must be
 `git add`ed before it will lint them, both locally and in CI.
 
-`pre-commit install` is one-time per clone (see `.pre-commit-config.yaml`):
+`pre-commit install` is one-time per clone (see `.pre-commit-config.yaml`) and
+installs two hook types with no extra flag (`default_install_hook_types:
+[pre-commit, pre-push]`, feat-240-full-corpus-lint). At the pre-commit stage
+(every hook except the last one, via `default_stages: [pre-commit]`) it
 runs `ruff format`/`ruff check`, `vulture`, a local `specmgr docs` hook
 (scoped to `src/**/*.py` changes), a local `specmgr-docs-test-count` hook
 (runs on every commit, since pre-commit never passes deleted files to a hook:
@@ -1889,7 +1879,85 @@ points at a deleted worktree venv and the hook aborts with `` `pre-commit` not
 found ``), treat this as a true error and stop — do not attempt auto-repair from
 within a worktree; ask the user to re-run `uv run --frozen pre-commit install`
 in the main repo (`~/src/biz.dfch.SpecMgr`, the `dev` branch) to restore the
-canonical pointer.
+canonical pointer. The same holds for `.git/hooks/pre-push`, which carries the
+same pointer: a stale one breaks every push, to any branch, until the reinstall
+from the main checkout; `git push --no-verify` is the emergency bypass.
+
+The in-tree spec artifacts are checked for parseability at change scope and
+at full-corpus scope (closing the former gap of no validate-equivalent check
+over the repo's own documents via pre-commit or CI). At change scope, the
+`specmgr lint` pre-commit hook (feat-218) lints every staged in-tree spec
+artifact, and the CI pull-request step lints every artifact changed against
+the base branch, both via the model-level full parse (never the `list_<d>`
+listing path, whose `list_feat` dirty stage is precisely the masking that hid
+the feat-214 defect). At full-corpus scope, the sweep `specmgr lint --all`
+runs on every push to `dev` (feat-240-full-corpus-lint, GitHub issue #240):
+in CI as the `lint-corpus` job of "Lint and Test" (also on a manual
+`workflow_dispatch` run, on any branch; never for pull requests, other
+branches or tags), and locally as the dev-only `specmgr-corpus-sweep`
+pre-push hook (next paragraph). So a schema or parser change that breaks a
+document nobody touched is caught on the push that brings it to `dev`, and
+`scripts/release.sh` (which waits for the dev push run of "Lint and Test" on
+its bump commit) cannot release it to `main`. Every run of "Lint and Test" on
+`dev` has a concurrency group of its own (the run id in place of the ref), so
+no run on `dev` is ever cancelled: GitHub keeps at most one running and one
+pending run per group and cancels an older pending run when a newer one
+arrives, whatever `cancel-in-progress` says. A scheduled run was rejected: it
+would find a defect up to a day late and without the commit that caused it.
+(DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73: "Enforce doc generation/lint/tests
+locally via pre-commit hook, not just CI")
+
+At the pre-push stage exactly one hook runs, the last hook of the file,
+`specmgr-corpus-sweep` (feat-240-full-corpus-lint, GitHub issue #240; display
+name `specmgr full-corpus lint sweep (pre-push, dev only)`; `stages:
+[pre-push]`, `always_run: true`, `pass_filenames: false`): its entry runs
+`specmgr lint --all` (the full-corpus sweep, about 3 to 4 minutes on the
+primary dev machine, measured 2026-12-12) through the generic guard `scripts/pre_push_dev_only.sh`, which
+(1) exits 0 at once, with no output, when the pushed remote branch is not
+`dev`; (2) refuses a push to `dev` of a commit other than the checked-out
+`HEAD` (exit 1, the message names the fix: push `HEAD:dev`, or `git push
+--no-verify`), since the sweep reads the working tree, not the pushed commit
+(when pre-commit names no pushed commit, as for a push that carries the
+remote's whole history, e.g. `dev` pushed to an empty remote, the guard takes
+the pushed commit from `PRE_COMMIT_LOCAL_BRANCH`, the local side of the
+refspec: if it resolves to a commit other than `HEAD`, the push is refused the
+same way; if it resolves to `HEAD`, is unset or empty, or cannot be resolved,
+there is nothing to compare, and the guard goes on to step 3 with the working
+tree as it is);
+(3) otherwise runs the command with `SPECMGR_DOCS_DIR=docs` and
+`SPECMGR_FEAT_DIR=.specmgr/feat`, so neither the environment nor a local `.env`
+can redirect the sweep away from the repository's own tree. Called without a
+command it exits 2 with a usage message. The CI `lint-corpus` job of "Lint and
+Test" runs the same sweep on every push to `dev` and is the authoritative gate;
+`scripts/release.sh` pushes its bump commit with `SKIP=specmgr-corpus-sweep`
+(CI sweeps that commit and `wait_for_dev_ci` waits for it), and every other
+pre-push hook still runs. Because `.git/hooks/` is shared by every worktree,
+the pre-push hook is installed for all of them; the branch test makes it a
+no-op except for a push to `dev`. Existing clones get it only by running
+`uv run --frozen pre-commit install` once again, from the main checkout.
+Known limitations of the local hook (CI covers each of them):
+
+- pre-commit checks one ref per push: in the order git passes the refs to
+  the hook (not the command-line order), it skips deletions and refs with
+  nothing new to check, and checks the first remaining ref only. In a push of
+  several refs (`git push origin feat-x dev`, `--all`, `--mirror`) `dev` may
+  therefore go unchecked — push `dev` on its own.
+- A push that creates `dev` on a remote (no remote `dev` yet) at commits the
+  remote already has under another branch runs no pre-push check at all
+  (pre-commit sees nothing new to push), so it is not swept locally; CI still
+  sweeps it. A fast-forward of an existing remote `dev`, even to a commit the
+  remote already has, is checked as usual.
+- The sweep reads the working tree: an untracked document under `docs/` or
+  `.specmgr/feat/` is swept too, and so are staged but uncommitted changes
+  (pre-commit stashes only unstaged changes to tracked files, and restores
+  them after the push). A push that carries the remote's whole history is
+  run with nothing stashed, so its unstaged changes are swept too.
+- Every push, to any branch, fails while `.pre-commit-config.yaml` has
+  unstaged changes or the index has unmerged paths (pre-commit's own rule,
+  now also at the pre-push stage).
+- A stale `INSTALL_PYTHON` pointer breaks `.git/hooks/pre-push` for pushes to
+  any branch (see above: reinstall from the main checkout, `git push
+  --no-verify` as the bypass).
 
 ## Extras split (base library has no CLI/MCP deps)
 
@@ -2055,9 +2123,17 @@ extras onto every consumer of the base library.
   domain-wide union of every language directory —
   EN + every variant language dir — for the sharded domains, the registered
   base directory for `feat`) and the `--all` sweep (the same per-type
-  enumeration) — both CLI-only in the sense that NO hook/CI/test file invokes
-  `specmgr lint` with a sweep flag at shell level (the change-scoped gates
-  lint staged/changed paths only); the sweeps ARE covered in the test suite
+  enumeration) — no pre-commit-stage hook, no CI pull-request step and no
+  test file invokes `specmgr lint` with a sweep flag at shell level (the
+  change-scoped gates lint staged/changed paths only); the only two
+  shell-level sweep invocations are the `--all` sweep of the dev-gated CI
+  job `lint-corpus` and of the dev-only pre-push hook
+  `specmgr-corpus-sweep` (feat-240-full-corpus-lint, which amends feat-218
+  REQ-011; pinned by `TestLintNoSweepOnCommitPath`, which allows exactly
+  those two places by their YAML position and rejects a sweep anywhere
+  else in `.pre-commit-config.yaml`, any `.github/workflows/*.yml`,
+  `scripts/` or `tests/`, comments included, and in the command a hook's
+  `entry` plus `args` or a workflow step's parsed `run` value forms); the sweeps ARE covered in the test suite
   via in-process Typer-app invocations (`tests/commands/test_lint.py`, incl.
   the Phase 150 `TestLintSweepAllLanguages`). Exit codes: **0** every
   document parsed (incl. a run where every path was skipped), **1** at least
@@ -2072,11 +2148,15 @@ extras onto every consumer of the base library.
   in both readings) or a docs-domain file violating the sharded layout (missing
   language dir, missing shard dir, non-hex shard, deeper than one shard
   level — reported as a layout violation naming the correct path; a foreign
-  suffix at a shard position — the `wrong suffix` layout violation). Accepted
-  limitation: because the gate is change-scoped, a schema or parser change
-  can break untouched documents without failing any gate — the full sweep
-  (manual, or the follow-up nightly workflow whose issue owns the
-  limitation) finds them; the tracked repo tree's sharded shape itself is
+  suffix at a shard position — the `wrong suffix` layout violation). The
+  change-scoped gates alone would let a schema or parser change break
+  untouched documents without failing; the full sweep on every push to
+  `dev` (the CI `lint-corpus` job, authoritative, and the dev-only
+  pre-push hook, feat-240-full-corpus-lint) finds them on the push that
+  brings the change to `dev`. Layout violations are not in the `--all`
+  sweep's reach (it enumerates only correctly placed documents); they stay
+  guarded by the `specmgr-lint` pre-commit hook and the CI pull-request
+  step, and the tracked repo tree's sharded shape itself is
   pinned continuously by `tests/test_repo_doc_layout.py` (feat-245 Phase 180).
 - `specmgr harness-bundle` (feat-167-mcp-lifecycle-commands-2 Phase 130,
   `commands/harness_bundle.py`, `[cli]`-only — no `mcp` import, no server

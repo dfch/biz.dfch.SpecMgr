@@ -381,9 +381,12 @@ class TestHookAndCiPins(unittest.TestCase):
     def test_hook_is_placed_after_mcp_docs_and_before_lint(self):
         text = (_REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
 
-        mcp_docs = text.index("- id: specmgr-mcp-docs")
-        harness_bundle = text.index("- id: specmgr-harness-bundle")
-        lint = text.index("- id: specmgr-lint")
+        # feat-240-full-corpus-lint Task 120.130: exact-id line matches (the ``_hook_block``
+        # precedent), never a prefix search, so ``specmgr-lint`` cannot match a longer id.
+        lines = [line.strip() for line in text.splitlines()]
+        mcp_docs = lines.index("- id: specmgr-mcp-docs")
+        harness_bundle = lines.index("- id: specmgr-harness-bundle")
+        lint = lines.index("- id: specmgr-lint")
 
         self.assertLess(mcp_docs, harness_bundle)
         self.assertLess(harness_bundle, lint)
