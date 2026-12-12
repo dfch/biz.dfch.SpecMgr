@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: review
 type: feat
-updated: '2026-12-12T20:00:00.000+01:00'
+updated: '2026-12-12T21:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -224,6 +224,20 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 - [x] Task 150.210: I4: a `ci.yml` comment that `lint-corpus` runs in parallel with `build` (no `needs:`) so the release wait is not lengthened.
 - [x] Task 150.220: Phase-end gate and Progress update.
 - [x] Task 150.230: E2 safe variant (owner decision): in the whole-history case, compare `PRE_COMMIT_LOCAL_BRANCH` (when set and resolvable to a commit) with `HEAD` and refuse a different commit; run as before when it resolves to `HEAD`, is unset or empty, or cannot be resolved. Verify what `PRE_COMMIT_LOCAL_BRANCH` holds (pre-commit 4.6.1 source and a local bare remote), add tests, update the descriptions of the case.
+
+#### Phase 160: Second review fixes (re-review of `3fd2f089..HEAD`)
+
+- [ ] Task 160.100: D1: AGENTS.md, the "No table-of-contents generation for `.specmgr/` content" bullet: replace the stale reference to the "Still genuinely missing" section above with a reference to the parseability paragraph under "Developer Commands" (moved there by Task 150.150).
+- [ ] Task 160.110: D2: plan "Current Status": state that Task 150.230 is committed (`4161cfbf`) and pushed, that Phase 160 is done, and that only Task 140.130 remains.
+- [ ] Task 160.120: D3: plan "Related PRs / Commits": add `3fd2f089` (ACC-003/ACC-004 record), `bea82552` (Phase 150), `4161cfbf` (Task 150.230), the Phase 160 plan commit and the Phase 160 implementation commit.
+- [ ] Task 160.130: D4: plan "Decisions Made": add a dated "amended by Phase 150 E1 (run id in the group)" note to "Manual runs are invisible to the release gate (Task 100.130)" (the statement that a later push cannot cancel it is wrong: a newer pending run cancels an older pending run in the same group) and to "No cancellation on dev; event in the concurrency group", in the style of the existing superseded notes.
+- [ ] Task 160.140: G1: `tests/test_pre_push_dev_only_sh.py`: pin that `PRE_COMMIT_TO_REF` wins over `PRE_COMMIT_LOCAL_BRANCH` whenever it is set: `TO_REF` resolving to `HEAD` with `LOCAL_BRANCH` naming another commit runs the command; `TO_REF` naming another commit with `LOCAL_BRANCH=HEAD` is refused, the message naming the `TO_REF` commit.
+- [ ] Task 160.150: G2: `tests/test_release_sh.py`: make `_is_push_to_dev` / `test_no_unskipped_push_to_dev` see backslash-continued commands (join continuation lines into logical lines, reusing or sharing the continuation-aware helper of `tests/commands/test_lint.py` where practical), and add a table case with the `dev` refspec on a continuation line.
+- [ ] Task 160.160: S1: `tests/test_pre_push_dev_only_sh.py`: remove the duplication between `test_a_push_to_dev_without_a_pushed_commit_runs_the_command` and `test_a_whole_history_push_with_an_unset_or_unresolvable_local_side_runs_the_command` (fold the empty/unset `TO_REF` variants into the newer test, or reduce the older one to the no-local-side case), and make its docstring state the Task 150.230 rule.
+- [ ] Task 160.170: I1: `scripts/pre_push_dev_only.sh`: separate stderr notes for "the local side resolves to HEAD" and "no comparable pushed commit (unset, empty or unresolvable)"; adjust tests that assert the note.
+- [ ] Task 160.180: I2: README.md: the whole-history run cases name "unset or empty" too, matching AGENTS.md, the script header and Design Notes.
+- [ ] Task 160.190: I3: `tests/commands/test_lint.py`: drop the redundant `assertIn` on the concurrency group (implied by the exact `assertEqual`) and put the explanation in a comment on the constant.
+- [ ] Task 160.200: Phase-end gate (ruff format/check, vulture, `pytest -n auto`, `specmgr docs`/`mcp-docs`/`harness-bundle` no diff, `specmgr lint` of this README) and Progress update.
 
 ## Progress
 
