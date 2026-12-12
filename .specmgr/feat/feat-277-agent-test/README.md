@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
-status: review
+status: progress
 type: feat
-updated: '2026-12-12T22:36:18.663+01:00'
+updated: '2026-12-12T23:11:46.000+01:00'
 version: 1.0.0
 ---
 
@@ -240,6 +240,16 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 - [x] Task 290.120: Fix the review findings in the documents: D1 (Design Notes: 14 language-aware domains), D2 (the CHANGELOG entry names no bundle file count), D3 (the conftest docstring lists four responsibilities). Done 2026-12-06.
 - [x] Task 290.130: A full real run against the branch HEAD to confirm the new `transcript` requirements of the `prompts` area against the real prompt flows (expected `pass`; a requirement that fails on a correct flow is fixed in `plans/prompts.toml`, not relaxed in the code); its record replaces `results/2026-12-12-9dd6bc44.json`. I2 and I3 of the review stay open as improvements (Phase 400 candidates). Done 2026-12-12: the full run `20261212T203217Z` against `cb5ef3e3` passes (896 of 896 steps; every prompt step's transcript requirements held, none needed a change); record `results/2026-12-12-cb5ef3e3.json`; see Updates.
 
+#### Phase 300: Findings of the feature review of 2026-12-12 (before the merge)
+
+- [ ] Task 300.100: Fix E1 in the egress proxy: `parse_target` accepts only ASCII digits as the port (`isdigit()` is True for `¹²³`, which `int()` rejects, so `CONNECT host:4²3` raised an uncaught `ValueError` in `handle_client`: no answer, no `DENY`, the writer not closed); such a target is answered like every other bad target and logged as `DENY`; as a second line of defence a `ValueError` from `parse_target` in `handle_client` is answered `400 Bad Request`. Unit tests next to the 400.190 tests in `tests/evals/agent_test/test_egress_proxy.py`.
+- [ ] Task 300.110: Fix S1 and I3 in `agent_test/transcript.py`: delete the unreachable code after `return result` in `check_prompt_step`; `_RESULT_ID` no longer crosses a line break (`[ \t]*` instead of `\s*`), so a bare `RESULT:` line has no id, in agreement with how `report.py` reads the `RESULT:` line; unit test for the bare line.
+- [ ] Task 300.120: Fix I1 and I2 in `.pre-commit-config.yaml`: a vulture hook over `evals/agent-test/agent_test` at `--min-confidence 100` (test-only symbols whitelisted where needed, the hook clean on the branch); the `pytest` hook pattern also matches changes below `evals/agent-test/plans/`, so `test_shipped_plans.py` runs for a plan-only change.
+- [ ] Task 300.130: Fix I4 in `tests/opencode/test_frontmatter_yaml.py`: a file under `.opencode/agent/` or `.opencode/skill/` without a frontmatter block fails the test; a frontmatter block with CRLF line endings is read, not skipped.
+- [ ] Task 300.140: Fix I5 and I6: the report (`report.json`/`report.md`) and the summary state the outcome of the run directory's removal for a passing run (removed, or kept because the removal failed), not only the intent; when `plans/index.toml` itself has a problem, the preflight reports it, so the run fails before any clone or container also in that case. Each with a unit test.
+- [ ] Task 300.150: Fix D6 and the documents: the `CoverageResult.missing` docstring (also items exercised only outside the owning area, Task 400.150); `CHANGELOG.md` (D3: only the run record goes to `evals/agent-test/results/`, reports, transcripts and checks to `evals/agent-test/work/<run-id>.results/`; D4: the start command with `--oc-host <host>` or `--skip-opencode`); this plan (D1: the per-bullet "Default, not confirmed by the owner." trailers of the Phase 400 decisions say what the owner confirmed; D2: PR #293 under Related PRs / Commits; D5: ACC-016 and REQ-019 state the transcript requirements of every prompt step, the code-oriented ones included).
+- [ ] Task 300.160: Quality gate: the harness tests and the full test suite pass, `ruff format --check`/`ruff check` and vulture (both hooks) are clean, `specmgr docs` and the test-file count in `docs/GENERATED.md` are current, `specmgr lint` passes on this plan. No full real run is required: no plan, step or check changes; the proxy, transcript and report changes are covered by unit tests.
+
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
 - [ ] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010].
@@ -257,7 +267,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-12**: implementation complete; Phases 100 to 290 are done. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`): every prompt step is checked against its transcript as well as its `RESULT:` line (Task 290.110), confirmed by the real run of Task 290.130. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features, and I2 and I3 of the 2026-12-06 review stay open as improvements. `dev` v0.40.0 (feat-298) and feat-240 are merged. The full run against `cb5ef3e3` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-cb5ef3e3.json` is the only record in `results/`. Next: the review and merge of PR #293.
+**As of 2026-12-12**: Phases 100 to 290 are done; Phase 300 (the findings of the review of 2026-12-12) is open. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`): every prompt step is checked against its transcript as well as its `RESULT:` line (Task 290.110), confirmed by the real run of Task 290.130. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features, and I2 and I3 of the 2026-12-06 review stay open as improvements. `dev` v0.40.0 (feat-298) and feat-240 are merged. The full run against `cb5ef3e3` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-cb5ef3e3.json` is the only record in `results/`. Next: the review and merge of PR #293.
 
 ### Blockers
 
@@ -266,6 +276,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 22:11:46.000Z - Review of 2026-12-12; Phase 300 planned; feature back to progress
+
+The `feat-reviewer` review of `93d4995b..beeca4df` found one error and nothing else blocking: E1 (a non-ASCII digit in a `CONNECT` port kills the egress proxy's handler task), D1 to D6, S1 (unreachable code in `check_prompt_step`), I1 to I6, P1 to P8. Phase 300 takes all of E1, D1 to D6, S1 and I1 to I6. Status back to `progress`.
 
 #### 2026-12-12 21:34:49.000Z - Task 290.130: full run against cb5ef3e3 passes; the transcript requirements hold on the real prompt flows; feature to review
 
