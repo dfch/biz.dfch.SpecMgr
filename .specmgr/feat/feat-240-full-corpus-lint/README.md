@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
-status: progress
+status: review
 type: feat
-updated: '2026-12-12T17:57:35.714+01:00'
+updated: '2026-12-12T17:58:28.225+01:00'
 version: 1.0.0
 ---
 
