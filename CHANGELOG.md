@@ -29,7 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     once, a push to `dev` of a commit other than the checked-out `HEAD`
     is refused (the sweep reads the working tree), a push that carries
     the remote's whole history (e.g. `dev` pushed to an empty remote)
-    names no pushed commit and is swept as the working tree is, and the
+    is checked against the local side of the refspec instead (refused
+    when it resolves to a commit other than `HEAD`, otherwise swept as
+    the working tree is), and the
     sweep always reads the repository's own `docs/` and `.specmgr/feat/`
     whatever the environment or a local `.env` says.
     `.pre-commit-config.yaml` now declares

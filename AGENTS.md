@@ -1916,8 +1916,12 @@ primary dev machine, measured 2026-12-12) through the generic guard `scripts/pre
 `HEAD` (exit 1, the message names the fix: push `HEAD:dev`, or `git push
 --no-verify`), since the sweep reads the working tree, not the pushed commit
 (when pre-commit names no pushed commit, as for a push that carries the
-remote's whole history, e.g. `dev` pushed to an empty remote, there is nothing
-to compare, and the guard goes on to step 3 with the working tree as it is);
+remote's whole history, e.g. `dev` pushed to an empty remote, the guard takes
+the pushed commit from `PRE_COMMIT_LOCAL_BRANCH`, the local side of the
+refspec: if it resolves to a commit other than `HEAD`, the push is refused the
+same way; if it resolves to `HEAD`, is unset or empty, or cannot be resolved,
+there is nothing to compare, and the guard goes on to step 3 with the working
+tree as it is);
 (3) otherwise runs the command with `SPECMGR_DOCS_DIR=docs` and
 `SPECMGR_FEAT_DIR=.specmgr/feat`, so neither the environment nor a local `.env`
 can redirect the sweep away from the repository's own tree. Called without a

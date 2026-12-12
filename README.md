@@ -841,8 +841,10 @@ this once per clone before your first commit. It installs two hooks:
 only for a push of the checked-out `HEAD` to `dev`: a push to any other
 branch skips it at once, and a push to `dev` of another commit is refused
 (the sweep reads the working tree). A push that carries the remote's whole
-history (e.g. `dev` pushed to an empty remote) names no pushed commit, so it
-is swept as the working tree is. The CI job `lint-corpus` runs the same
+history (e.g. `dev` pushed to an empty remote) names no pushed commit to the
+hook, so the local side of the refspec is compared with `HEAD` instead: a
+different commit is refused; when it is `HEAD` or cannot be resolved, the
+working tree is swept as it is. The CI job `lint-corpus` runs the same
 sweep on every push to `dev` and is the authoritative gate.
 
 Existing clones installed before the pre-push hook existed run

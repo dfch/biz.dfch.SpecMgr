@@ -448,7 +448,9 @@ repos:
           commit other than the checked-out HEAD is refused, since the
           sweep reads the working tree; push HEAD:dev or bypass with
           git push --no-verify; a push that carries the remote's whole
-          history names no pushed commit and is swept as the working
+          history names no pushed commit, so the local side of the
+          refspec is compared with HEAD instead: refused when it
+          resolves to another commit, otherwise swept as the working
           tree is), and free of local configuration
           (SPECMGR_DOCS_DIR/SPECMGR_FEAT_DIR are set to the repository's
           own tree, so neither the environment nor a local .env can

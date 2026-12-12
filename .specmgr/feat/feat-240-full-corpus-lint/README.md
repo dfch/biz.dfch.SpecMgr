@@ -4,7 +4,7 @@ created: '2026-12-12T10:03:46.365+01:00'
 id: feat-240-full-corpus-lint
 status: review
 type: feat
-updated: '2026-12-12T19:20:00.000+01:00'
+updated: '2026-12-12T20:00:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -136,7 +136,7 @@ default_stages: [pre-commit]
 `scripts/pre_push_dev_only.sh` is a generic guard that runs its arguments only for a push of `HEAD` to `dev`:
 
 1. If `PRE_COMMIT_REMOTE_BRANCH` is not `refs/heads/dev`, exit 0 without output.
-2. If `PRE_COMMIT_TO_REF` is set and is not `git rev-parse HEAD`, exit 1 with a message: the sweep reads the working tree, so check out the commit you push to `dev`, or bypass with `git push --no-verify` (REQ-007). Amended 2026-12-12 (Phase 150, E2): when `PRE_COMMIT_TO_REF` is empty or unset (pre-commit's whole-history branch, e.g. `dev` pushed to an empty remote, sets the remote branch only), there is nothing to compare, and the guard goes on to step 3 with the working tree as it is.
+2. If `PRE_COMMIT_TO_REF` is set and is not `git rev-parse HEAD`, exit 1 with a message: the sweep reads the working tree, so check out the commit you push to `dev`, or bypass with `git push --no-verify` (REQ-007). Amended 2026-12-12 (Phase 150, E2): when `PRE_COMMIT_TO_REF` is empty or unset (pre-commit's whole-history branch, e.g. `dev` pushed to an empty remote, sets the remote branch only), there is nothing to compare, and the guard goes on to step 3 with the working tree as it is. Amended 2026-12-12 (Task 150.230, owner decision): in that case the guard takes the pushed commit from `PRE_COMMIT_LOCAL_BRANCH` (the local side of the refspec as git passes it: `refs/heads/dev`, `HEAD`, a raw sha, or an expression such as `HEAD~1`); when `git rev-parse --verify --quiet "$PRE_COMMIT_LOCAL_BRANCH^{commit}"` resolves to a commit other than `HEAD`, it refuses with the REQ-007 message (naming the pushed ref, its commit and `HEAD`); when it resolves to `HEAD`, is unset or empty, or cannot be resolved, it goes on to step 3.
 3. Otherwise `exec env SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat "$@"` (REQ-008). `load_dotenv` never overrides a variable that is already set, so a local `.env` cannot redirect the sweep. Hooks run from the repository root, so the relative values resolve to the repository's own tree, the same tree CI sweeps by default. `SPECMGR_TESTS_NO_DOTENV` is deliberately not used: it is a test-only sentinel (feat-185-uc-diagrams Phase 145, amendment C), documented as never set outside test runs.
 
 The sweep command stays in the hook entry, not in the script, so the REQ-011 pin sees and checks it.
@@ -223,12 +223,13 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 - [x] Task 150.200: I3: "about 4 minutes" becomes "about 3 to 4 minutes" (measured 2026-12-12) wherever the sweep duration is stated so.
 - [x] Task 150.210: I4: a `ci.yml` comment that `lint-corpus` runs in parallel with `build` (no `needs:`) so the release wait is not lengthened.
 - [x] Task 150.220: Phase-end gate and Progress update.
+- [x] Task 150.230: E2 safe variant (owner decision): in the whole-history case, compare `PRE_COMMIT_LOCAL_BRANCH` (when set and resolvable to a commit) with `HEAD` and refuse a different commit; run as before when it resolves to `HEAD`, is unset or empty, or cannot be resolved. Verify what `PRE_COMMIT_LOCAL_BRANCH` holds (pre-commit 4.6.1 source and a local bare remote), add tests, update the descriptions of the case.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) is implemented and its gate is green, not yet committed. Remaining: commit and push Phase 150, then Task 140.130 after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
+**As of 2026-12-12**: Implementation complete; status `review`. Phases 100 to 120 committed (`0758c2a6`), Phase 130 committed (`817717b5`), Task 140.100 recorded (`4bdedff3`), status set to `review` (`66d338de`), Tasks 140.110/140.120 recorded (`3fd2f089`). PR #302 (closes #240) is open against `dev`. Phase 150 (post-implementation review fixes E1, E2, G1, G2, D1, D2, S1, S2, I1 to I4) committed and pushed (`bea82552`); Task 150.230 (the owner's safe variant of E2) is implemented and its gate is green, not yet committed. Remaining: commit and push Task 150.230, then Task 140.130 after merge (first push-to-`dev` run with a green `lint-corpus` job, then close out to `done`). Worktree `feat-240-full-corpus-lint` created from `origin/dev` at `484d3938` (v0.40.0); the first plan commit is `e5b1b0fc`.
 
 ### Blockers
 
@@ -237,6 +238,16 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-12 19:00:00.000Z - Task 150.230 done: E2 safe variant
+
+- Source (pre-commit 4.6.1, `pre_commit/commands/hook_impl.py` `_pre_push_ns`): each line of git's pre-push stdin is split as `local_branch, local_sha, remote_branch, remote_sha`, and the whole-history branch passes `local_branch` unchanged to `_ns`; `run.py` exports it as `PRE_COMMIT_LOCAL_BRANCH` (together with the remote branch, name and URL). So it holds the local side of the refspec exactly as git passes it, not a resolved commit.
+- Empirical, against a local bare remote, re-created empty before each push, with a pre-push hook printing the variables: `git push r dev` gave `LOCAL=refs/heads/dev`; `git push r HEAD:dev` gave `LOCAL=HEAD`; `git push r <sha>:refs/heads/dev` gave `LOCAL=<sha>`; `git push r HEAD~1:refs/heads/dev` gave `LOCAL=HEAD~1`; every case had `REMOTE=refs/heads/dev` and no `PRE_COMMIT_TO_REF`. Every one of these resolves with `git rev-parse --verify --quiet "<value>^{commit}"`.
+- `scripts/pre_push_dev_only.sh`: in the whole-history case it resolves `PRE_COMMIT_LOCAL_BRANCH` (`... || local_commit=""`, so an unresolvable name cannot abort the script under `set -euo pipefail`; stderr of `rev-parse` discarded). A commit other than `HEAD` is refused, exit 1, with `refusing to push <ref> (<commit>) to dev: it is not the checked-out HEAD (<head>).` and the existing fix lines; `HEAD`, unset, empty or unresolvable run the command with the existing stderr note. Header comment updated.
+- End to end with real pre-commit 4.6.1 and the guard as hook entry (an empty bare remote each time): on `dev`, `git push r dev` and `git push r HEAD:dev` ran the command; `git push r <HEAD~1 sha>:refs/heads/dev` was refused (`Failed`, the message naming the sha and `HEAD`); on another branch with a newer commit, `git push r dev` was refused (`refusing to push refs/heads/dev (<sha>) to dev ...`).
+- Tests (`tests/test_pre_push_dev_only_sh.py`, 3 new, branch `pushed` instead of `dev` so a machine whose `init.defaultBranch` is `dev` cannot break `git branch -f`): local side resolving to `HEAD` (`refs/heads/pushed`, `HEAD`, the sha) runs; resolving to another commit (`refs/heads/pushed`, `HEAD~1`, the sha) exits 1 with the ref, its commit and `HEAD` named, nothing run; unset, empty and `refs/heads/no-such` run. The earlier no-`LOCAL_BRANCH` test stays green.
+- Docs: AGENTS.md (step 2 of the guard), README.md, CHANGELOG.md `[Unreleased]` `### Added`, the hook description in `.pre-commit-config.yaml` (no line with the lint command and a sweep flag), Design Notes step 2 (dated amendment). The DEC 9c687bb1 Updates entry does not mention the whole-history case and is unchanged.
+- Gate: `ruff format --check` (2601 files already formatted), `ruff check` (all checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0); `pytest -n auto --cov=src --cov-report=`: 7351 passed, 18 skipped, 15857 subtests passed, 0 failed; `pre-commit validate-config` ok; `pre-commit run --hook-stage pre-push --all-files` ran only `specmgr full-corpus lint sweep (pre-push, dev only)...Passed`; `bash -n scripts/pre_push_dev_only.sh` ok; `specmgr docs`, `mcp-docs`, `harness-bundle` left no diff; `specmgr lint` of this README and the DEC: `linted=2 failed=0`.
 
 #### 2026-12-12 18:20:00.000Z - Phase 150 done: review fixes
 
@@ -339,13 +350,17 @@ Plan created from the 2026-12-12 discussion. The owner decided against a nightly
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-12 19:00:00.000Z - Whole-history push to dev: compare the local side with HEAD (E2, safe variant)
+
+Owner decision; supersedes "Whole-history push to dev is swept, not refused (E2)". When pre-commit names no pushed commit, the guard compares the local side of the refspec (`PRE_COMMIT_LOCAL_BRANCH`) with `HEAD`: a commit other than `HEAD` is refused with the REQ-007 message, so pushing another branch or commit to an empty remote's `dev` no longer sweeps the wrong tree. Only when the local side resolves to `HEAD`, is unset or empty, or cannot be resolved does the guard sweep the working tree as it is; refusing in those cases would block a correct push on information pre-commit does not give.
+
 #### 2026-12-12 18:20:00.000Z - Staged but uncommitted changes: documented, not guarded (G1)
 
 Owner decision. pre-commit stashes only unstaged changes, so the pre-push sweep also reads staged but uncommitted changes and can pass or fail on content that is not pushed. The guard does not refuse such a push; the behaviour is documented as a known limitation (AGENTS.md, README.md, CHANGELOG.md, the hook description, Design Notes). CI, which sweeps the pushed commit, stays the authoritative gate.
 
 #### 2026-12-12 18:20:00.000Z - Whole-history push to dev is swept, not refused (E2)
 
-Owner decision. When pre-commit names no pushed commit (a push carrying the remote's whole history), the guard cannot compare with `HEAD` and runs the sweep on the working tree as it is, with a one-line note on stderr. A stricter variant (comparing `PRE_COMMIT_LOCAL_BRANCH` with `HEAD`) was not built, since the owner asked to run the sweep in this case.
+Superseded on 2026-12-12 19:00:00.000Z by "Whole-history push to dev: compare the local side with HEAD (E2, safe variant)". Owner decision. When pre-commit names no pushed commit (a push carrying the remote's whole history), the guard cannot compare with `HEAD` and runs the sweep on the working tree as it is, with a one-line note on stderr. A stricter variant (comparing `PRE_COMMIT_LOCAL_BRANCH` with `HEAD`) was not built, since the owner asked to run the sweep in this case.
 
 #### 2026-12-12 18:20:00.000Z - YAML-level run check folds literal blocks at continuations only (G2)
 
