@@ -4,10 +4,24 @@ on:
   push:
     branches: [main, dev]
   pull_request:
+  # Manual trigger (feat-240-full-corpus-lint): runs the whole workflow,
+  # including the dev-gated lint-corpus job, on any branch, so that job can
+  # be verified before merge.
+  workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # feat-240-full-corpus-lint (REQ-011): the event is part of the group, so a
+  # manual run and a push run never share a group and neither cancels the
+  # other (scripts/release.sh stops on a cancelled dev push run). Every run on
+  # dev gets a group of its own (the run id in place of the ref): GitHub keeps
+  # at most one running and one pending run per group and cancels an older
+  # pending run when a newer one arrives, whatever cancel-in-progress says, so
+  # with a shared group three quick pushes to dev would cancel the middle run.
+  # So every push to dev gets a complete run and a defect is reported on the
+  # commit that caused it; pull-request and other branch runs share a group
+  # per ref and still cancel their older runs.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
   build:
@@ -421,3 +435,50 @@ jobs:
         SPECMGR_PLANTUML_JAR: ${{ runner.temp }}/plantuml.jar
       run: |
         uv run --frozen pytest -n auto -rs
+
+  lint-corpus:
+    # feat-240-full-corpus-lint (REQ-001 to REQ-004): the full-corpus
+    # parseability sweep. On every push to dev (and on a manual run, on any
+    # branch) the feat-218 specmgr lint command parses every document of every
+    # registered domain -- the sharded documents under docs/ and the feature
+    # READMEs under .specmgr/feat/ -- with the model-level full parse, not only
+    # the artifacts a change touched. It closes the gap the change-scoped
+    # gates leave: a schema or parser change under src/ that breaks a document
+    # nobody touched. The job fails with the command's own report when a
+    # document fails to parse, and when the sweep finds no document at all.
+    # Never run for pull requests, other branches or tags: the pull-request
+    # step in `build` already lints the changed artifacts.
+    #
+    # Release gating: the job is part of this workflow, and scripts/release.sh
+    # waits for the dev push run of this workflow on the bump commit to pass
+    # (and its precheck requires the latest dev push run to be green), so a
+    # document that fails to parse cannot reach main. A manual run has a
+    # different event and is never selected by those lookups. The job has no
+    # `needs:` on purpose: it runs in parallel with `build`, so the release's
+    # wait for this workflow is not lengthened by the sweep.
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.event_name == 'workflow_dispatch'
+    env:
+      # Opt-in to Node 24 to avoid Node 20 deprecation warnings (effective June 2026).
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - name: Checkout
+      # uses: actions/checkout@v5
+      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+
+    - name: Install uv
+      # uses: astral-sh/setup-uv@v5 v5.2.1
+      uses: astral-sh/setup-uv@b5f58b2abc5763ade55e4e9d0fe52cd1ff7979ca
+      with:
+        enable-cache: true
+        python-version: "3.13.13"
+
+    - name: Install dependencies
+      # --all-extras: the command's registry import chain needs the mcp extra.
+      run: uv sync --frozen --python 3.13.13 --all-extras
+
+    - name: Lint every in-tree spec artifact (full sweep)
+      run: uv run --frozen --all-extras --python 3.13.13 specmgr lint --all

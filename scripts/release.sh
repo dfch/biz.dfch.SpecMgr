@@ -937,7 +937,13 @@ stage_commit_push() {
 
   git add pyproject.toml uv.lock CHANGELOG.md
   git commit -m "$msg"
-  git push origin dev
+  # Skip the local pre-push full-corpus sweep (feat-240-full-corpus-lint):
+  # CI runs the same sweep (the lint-corpus job of "Lint and Test") on the
+  # bump commit, and wait_for_dev_ci below waits for that run, so the skip
+  # loses no coverage. Running it here as well would double the cost, and a
+  # local failure would leave a committed but unpushed bump. Every other
+  # pre-push hook still runs.
+  SKIP=specmgr-corpus-sweep git push origin dev
   info "release commit pushed to dev"
   wait_for_dev_ci
   info "commit-push: done (dev CI green)"

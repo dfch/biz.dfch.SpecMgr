@@ -1,3 +1,13 @@
+# pre-commit 3.2 or later: the stage names pre-commit/pre-push below.
+minimum_pre_commit_version: '3.2.0'
+# `pre-commit install` installs both the pre-commit and the pre-push hook
+# (feat-240-full-corpus-lint, REQ-010).
+default_install_hook_types: [pre-commit, pre-push]
+# A hook without `stages` runs at the pre-commit stage only; without this,
+# every hook below would also run on every push (REQ-009). Only
+# specmgr-corpus-sweep (the last hook) runs at the pre-push stage.
+default_stages: [pre-commit]
+
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.16.1
@@ -420,3 +430,50 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src|tests)/.*\.py$
+
+      - id: specmgr-corpus-sweep
+        name: specmgr full-corpus lint sweep (pre-push, dev only)
+        description: >-
+          Full-corpus parseability sweep before a push to dev
+          (feat-240-full-corpus-lint): runs the specmgr lint full-parse
+          gate over every document of every registered domain (the
+          sharded documents under docs/ and the feature READMEs under
+          .specmgr/feat/) and blocks the push when a document fails to
+          parse, so a parser or schema change that breaks a document
+          nobody touched is caught before it reaches dev. Pre-push stage
+          only (the sweep takes minutes; every other hook stays at the
+          pre-commit stage via default_stages). The guard
+          scripts/pre_push_dev_only.sh makes it dev-only (a push to any
+          other branch exits 0 at once), HEAD-only (a push to dev of a
+          commit other than the checked-out HEAD is refused, since the
+          sweep reads the working tree; push HEAD:dev or bypass with
+          git push --no-verify; a push that carries the remote's whole
+          history names no pushed commit, so the local side of the
+          refspec is compared with HEAD instead: refused when it
+          resolves to another commit, otherwise swept as the working
+          tree is), and free of local configuration
+          (SPECMGR_DOCS_DIR/SPECMGR_FEAT_DIR are set to the repository's
+          own tree, so neither the environment nor a local .env can
+          redirect it). CI is the authoritative gate: the lint-corpus job
+          of "Lint and Test" runs the same sweep on every push to dev,
+          and scripts/release.sh skips this hook for its own push
+          (SKIP=specmgr-corpus-sweep). Limitations: pre-commit checks
+          one ref per push, the first one (in the order git passes them,
+          not the command-line order) that is not a deletion and has
+          something new to check, so push dev on its own; a push that
+          creates dev on a remote at commits the remote already has
+          runs no pre-push check at all, so it is not swept locally (CI
+          still sweeps it; a fast-forward of an existing dev is
+          checked); untracked documents and staged but uncommitted
+          changes in the working tree are swept too (pre-commit stashes
+          only unstaged changes); every push fails
+          while .pre-commit-config.yaml has unstaged changes or the index
+          has unmerged paths; a stale INSTALL_PYTHON pointer in the
+          shared hooks breaks .git/hooks/pre-push for every push; existing
+          clones run `uv run --frozen pre-commit install` once again,
+          from the main checkout, to get this hook.
+        entry: scripts/pre_push_dev_only.sh uv run --frozen --all-extras specmgr lint --all
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true
