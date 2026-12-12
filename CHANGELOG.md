@@ -7,6 +7,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Full-corpus `specmgr lint` on every push to `dev`**
+  (feat-240-full-corpus-lint, GitHub issue #240): a schema or parser
+  change that breaks a document nobody touched is now caught on the push
+  that brings it to `dev`, instead of passing every change-scoped gate.
+  - CI: the "Lint and Test" workflow gains the `lint-corpus` job, which
+    runs `specmgr lint --all` (Python 3.13.13, `timeout-minutes: 20`) on
+    every push to `dev` and on a manual run on any branch; it never runs
+    for pull requests, other branches or tags (the job shows as skipped
+    there). It runs in parallel with the `build` jobs. Because
+    `scripts/release.sh` waits for the dev push run of this workflow on
+    its bump commit, a document that fails to parse cannot reach `main`.
+  - CI: the workflow gains a `workflow_dispatch` trigger, so it can be
+    started by hand on any branch.
+  - Local: a dev-only pre-push hook, `specmgr-corpus-sweep` (the only
+    hook at the pre-push stage; every other hook stays at the pre-commit
+    stage via `default_stages`), runs the same sweep through the new guard
+    `scripts/pre_push_dev_only.sh`: a push to any other branch exits at
+    once, a push to `dev` of a commit other than the checked-out `HEAD`
+    is refused (the sweep reads the working tree), a push that carries
+    the remote's whole history (e.g. `dev` pushed to an empty remote)
+    is checked against the local side of the refspec instead (refused
+    when it resolves to a commit other than `HEAD`, otherwise swept as
+    the working tree is), and the
+    sweep always reads the repository's own `docs/` and `.specmgr/feat/`
+    whatever the environment or a local `.env` says.
+    `.pre-commit-config.yaml` now declares
+    `minimum_pre_commit_version: '3.2.0'` and
+    `default_install_hook_types: [pre-commit, pre-push]`.
+    Limitations of the local hook (CI covers each): pre-commit checks one
+    ref per push, the first one (in the order git passes them, not the
+    command-line order) that is not a deletion and has something new to
+    check, so push `dev` on its own; a push that creates `dev` on a remote
+    at commits the remote already has runs no pre-push check at all (a
+    fast-forward of an existing `dev` is checked); untracked documents and
+    staged but uncommitted changes in the working tree are swept too
+    (pre-commit stashes only unstaged changes); every push fails while
+    `.pre-commit-config.yaml` has unstaged changes or the index has
+    unmerged paths; a stale `INSTALL_PYTHON` pointer in the shared hooks
+    now also breaks `.git/hooks/pre-push`. `git push --no-verify`
+    bypasses the hook.
+  - **Action required for existing clones:** run
+    `uv run --frozen pre-commit install` once again, from the main
+    checkout (not a worktree), to install the pre-push hook.
+
+### Changed
+
+- **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
+  concurrency group now includes the event, so a manual run and a push run
+  never cancel each other, and every run on `dev` has a group of its own
+  (the run id in place of the ref), so no run on `dev` is ever cancelled:
+  GitHub keeps at most one running and one pending run per group and
+  cancels an older pending run when a newer one arrives, whatever
+  `cancel-in-progress` says. Every push to `dev` gets a complete run;
+  pull-request and other branch runs still cancel their older runs.
+- **`scripts/release.sh`** (feat-240-full-corpus-lint) pushes its bump
+  commit with `SKIP=specmgr-corpus-sweep`, so a release runs the sweep
+  once, in CI; every other pre-push hook still runs.
+
 ### Fixed
 
 - The `update_req` prompt's preamble
@@ -27,6 +87,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/req/prompts/test_update_req.py` pins the wording, the order, and
   the absent `get_req(id, raw=True)`/`update` calls on the recovery-block
   slice (feat-273-req-update-prompt-preamble, GitHub issue #273).
+
+## [0.40.0] - 2026-12-12
+
+### Added
+
+- **French (`fr`) language variants** (feat-298-fr-headings, GitHub issue
+  #298): the package ships the heading-mapping table
+  `general/data/headings/fr.json`, so every language-aware domain can
+  create, read, list, update, edit, change the status or classification of,
+  delete, check drift of and lint French variants, the same as German ones.
+  The only code change is a wording fix: the heading-table loader's error
+  for two translated headings that map to the same canonical heading now
+  says so and names both headings (it described the opposite case); the
+  loader's behaviour is unchanged. The table uses a normal space before `?`
+  and the ASCII apostrophe; heading lookup stays an exact match, so a
+  no-break space (U+00A0, U+202F), a typographic apostrophe (U+2019), an
+  unaccented capital or a decomposed (NFD) accent is not mapped.
+  `specmgr://i18n` documents these typography rules and the
+  one-spelling-per-heading limit, the `translate_artifact` instructions tell
+  the translator to copy each heading character for character from
+  `specmgr://i18n/headings/<language>`, and the OpenCode translate and
+  translation-status surfaces name `fr` next to `de`. The heading-table
+  drift test now allows identity entries (`"Description": "Description"`)
+  and rejects a duplicate raw JSON key, a non-NFC key and a key with U+00A0,
+  U+202F or U+2019. Tests that used `fr` as the example of a language
+  without a table now use `zz`.
 
 ## [0.39.0] - 2026-12-09
 

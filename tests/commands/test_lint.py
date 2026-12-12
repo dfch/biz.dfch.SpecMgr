@@ -92,6 +92,13 @@ static and drift pins that keep the command import-safe and derived:
    repo), G1 (no repo, the working directory above the project), G2 (a
    nested project from the repo root) and the E2 case under a
    superproject.
+ * feat-240-full-corpus-lint Phase 120 (Tasks 120.100-120.130) -- the
+   feat-218 REQ-011 pin amended to two layers (YAML structure finds the
+   two allowed places, the dev-gated ``lint-corpus`` CI job and the
+   ``specmgr-corpus-sweep`` pre-push hook; the text scan covers
+   everything else), its in-memory negative fixtures, the structural
+   pins of the job, the concurrency settings and the pre-commit
+   configuration, and exact-id lookups of the ``specmgr-lint`` hook.
 """
 
 from __future__ import annotations
@@ -109,10 +116,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import uuid
 from pathlib import Path
 from typing import Any
 from unittest import mock
 
+import yaml
 from click.testing import Result
 from typer.testing import CliRunner
 
@@ -129,8 +138,10 @@ from biz.dfch.specmgr.general.tools._domains import (
     WHOLE_BODY_DOMAINS,
     whole_body_domain,
 )
+from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from tests import conftest
+from tests._shell_lines import logical_line_spans, logical_lines
 
 runner = CliRunner()
 
@@ -158,6 +169,44 @@ _HOOK_FILE_PATTERN = r"^(\.specmgr/feat/[^/]+/README\.md|docs/[^/]+/.+\.md|docs/
 _LINT_CMD = "specmgr " + "lint"
 _SWEEP_FLAGS = ("--" + "all", "--" + "type")
 
+#: The full-corpus sweep invocation (the command plus its ``--all`` flag), built from the parts above.
+_SWEEP_INVOCATION = _LINT_CMD + " " + _SWEEP_FLAGS[0]
+
+#: The two files the REQ-011 scan reads structurally for the allowed places, besides every
+#: other workflow, every file under ``scripts/`` and every file under ``tests/``.
+_PRE_COMMIT_CONFIG = _REPO_ROOT / ".pre-commit-config.yaml"
+_CI_WORKFLOW = _REPO_ROOT / ".github" / "workflows" / "ci.yml"
+
+#: The exact id of the feat-218 change-scoped pre-commit hook.
+_LINT_HOOK_ID = "specmgr-lint"
+
+#: feat-240-full-corpus-lint: the one pre-push hook that may run the sweep, the only stage it
+#: may run at, and its exact entry (the dev-only, HEAD-only guard followed by the sweep).
+_CORPUS_SWEEP_HOOK_ID = "specmgr-corpus-sweep"
+_CORPUS_SWEEP_HOOK_STAGES = ["pre-push"]
+_CORPUS_SWEEP_HOOK_ENTRY = "scripts/pre_push_dev_only.sh uv run --frozen --all-extras " + _SWEEP_INVOCATION
+
+#: feat-240-full-corpus-lint: the one CI job that may run the sweep, the exact ``if:`` that admits
+#: only a push to dev and a manual run, its timeout, and its exact sweep step.
+_CORPUS_SWEEP_JOB_ID = "lint-corpus"
+_CORPUS_SWEEP_JOB_IF = (
+    "(github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.event_name == 'workflow_dispatch'"
+)
+_CORPUS_SWEEP_JOB_TIMEOUT_MINUTES = 20
+_CORPUS_SWEEP_CI_RUN = "uv run --frozen --all-extras --python 3.13.13 " + _SWEEP_INVOCATION
+
+#: feat-240-full-corpus-lint (REQ-011 of this feature): the CI concurrency settings. The group
+#: carries ``github.event_name``, so a pull-request run and a push run of the same ref never share
+#: a group. Every run on dev has a group of its own (``github.run_id`` in place of the ref, Phase
+#: 150 E1): GitHub keeps at most one running and one pending run per group and cancels an older
+#: pending run whatever ``cancel-in-progress`` says, so a run on dev alone in its group is never
+#: cancelled by a newer one.
+_CI_CONCURRENCY_GROUP = (
+    "${{ github.workflow }}-${{ github.event_name }}-"
+    "${{ github.ref == 'refs/heads/dev' && github.run_id || github.ref }}"
+)
+_CI_CANCEL_IN_PROGRESS = "${{ github.ref != 'refs/heads/dev' }}"
+
 
 def _line_carries_sweep_flag(line: str) -> bool:
     """True when a sweep flag occurs on ``line`` as a STANDALONE flag token.
@@ -172,31 +221,204 @@ def _line_carries_sweep_flag(line: str) -> bool:
     return any(re.search(flag + r"(?![\w-])", line) for flag in _SWEEP_FLAGS)
 
 
-def _logical_lines(text: str) -> list[tuple[int, str]]:
-    """The physical lines of ``text`` folded at shell-style continuations.
+def _yaml_mapping_value(node: yaml.Node | None, key: str) -> yaml.Node | None:
+    """The value node of ``key`` in the YAML mapping ``node``, or ``None`` (no mapping, no such key)."""
+    if not isinstance(node, yaml.MappingNode):
+        return None
+    for key_node, value_node in node.value:
+        if isinstance(key_node, yaml.ScalarNode) and key_node.value == key:
+            return value_node
+    return None
 
-    A physical line whose last character is a backslash is joined with the
-    next physical line (the backslash is dropped, a single space inserted),
-    so an invocation split across lines by trailing-backslash continuations
-    is scanned as the single logical line the shell executes it as (Phase
-    160, I4: before the fold, a continuation-split invocation -- the command
-    on line N ending in a backslash, a sweep flag on line N+1 -- escaped the
-    per-physical-line command-name-plus-flag check). Each logical line
-    reports the 1-based number of the FIRST physical line it starts on, so a
-    violation's file:line points at the line a reader sees the invocation
-    begin on.
-    """
+
+def _yaml_sequence_items(node: yaml.Node | None) -> list[yaml.Node]:
+    """The item nodes of the YAML sequence ``node``, or ``[]`` when it is no sequence."""
+    result: list[yaml.Node] = list(node.value) if isinstance(node, yaml.SequenceNode) else []
+    return result
+
+
+def _yaml_scalar(node: yaml.Node | None) -> str | None:
+    """The text of the YAML scalar ``node``, or ``None`` when it is no scalar."""
+    result = node.value if isinstance(node, yaml.ScalarNode) else None
+    return result
+
+
+def _allowed_hook_sweep_nodes(text: str) -> list[yaml.Node]:
+    """The ``entry`` scalar of every hook in a ``.pre-commit-config.yaml`` text whose ``id`` is
+    exactly ``specmgr-corpus-sweep`` and whose ``stages`` is exactly ``[pre-push]`` -- the one
+    place of that file where the sweep may appear (feat-240-full-corpus-lint, layer 1 of the
+    amended REQ-011 pin). A hook of that id at any other stage, or without ``stages`` (which
+    ``default_stages`` turns into the pre-commit stage), contributes nothing."""
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    result: list[yaml.Node] = []
+    for repo in _yaml_sequence_items(_yaml_mapping_value(root, "repos")):
+        for hook in _yaml_sequence_items(_yaml_mapping_value(repo, "hooks")):
+            if _yaml_scalar(_yaml_mapping_value(hook, "id")) != _CORPUS_SWEEP_HOOK_ID:
+                continue
+            stages = [_yaml_scalar(item) for item in _yaml_sequence_items(_yaml_mapping_value(hook, "stages"))]
+            if stages != _CORPUS_SWEEP_HOOK_STAGES:
+                continue
+            entry = _yaml_mapping_value(hook, "entry")
+            if entry is not None:
+                result.append(entry)
+    return result
+
+
+def _allowed_ci_sweep_nodes(text: str) -> list[yaml.Node]:
+    """The ``run`` scalar of every step of the ``lint-corpus`` job in a CI workflow text, when
+    that job's ``if:`` is exactly the dev-push/manual-run condition -- the one place of that
+    file where the sweep may appear (feat-240-full-corpus-lint, layer 1 of the amended REQ-011
+    pin). The job under any other condition contributes nothing."""
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    job = _yaml_mapping_value(_yaml_mapping_value(root, "jobs"), _CORPUS_SWEEP_JOB_ID)
+    result: list[yaml.Node] = []
+    if _yaml_scalar(_yaml_mapping_value(job, "if")) != _CORPUS_SWEEP_JOB_IF:
+        return result
+    for step in _yaml_sequence_items(_yaml_mapping_value(job, "steps")):
+        run = _yaml_mapping_value(step, "run")
+        if run is not None:
+            result.append(run)
+    return result
+
+
+def _inside_allowed_node(node: yaml.Node, first: int, last: int, lines: list[str]) -> bool:
+    """True when the logical line spanning the 1-based physical lines ``first``..``last`` lies
+    inside the YAML scalar ``node``, and the text of those lines outside the scalar (its key
+    before it, a trailing comment after it) carries no lint command."""
+    node_first = node.start_mark.line + 1
+    # a block scalar ends at column 0 of the line after its content
+    node_last = node.end_mark.line + (1 if node.end_mark.column > 0 else 0)
+    if not (node_first <= first and last <= node_last):
+        return False
+    outside = ""
+    if first == node_first:
+        outside += lines[first - 1][: node.start_mark.column]
+    if last == node.end_mark.line + 1:
+        outside += lines[last - 1][node.end_mark.column :]
+    result = _LINT_CMD not in outside
+    return result
+
+
+def _sweep_violations(label: str, text: str, allowed: list[yaml.Node]) -> list[str]:
+    """Every logical line of ``text`` that carries a sweep invocation of the lint command
+    outside the ``allowed`` YAML scalars, as ``{label}:{line}: {text}`` (layer 2 of the amended
+    REQ-011 pin: the continuation-aware, word-boundary text scan over the raw text, comments
+    included, so a comment that quotes the sweep command is a violation too)."""
     lines = text.splitlines()
-    result: list[tuple[int, str]] = []
-    index = 0
-    while index < len(lines):
-        start = index
-        logical = lines[index]
-        while logical.endswith("\\") and index + 1 < len(lines):
-            logical = logical[:-1] + " " + lines[index + 1]
-            index += 1
-        result.append((start + 1, logical))
-        index += 1
+    result: list[str] = []
+    for first, last, logical in logical_line_spans(text):
+        if _LINT_CMD not in logical or not _line_carries_sweep_flag(logical):
+            continue
+        if any(_inside_allowed_node(node, first, last, lines) for node in allowed):
+            continue
+        result.append(f"{label}:{first}: {logical.strip()}")
+    return result
+
+
+def _yaml_position(node: yaml.Node) -> tuple[int, int]:
+    """The start of ``node`` in its text (0-based line and column): the identity of a node across
+    two compositions of the same text (each ``yaml.compose`` builds new node objects)."""
+    result = (node.start_mark.line, node.start_mark.column)
+    return result
+
+
+def _carries_sweep(text: str) -> bool:
+    """True when one logical line of ``text`` (:func:`logical_line_spans`) carries the lint command
+    and a standalone sweep flag."""
+    result = any(
+        _LINT_CMD in logical and _line_carries_sweep_flag(logical) for _, _, logical in logical_line_spans(text)
+    )
+    return result
+
+
+def _hook_sweep_violations(label: str, text: str) -> list[str]:
+    """Every hook of a ``.pre-commit-config.yaml`` text whose ``entry`` and ``args``, joined into
+    the one command pre-commit runs, carry a sweep invocation, except the allowed corpus-sweep
+    hook (:func:`_allowed_hook_sweep_nodes`) -- the YAML-level layer of the amended REQ-011 pin
+    (feat-240-full-corpus-lint Phase 150 G2). It catches a sweep the text scan cannot see on one
+    line: the command in ``entry`` and the flag in ``args`` (``args: [--all]``), or an ``entry``
+    folded over several lines. Reported as ``{label}:{line}: hook {id}: {command}``."""
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    allowed = {_yaml_position(node) for node in _allowed_hook_sweep_nodes(text)}
+    result: list[str] = []
+    for repo in _yaml_sequence_items(_yaml_mapping_value(root, "repos")):
+        for hook in _yaml_sequence_items(_yaml_mapping_value(repo, "hooks")):
+            entry = _yaml_mapping_value(hook, "entry")
+            if entry is not None and _yaml_position(entry) in allowed:
+                continue
+            args = [_yaml_scalar(item) or "" for item in _yaml_sequence_items(_yaml_mapping_value(hook, "args"))]
+            command = " ".join([_yaml_scalar(entry) or "", *args]).replace("\n", " ")
+            if _carries_sweep(command):
+                hook_id = _yaml_scalar(_yaml_mapping_value(hook, "id"))
+                result.append(f"{label}:{hook.start_mark.line + 1}: hook {hook_id}: {command.strip()}")
+    return result
+
+
+def _workflow_sweep_violations(label: str, text: str, allowed: list[yaml.Node]) -> list[str]:
+    """Every step of a GitHub workflow text whose parsed ``run`` value carries a sweep invocation
+    on one logical line, except the ``allowed`` YAML scalars -- the YAML-level layer of the
+    amended REQ-011 pin (feat-240-full-corpus-lint Phase 150 G2). The parsed value is what the
+    shell runs: a folded block scalar (``run: >``) arrives with its lines joined, so a command on
+    one physical line and its flag on the next is caught; a literal block (``run: |``) keeps its
+    lines, which are separate shell commands, and is folded only at backslash continuations.
+    Reported as ``{label}:{line}: job {id}: {run}``."""
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    positions = {_yaml_position(node) for node in allowed}
+    result: list[str] = []
+    jobs = _yaml_mapping_value(root, "jobs")
+    for job_key, job in jobs.value if isinstance(jobs, yaml.MappingNode) else []:
+        for step in _yaml_sequence_items(_yaml_mapping_value(job, "steps")):
+            run = _yaml_mapping_value(step, "run")
+            if run is None or _yaml_position(run) in positions:
+                continue
+            if _carries_sweep(_yaml_scalar(run) or ""):
+                result.append(
+                    f"{label}:{run.start_mark.line + 1}: job {job_key.value}: {(_yaml_scalar(run) or '').strip()}"
+                )
+    return result
+
+
+def _sweep_scan_targets() -> list[tuple[Path, str]]:
+    """The files the amended REQ-011 pin scans as text, each with its kind: ``pre-commit`` (the
+    hook config), ``workflow`` (every ``.github/workflows/*.yml``/``*.yaml``; only ``ci.yml`` has an
+    allowed place), and ``plain`` (every file under ``scripts/`` and under ``tests/``, where
+    nothing is allowed). The ``__pycache__`` bytecode caches are excluded (a binary "line" of a
+    .pyc conflates unrelated source lines' constants, e.g. a docstring naming the command with a
+    different line's flag tuple -- false positives, not invocations), and so is the frozen
+    parse-performance corpus of feat-286 (verbatim, never-executed copies of specmgr documents
+    whose prose may quote a sweep command, immutable by design, pinned by
+    tests/test_parse_perf_corpus.py). Phase 150 G2 added the other workflows and ``scripts/``."""
+    workflows = _REPO_ROOT / ".github" / "workflows"
+    parse_perf_corpus = _REPO_ROOT / "tests" / "fixtures" / "parse-perf"
+    result: list[tuple[Path, str]] = [(_PRE_COMMIT_CONFIG, "pre-commit")]
+    result += [(path, "workflow") for path in sorted([*workflows.glob("*.yml"), *workflows.glob("*.yaml")])]
+    for directory in (_REPO_ROOT / "scripts", _REPO_ROOT / "tests"):
+        result += [
+            (path, "plain")
+            for path in sorted(directory.rglob("*"))
+            if path.is_file() and "__pycache__" not in path.parts and not path.is_relative_to(parse_perf_corpus)
+        ]
+    return result
+
+
+def _repo_sweep_violations() -> list[str]:
+    """Both layers of the amended REQ-011 pin over :func:`_sweep_scan_targets`: the text scan
+    (:func:`_sweep_violations`) over every file, and the YAML-level checks
+    (:func:`_hook_sweep_violations`, :func:`_workflow_sweep_violations`) over the hook config and
+    every workflow."""
+    result: list[str] = []
+    for path, kind in _sweep_scan_targets():
+        label = str(path.relative_to(_REPO_ROOT))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if kind == "pre-commit":
+            result += _sweep_violations(label, text, _allowed_hook_sweep_nodes(text))
+            result += _hook_sweep_violations(label, text)
+        elif kind == "workflow":
+            allowed = _allowed_ci_sweep_nodes(text) if path == _CI_WORKFLOW else []
+            result += _sweep_violations(label, text, allowed)
+            result += _workflow_sweep_violations(label, text, allowed)
+        else:
+            result += _sweep_violations(label, text, [])
     return result
 
 
@@ -240,13 +462,13 @@ def _broken_req_text() -> str:
     return broken
 
 
-def _de_variant_text(doc_type: str) -> str:
-    """The table-closed ``de`` variant of the packaged healthy document: every fixed-text
-    heading translated into German via the packaged ``de.json`` table's reverse direction
+def _variant_text(doc_type: str, language: str) -> str:
+    """The table-closed ``language`` variant of the packaged healthy document: every fixed-text
+    heading translated via the packaged ``<language>.json`` table's reverse direction
     (fence-aware -- the same helper shape ``tests/general/tools/test_i18n_all_domains.py``
     uses). Data-carrying headings hold no table entry and stay byte-identical; prose and
     frontmatter are never touched (REQ-010)."""
-    reverse = {canonical: translated for translated, canonical in load_heading_table("de").items()}
+    reverse = {canonical: translated for translated, canonical in load_heading_table(language).items()}
     pattern = re.compile(r"^(#{1,6}) (.*)$")
     out: list[str] = []
     in_fence = False
@@ -261,34 +483,39 @@ def _de_variant_text(doc_type: str) -> str:
     return "\n".join(out)
 
 
+def _de_variant_text(doc_type: str) -> str:
+    """The table-closed ``de`` variant of the packaged healthy document (see ``_variant_text``)."""
+    return _variant_text(doc_type, "de")
+
+
+def _lint_hooks(text: str) -> list[dict[str, Any]]:
+    """Every hook of a ``.pre-commit-config.yaml`` text whose ``id`` is EXACTLY ``specmgr-lint``.
+
+    feat-240-full-corpus-lint Task 120.130: an exact-id match over the loaded YAML (the
+    ``tests/test_parse_perf_corpus.py`` precedent), never a line-prefix match, so a later hook
+    whose id merely starts with ``specmgr-lint`` cannot be mistaken for it.
+    """
+    config = yaml.safe_load(text)
+    result = [
+        hook for repo in config.get("repos", []) for hook in repo.get("hooks", []) if hook.get("id") == _LINT_HOOK_ID
+    ]
+    return result
+
+
 def _hook_files_pattern(text: str) -> str | None:
-    """The spec ``files:`` pattern of the ``specmgr-lint`` hook block in a
+    """The spec ``files:`` pattern of the ``specmgr-lint`` hook in a
     ``.pre-commit-config.yaml`` text, or ``None`` when no such hook is present.
 
-    An empty string means the hook IS present but carries no ``files:`` line
-    (a defect the caller must fail on).
+    An empty string means the hook IS present but carries no ``files:`` key
+    (a defect the caller must fail on). The hook is found by its exact id
+    (:func:`_lint_hooks`); more than one such hook is a defect too.
     """
-    lines = text.splitlines()
-    start: int | None = None
-    for index, line in enumerate(lines):
-        if line.strip().startswith("- id: specmgr-lint"):
-            start = index
-            break
-    if start is None:
+    hooks = _lint_hooks(text)
+    if not hooks:
         return None
-    end = len(lines)
-    for index in range(start + 1, len(lines)):
-        if re.match(r"^\s*- id:", lines[index]):
-            end = index
-            break
-    for line in lines[start + 1 : end]:
-        stripped = line.strip()
-        if stripped.startswith("files:"):
-            value = stripped.split("files:", 1)[1].strip()
-            if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-                value = value[1:-1]
-            return value
-    return ""
+    assert len(hooks) == 1, f"more than one {_LINT_HOOK_ID!r} hook: {hooks}"
+    result = str(hooks[0].get("files", ""))
+    return result
 
 
 class _LintTestBase(unittest.TestCase):
@@ -1136,7 +1363,8 @@ class TestLintHookPattern(unittest.TestCase):
         text = (_REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
         # feat-275-svg Task 250.130 (G6): the hook exists since feat-218 Phase 120, so a missing hook is a
         # failure, never a silent pass of the pin.
-        self.assertIn("id: specmgr-lint", text, "the specmgr-lint pre-commit hook is missing")
+        # feat-240-full-corpus-lint Task 120.130: found by its exact id, never by a prefix.
+        self.assertEqual(len(_lint_hooks(text)), 1, "the specmgr-lint pre-commit hook is missing or duplicated")
 
         pattern = _hook_files_pattern(text)
         self.assertIsNotNone(pattern, "the specmgr-lint hook is present but carries no files: pattern")
@@ -1188,57 +1416,75 @@ class TestLintFullParseNotCache(_LintTestBase):
 
 
 class TestLintNoSweepOnCommitPath(unittest.TestCase):
-    """Task 110.140 / ACC-014 / REQ-011: the full-corpus sweep is never part of the commit path,
-    the CI pull-request step, or the test suite -- no invocation of the command carries a sweep
-    flag on the same command line in ``.pre-commit-config.yaml``,
-    ``.github/workflows/ci.yml``, or any file under ``tests/``. A sweep flag counts only as a
-    standalone flag token (:func:`_line_carries_sweep_flag`, word-boundary match), so the CI
-    step's own mandated line (``--all-extras`` adjacent to the command name, mandatory for the
-    mcp extra) is no false positive (Phase 130). The scan is CONTINUATION-AWARE (Phase 160,
-    I4): physical lines are folded at trailing-backslash continuations
-    (:func:`_logical_lines`) before matching, so a continuation-split invocation (the command
-    on line N ending in a backslash, a sweep flag on line N+1) is one logical command line and
-    cannot escape the check; a violation is still reported at the logical line's FIRST physical
-    line. The command name and the flags are built from parts (see
+    """Task 110.140 / ACC-014 / REQ-011 of feat-218, AMENDED by feat-240-full-corpus-lint
+    (Task 120.100, its REQ-013/ACC-007): the full-corpus sweep stays off the commit path, the CI
+    pull-request step and the test suite, and is allowed in exactly two places -- the dev-gated
+    ``lint-corpus`` CI job and the dev-only ``specmgr-corpus-sweep`` pre-push hook. feat-218's
+    plan stays unchanged (status ``done``); this docstring and DEC 9c687bb1's Updates entry point
+    a later reader to ``.specmgr/feat/feat-240-full-corpus-lint/README.md``.
+
+    Two layers. (1) Structure from YAML: ``.pre-commit-config.yaml`` and ``ci.yml`` are composed
+    as YAML to find the allowed places -- the ``entry`` of the hook whose ``id`` is exactly
+    ``specmgr-corpus-sweep`` and whose ``stages`` is exactly ``[pre-push]``
+    (:func:`_allowed_hook_sweep_nodes`), and the ``run`` strings of the job ``lint-corpus`` whose
+    ``if:`` is exactly the dev-push/manual-run condition (:func:`_allowed_ci_sweep_nodes`). (2)
+    Text over everything: the raw text of the hook config, of every workflow, comments included,
+    and of every file under ``scripts/`` and ``tests/`` is scanned (:func:`_sweep_violations`,
+    :func:`_sweep_scan_targets`; the workflows and ``scripts/`` since Phase 150 G2), and a sweep
+    invocation on a logical line is a violation unless every physical line of it lies inside one
+    of the allowed YAML strings (with no lint command outside the string on those lines). (3)
+    Commands from YAML (Phase 150 G2): every hook's ``entry`` joined with its ``args``
+    (:func:`_hook_sweep_violations`) and every workflow step's parsed ``run`` value
+    (:func:`_workflow_sweep_violations`) are checked with the same matcher, the two allowed places
+    exempt, so a sweep split across ``entry`` and ``args`` or over the lines of a folded block
+    scalar is caught too. A comment that quotes the sweep command, the same command added to the
+    pull-request step or to a pre-commit-stage hook, the allowed hook moved to another stage, or
+    the job's condition widened, is therefore a violation (pinned by
+    :class:`TestLintNoSweepOnCommitPathNegatives`).
+
+    A sweep flag counts only as a standalone flag token (:func:`_line_carries_sweep_flag`,
+    word-boundary match), so the pull-request step's own mandated line (``--all-extras``
+    adjacent to the command name, mandatory for the mcp extra) is no false positive (feat-218
+    Phase 130). The scan is CONTINUATION-AWARE (feat-218 Phase 160, I4): physical lines are
+    folded at trailing-backslash continuations (:func:`logical_line_spans`) before matching, so
+    a continuation-split invocation cannot escape the check; a violation is reported at the
+    logical line's FIRST physical line. The command name and the flags are built from parts (see
     :data:`_LINT_CMD`/:data:`_SWEEP_FLAGS`), so this file's own source cannot trip the scan it
     implements."""
 
     def test_no_sweep_invocation_in_hook_ci_or_tests(self):
-        targets: list[Path] = [
-            _REPO_ROOT / ".pre-commit-config.yaml",
-            _REPO_ROOT / ".github" / "workflows" / "ci.yml",
-        ]
-        # every source file under tests/ (the __pycache__ bytecode caches are excluded: a binary
-        # "line" of a .pyc conflates unrelated source lines' constants, e.g. a docstring naming
-        # the command with a different line's flag tuple -- false positives, not invocations;
-        # the frozen parse-performance corpus of feat-286 is excluded too: its fixtures are
-        # verbatim, never-executed copies of specmgr documents whose prose may quote a sweep
-        # command, and they are immutable by design (pinned by tests/test_parse_perf_corpus.py))
-        parse_perf_corpus = _REPO_ROOT / "tests" / "fixtures" / "parse-perf"
-        targets.extend(
-            sorted(
-                path
-                for path in (_REPO_ROOT / "tests").rglob("*")
-                if path.is_file() and "__pycache__" not in path.parts and not path.is_relative_to(parse_perf_corpus)
-            )
-        )
-
-        violations: list[str] = []
-        for target in targets:
-            text = target.read_text(encoding="utf-8", errors="replace")
-            # folded at continuation lines: a backslash-terminated physical line joins with the
-            # next, reported at the first physical line (Phase 160, I4)
-            for line_number, line in _logical_lines(text):
-                if _LINT_CMD not in line:
-                    continue
-                if _line_carries_sweep_flag(line):
-                    violations.append(f"{target.relative_to(_REPO_ROOT)}:{line_number}: {line.strip()}")
+        violations = _repo_sweep_violations()
 
         self.assertEqual(
             violations,
             [],
-            "a sweep invocation of the lint command on the commit path (REQ-011):\n" + "\n".join(violations),
+            "a sweep invocation of the lint command outside the dev-gated CI job and the pre-push hook "
+            "(feat-218 REQ-011 as amended by feat-240-full-corpus-lint):\n" + "\n".join(violations),
         )
+
+    def test_the_scan_covers_every_workflow_scripts_and_tests(self):
+        """Phase 150 G2: REQ-013 says a sweep anywhere else fails, so the scan reads every workflow
+        and every file under ``scripts/``, not only ``ci.yml`` and ``tests/``."""
+        scanned = {str(path.relative_to(_REPO_ROOT)): kind for path, kind in _sweep_scan_targets()}
+
+        self.assertEqual(scanned[".pre-commit-config.yaml"], "pre-commit")
+        self.assertEqual(scanned[".github/workflows/ci.yml"], "workflow")
+        self.assertEqual(scanned[".github/workflows/publish.yml"], "workflow")
+        self.assertEqual(scanned["scripts/release.sh"], "plain")
+        self.assertEqual(scanned["scripts/pre_push_dev_only.sh"], "plain")
+        self.assertEqual(scanned["tests/commands/test_lint.py"], "plain")
+        self.assertFalse(any("__pycache__" in name for name in scanned))
+
+    def test_the_two_allowed_places_are_found_structurally(self):
+        """Layer 1 finds exactly the hook entry and the job's sweep step, so the green scan above
+        is not green because the allowed places silently vanished."""
+        pre_commit_text = _PRE_COMMIT_CONFIG.read_text(encoding="utf-8")
+        ci_text = _CI_WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertEqual(
+            [node.value for node in _allowed_hook_sweep_nodes(pre_commit_text)], [_CORPUS_SWEEP_HOOK_ENTRY]
+        )
+        self.assertIn(_CORPUS_SWEEP_CI_RUN, [node.value for node in _allowed_ci_sweep_nodes(ci_text)])
 
     def test_sweep_flag_matcher_is_word_boundary_not_substring(self):
         """The Phase 130 regression pin for the word-boundary fix: the
@@ -1263,11 +1509,318 @@ class TestLintNoSweepOnCommitPath(unittest.TestCase):
         mandated one-line invocation stays unflagged (the negative
         control)."""
         text = "run " + _LINT_CMD + " \\\n    --all\n" + _LINT_CMD + " --skip-unrecognized\n"
-        folded = _logical_lines(text)
+        folded = logical_lines(text)
 
         self.assertEqual([number for number, _ in folded], [1, 3])
         self.assertTrue(_line_carries_sweep_flag(folded[0][1]))
         self.assertFalse(_line_carries_sweep_flag(folded[1][1]))
+
+
+class TestLintNoSweepOnCommitPathNegatives(unittest.TestCase):
+    """feat-240-full-corpus-lint Task 120.110 / ACC-007: the amended REQ-011 scan bites. Each
+    fixture is the real ``.pre-commit-config.yaml`` or ``ci.yml`` text changed IN MEMORY (never
+    written to a tracked file), the added text built from :data:`_LINT_CMD`/:data:`_SWEEP_FLAGS`
+    parts: a sweep added to the pull-request step, copied into another job, kept in a job whose
+    condition admits pull requests, added to a pre-commit-stage hook, kept in the corpus-sweep
+    hook moved to the pre-commit stage, quoted in a comment, or written into a test file -- each
+    is a violation, while the unchanged files are not."""
+
+    def _pre_commit(self) -> str:
+        return _PRE_COMMIT_CONFIG.read_text(encoding="utf-8")
+
+    def _ci(self) -> str:
+        return _CI_WORKFLOW.read_text(encoding="utf-8")
+
+    def _replace_once(self, text: str, old: str, new: str) -> str:
+        self.assertEqual(text.count(old), 1, old)
+        result = text.replace(old, new, 1)
+        return result
+
+    def _pre_commit_violations(self, text: str) -> list[str]:
+        return _sweep_violations(".pre-commit-config.yaml", text, _allowed_hook_sweep_nodes(text))
+
+    def _ci_violations(self, text: str) -> list[str]:
+        return _sweep_violations("ci.yml", text, _allowed_ci_sweep_nodes(text))
+
+    def test_the_unchanged_files_carry_no_violation(self):
+        self.assertEqual(self._pre_commit_violations(self._pre_commit()), [])
+        self.assertEqual(self._ci_violations(self._ci()), [])
+
+    def test_a_sweep_added_to_the_pull_request_step_is_a_violation(self):
+        changed = _LINT_CMD + " --skip-unrecognized"
+        text = self._replace_once(self._ci(), changed, _SWEEP_INVOCATION + " --skip-unrecognized")
+
+        violations = self._ci_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn("git diff --name-only", violations[0])  # the continuation-folded pipeline
+
+    def test_the_allowed_run_line_copied_into_another_job_is_a_violation(self):
+        text = self._replace_once(
+            self._ci(),
+            "\n  plantuml-parser:\n",
+            "\n    - name: copied\n      run: " + _CORPUS_SWEEP_CI_RUN + "\n\n  plantuml-parser:\n",
+        )
+
+        violations = self._ci_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertNotIn(_CORPUS_SWEEP_JOB_ID, violations[0])
+
+    def test_the_job_condition_widened_to_pull_requests_is_a_violation(self):
+        widened = _CORPUS_SWEEP_JOB_IF + " || github.event_name == 'pull_request'"
+        text = self._replace_once(self._ci(), "if: " + _CORPUS_SWEEP_JOB_IF + "\n", "if: " + widened + "\n")
+
+        violations = self._ci_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn(_CORPUS_SWEEP_CI_RUN, violations[0])
+
+    def test_a_comment_quoting_the_sweep_in_ci_is_a_violation(self):
+        text = self._replace_once(
+            self._ci(),
+            "    if: " + _CORPUS_SWEEP_JOB_IF + "\n",
+            "    # " + _CORPUS_SWEEP_CI_RUN + "\n    if: " + _CORPUS_SWEEP_JOB_IF + "\n",
+        )
+
+        violations = self._ci_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn("# ", violations[0])
+
+    def test_a_trailing_comment_on_an_allowed_line_quoting_the_sweep_is_a_violation(self):
+        allowed = "run: " + _CORPUS_SWEEP_CI_RUN + "\n"
+        text = self._replace_once(
+            self._ci(), allowed, "run: " + _CORPUS_SWEEP_CI_RUN + "  # " + _SWEEP_INVOCATION + "\n"
+        )
+
+        violations = self._ci_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+
+    def test_a_sweep_added_to_a_pre_commit_stage_hook_is_a_violation(self):
+        changed = "entry: uv run --frozen --all-extras " + _LINT_CMD + " --skip-unrecognized"
+        text = self._replace_once(
+            self._pre_commit(), changed, "entry: uv run --frozen --all-extras " + _SWEEP_INVOCATION
+        )
+
+        violations = self._pre_commit_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertNotIn("pre_push_dev_only", violations[0])
+
+    def test_the_corpus_sweep_hook_moved_to_the_pre_commit_stage_is_a_violation(self):
+        for stages in ("stages: [pre-commit]", "stages: [pre-commit, pre-push]", "stages: [pre-push, pre-commit]"):
+            with self.subTest(stages=stages):
+                text = self._replace_once(self._pre_commit(), "stages: [pre-push]", stages)
+
+                violations = self._pre_commit_violations(text)
+
+                self.assertEqual(len(violations), 1, violations)
+                self.assertIn(_CORPUS_SWEEP_HOOK_ENTRY, violations[0])
+
+    def test_the_corpus_sweep_hook_without_stages_is_a_violation(self):
+        # without stages, default_stages puts the hook at the pre-commit stage
+        text = self._replace_once(self._pre_commit(), "        stages: [pre-push]\n", "")
+
+        violations = self._pre_commit_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+
+    def test_a_comment_quoting_the_sweep_in_the_pre_commit_config_is_a_violation(self):
+        text = self._replace_once(
+            self._pre_commit(),
+            "      - id: " + _CORPUS_SWEEP_HOOK_ID + "\n",
+            "      # entry: " + _CORPUS_SWEEP_HOOK_ENTRY + "\n      - id: " + _CORPUS_SWEEP_HOOK_ID + "\n",
+        )
+
+        violations = self._pre_commit_violations(text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn("# entry:", violations[0])
+
+    def test_a_sweep_in_a_test_file_is_a_violation(self):
+        one_line = 'subprocess.run("uv run ' + _SWEEP_INVOCATION + '", shell=True)\n'
+        split = 'command = "' + _LINT_CMD + " \\\n    " + _SWEEP_FLAGS[1] + ' feat"\n'
+        for text in (one_line, "# " + _SWEEP_INVOCATION + "\n", split):
+            with self.subTest(text=text):
+                violations = _sweep_violations("tests/test_x.py", text, [])
+
+                self.assertEqual(len(violations), 1, violations)
+                self.assertTrue(violations[0].startswith("tests/test_x.py:1: "), violations)
+
+    def test_a_sweep_split_across_hook_entry_and_args_is_a_violation(self):
+        """Phase 150 G2: the command in ``entry`` and the sweep flag in ``args`` -- no single line
+        carries both, so only the YAML-level check sees the command pre-commit runs."""
+        hook_line = "      - id: " + _LINT_HOOK_ID + "\n"
+        text = self._replace_once(
+            self._pre_commit(), hook_line, hook_line + "        args: [" + _SWEEP_FLAGS[0] + "]\n"
+        )
+
+        self.assertEqual(self._pre_commit_violations(text), [])
+        violations = _hook_sweep_violations(".pre-commit-config.yaml", text)
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertIn("hook " + _LINT_HOOK_ID + ":", violations[0])
+
+    def test_the_unchanged_files_carry_no_yaml_level_violation(self):
+        self.assertEqual(_hook_sweep_violations(".pre-commit-config.yaml", self._pre_commit()), [])
+        ci_text = self._ci()
+        self.assertEqual(_workflow_sweep_violations("ci.yml", ci_text, _allowed_ci_sweep_nodes(ci_text)), [])
+
+    def test_the_allowed_hook_with_args_is_no_yaml_level_violation(self):
+        hook_line = "      - id: " + _CORPUS_SWEEP_HOOK_ID + "\n"
+        text = self._replace_once(self._pre_commit(), hook_line, hook_line + "        args: [--verbose]\n")
+
+        self.assertEqual(_hook_sweep_violations(".pre-commit-config.yaml", text), [])
+
+    def test_a_sweep_in_a_folded_block_run_scalar_is_a_violation(self):
+        """Phase 150 G2: ``run: >-`` folds its lines into one command, so the command on one
+        physical line and the flag on the next is a sweep the text scan cannot see."""
+        for indicator in (">", ">-"):
+            with self.subTest(indicator=indicator):
+                text = self._replace_once(
+                    self._ci(),
+                    "\n  plantuml-parser:\n",
+                    "\n    - name: folded\n      run: "
+                    + indicator
+                    + "\n        uv run --frozen "
+                    + _LINT_CMD
+                    + "\n        "
+                    + _SWEEP_FLAGS[0]
+                    + "\n\n  plantuml-parser:\n",
+                )
+
+                self.assertEqual(self._ci_violations(text), [])
+                violations = _workflow_sweep_violations("ci.yml", text, _allowed_ci_sweep_nodes(text))
+
+                self.assertEqual(len(violations), 1, violations)
+                self.assertIn("job build:", violations[0])
+
+    def test_a_literal_block_run_scalar_is_folded_at_continuations_only(self):
+        """A literal block keeps its lines as separate shell commands: the command on one line and
+        a flag of another command on the next is no sweep, a backslash continuation is."""
+        separate = "uv run --frozen " + _LINT_CMD + " --skip-unrecognized\ngit ls-files " + _SWEEP_FLAGS[0]
+        continued = "uv run --frozen " + _LINT_CMD + " \\\n  " + _SWEEP_FLAGS[0]
+        for block, expected in ((separate, 0), (continued, 1)):
+            with self.subTest(block=block):
+                indented = "".join("        " + line + "\n" for line in block.splitlines())
+                text = self._replace_once(
+                    self._ci(),
+                    "\n  plantuml-parser:\n",
+                    "\n    - name: literal\n      run: |\n" + indented + "\n  plantuml-parser:\n",
+                )
+
+                violations = _workflow_sweep_violations("ci.yml", text, _allowed_ci_sweep_nodes(text))
+
+                self.assertEqual(len(violations), expected, violations)
+
+    def test_the_sweep_job_in_another_workflow_is_a_violation(self):
+        """Only ``ci.yml`` has an allowed place: the same job in any other workflow (scanned since
+        Phase 150 G2) gives no allowed node, so its sweep step is a violation on both layers."""
+        text = self._ci()
+
+        self.assertEqual(len(_sweep_violations(".github/workflows/other.yml", text, [])), 1)
+        self.assertEqual(len(_workflow_sweep_violations(".github/workflows/other.yml", text, [])), 1)
+
+    def test_a_sweep_in_a_script_is_a_violation(self):
+        text = "#!/usr/bin/env bash\nuv run --frozen --all-extras " + _SWEEP_INVOCATION + "\n"
+
+        violations = _sweep_violations("scripts/x.sh", text, [])
+
+        self.assertEqual(len(violations), 1, violations)
+        self.assertTrue(violations[0].startswith("scripts/x.sh:2: "), violations)
+
+
+class TestCorpusSweepPlacementPins(unittest.TestCase):
+    """feat-240-full-corpus-lint Task 120.120: the structural pins for ACC-001 (the ``lint-corpus``
+    job: its ``if:``, ``timeout-minutes``, Python pin and sweep command), ACC-002 (the
+    concurrency group carries the event and gives every dev run its own group,
+    ``cancel-in-progress`` is false on dev only) and
+    ACC-005 (``minimum_pre_commit_version``, ``default_install_hook_types``, ``default_stages``,
+    and the ``specmgr-corpus-sweep`` hook: last hook of the file, ``stages: [pre-push]``,
+    ``always_run``, ``pass_filenames: false``, its entry; no other hook declares ``stages``,
+    REQ-009). Loaded with ``yaml.safe_load``; the sweep command is built from parts."""
+
+    @staticmethod
+    def _ci() -> dict[Any, Any]:
+        result: dict[Any, Any] = yaml.safe_load(_CI_WORKFLOW.read_text(encoding="utf-8"))
+        return result
+
+    @staticmethod
+    def _pre_commit() -> dict[str, Any]:
+        result: dict[str, Any] = yaml.safe_load(_PRE_COMMIT_CONFIG.read_text(encoding="utf-8"))
+        return result
+
+    def _hooks(self) -> list[dict[str, Any]]:
+        result = [hook for repo in self._pre_commit()["repos"] for hook in repo["hooks"]]
+        return result
+
+    def test_ci_triggers_include_the_manual_trigger(self):
+        config = self._ci()
+        # YAML 1.1 reads the bare key ``on`` as the boolean true
+        triggers = config.get("on", config.get(True))
+
+        self.assertIn("workflow_dispatch", triggers)
+        self.assertIn("push", triggers)
+        self.assertIn("pull_request", triggers)
+
+    def test_lint_corpus_job_condition_timeout_and_command(self):
+        job = self._ci()["jobs"][_CORPUS_SWEEP_JOB_ID]
+
+        self.assertEqual(job["if"], _CORPUS_SWEEP_JOB_IF)
+        self.assertEqual(job["timeout-minutes"], _CORPUS_SWEEP_JOB_TIMEOUT_MINUTES)
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        runs = [step["run"] for step in job["steps"] if "run" in step]
+        self.assertEqual(runs, ["uv sync --frozen --python 3.13.13 --all-extras", _CORPUS_SWEEP_CI_RUN])
+        python_versions = [
+            step["with"]["python-version"] for step in job["steps"] if "python-version" in step.get("with", {})
+        ]
+        self.assertEqual(python_versions, ["3.13.13"])
+
+    def test_the_sweep_runs_in_the_lint_corpus_job_only(self):
+        jobs = self._ci()["jobs"]
+        carriers = sorted(
+            job_id
+            for job_id, job in jobs.items()
+            for step in job.get("steps", [])
+            if _SWEEP_INVOCATION in str(step.get("run", ""))
+        )
+
+        self.assertEqual(carriers, [_CORPUS_SWEEP_JOB_ID])
+
+    def test_concurrency_group_carries_the_event_and_dev_is_never_cancelled(self):
+        concurrency = self._ci()["concurrency"]
+
+        # the exact value pins the event and the dev run id (see the comment on the constant)
+        self.assertEqual(concurrency["group"], _CI_CONCURRENCY_GROUP)
+        self.assertEqual(concurrency["cancel-in-progress"], _CI_CANCEL_IN_PROGRESS)
+
+    def test_pre_commit_top_level_settings(self):
+        config = self._pre_commit()
+
+        self.assertEqual(config["minimum_pre_commit_version"], "3.2.0")
+        self.assertEqual(config["default_install_hook_types"], ["pre-commit", "pre-push"])
+        self.assertEqual(config["default_stages"], ["pre-commit"])
+
+    def test_corpus_sweep_hook_is_the_last_hook_with_its_shape(self):
+        hook = self._hooks()[-1]
+
+        self.assertEqual(hook["id"], _CORPUS_SWEEP_HOOK_ID)
+        self.assertEqual(hook["entry"], _CORPUS_SWEEP_HOOK_ENTRY)
+        self.assertEqual(hook["language"], "system")
+        self.assertEqual(hook["stages"], _CORPUS_SWEEP_HOOK_STAGES)
+        self.assertIs(hook["always_run"], True)
+        self.assertIs(hook["pass_filenames"], False)
+        self.assertTrue((_REPO_ROOT / "scripts" / "pre_push_dev_only.sh").is_file())
+
+    def test_no_other_hook_declares_stages(self):
+        """REQ-009: every other hook runs at the ``default_stages`` (pre-commit) only."""
+        hooks = self._hooks()
+        ids = [hook["id"] for hook in hooks]
+
+        self.assertEqual(ids.count(_CORPUS_SWEEP_HOOK_ID), 1)
+        self.assertEqual([hook["id"] for hook in hooks if "stages" in hook], [_CORPUS_SWEEP_HOOK_ID])
 
 
 class TestLintSweepAllLanguages(_LintTestBase):
@@ -1382,6 +1935,83 @@ class TestLintSweepAllLanguages(_LintTestBase):
 
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn("summary: linted=2 failed=0 skipped=0 layout=0", result.stdout)
+
+
+class TestLintFrenchVariants(_LintTestBase):
+    """feat-298 Task 120.130 / ACC-004: documents under ``docs/<type>/fr/<xx>/`` lint like
+    ``de`` ones -- a well-formed French variant (its headings reverse-mapped from ``fr.json``)
+    of every markdown language-aware domain parses through the path-derived ``fr`` table and
+    lints clean; a broken one is a parse failure (exit 1) with its repair pointer; and the
+    ``--type`` sweep lints the ``fr`` directory next to ``en`` and ``de``."""
+
+    MARKDOWN_TYPES = tuple(d for d in LANGUAGE_AWARE_DOMAINS if whole_body_domain(d).suffix == ".md")
+
+    def _seed(self, doc_type: str, language: str, text: str) -> tuple[str, Path]:
+        """Write ``text`` at its sharded position; the file name carries a fixed canonical uuid (the packaged ``uc``
+        example's id is not one, and the path decides the placement and the repair pointer)."""
+        doc_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"feat-298/{doc_type}"))
+        path = self._write(f"docs/{doc_type}/{language}/{doc_id[:2]}/{doc_id}-variant.md", text)
+        return doc_id, path
+
+    def test_the_markdown_types_are_the_thirteen_language_aware_domains(self):
+        self.assertEqual(len(self.MARKDOWN_TYPES), 13)
+        self.assertNotIn("svg", self.MARKDOWN_TYPES)
+
+    def test_well_formed_fr_variants_lint_clean_for_every_markdown_domain(self):
+        paths = []
+        for doc_type in self.MARKDOWN_TYPES:
+            text = _variant_text(doc_type, "fr")
+            self.assertNotEqual(text, _healthy_whole_body_text(doc_type), doc_type)  # something was translated
+            paths.append(str(self._seed(doc_type, "fr", text)[1]))
+
+        result = self._invoke(*paths)
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(f"summary: linted={len(paths)} failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_a_broken_fr_variant_is_a_parse_failure_for_every_markdown_domain(self):
+        seeded = []
+        for doc_type in self.MARKDOWN_TYPES:
+            text = _variant_text(doc_type, "fr").rstrip("\n") + "\n\n## BROKEN-HEADING\n\ntext\n"
+            seeded.append((doc_type, *self._seed(doc_type, "fr", text)))
+
+        result = self._invoke(*(str(path) for _doc_type, _doc_id, path in seeded))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        for doc_type, doc_id, path in seeded:
+            with self.subTest(doc_type=doc_type):
+                self.assertIn(str(path), result.stdout)
+                self.assertIn(f"repair via: /repair {doc_type} {doc_id}", result.stdout)
+        self.assertIn(f"summary: linted={len(seeded)} failed={len(seeded)} skipped=0 layout=0", result.stdout)
+
+    def test_a_german_body_in_the_fr_directory_is_a_parse_failure(self):
+        """The language is the path's: a ``de`` body under ``fr/`` is parsed through ``fr.json`` and fails."""
+        _doc_id, path = self._seed("dec", "fr", _de_variant_text("dec"))
+
+        result = self._invoke(str(path))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
+
+    def test_type_sweep_lints_en_de_and_fr(self):
+        self._seed("dec", "en", _healthy_whole_body_text("dec"))
+        self._seed("dec", "de", _de_variant_text("dec"))
+        self._seed("dec", "fr", _variant_text("dec", "fr"))
+
+        with mock.patch.dict(os.environ, {DOCS_DIR_ENV_VAR: str(self.tmp / "docs")}):
+            result = self._invoke("--type", "dec")
+
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("summary: linted=3 failed=0 skipped=0 layout=0", result.stdout)
+
+    def test_a_flat_fr_file_is_a_layout_violation_keeping_the_fr_directory(self):
+        doc_type = "dec"
+        path = self._write(f"docs/{doc_type}/fr/foo.md", _variant_text(doc_type, "fr"))
+
+        result = self._invoke(str(path))
+
+        self.assertEqual(result.exit_code, 2, result.output)
+        self.assertIn(f"correct path: docs/{doc_type}/fr/<2-hex-shard>/foo.md", result.stdout)
 
 
 class TestLintDocsAnchorIsRooted(_LintTestBase):

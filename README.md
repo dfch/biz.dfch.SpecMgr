@@ -764,9 +764,12 @@ behaves as before).
   the generic `update`, `edit`, `set_status`, `set_classification` and
   `delete` tools take an optional `language` (default `"en"`; leaving it
   out behaves exactly as before). `list_<d>(language="de")` lists only
-  the German variants. A variant is created from an existing English
-  document: `create_<d>(content, language="de", id=<id of the EN source>)`.
-  `validate` stays English-only.
+  the German variants, `list_<d>(language="fr")` only the French ones. A
+  variant is created from an existing English document:
+  `create_<d>(content, language="de", id=<id of the EN source>)`.
+  `validate` stays English-only. For the French typography rules of the
+  headings (space before `?`, apostrophe, accented capitals, sentence
+  case) see `specmgr://i18n` section 3.1.
 - **Headings.** A translated heading is mapped back to its canonical
   English heading through a per-language table, so a variant is checked
   against the exact same schema as the English document. The file keeps
@@ -799,9 +802,15 @@ behaves as before).
   `src/biz/dfch/specmgr/general/data/headings/<language>.json` — a flat
   JSON object `{"<translated heading>": "<canonical English heading>"}`
   that covers exactly the fixed-text headings of the document models, with
-  distinct values. No code change is needed. The drift test
-  `tests/general/models/test_heading_table_drift.py` checks every shipped
-  table and names each missing or surplus heading. Without a table file a
+  distinct values. An entry may map a heading to itself when the translated
+  word is the English word (an identity entry, for example
+  `"Description": "Description"` in `fr`). No code change is needed. The
+  drift test `tests/general/models/test_heading_table_drift.py` checks every
+  shipped table and names each missing or surplus heading. It also rejects
+  a key that appears twice in the raw file (naming the key and every
+  canonical heading mapped to it), a key that is not in Unicode NFC, and a
+  key that contains a no-break space (U+00A0, U+202F) or a typographic
+  apostrophe (U+2019). Without a table file a
   language code is rejected when a document of that language is read or
   written.
 - **Titles and headings.** Only the section headings (levels 2-6) are
@@ -825,7 +834,35 @@ uv run --frozen pre-commit install
 
 `uv sync` only installs Python dependencies into the venv — it never
 registers the hooks from `.pre-commit-config.yaml` with git, so run
-this once per clone before your first commit.
+this once per clone before your first commit. It installs two hooks:
+`.git/hooks/pre-commit` (every check of the file except the last) and
+`.git/hooks/pre-push`, which runs one check only, the full-corpus
+`specmgr lint --all` sweep (`specmgr-corpus-sweep`, a few minutes), and
+only for a push of the checked-out `HEAD` to `dev`: a push to any other
+branch skips it at once, and a push to `dev` of another commit is refused
+(the sweep reads the working tree). A push that carries the remote's whole
+history (e.g. `dev` pushed to an empty remote) names no pushed commit to the
+hook, so the local side of the refspec is compared with `HEAD` instead: a
+different commit is refused; when it is `HEAD`, is unset or empty, or
+cannot be resolved, the working tree is swept as it is. The CI job
+`lint-corpus` runs the same sweep on every push to `dev` and is the
+authoritative gate.
+
+Existing clones installed before the pre-push hook existed run
+`uv run --frozen pre-commit install` once again to get it. The hooks
+directory is shared by every git worktree of a clone, so run it from the
+main checkout, not from a worktree (a hook pointing at a deleted worktree's
+venv breaks every commit and push). Known limitations of the local
+pre-push check (CI covers each of them): only one ref of a push is
+checked, the first one (in the order git passes the refs, not the
+command-line order) that is not a deletion and has something new to check,
+so push `dev` on its own; a push that creates `dev` on a remote at commits
+the remote already has runs no pre-push check at all (a fast-forward of an
+existing `dev` is checked); untracked documents and staged but uncommitted
+changes in the working tree are swept too (pre-commit stashes only unstaged
+changes); and every push fails while `.pre-commit-config.yaml` has
+unstaged changes or the index has unmerged paths. `git push --no-verify`
+bypasses the local check in an emergency.
 
 ### Run linters
 
