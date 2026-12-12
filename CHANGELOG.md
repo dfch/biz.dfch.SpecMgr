@@ -55,7 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The repository-only pre-release agent acceptance test `evals/agent-test/`
   (feat-277-agent-test, GitHub issue #277), started by hand with
-  `uv run --frozen python evals/agent-test/run.py --ref <commit>`: Claude
+  `uv run --frozen python evals/agent-test/run.py --ref <commit>` plus
+  `--oc-host <host>` (the oc-farm host of the OpenCode part) or
+  `--skip-opencode`: Claude
   Code, run headless in a hardened rootless-Docker container (egress
   allowlist, no capabilities, resource limits, the subscription token as its
   only secret), works through a scripted plan of 26 areas against a commit
@@ -69,8 +71,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   plan did not exercise. An optional OpenCode part checks on an oc-farm host,
   without a model call, that OpenCode serves the same surface and lists the
   installed commands, agents and skills (`--skip-opencode` skips it). The run
-  writes `report.md`/`report.json`, the transcripts and a small run record
-  in `evals/agent-test/results/`. Not part of the wheel or the sdist, never
+  writes `report.md`/`report.json`, the transcripts and the check results to
+  `evals/agent-test/work/<run-id>.results/`, and a small run record, the one
+  file meant to be committed, to `evals/agent-test/results/`. Not part of the wheel or the sdist, never
   imported from `src/`, no new dependency; unit tests in
   `tests/evals/agent_test/` with a stub driver. See
   `evals/agent-test/README.md`.

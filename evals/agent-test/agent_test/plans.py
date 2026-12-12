@@ -625,19 +625,20 @@ def _load_index(plans_dir: Path, problems: list[str]) -> list[str]:
     return result
 
 
-def area_names(plans_dir: Path) -> list[str]:
-    """Return the areas listed in `index.toml`, in order.
+def area_names(plans_dir: Path) -> tuple[list[str], list[str]]:
+    """Return the areas listed in `index.toml`, in order, and the index's problems.
 
     A cheap read for the preflight's `--area` check; the full validation
     of the plans stays with `load_plan_set`.
 
     Returns:
-        The area names, or an empty list when the index has a problem.
+        (the area names, or an empty list when the index has a problem;
+        the problems of `index.toml`, empty when it has none).
     """
     assert isinstance(plans_dir, Path), type(plans_dir)
     problems: list[str] = []
     areas = _load_index(plans_dir, problems)
-    result = [] if problems else areas
+    result = ([] if problems else areas, problems)
     return result
 
 

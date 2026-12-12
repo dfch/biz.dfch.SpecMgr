@@ -157,8 +157,17 @@ STATE_STAGE_RESULTS: str = "stage_results"
 STATE_STARTED_UTC: str = "started_utc"
 STATE_STARTED_MONOTONIC: str = "started_monotonic"
 STATE_REPORT_PATHS: str = "report_paths"
+STATE_REPORT_INPUT: str = "report_input"
 STATE_SUMMARY: str = "summary"
 STATE_OPENCODE: str = "opencode"
+
+#: The run directory policy of a passing run, before and after the `cleanup`
+#: stage (Task 300.140): the report states the intent first, and the
+#: `cleanup` stage rewrites it with the outcome of the removal.
+RUN_DIR_TO_BE_REMOVED: str = "to be removed after the report (the results directory stays)"
+RUN_DIR_REMOVED: str = "removed after the report (the results directory stays)"
+RUN_DIR_REMOVAL_FAILED: str = "kept: the removal after the report failed ({error})"
+RUN_DIR_ABSENT: str = "no run directory to remove"
 
 #: The name of the seed area (it always runs first).
 AREA_SEED: str = plans.AREA_SEED
@@ -861,7 +870,9 @@ def run_dir_policy(keep: bool, verdict: str) -> str:
 
     Returns:
         The policy text of the report: kept for `--keep-run-dir` and for
-        every verdict but `pass` (the raw evidence survives), else removed.
+        every verdict but `pass` (the raw evidence survives), else the
+        intent to remove it, which the `cleanup` stage replaces with the
+        outcome of the removal (Task 300.140).
     """
     assert isinstance(keep, bool), type(keep)
     assert isinstance(verdict, str), type(verdict)
@@ -870,7 +881,7 @@ def run_dir_policy(keep: bool, verdict: str) -> str:
     elif verdict != VERDICT_PASS:
         result = f"kept (the run did not pass: {verdict})"
     else:
-        result = "removed after the report (the results directory stays)"
+        result = RUN_DIR_TO_BE_REMOVED
     return result
 
 
@@ -925,6 +936,7 @@ def stage_report(context: RunContext) -> StageOutcome:
             data.run_record = "deleted: it held the token"
     checkbase.write_outcome(context.results_dir, scanned)
     document = _write_report(context, data, record)
+    context.state[STATE_REPORT_INPUT] = data
     context.state[STATE_REPORT_PATHS] = {
         "report_md": context.results_dir / report.REPORT_MD_NAME,
         "report_json": context.results_dir / report.REPORT_JSON_NAME,
@@ -943,7 +955,10 @@ def stage_cleanup(context: RunContext) -> StageOutcome:
     The directory is kept when the report was not written, and when the
     run did not pass (`fail`, `incomplete`, `pass-with-review`), so the raw
     evidence survives (Task 400.180). A failed removal is a `warning`: it
-    does not change the verdict.
+    does not change the verdict. For a passing run the report, the run
+    record and the summary are written again with the outcome of the
+    removal (removed, or kept because the removal failed), in place of the
+    intent the `report` stage wrote (Task 300.140).
     """
     assert isinstance(context, RunContext), type(context)
     if context.config.keep_run_dir:
@@ -958,15 +973,49 @@ def stage_cleanup(context: RunContext) -> StageOutcome:
         result = StageOutcome(STATUS_SKIPPED, f"the run did not pass ({verdict}); {context.run_dir} is kept")
         return result
     if not context.run_dir.exists():
-        result = StageOutcome(STATUS_SKIPPED, "no run directory")
+        result = _restate_run_dir(context, RUN_DIR_ABSENT, StageOutcome(STATUS_SKIPPED, "no run directory"))
         return result
     try:
         shutil.rmtree(context.run_dir)
     except OSError as exc:
-        result = StageOutcome(STATUS_WARNING, f"the run directory could not be removed: {type(exc).__name__}: {exc}")
+        error = f"{type(exc).__name__}: {exc}"
+        result = _restate_run_dir(
+            context,
+            RUN_DIR_REMOVAL_FAILED.format(error=error),
+            StageOutcome(STATUS_WARNING, f"the run directory could not be removed: {error}"),
+        )
         return result
-    result = StageOutcome(STATUS_OK, f"removed {context.run_dir}")
+    result = _restate_run_dir(context, RUN_DIR_REMOVED, StageOutcome(STATUS_OK, f"removed {context.run_dir}"))
     return result
+
+
+def _restate_run_dir(context: RunContext, policy: str, outcome: StageOutcome) -> StageOutcome:
+    """Write the report, the run record and the summary again with the outcome of the removal.
+
+    Args:
+        context: The run context (the `report` stage has run).
+        policy: The run directory text of the outcome.
+        outcome: The outcome of the removal.
+
+    Returns:
+        The outcome, a `warning` when the report could not be written again.
+    """
+    data = context.state.get(STATE_REPORT_INPUT)
+    paths = context.state.get(STATE_REPORT_PATHS)
+    if not isinstance(data, report.ReportInput) or not isinstance(paths, dict):
+        return outcome
+    record = paths.get("record")
+    record = record if isinstance(record, Path) else None
+    data.run_dir_policy = policy
+    try:
+        document = _write_report(context, data, record)
+    except OSError as exc:
+        result = StageOutcome(
+            STATUS_WARNING, f"{outcome.detail}; the report could not be written again: {type(exc).__name__}: {exc}"
+        )
+        return result
+    context.state[STATE_SUMMARY] = report.summary_lines(document, context.results_dir / report.REPORT_MD_NAME, record)
+    return outcome
 
 
 def stage_opencode_check(context: RunContext) -> StageOutcome:

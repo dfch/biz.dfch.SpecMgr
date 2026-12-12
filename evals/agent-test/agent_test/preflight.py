@@ -293,7 +293,9 @@ def run_preflight(config: RunConfig, host: Host) -> PreflightResult:
     result.data["harness_tree"] = harness_tree_state(host, config.plans_dir.parent)
 
     if config.area is not None:
-        areas = plans.area_names(config.plans_dir)
+        areas, index_problems = plans.area_names(config.plans_dir)
+        # an index with a problem lists no areas: report it, so no --area passes unchecked (Task 300.140)
+        result.problems.extend(f"--area {config.area!r} cannot be checked: {problem}" for problem in index_problems)
         if areas and config.area not in areas:
             result.problems.append(f"--area {config.area!r} is not an area of the plans (areas: {', '.join(areas)})")
 

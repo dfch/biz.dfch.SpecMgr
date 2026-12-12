@@ -84,11 +84,13 @@ def parse_target(target: str) -> tuple[str, int] | None:
         target: The request target (`host:port`).
 
     Returns:
-        (host, port), or None when the target is not `host:port`.
+        (host, port), or None when the target is not `host:port` with an
+        ASCII-digit port (`isdigit()` alone also accepts `¹²³`, which `int()`
+        rejects).
     """
     assert isinstance(target, str), type(target)
     host, separator, port = target.rpartition(":")
-    if not separator or not host or not port.isdigit():
+    if not separator or not host or not (port.isascii() and port.isdigit()):
         return None
     result = (host.lower(), int(port))
     return result
@@ -184,7 +186,12 @@ async def handle_client(
             print(f"DENY method {' '.join(tokens[:MIN_REQUEST_TOKENS])}", flush=True)
             await _reply_and_close(writer, _RESPONSE_METHOD_NOT_ALLOWED)
             return
-        target = parse_target(tokens[1])
+        try:
+            target = parse_target(tokens[1])
+        except ValueError as exc:  # second line of defence: never an uncaught error in the handler
+            print(f"DENY bad request {type(exc).__name__}", flush=True)
+            await _reply_and_close(writer, _RESPONSE_BAD_REQUEST)
+            return
         if target is None or not is_allowed(target[0], target[1], allowlist, allowed_port):
             print(f"DENY {tokens[1]}", flush=True)
             await _reply_and_close(writer, _RESPONSE_FORBIDDEN)

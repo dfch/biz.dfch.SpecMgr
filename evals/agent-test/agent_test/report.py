@@ -1118,6 +1118,7 @@ def summary_lines(report: dict[str, object], report_md: Path, record: Path | Non
         ),
         f"report: {report_md}",
         f"run record: {record if record is not None else 'not written'}",
+        f"run directory: {report.get('run_dir')}",
     ]
     review_steps = [item for item in report.get("review_steps") or [] if isinstance(item, dict)]
     if review_steps:

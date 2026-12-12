@@ -314,6 +314,25 @@ class TestArea(_PreflightCase):
         self.assertIn("--area 'dex' is not an area of the plans", result.problems[0])
         self.assertIn("dec", result.problems[0])
 
+    def test_an_index_with_a_problem_is_a_problem(self) -> None:
+        # Task 300.140 (I6): an index with a problem lists no areas, so any --area passed unchecked
+        plans_dir = self.tmp / "plans"
+        plans_dir.mkdir()
+        (plans_dir / "index.toml").write_text('areas = ["dec"]\n', encoding="utf-8")
+        (plans_dir / "dec.toml").write_text("", encoding="utf-8")
+
+        result = preflight.run_preflight(self._config(area="dec", plans_dir=plans_dir), self._host())
+
+        self.assertFalse(result.ok)
+        self.assertEqual(len(result.problems), 1)
+        self.assertIn("--area 'dec' cannot be checked: index.toml: the first area must be seed", result.problems[0])
+
+    def test_a_missing_index_is_a_problem(self) -> None:
+        result = preflight.run_preflight(self._config(area="dec", plans_dir=self.tmp / "no-plans"), self._host())
+
+        self.assertFalse(result.ok)
+        self.assertIn("--area 'dec' cannot be checked", result.problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()

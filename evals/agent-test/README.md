@@ -69,7 +69,9 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --
 - The run directory `work/<run-id>/` is removed after the report only when the
   run passes; a run that does not pass (`fail`, `incomplete`,
   `pass-with-review`) keeps it, so the raw evidence survives (`report.md`,
-  "Run directory", says which). Remove it by hand once you are done with it.
+  "Run directory", and the summary's `run directory:` line say which, and for
+  a passing run whether the removal succeeded). Remove it by hand once you are
+  done with it.
   `--keep-run-dir` keeps it after a passing run too.
 
 - `--ref` is a commit or branch of the local repository; it does not need to

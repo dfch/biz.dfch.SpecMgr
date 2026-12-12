@@ -166,7 +166,11 @@ class CoverageResult:
         return result
 
     def missing(self, kind: str | None = None) -> list[ItemCoverage]:
-        """Return the items of the scope that were not exercised (of one kind)."""
+        """Return the items of the scope that are not covered (of one kind).
+
+        Not covered: not exercised at all, or, for an owned item, exercised
+        only outside its owning area (Task 400.150).
+        """
         result = [item for item in self.items if not item.covered and kind in (None, item.kind)]
         return result
 

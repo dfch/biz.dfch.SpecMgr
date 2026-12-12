@@ -97,8 +97,10 @@ MAX_ACTUAL_TEXT_CHARS: int = 2000
 _MCP_TOOL_NAME = re.compile(r"mcp__(.+?)__(.+)")
 _EXIT_LINE = re.compile(r"EXIT=(\d+)")
 
-#: The id of the agent's `RESULT: <id> ...` line (the last one counts).
-_RESULT_ID = re.compile(r"^RESULT:\s*(\S+)", re.MULTILINE)
+#: The id of the agent's `RESULT: <id> ...` line (the last one counts). The
+#: id is on the same line (`[ \t]*`, never across a line break) and may be
+#: empty: a bare last `RESULT:` line has no id, the line `report.py` shows.
+_RESULT_ID = re.compile(r"^RESULT:[ \t]*(\S*)", re.MULTILINE)
 #: The note Claude Code appends to a Bash result after a command that changed
 #: the directory (`cd ...`): it comes after the command's own output, so after
 #: the `EXIT=<n>` line too (seen for real in Phase 230).
@@ -511,9 +513,12 @@ def match_steps(
 
 
 def result_id(text: str) -> str | None:
-    """Return the id of the last `RESULT: <id> ...` line of a text, or None."""
+    """Return the id of the last `RESULT: <id> ...` line of a text, or None.
+
+    None also when that last `RESULT:` line is bare (no id on the line).
+    """
     found = _RESULT_ID.findall(text)
-    result = found[-1] if found else None
+    result = found[-1] if found and found[-1] else None
     return result
 
 
@@ -609,20 +614,6 @@ def check_prompt_step(
     checks = _check(step, actual) + tuple(
         check_requirement(requirement, calls or [], server, reported_id) for requirement in step.transcript
     )
-    result = StepResult(
-        call=call_name,
-        step_id=step.id,
-        kind=step.kind,
-        item=step.item,
-        status=STATUS_MATCHED,
-        check_ok=all(check.ok for check in checks),
-        checks=checks,
-        actual=actual,
-        server=server,
-    )
-    return result
-    actual = Actual(is_error=agent_result.is_error, text=agent_result.result_text)
-    checks = _check(step, actual)
     result = StepResult(
         call=call_name,
         step_id=step.id,

@@ -497,6 +497,13 @@ class TestPromptTranscriptRequirements(unittest.TestCase):
         self.assertEqual(transcript.result_id("RESULT: a created\ntext\nRESULT: b updated\n"), "b")
         self.assertIsNone(transcript.result_id("no line here; RESULT: inline does not count"))
 
+    def test_a_bare_result_line_has_no_id(self) -> None:
+        # Task 300.110 (I3): the id never comes from the next line, as `report.py` shows the line itself
+        self.assertIsNone(transcript.result_id("RESULT:\nnext-line\n"))
+        self.assertIsNone(transcript.result_id("RESULT: \t\r\nnext-line\n"))
+        self.assertIsNone(transcript.result_id("RESULT: a created\nRESULT:\n"))
+        self.assertEqual(transcript.result_id("RESULT:\tb updated"), "b")
+
     def test_a_regex_operand_gets_the_reported_id_escaped(self) -> None:
         requirement = plans.TranscriptRequirement(
             tools=("delete",), expect=(_expression({"regex": "/{{result.id}}$"}),)

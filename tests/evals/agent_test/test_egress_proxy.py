@@ -26,6 +26,7 @@ import asyncio
 import contextlib
 import io
 import unittest
+from unittest import mock
 
 from agent_test import egress_proxy
 
@@ -45,6 +46,12 @@ class TestAllowlist(unittest.TestCase):
         self.assertIsNone(egress_proxy.parse_target("pypi.org"))
         self.assertIsNone(egress_proxy.parse_target("pypi.org:https"))
         self.assertIsNone(egress_proxy.parse_target(":443"))
+
+    def test_parse_target_accepts_ascii_digits_only(self) -> None:
+        # Task 300.100 (E1): `isdigit()` is True for superscript and other Unicode digits, `int()` rejects them
+        self.assertIsNone(egress_proxy.parse_target("pypi.org:4\u00b23"))
+        self.assertIsNone(egress_proxy.parse_target("pypi.org:\u00b9\u00b2\u00b3"))
+        self.assertIsNone(egress_proxy.parse_target("pypi.org:\u0664\u0664\u0663"))
 
     def test_allowed_host_on_the_allowed_port(self) -> None:
         self.assertTrue(egress_proxy.is_allowed("pypi.org", _PORT, _ALLOWLIST, _PORT))
@@ -198,6 +205,29 @@ class TestBadRequests(unittest.IsolatedAsyncioTestCase):
 
         # the header block is complete, so the request reaches the method check
         self.assertTrue(result.data.startswith(b"HTTP/1.1 405"))
+
+    async def test_non_ascii_digit_in_the_port_gets_403_and_deny(self) -> None:
+        # Task 300.100 (E1): latin-1 decodes 0xB2 to `²`; answered like every other bad target
+        request = b"CONNECT api.anthropic.com:4\xb23 HTTP/1.1\r\n\r\n"
+        reader = asyncio.StreamReader(limit=self._LIMIT)
+        reader.feed_data(request)
+        reader.feed_eof()
+        writer = _RecordingWriter()
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            await egress_proxy.handle_client(reader, writer, _ALLOWLIST, _PORT)  # type: ignore[arg-type]
+
+        self.assertTrue(writer.data.startswith(b"HTTP/1.1 403"))
+        self.assertTrue(writer.closed)
+        self.assertIn("DENY api.anthropic.com:4\u00b23", output.getvalue())
+
+    async def test_value_error_from_parse_target_gets_400(self) -> None:
+        # Task 300.100: the second line of defence in `handle_client`
+        with mock.patch.object(egress_proxy, "parse_target", side_effect=ValueError("bad port")):
+            result = await self._handle(b"CONNECT 127.0.0.1:443 HTTP/1.1\r\n\r\n")
+
+        self.assertTrue(result.data.startswith(b"HTTP/1.1 400"))
+        self.assertTrue(result.closed)
 
 
 if __name__ == "__main__":

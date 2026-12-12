@@ -450,6 +450,32 @@ class TestReportStage(_PipelineCase):
         self.assertNotIn(str(self.tmp), json.dumps(record))
         self.assertEqual(sut.state[pipeline.STATE_SUMMARY][0], "=== PASS === full run: all 3 areas")
         self.assertEqual(document["run_dir"], "removed after the report (the results directory stays)")
+        self.assertEqual(record["run_dir"], "removed after the report (the results directory stays)")
+        self.assertIn(
+            "run directory: removed after the report (the results directory stays)", sut.state[pipeline.STATE_SUMMARY]
+        )
+        markdown = (sut.results_dir / "report.md").read_text(encoding="utf-8")
+        self.assertIn("- Run directory: removed after the report (the results directory stays)", markdown)
+
+    def test_a_failed_removal_is_stated_in_the_report_the_record_and_the_summary(self) -> None:
+        # Task 300.140 (I5): the outcome of the removal, not only the intent
+        sut = self._context(StubDriver(_PASS, stub_transcripts()))
+
+        with mock.patch.object(pipeline.shutil, "rmtree", side_effect=PermissionError("denied")):
+            result = self._run(sut)
+
+        self.assertEqual(result.verdict, pipeline.VERDICT_PASS)
+        cleanup = self._statuses(result)["cleanup"]
+        self.assertEqual(cleanup.status, pipeline.STATUS_WARNING)
+        self.assertTrue(sut.run_dir.is_dir())
+        expected = "kept: the removal after the report failed (PermissionError: denied)"
+        document = json.loads((sut.results_dir / "report.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["run_dir"], expected)
+        self.assertEqual(document["verdict"], "pass")
+        self.assertEqual(self._record()["run_dir"], expected)
+        self.assertIn(f"run directory: {expected}", sut.state[pipeline.STATE_SUMMARY])
+        markdown = (sut.results_dir / "report.md").read_text(encoding="utf-8")
+        self.assertIn(f"- Run directory: {expected}", markdown)
 
     def test_the_report_and_the_record_state_the_harness_tree(self) -> None:
         # Task 400.160: the plans directory of the stub run is `<tmp>/plans`, so the harness tree is `<tmp>`
@@ -485,7 +511,7 @@ class TestReportStage(_PipelineCase):
 
     def test_the_run_directory_policy_per_verdict(self) -> None:
         cases = {
-            (False, pipeline.VERDICT_PASS): "removed after the report (the results directory stays)",
+            (False, pipeline.VERDICT_PASS): "to be removed after the report (the results directory stays)",
             (False, pipeline.VERDICT_FAIL): "kept (the run did not pass: fail)",
             (False, pipeline.VERDICT_INCOMPLETE): "kept (the run did not pass: incomplete)",
             (False, pipeline.VERDICT_PASS_WITH_REVIEW): "kept (the run did not pass: pass-with-review)",
