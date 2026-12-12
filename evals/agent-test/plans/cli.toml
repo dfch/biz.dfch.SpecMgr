@@ -1,0 +1,490 @@
+# The `cli` area (Task 230.130): every CLI command, run with Bash in the second clone
+# `{{run.cli_checkout}}` (never in the server checkout), with the base directories at the seed data (the
+# container's environment sets them), with the expected result of Design Notes "CLI area".
+#
+# `version`; `docs`, `mcp-docs`, `schema` and `harness-bundle`, each followed by `git status --porcelain` of the
+# clone (no drift: the generated files of the commit are up to date); `coverage-badge` without a `.coverage` file
+# (the documented failure, exit 1); `unused-code`, with `--strict` and with `--test --strict` (the expectations
+# come from a real run at the commit of Phase 230: no unused code; some symbols are referenced only from the
+# tests, so `--test --strict` exits 1; the count is a regex because it changes with every test); `req-parse` on a
+# valid and a broken fixture; `mdformat` with `--dry-run` (exit 1, the file unchanged) and without (exit 1, then
+# exit 0) on a copy of the non-canonical fixture; `lint --all` over the seed data (30 documents), path mode on a
+# broken fixture whose directory names its type (exit 1 and the repair pointer with the id), `--type` on a broken
+# fixture in a directory without a type name (exit 1 and the repair pointer without an id), and that path without
+# `--type` (exit 2); `diagram uc all` and `diagram refs all` with `--out` under `{{run.diagrams}}` and then
+# `--check`, and `diagram refs` for one feature; `plantuml-check` on the written diagrams (the real backend) and on
+# the broken fixture; `plantuml-encode` on the fixture `valid.puml` (the same encoding that the `plantuml` area
+# expects from `plantuml_encode` on the same text) and on a missing file; `mcp` as a stdio start with an
+# `initialize` handshake through a small Python one-liner with a timeout (the network transports are proven by
+# the `transports` area). The scratch files under `{{run.dir}}` are removed at the end.
+area = 'cli'
+description = 'every CLI command, run in the second clone of the commit, with the seed data.'
+
+[owns]
+cli = [
+  "version",
+  "mcp",
+  "docs",
+  "mcp-docs",
+  "harness-bundle",
+  "coverage-badge",
+  "schema",
+  "unused-code",
+  "req-parse",
+  "mdformat",
+  "plantuml-check",
+  "plantuml-encode",
+  "lint",
+  "diagram uc",
+  "diagram refs",
+]
+
+[[step]]
+id = 'cli.version'
+kind = 'cli'
+item = 'version'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr version 2>&1'
+expected = 'the version number of the commit under test, and the exit code 0.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\d+\.\d+\.\d+\s*$' },
+]
+
+[[step]]
+id = 'cli.docs'
+kind = 'cli'
+item = 'docs'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr docs 2>&1'
+expected = 'the exit code 0 and the lines that name the written api/ pages and GENERATED.md.'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.cli_checkout}}/docs/api' },
+  { contains = 'Wrote {{run.cli_checkout}}/docs/GENERATED.md' },
+]
+
+[[step]]
+id = 'cli.docs-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `specmgr docs` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.mcp-docs'
+kind = 'cli'
+item = 'mcp-docs'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr mcp-docs 2>&1'
+expected = 'the exit code 0 and the line that names docs/MCP.md.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'Wrote {{run.cli_checkout}}/docs/MCP.md' },
+]
+
+[[step]]
+id = 'cli.mcp-docs-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `specmgr mcp-docs` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.schema'
+kind = 'cli'
+item = 'schema'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr schema 2>&1'
+expected = 'the exit code 0: every schema file is written and unchanged.'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.cli_checkout}}/docs/req_schema.json (unchanged)' },
+  { contains = '{{run.cli_checkout}}/docs/set_schema.json (unchanged)' },
+  { contains = '{{run.cli_checkout}}/docs/svg_schema.json (unchanged)' },
+]
+
+[[step]]
+id = 'cli.schema-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `specmgr schema` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.harness-bundle'
+kind = 'cli'
+item = 'harness-bundle'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr harness-bundle 2>&1'
+expected = 'the exit code 0 and the summary line with 34 files.'
+expect = [
+  { exit_code = 0 },
+  { regex = 'Wrote 34 harness file\(s\) \(\d+ bytes\) to {{run.cli_checkout}}/src/biz/dfch/specmgr/general/data/general_harness_bundle\.json' },
+]
+
+[[step]]
+id = 'cli.harness-bundle-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `specmgr harness-bundle` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.coverage-badge'
+kind = 'cli'
+item = 'coverage-badge'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr coverage-badge 2>&1'
+expected = 'the documented failure: no .coverage file, the exit code 1, and the hint to run the tests first.'
+expect = [
+  { exit_code = 1 },
+  { contains = 'No .coverage file found. Run tests first with:' },
+]
+
+[[step]]
+id = 'cli.coverage-badge-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `specmgr coverage-badge` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.unused-code'
+kind = 'cli'
+item = 'unused-code'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr unused-code 2>&1'
+expected = 'the exit code 0 and the line that no unused code was found.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'No unused code found in {{run.cli_checkout}}/src.' },
+]
+
+[[step]]
+id = 'cli.unused-code-strict'
+kind = 'cli'
+item = 'unused-code'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr unused-code --strict 2>&1'
+expected = 'the exit code 0: no finding, so --strict does not fail.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'No unused code found in {{run.cli_checkout}}/src.' },
+]
+
+[[step]]
+id = 'cli.unused-code-test-strict'
+kind = 'cli'
+item = 'unused-code'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr unused-code --test --strict 2>&1'
+expected = 'the exit code 1: symbol names that only the tests reference are found, so --strict fails.'
+expect = [
+  { exit_code = 1 },
+  { regex = '^\d+ symbol name\(s\) referenced only from {{run.cli_checkout}}/tests, never from {{run.cli_checkout}}/src itself:\n' },
+  { contains = 'Name-based signal only, not per-definition' },
+]
+
+[[step]]
+id = 'cli.req-parse-valid'
+kind = 'cli'
+item = 'req-parse'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr req-parse {{run.fixtures}}/req-valid.md 2>&1'
+expected = 'the exit code 0 and the parsed requirement as JSON.'
+expect = [
+  { exit_code = 0 },
+  { contains = '"text": "Valid requirement fixture of the agent test"' },
+  { contains = '"id": "600dc0de-0277-4000-8000-000000000001"' },
+]
+
+[[step]]
+id = 'cli.req-parse-broken'
+kind = 'cli'
+item = 'req-parse'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr req-parse {{run.fixtures}}/req-broken.md 2>&1'
+expected = 'the exit code 1 and the parse error: the section Level is missing.'
+expect = [
+  { exit_code = 1 },
+  { contains = "Error parsing '{{run.fixtures}}/req-broken.md': Requirement > Level: expected Level (heading 'Level'), found no match" },
+]
+
+[[step]]
+id = 'cli.format-cp'
+kind = 'shell'
+instruction = 'Copy the non-canonical markdown fixture to a scratch file.'
+command = 'cp {{run.fixtures}}/non-canonical.md {{run.dir}}/cli-format.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.mdformat-dry-run'
+kind = 'cli'
+item = 'mdformat'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr mdformat --dry-run {{run.dir}}/cli-format.md 2>&1'
+expected = 'the exit code 1 (the file is not canonical) and the formatted text on the console.'
+expect = [
+  { exit_code = 1 },
+  { contains = 'a bullet with an asterisk' },
+  { contains = 'Second heading' },
+]
+
+[[step]]
+id = 'cli.format-dry-run-cmp'
+kind = 'shell'
+command = 'cmp {{run.fixtures}}/non-canonical.md {{run.dir}}/cli-format.md'
+expected = 'the exit code 0 and no output: --dry-run did not change the file.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.mdformat'
+kind = 'cli'
+item = 'mdformat'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr mdformat {{run.dir}}/cli-format.md 2>&1'
+expected = 'the exit code 1: the file was changed and written.'
+expect = [
+  { exit_code = 1 },
+]
+
+[[step]]
+id = 'cli.mdformat-again'
+kind = 'cli'
+item = 'mdformat'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr mdformat {{run.dir}}/cli-format.md 2>&1'
+expected = 'the exit code 0: the file is canonical now.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.format-cat'
+kind = 'shell'
+command = 'cat {{run.dir}}/cli-format.md'
+expected = 'the canonical markdown: ATX headings, dash bullets, the list numbered 1 to 3.'
+expect = [
+  { exit_code = 0 },
+  { contains = "# Non-canonical markdown fixture of the agent test\n\n- a bullet with an asterisk\n- a second bullet with an asterisk\n\n1. the first item\n2. the second item, numbered 1 again\n3. the third item, numbered 1 again\n\n## Second heading\n\nA paragraph with three spaces between words." },
+]
+
+[[step]]
+id = 'cli.format-rm'
+kind = 'shell'
+command = 'rm {{run.dir}}/cli-format.md'
+expected = 'the exit code 0 and no output.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]
+
+[[step]]
+id = 'cli.lint-all'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint --all 2>&1'
+expected = 'the exit code 0: all 30 seed documents parse (28 markdown documents and the 2 svg images).'
+expect = [
+  { exit_code = 0 },
+  { contains = 'summary: linted=30 failed=0 skipped=0 layout=0' },
+]
+
+[[step]]
+id = 'cli.lint-path-broken'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/parse-failure/tsk/baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md 2>&1'
+expected = 'the exit code 1, the parse error of the broken task list, the repair pointer with its id, and the summary.'
+expect = [
+  { exit_code = 1 },
+  { contains = '{{run.fixtures}}/parse-failure/tsk/baddc0de-0277-4000-8000-000000000003-broken-tsk-fixture-of-the-agent-test.md (tsk): Task > TaskItem: expected list[TaskItem], found no match' },
+  { contains = 'repair via: /repair tsk baddc0de-0277-4000-8000-000000000003' },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
+]
+
+[[step]]
+id = 'cli.lint-path-broken-svg'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/parse-failure/svg/baddc0de-0277-4000-8000-000000000015-broken-svg-fixture-of-the-agent-test.svg 2>&1'
+expected = 'the exit code 1, the parse error of the broken svg image (the event handler), the repair pointer with its id, and the summary.'
+expect = [
+  { exit_code = 1 },
+  { contains = '{{run.fixtures}}/parse-failure/svg/baddc0de-0277-4000-8000-000000000015-broken-svg-fixture-of-the-agent-test.svg (svg): svg: the attribute `onclick` of the `rect` element is an event handler (its name starts with `on`) (file line 14)' },
+  { contains = 'repair via: /repair svg baddc0de-0277-4000-8000-000000000015' },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
+]
+
+[[step]]
+id = 'cli.lint-type-broken'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint --type req {{run.fixtures}}/req-broken.md 2>&1'
+expected = 'the exit code 1, the parse error (no Level section), the repair pointer of the type, and the summary.'
+expect = [
+  { exit_code = 1 },
+  { contains = "{{run.fixtures}}/req-broken.md (req): Requirement > Level: expected Level (heading 'Level'), found no match" },
+  { contains = "repair via: /repair req\n" },
+  { contains = 'summary: linted=1 failed=1 skipped=0 layout=0' },
+]
+
+[[step]]
+id = 'cli.lint-unrecognized'
+kind = 'cli'
+item = 'lint'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr lint {{run.fixtures}}/req-broken.md 2>&1'
+expected = 'the exit code 2: the layout of the path names no type, and --type is not given (a usage error).'
+expect = [
+  { exit_code = 2 },
+  { contains = '{{run.fixtures}}/req-broken.md: unrecognized layout' },
+]
+
+[[step]]
+id = 'cli.diagram-uc'
+kind = 'cli'
+item = 'diagram uc'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr diagram uc all --out {{run.diagrams}}/uc 2>&1'
+expected = 'the exit code 0 and the three written files: one usecase diagram per seed use case and package.puml.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'Wrote {{run.diagrams}}/uc/{{seed.uc_main}}.usecase.puml' },
+  { contains = 'Wrote {{run.diagrams}}/uc/{{seed.uc_second}}.usecase.puml' },
+  { contains = 'Wrote {{run.diagrams}}/uc/package.puml' },
+]
+
+[[step]]
+id = 'cli.diagram-uc-check'
+kind = 'cli'
+item = 'diagram uc'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr diagram uc all --out {{run.diagrams}}/uc --check 2>&1'
+expected = 'the exit code 0: the three files are unchanged.'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.diagrams}}/uc/package.puml (unchanged)' },
+  { contains = '{{run.diagrams}}/uc/{{seed.uc_main}}.usecase.puml (unchanged)' },
+]
+
+[[step]]
+id = 'cli.diagram-refs'
+kind = 'cli'
+item = 'diagram refs'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr diagram refs all --out {{run.diagrams}}/refs 2>&1'
+expected = 'the exit code 0 and the written registry diagram reference-graph.puml.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'Wrote {{run.diagrams}}/refs/reference-graph.puml' },
+]
+
+[[step]]
+id = 'cli.diagram-refs-check'
+kind = 'cli'
+item = 'diagram refs'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr diagram refs all --out {{run.diagrams}}/refs --check 2>&1'
+expected = 'the exit code 0: the registry diagram is unchanged.'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.diagrams}}/refs/reference-graph.puml (unchanged)' },
+]
+
+[[step]]
+id = 'cli.diagram-refs-one'
+kind = 'cli'
+item = 'diagram refs'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr diagram refs feat feat-0-agent-test-partner-portal --depth 2 --out {{run.diagrams}}/refs 2>&1'
+expected = 'the exit code 0 and the written diagram of the seed feature.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'Wrote {{run.diagrams}}/refs/feat-0-agent-test-partner-portal.refs.puml' },
+]
+
+[[step]]
+id = 'cli.diagram-refs-one-cycle'
+kind = 'shell'
+command = "grep -c -- '-\\[#red\\]->' {{run.diagrams}}/refs/feat-0-agent-test-partner-portal.refs.puml"
+expected = 'the exit code 0 and the count 2: the two edges of the feature cycle are red in the written file.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^2\s*$' },
+]
+
+[[step]]
+id = 'cli.plantuml-check'
+kind = 'cli'
+item = 'plantuml-check'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr plantuml-check {{run.diagrams}}/uc/package.puml {{run.diagrams}}/refs/reference-graph.puml 2>&1'
+expected = 'the exit code 0: both written diagrams are valid for the real PlantUML backend (checked_by url, source_state ok).'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.diagrams}}/uc/package.puml: checked_by=url valid=true' },
+  { contains = '{{run.diagrams}}/refs/reference-graph.puml: checked_by=url valid=true' },
+  { not_contains = 'source_state=none' },
+]
+
+[[step]]
+id = 'cli.plantuml-check-broken'
+kind = 'cli'
+item = 'plantuml-check'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr plantuml-check {{run.fixtures}}/broken.puml 2>&1'
+expected = 'the exit code 0: the real backend accepts the broken fixture; the dangling arrow (line 5) and the missing @enduml (line 6) are warnings.'
+expect = [
+  { exit_code = 0 },
+  { contains = '{{run.fixtures}}/broken.puml: checked_by=url valid=true rendered=true source_state=ok' },
+  { contains = "{{run.fixtures}}/broken.puml:5: warning: dangling arrow 'Partner' -> with no target on the line" },
+  { contains = '{{run.fixtures}}/broken.puml:6: warning: missing @enduml' },
+]
+
+[[step]]
+id = 'cli.plantuml-encode'
+kind = 'cli'
+item = 'plantuml-encode'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr plantuml-encode {{run.fixtures}}/valid.puml 2>&1'
+expected = 'the exit code 0 and the encoding of the diagram (the same value that plantuml_encode returns for the same text).'
+expect = [
+  { exit_code = 0 },
+  { regex = '^SoWkIImgAStDuKfCBialKWW0yl9IYxWAW7HcScP1Obw9Ga1-KKbY3XTKIa7N3YgYOAMGNv2Qfr2IaQgGdLgfK92Odihba9gN0ZGE0000\s*$' },
+]
+
+[[step]]
+id = 'cli.plantuml-encode-missing'
+kind = 'cli'
+item = 'plantuml-encode'
+command = 'uv run --frozen --directory {{run.cli_checkout}} specmgr plantuml-encode {{run.dir}}/cli-missing.puml 2>&1'
+expected = 'the exit code 2: the file does not exist (a usage error).'
+expect = [
+  { exit_code = 2 },
+  { contains = '{{run.dir}}/cli-missing.puml: unreadable' },
+]
+
+[[step]]
+id = 'cli.mcp'
+kind = 'cli'
+item = 'mcp'
+instruction = 'This command starts the MCP server over stdio, sends one initialize request, prints the answer and closes the server.'
+command = "timeout 120 python3 -c \"import json, subprocess; p = subprocess.Popen('uv run --frozen --directory {{run.cli_checkout}} specmgr mcp', shell=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); p.stdin.write(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 'agent-test', 'version': '1'}}}) + '\\n'); p.stdin.flush(); r = json.loads(p.stdout.readline()); print('server', r['result']['serverInfo']['name'], 'protocol', r['result']['protocolVersion']); p.stdin.close(); print('exit', p.wait(timeout=60))\" 2>&1"
+expected = 'the server name specmgr and the protocol version of the initialize response, then exit 0 after stdin is closed.'
+expect = [
+  { exit_code = 0 },
+  { contains = 'server specmgr protocol 2025-06-18' },
+  { contains = 'exit 0' },
+]
+
+[[step]]
+id = 'cli.final-status'
+kind = 'shell'
+command = 'git -C {{run.cli_checkout}} status --porcelain'
+expected = 'the exit code 0 and no output: `the CLI area` changed no tracked file of the clone.'
+expect = [
+  { exit_code = 0 },
+  { regex = '^\s*$' },
+]

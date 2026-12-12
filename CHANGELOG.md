@@ -53,7 +53,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `uv run --frozen pre-commit install` once again, from the main
     checkout (not a worktree), to install the pre-push hook.
 
+- The repository-only pre-release agent acceptance test `evals/agent-test/`
+  (feat-277-agent-test, GitHub issue #277), started by hand with
+  `uv run --frozen python evals/agent-test/run.py --ref <commit>` plus
+  `--oc-host <host>` (the oc-farm host of the OpenCode part) or
+  `--skip-opencode`: Claude
+  Code, run headless in a hardened rootless-Docker container (egress
+  allowlist, no capabilities, resource limits, the subscription token as its
+  only secret), works through a scripted plan of 26 areas against a commit
+  that is not yet released (every MCP tool, resource, resource template and
+  prompt, every CLI command, the harness install, the `similarity` extra, a
+  real PlantUML backend and the `sse`/`streamable-http` transports). The
+  verdict comes from deterministic checks of the transcripts and the data
+  directory, never from the agent's report (`pass` exit 0, `fail` exit 1,
+  `pass-with-review` exit 3 for a step the agent reported as failed although
+  its check held); a coverage check fails the run for any registered item the
+  plan did not exercise. An optional OpenCode part checks on an oc-farm host,
+  without a model call, that OpenCode serves the same surface and lists the
+  installed commands, agents and skills (`--skip-opencode` skips it). The run
+  writes `report.md`/`report.json`, the transcripts and the check results to
+  `evals/agent-test/work/<run-id>.results/`, and a small run record, the one
+  file meant to be committed, to `evals/agent-test/results/`. Not part of the wheel or the sdist, never
+  imported from `src/`, no new dependency; unit tests in
+  `tests/evals/agent_test/` with a stub driver. See
+  `evals/agent-test/README.md`.
+
 ### Changed
+
+- `.python-version` now says `3.13` instead of the exact `3.13.13`
+  (feat-277-agent-test, GitHub issue #277): a container or host that
+  ships another 3.13 patch release (the oc-farm image has 3.13.5) can
+  run a checkout with `uv run --frozen` without a managed-Python
+  download. The CI drift checks keep their explicit `--python 3.13.13`.
 
 - **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
   concurrency group now includes the event, so a manual run and a push run
@@ -66,6 +97,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`scripts/release.sh`** (feat-240-full-corpus-lint) pushes its bump
   commit with `SKIP=specmgr-corpus-sweep`, so a release runs the sweep
   once, in CI; every other pre-push hook still runs.
+
+### Fixed
+
+- The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
+  indentation in the folded `description`) and of the `specmgr-set` and
+  `uc-diagram` skills (an unquoted `description` containing `: `) is valid
+  YAML again; OpenCode 2.2.5 silently skipped the `doc-repairer` agent. Found
+  by the pre-release agent acceptance test (feat-277-agent-test, GitHub issue
+  #277); `tests/opencode/test_frontmatter_yaml.py` now parses every harness
+  file's frontmatter with a real YAML parser. The harness bundle is
+  regenerated over the three files.
 
 ## [0.40.0] - 2026-12-12
 

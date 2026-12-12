@@ -1,0 +1,5 @@
+@startuml
+actor Partner
+participant Portal
+Partner -> Portal : open the key page
+@enduml
