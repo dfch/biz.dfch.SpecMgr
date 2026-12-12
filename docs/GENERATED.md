@@ -671,4 +671,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 548
+**Test files**: 570

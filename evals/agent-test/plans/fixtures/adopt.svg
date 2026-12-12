@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80">
+<title>Agent test adopted image</title>
+<desc>An image that another tool produced; the agent test adopts it as an svg document.</desc>
+<rect x="10" y="10" width="220" height="60" rx="6" fill="#f4f4f4" stroke="#333333"/>
+<text x="120" y="45" font-family="sans-serif" font-size="13" text-anchor="middle">Adopted</text>
+</svg>

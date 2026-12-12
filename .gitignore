@@ -223,6 +223,10 @@ evals/c4-skills/work/
 evals/c4-skills/cache/
 evals/c4-skills/.upstream/
 
+# agent-test harness (feat-277): run directories and results directories are
+# never committed (the committed run records live in evals/agent-test/results/)
+evals/agent-test/work/
+
 # OpenCode session files
 doc/session-ses_*.md
 /session-ses_*.md

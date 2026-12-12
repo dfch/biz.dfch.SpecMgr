@@ -36,6 +36,19 @@ repos:
         pass_filenames: false
         files: ^(src/.*\.py|whitelist\.py)$
 
+      - id: vulture-agent-test
+        name: vulture (agent-test harness)
+        description: >-
+          Static dead-code check of the repository-only agent-test harness
+          (feat-277). Only 100% findings (unused imports, unreachable code
+          after return/raise, ...) fail: the harness's test-only entry points
+          (StubDriver, replace_stage) are used from tests/ only and show at
+          60% confidence, so a lower threshold would need a whitelist.
+        entry: uv run --frozen vulture evals/agent-test/agent_test --min-confidence 100
+        language: system
+        pass_filenames: false
+        files: ^evals/agent-test/agent_test/.*\.py$
+
       - id: specmgr-docs
         name: specmgr docs
         description: >-
@@ -402,11 +415,13 @@ repos:
           the primary dev machine with coverage on, vs. 9-11 min serially).
           Deliberately placed last (not right after vulture) so every
           faster check -- ruff, vulture, and the doc/schema drift checks
-          above -- fails fast first.
+          above -- fails fast first. A change below evals/agent-test/plans/
+          (any file type: the plan TOMLs and their fixtures) runs it too, so
+          the harness's test_shipped_plans.py runs for a plan-only change.
         entry: uv run --frozen pytest -n auto --cov=src --cov-report=
         language: system
         pass_filenames: false
-        files: ^(src|tests|evals)/.*\.py$
+        files: ^((src|tests|evals)/.*\.py|evals/agent-test/plans/.*)$
 
       - id: specmgr-coverage-badge
         name: specmgr coverage-badge (CI source-less condition)
