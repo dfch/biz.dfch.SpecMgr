@@ -92,9 +92,9 @@ uv run --frozen python evals/agent-test/run.py --ref <commit> --skip-opencode --
 
 ### Duration and cost
 
-From the real full run of the current record (`results/2026-12-12-9dd6bc44.json`:
+From the real full run of the current record (`results/2026-12-12-cb5ef3e3.json`:
 Claude Code 2.1.326, model `claude-sonnet-5-5`, specmgr 0.40.0, 26 areas, 65 agent
-calls, 896 steps): 3631 s, about 61 minutes, of which 3318 s in the agent calls and
+calls, 896 steps): 3684 s, about 61 minutes, of which 3410 s in the agent calls and
 about 2 minutes in the OpenCode part; earlier full runs took 50 to 80 minutes. The
 run used about 57 million tokens (about 96 % of them cache reads) on the
 subscription; the cost figure that Claude Code reports for the 65 calls added
