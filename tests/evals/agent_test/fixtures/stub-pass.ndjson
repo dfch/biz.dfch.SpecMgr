@@ -1,0 +1,4 @@
+{"type":"system","subtype":"init","claude_code_version":"0.0.0-stub","mcp_servers":[{"name":"specmgr","status":"connected"}],"tools":["mcp__specmgr__list_dec"]}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_stub_1","name":"mcp__specmgr__list_dec","input":{}}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_stub_1","content":"{\"total\": 0}"}]}}
+{"type":"result","subtype":"success","is_error":false,"num_turns":2,"duration_ms":1234,"usage":{"input_tokens":10,"output_tokens":5},"result":"{\"step\": \"seed.1\", \"result\": \"pass\", \"actual\": \"0\"}"}

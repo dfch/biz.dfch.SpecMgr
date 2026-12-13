@@ -1,0 +1,106 @@
+# The `transports` area: the proof that the network transports work (REQ-004, ACC-014).
+#
+# It runs once per entry, `specmgr-sse` and `specmgr-http`, each time with the MCP config that has only
+# that entry; the agent call is named `transports.<entry>`. It owns no item: every item it calls is
+# owned by another area. Its steps only read (a resource, a get, a listing, a reference listing, a
+# dry-run validation, and one raising usage error), so it changes no listing.
+area = 'transports'
+description = 'the network transports sse and streamable-http: a few read-only steps through each entry.'
+servers = ["specmgr-sse", "specmgr-http"]
+
+[[step]]
+id = 'transports.version'
+kind = 'resource'
+item = 'specmgr://version'
+instruction = 'Read the MCP resource specmgr://version from the server "{{server}}".'
+expected = 'a JSON object with the keys specmgr and fastembed.'
+expect = [
+  { is_error = false },
+  { path = 'specmgr', regex = '^\d+\.\d+\.\d+' },
+  { path = 'fastembed', is_null = false },
+]
+
+[[step]]
+id = 'transports.get'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "{{seed.dec_main}}"
+'''
+expected = 'the parsed seed decision with the status draft.'
+expect = [
+  { is_error = false },
+  { path = 'frontmatter.id', equals = '{{seed.dec_main}}' },
+  { path = 'frontmatter.status', equals = 'draft' },
+  { path = 'body.text', equals = '{{seed.dec_main.title}}' },
+]
+
+[[step]]
+id = 'transports.list'
+kind = 'tool'
+item = 'list_req'
+instruction = 'Call the tool list_req without arguments.'
+expected = 'the listing of the two seed requirements.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 2 },
+  { path = 'error_count', equals = 0 },
+  { contains = '"title":"{{seed.req_main.title}}"' },
+  { contains = '"title":"{{seed.req_second.title}}"' },
+]
+
+[[step]]
+id = 'transports.references'
+kind = 'tool'
+item = 'list_references'
+instruction = '''
+Call the tool list_references with exactly these arguments and no other argument:
+- type: "dec"
+- id: "{{seed.dec_main}}"
+'''
+expected = 'the three references of the seed decision, each one resolved.'
+expect = [
+  { is_error = false },
+  { path = 'total', equals = 3 },
+  { path = 'error_count', equals = 0 },
+  { path = 'results.0.id', equals = '{{seed.req_main}}' },
+  { path = 'results.1.id', equals = '{{seed.gol_main}}' },
+  { path = 'results.2.id', equals = '{{seed.rsk_main}}' },
+]
+
+[[step]]
+id = 'transports.validate-invalid'
+kind = 'tool'
+item = 'validate'
+instruction = '''
+Call the tool validate with exactly these arguments and no other argument:
+- type: "gol"
+- content: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+# Agent test invalid goal
+
+This text has a title and one paragraph only.
+END CONTENT>>>
+'''
+expected = 'the non-raising result with valid false and one error message that starts with `gol validate` (this is not a tool error; it is the expected result).'
+expect = [
+  { is_error = false },
+  { path = 'valid', equals = false },
+  { path = 'errors', length = 1 },
+  { path = 'errors.0.message', regex = '^gol validate \(body\): ' },
+]
+
+[[step]]
+id = 'transports.get-wrong-format-id'
+kind = 'tool'
+item = 'get_dec'
+instruction = '''
+Call the tool get_dec with exactly these arguments and no other argument:
+- id: "not-a-uuid"
+'''
+expected = 'an error whose text says that the id is not a canonical UUID.'
+expect = [
+  { is_error = true },
+  { contains = "id 'not-a-uuid' is not a canonical lowercase-hex UUID (8-4-4-4-12); a server-generated UUID is expected" },
+]
