@@ -2,9 +2,9 @@
 classification: null
 created: '2026-11-13T22:24:40.797+01:00'
 id: 1e6d965c-5c24-4337-9a3b-830f4c30d5d6
-status: draft
+status: active
 type: sop
-updated: '2026-11-13T22:24:40.797+01:00'
+updated: '2026-12-13T19:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -51,7 +51,7 @@ The user (dfch) is accountable: they merge the PR, direct the bookkeeping, and o
 
 ## Safety and Precautions
 
-Stop and report, do not guess, when: the squash tree differs from the branch head (a manual merge or a stale head); a plan anchor is missing (the plan was edited concurrently); `dev` moved since the pull (re-`git pull --ff-only` and re-verify); or the plan fails `specmgr lint` after the edit. Dated Updates entries are history — prepend new ones, never edit existing ones (when porting another session's unpushed entry onto `dev`, port it verbatim and supersede its stale state lines from the newer entry). Every list item is a single physical line (no soft-wraps). Never `git add -A`: untracked session artifacts (transcripts, HANDOFF notes) must never be committed. Stale `__pycache__`-only directories pollute `specmgr docs` regeneration (e.g. after a merge that deletes source packages) — if the bookkeeping requires regenerated docs, remove the pyc-only shells first. Do not restructure `CHANGELOG.md` `[Unreleased]` (the release flow curates it). Never create a `dev`->`main` PR outside the release flow (SOP 98537416): the standing PR #251 was closed 2026-11-13 as off-process, and the flow's `pr-create` stage creates the release PR. While this SOP is `draft` it is reference-only: follow it, but report any deviation for the activation decision.
+Stop and report, do not guess, when: the squash tree differs from the branch head (a manual merge or a stale head); a plan anchor is missing (the plan was edited concurrently); `dev` moved since the pull (re-`git pull --ff-only` and re-verify); or the plan fails `specmgr lint` after the edit. Dated Updates entries are history — prepend new ones, never edit existing ones (when porting another session's unpushed entry onto `dev`, port it verbatim and supersede its stale state lines from the newer entry). Every list item is a single physical line (no soft-wraps). Never `git add -A`: untracked session artifacts (transcripts, HANDOFF notes) must never be committed. Stale `__pycache__`-only directories pollute `specmgr docs` regeneration (e.g. after a merge that deletes source packages) — if the bookkeeping requires regenerated docs, remove the pyc-only shells first. Do not restructure `CHANGELOG.md` `[Unreleased]` (the release flow curates it). Never create a `dev`->`main` PR outside the release flow (SOP 98537416): the standing PR #251 was closed 2026-11-13 as off-process, and the flow's `pr-create` stage creates the release PR.
 
 ## Procedure
 
@@ -96,9 +96,13 @@ Report the `dev` tip hash, the plan lint outcome, the status result, what remain
 
 ## More Information
 
-Execution precedents: `3aa34af1` (feat-173 closeout), `0dd59337` (feat-247 closeout), `fffb9cd0` (feat-46 closeout — including the Task 160.120 throw-away removal with the 47th manifest entry preserved as a PR #258 description addendum), and the feat-167 mid-feature record of 2026-11-13 (this SOP's first live case). Gate-attribution case study: the feat-167 branch is named bare `feat-167` while its folder is `feat-167-mcp-lifecycle-commands-2`, so PR #260's delivery is not attributed by the gate and the feature is not subject to the v0.39.0 precheck while its status is `review`. This SOP is `draft`: reference-only until the user activates it.
+Execution precedents: `3aa34af1` (feat-173 closeout), `0dd59337` (feat-247 closeout), `fffb9cd0` (feat-46 closeout — including the Task 160.120 throw-away removal with the 47th manifest entry preserved as a PR #258 description addendum), and the feat-167 mid-feature record of 2026-11-13 (this SOP's first live case). Gate-attribution case study: the feat-167 branch is named bare `feat-167` while its folder is `feat-167-mcp-lifecycle-commands-2`, so PR #260's delivery is not attributed by the gate and the feature is not subject to the v0.39.0 precheck while its status is `review`.
 
 ## Updates
+
+### 2026-12-13 19:30:00.000+01:00 - Activated
+
+The user activated this SOP (`draft -> approved -> active`; the SOP state machine has no direct `draft -> active` transition) after its execution for the feat-273-req-update-prompt-preamble closeout (PR #300, squash `4b290d3d`, bookkeeping commit `222ca696`) verified clean with no deviation. It is binding for every post-merge bookkeeping on `dev`.
 
 ### 2026-11-13 22:24:40.797+01:00 - Created
 
