@@ -109,6 +109,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   file's frontmatter with a real YAML parser. The harness bundle is
   regenerated over the three files.
 
+- The `update_req` prompt's preamble names the "Legacy `## Level` value
+  recovery" block as its one exception, and the block mirrors the
+  `update_prb` recovery: frontmatter left unchanged, a
+  `validate(type="req", full=True)` dry run before the host file-write,
+  then a confirming `get_req(id)` (feat-273-req-update-prompt-preamble,
+  GitHub issue #273).
+
 ## [0.40.0] - 2026-12-12
 
 ### Added
