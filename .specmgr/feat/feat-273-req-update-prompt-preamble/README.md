@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-10T21:33:20.608+01:00'
 id: feat-273-req-update-prompt-preamble
-status: review
+status: done
 type: feat
-updated: '2026-12-13T15:32:34.000+01:00'
+updated: '2026-12-13T19:22:25.000+01:00'
 version: 1.0.0
 ---
 
@@ -102,11 +102,15 @@ Wrap new and rewritten lines at 78 columns.
 
 ### Current Status
 
-**As of 2026-12-11**: Phase 100 implemented (Tasks 100.100-100.140 done, ACC-001..ACC-008 met) and committed as `e645379d`; status `review`; PR #300 open against `dev`. The post-review fixes (G2, D1, D2, I1, I2) are applied; the gate is green.
+**As of 2026-12-13**: Closed out to `done`. PR #300 was merged to `dev` as squash `4b290d3d` (tree identical to the branch head `62d8dae2`); GitHub issue #273 is closed. The push-to-`dev` run of "Lint and Test" on `4b290d3d` (run 49146322980) was in progress at closeout time. The review findings G1 and I3 moved to GitHub issue #306 (FEAT feat-306-update-recovery-exit). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13T18:22:25.000Z - Closeout: PR #300 merged to dev, status review -> done, issue #273 closed
+
+PR #300 was squash-merged to `dev` as `4b290d3d` (2026-12-13 18:21:49 UTC, after every check passed on the branch head `62d8dae2`). `git diff 62d8dae2 4b290d3d` is empty. The push-to-`dev` run of "Lint and Test" on `4b290d3d` (run 49146322980) was in progress at closeout time. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. GitHub issue #273 is closed. The squash also carries the plan of the follow-up FEAT feat-306-update-recovery-exit (GitHub issue #306, review findings G1 and I3).
 
 #### 2026-12-11T07:28:18.000Z - Post-review fixes
 
