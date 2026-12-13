@@ -768,16 +768,14 @@ class TestParseSysrs(unittest.TestCase):
         # Once loosened, the body is already byte-exact under `Sysrs`/`str()` (idempotent).
         self.assertEqual(str(Sysrs.from_text(rendered)), rendered)
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying SysrsFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_sysrs(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_sysrs(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "sysrs")
-        self.assertEqual(document.frontmatter.status, "draft")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
 
 
 class TestParseSysrsValueViolations(unittest.TestCase):

@@ -673,11 +673,15 @@
           "title": "Updated"
         },
         "version": {
-          "default": "1.0.0",
+          "const": "2.0.0",
+          "default": "2.0.0",
           "title": "Version",
           "type": "string"
         }
       },
+      "required": [
+        "version"
+      ],
       "title": "UcFrontmatter",
       "type": "object"
     },

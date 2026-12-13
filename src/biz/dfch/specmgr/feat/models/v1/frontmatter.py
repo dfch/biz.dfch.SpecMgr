@@ -42,12 +42,14 @@ post-load/pre-write (REQ-001/REQ-002).
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field, field_validator
 
-from biz.dfch.specmgr.models.md import MarkdownFrontmatter
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter, schema_version_from_token
 from biz.dfch.specmgr.models.md._util import default_if_blank
+
+from ._util import SCHEMA_COMMENT_VERSION
 
 #: Fixed, closed set of accepted ``status`` values for features -- a
 #: deliberately hyphen-free four-value lifecycle (``"progress"``, not
@@ -134,6 +136,14 @@ class FeatFrontmatter(MarkdownFrontmatter):
     """
 
     type: Literal["feat"] = "feat"  # type: ignore
+
+    #: The schema version of this doc type, derived from its ``SCHEMA_COMMENT_VERSION`` (feat-307,
+    #: DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919). ``version`` must be exactly this value on read.
+    SCHEMA_VERSION: ClassVar[str] = schema_version_from_token(SCHEMA_COMMENT_VERSION)
+
+    # Redeclared so the default is this type's own SCHEMA_VERSION (a ClassVar on a subclass does not
+    # change the base field's default) and the generated JSON Schema carries it as `const`.
+    version: str = Field(default=SCHEMA_VERSION, json_schema_extra={"const": SCHEMA_VERSION})
 
     # feat-189 Phase 120 (C13): the `Field(...)` wrap (the redeclaration
     # itself predates this feature) attaches `json_schema_extra` so the

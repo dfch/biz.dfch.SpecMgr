@@ -1,9 +1,10 @@
 ---
+classification: null
 created: '2026-12-02T16:24:45.000+01:00'
 id: 3c744957-494c-4afe-8490-f28c867357d7
 status: accepted
 type: dec
-updated: '2026-12-04T12:30:00.000+01:00'
+updated: '2026-12-13T23:25:35.579+01:00'
 version: 1.0.0
 ---
 
@@ -112,6 +113,10 @@ The measurements, scripts and goldens are in feat-286-md-parse-perf: the frozen 
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-13 23:30:00.000+01:00 - Corpus and goldens re-pinned under DEC c9bd618f (feat-307)
+
+The parse-perf corpus and its goldens are re-pinned under DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 
 ### 2026-12-04 12:30:00.000+01:00 - Two parse results corrected by feat-288 (GitHub issue #288)
 

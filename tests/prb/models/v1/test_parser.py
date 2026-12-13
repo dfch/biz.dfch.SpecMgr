@@ -112,15 +112,14 @@ class TestParsePrb(unittest.TestCase):
         self.assertIsNotNone(document.body.more_information)
         self.assertIn("This problem statement was drafted", document.body.more_information.text)
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying PrbFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_prb(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_prb(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "prb")
-        self.assertEqual(document.frontmatter.status, "draft")
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
 
     def test_invalid_status_raises_validation_error(self) -> None:
         """A frontmatter `status` outside PrbFrontmatter's closed set fails validation."""
@@ -133,6 +132,10 @@ class TestParsePrb(unittest.TestCase):
         """A missing mandatory `## Gap` section is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Problem Statement
 
             The current process is causing delays, for users because of missing automation.
@@ -156,6 +159,10 @@ class TestParsePrb(unittest.TestCase):
         """A missing mandatory `## Future State` section is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Problem Statement
 
             The current process is causing delays, for users because of missing automation.
@@ -179,6 +186,10 @@ class TestParsePrb(unittest.TestCase):
         """A missing mandatory `## Current State` section is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Problem Statement
 
             The current process is causing delays, for users because of missing automation.
@@ -200,6 +211,10 @@ class TestParsePrb(unittest.TestCase):
         """A `## Current State` section present but missing the mandatory `### Summary` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Problem Statement
 
             The current process is causing delays, for users because of missing automation.
@@ -244,6 +259,10 @@ class TestParsePrb(unittest.TestCase):
         """A pre-change (feat-16) body with no `problem_statement` paragraph is a structural failure (REQ-008 trigger)."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Problem Statement
 
             ## Current State

@@ -220,7 +220,7 @@ class TestCrossDomainFrontmatterErrorCoverage(unittest.TestCase):
         self.assertIn("the frontmatter block", str(ctx.exception))
 
     def test_parse_req_names_the_domain_on_an_out_of_vocabulary_status(self) -> None:
-        text = "---\nid: req-1\nstatus: not-a-real-status\n---\n# Title\n\nbody\n"
+        text = "---\nid: req-1\nstatus: not-a-real-status\nversion: 1.0.0\n---\n# Title\n\nbody\n"
 
         with self.assertRaises(ValidationError) as ctx:
             parse_req(text)

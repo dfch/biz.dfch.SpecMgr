@@ -85,6 +85,9 @@ _._validate_status
 _._validate_type_non_blank
 _._validate_value
 _._validate_version
+# feat-307: `MarkdownFrontmatter`'s read-context `model_validator` that rejects a frontmatter read
+# without a `version` key, invoked by Pydantic's validation machinery, never called directly.
+_._require_version_on_read
 _._validate_items
 _._validate_at_least_one_present
 # qa (feat-156 Phase 1): `QaQuestionAnswer`'s own `field_validator("question")`

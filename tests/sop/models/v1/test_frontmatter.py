@@ -53,12 +53,19 @@ class TestSopFrontmatter(unittest.TestCase):
     def test_version_defaults_to_current_schema_version(self) -> None:
         sut = SopFrontmatter(status="active")
 
+        self.assertEqual(sut.version, SopFrontmatter.SCHEMA_VERSION)
         self.assertEqual(sut.version, "1.0.0")
 
-    def test_version_accepts_matching_major_with_different_minor_patch(self) -> None:
-        sut = SopFrontmatter(version="1.4.2")
+    def test_version_rejects_same_major_with_different_minor_patch(self) -> None:
+        """The version must be exactly SCHEMA_VERSION; a hand-changed minor/patch is rejected (feat-307)."""
+        for value in ("1.4.2", "1.0.1", "1.1.0"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                SopFrontmatter(version=value)
 
-        self.assertEqual(sut.version, "1.4.2")
+    def test_version_accepts_exactly_the_schema_version(self) -> None:
+        """SCHEMA_VERSION is derived from SCHEMA_COMMENT_VERSION and accepted verbatim (feat-307)."""
+        self.assertEqual(SopFrontmatter.SCHEMA_VERSION, "1.0.0")
+        self.assertEqual(SopFrontmatter(version="1.0.0").version, "1.0.0")
 
     def test_version_rejects_mismatched_major(self) -> None:
         with self.assertRaises(ValidationError):

@@ -222,21 +222,23 @@ class TestParseSop(unittest.TestCase):
 
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying SopFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_sop(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_sop(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "sop")
-        self.assertEqual(document.frontmatter.status, "draft")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
 
     def test_related_artifacts_sub_lists_independently_optional(self) -> None:
         """Each of the five sub-lists can be present/absent independently (ACC-002)."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -274,6 +276,10 @@ class TestParseSop(unittest.TestCase):
         """A `## Related Artifacts` H2 with none of the five sub-lists is valid (all children optional)."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -366,6 +372,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """An H2 heading no field claims is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -391,6 +401,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Purpose` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Procedure
@@ -408,6 +422,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Procedure` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -423,6 +441,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A `## Procedure` H2 present with zero steps is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -440,6 +462,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """`### Step 1` without `: title` fails the step alias at parse time."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -459,6 +485,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """`## Roles and Responsibilities` without `### Accountable` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -486,6 +516,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """`## Roles and Responsibilities` without `### Responsible` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -513,6 +547,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """`### Accountable` written as a bullet list instead of a single paragraph is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -544,6 +582,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """`### Responsible` present but empty is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -577,6 +619,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A `## Related Artifacts` sub-list present with zero items is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -602,6 +648,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A `## Updates` entry with a malformed timestamp (no offset) is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -629,6 +679,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """ACC-001: a `## Updates` entry heading using the em-dash separator is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -656,6 +710,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A `## Updates` entry heading missing the ` - `/` : ` + `title` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -683,6 +741,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A `## Updates` H2 present with zero entries is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -706,6 +768,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """Misordering: `## Updates` must come after `## More Information`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -737,6 +803,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """Misordering: `## Safety and Precautions` must come before `## Procedure`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -762,6 +832,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A duplicated `## Purpose` H2 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose
@@ -787,6 +861,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """Non-blank content before the H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             Some leading prose.
 
             # New Employee IT Account Provisioning
@@ -810,6 +888,10 @@ class TestParseSopStructuralViolations(unittest.TestCase):
         """A second H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # New Employee IT Account Provisioning
 
             ## Purpose

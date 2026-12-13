@@ -71,7 +71,6 @@ from ...general.tools._doc_paths import new_variant_path, sharded_doc_path, slug
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import snippet
 from ...server import mcp
@@ -251,7 +250,6 @@ def create_tsk(  # pylint: disable=too-many-locals
         status="draft",
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     path = sharded_doc_path(ensure_tsk_base_dir(), new_id, slugify(body.text))
     write_tsk_file(path, new_frontmatter, content)
@@ -314,7 +312,6 @@ def _create_variant(id_: str, language: str, content: str) -> TskFrontmatter:
             status="draft",
             created=now,
             updated=now,
-            version=CURRENT_SCHEMA_VERSION,
         )
         write_tsk_file(path, new_frontmatter, content)
         read_tsk(path)  # warm the variant's own cache entry (path-keyed; the EN entry is untouched)

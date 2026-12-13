@@ -18,12 +18,11 @@
 """Parse raw Question and Answer (QA) ``.md`` text into a :class:`QaDocument` (v2).
 
 Mirrors `uc/models/v2/parser.py::parse_uc`'s unconditional-parsing shape:
-there is no runtime `version` inspection/gate here at all. `QaFrontmatter.version`
-was found to encode the shared `models.md` parsing engine's own schema
-version (hardcoded to major 1, `models/md/_util.py::SCHEMA_MAJOR_VERSION`),
-not a per-document-type body-schema version, and can never carry a major-2
-value for any document that validates as `QaFrontmatter` at all -- so no
-`version`-based dispatch is possible. This function always parses the body
+there is no runtime `version`-based dispatch here at all. `QaFrontmatter.version`
+is the per-type schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919):
+`QaFrontmatter` accepts exactly its own `SCHEMA_VERSION` (`2.0.0`, derived from
+`SCHEMA_COMMENT_VERSION = "v2"`) and rejects every other value, so there is
+only one model to dispatch to. This function always parses the body
 via v2's own `Qa` schema; a document shaped for the removed `qa/models/v1/`
 body schema (or otherwise non-v2-shaped) simply fails naturally with
 whatever structural `AssertionError`/`pydantic.ValidationError`

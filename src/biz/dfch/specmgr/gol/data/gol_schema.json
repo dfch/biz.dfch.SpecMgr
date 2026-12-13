@@ -210,11 +210,15 @@
           "title": "Updated"
         },
         "version": {
+          "const": "1.0.0",
           "default": "1.0.0",
           "title": "Version",
           "type": "string"
         }
       },
+      "required": [
+        "version"
+      ],
       "title": "GolFrontmatter",
       "type": "object"
     },

@@ -110,15 +110,14 @@ class TestParseTsk(unittest.TestCase):
             ],
         )
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying TskFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_tsk(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_tsk(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "tsk")
-        self.assertEqual(document.frontmatter.status, "draft")
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
 
     def test_invalid_status_raises_validation_error(self) -> None:
         """A frontmatter `status` outside TskFrontmatter's closed set fails validation."""
@@ -131,6 +130,10 @@ class TestParseTsk(unittest.TestCase):
         """A missing mandatory `## Recent Updates` section is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Task List
 
             - [ ] Do the first thing
@@ -144,6 +147,10 @@ class TestParseTsk(unittest.TestCase):
         """A missing mandatory checklist (no `- [ ]`/`- [x]` items at all) is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Task List
 
             ## Recent Updates
@@ -205,6 +212,10 @@ class TestParseTsk(unittest.TestCase):
         """
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Simple Task List
 
             - [ ] Do the first thing

@@ -17,23 +17,80 @@
 
 """Shared, private validation helpers for the ``models.md`` subpackage.
 
-Per DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29, ``models.md`` owns its own small validator helpers.
+Per DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29, ``models.md`` owns its own small validator helpers;
+the schema version helpers follow DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919.
 """
 
 from __future__ import annotations
 
 import re
 
-#: The schema major version this ``models.md`` package implements. Only a
-#: breaking change to :class:`MarkdownFrontmatter`'s shape would warrant
-#: bumping this (see DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae).
-SCHEMA_MAJOR_VERSION = 1
+#: The shape of a ``SCHEMA_COMMENT_VERSION`` token, ``"v"`` followed by the major version.
+_SCHEMA_TOKEN_PATTERN = re.compile(r"^v(?P<major>[0-9]+)$")
 
-#: The current, default schema version for newly created frontmatter blocks.
-#: Bump the minor/patch component here for non-breaking schema evolutions.
-CURRENT_SCHEMA_VERSION = f"{SCHEMA_MAJOR_VERSION}.0.0"
 
-_SEMVER_PATTERN = re.compile(r"^(?P<major>\d+)\.\d+\.\d+$")
+def schema_version_from_token(token: str) -> str:
+    """Derive a doc type's frontmatter schema version from its ``SCHEMA_COMMENT_VERSION`` token.
+
+    The frontmatter ``version`` is the schema version of the doc type, not a revision of the
+    doc (DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
+    bc5e18ad-6bbf-4265-bae4-3e34984a2d29). Each ``<Type>Frontmatter`` calls this once at class
+    definition, so a malformed token fails at import.
+
+    Parameters
+    ----------
+    token:
+        The ``SCHEMA_COMMENT_VERSION`` token of the doc type, ``"v"`` followed by one or more
+        digits (e.g. ``"v1"``, ``"v2"``, ``"v10"``).
+
+    Returns
+    -------
+    str
+        ``"N.0.0"`` for the token ``"vN"``.
+
+    Raises
+    ------
+    ValueError
+        If ``token`` is not a string of the shape ``v<digits>`` (e.g. ``""``, ``"1"``, ``"v"``,
+        ``"v1.0"``, ``"V2"``, ``"v-1"``).
+    """
+    match = _SCHEMA_TOKEN_PATTERN.fullmatch(token) if isinstance(token, str) else None
+    if match is None:
+        raise ValueError(f"schema comment version token must match 'v<digits>', got {token!r}")
+    result = f"{int(match.group('major'))}.0.0"
+    return result
+
+
+def version_mismatch_message(expected: str, found: object) -> str:
+    """Return the validator text for a ``version`` that is not the doc type's schema version.
+
+    The text leaves out the doc type and the line (the enrichment prefix of
+    ``_frontmatter_parse`` names them) and puts the expected value and the fix first and the
+    found value (``!r``, so a value with line breaks stays on one line) last, so the
+    300-character cap of ``ValidateResult`` can cut only the tail (feat-307 REQ-003).
+    """
+    assert isinstance(expected, str) and expected, expected
+
+    result = (
+        f"must be {expected!r}, the type's schema version, not a doc revision; "
+        f"fix only this line by hand. Found {found!r}"
+    )
+    return result
+
+
+def version_missing_message(expected: str) -> str:
+    """Return the validator text for a frontmatter that is read without a ``version`` key.
+
+    The error has no field, so the enrichment prefix names only the frontmatter block; the text
+    therefore names ``version`` itself (feat-307 REQ-003).
+    """
+    assert isinstance(expected, str) and expected, expected
+
+    result = (
+        f"version is mandatory: add version: {expected!r} (the type's schema version, "
+        "not a doc revision) by hand; change nothing else"
+    )
+    return result
 
 
 def blank_to_none(value: str | None) -> str | None:
@@ -61,23 +118,4 @@ def default_if_blank(value: object, default: str) -> object:
         return default
     if isinstance(value, str) and not value.strip():
         return default
-    return value
-
-
-def validate_schema_version(value: str) -> str:
-    """Validate a schema version string against this package's major version.
-
-    ``value`` must be a ``major.minor.patch`` string whose major component
-    equals :data:`SCHEMA_MAJOR_VERSION`. Used by
-    ``MarkdownFrontmatter.version``.
-    """
-    match = _SEMVER_PATTERN.match(value)
-    if not match:
-        raise ValueError(f"version must be 'major.minor.patch', got {value!r}")
-    major = int(match.group("major"))
-    if major != SCHEMA_MAJOR_VERSION:
-        raise ValueError(
-            f"version {value!r} has major component {major}, "
-            f"but models.md only accepts major version {SCHEMA_MAJOR_VERSION}"
-        )
     return value

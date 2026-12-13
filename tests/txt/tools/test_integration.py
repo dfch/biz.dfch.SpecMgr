@@ -139,7 +139,9 @@ class TestTxtLifecycleIntegration(TempTxtDirTestCase):
         # 6. break the file: get_txt must return the non-raising ParseFailureResult channel,
         #    and list_txt's failed row must carry the byte-identical error.
         before_break = expected_path.read_text(encoding="utf-8")
-        expected_path.write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        expected_path.write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         broken_get = get_txt(txt_id)
         self.assertIsInstance(broken_get, ParseFailureResult)
@@ -172,7 +174,9 @@ class TestTxtLifecycleIntegration(TempTxtDirTestCase):
         create_txt(_INITIAL_BODY)
         broken_path = txt_base_dir() / "00" / "broken.md"
         broken_path.parent.mkdir(parents=True, exist_ok=True)
-        broken_path.write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        broken_path.write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         with self.assertRaises(TxtNotFoundError):
             get_txt("00000000-0000-0000-0000-000000000000")

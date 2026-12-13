@@ -18,14 +18,14 @@
 """Tests for `qa.models.v2.parser.parse_qa` (ACC-003, ACC-004 -- both revised 2026-08-23).
 
 Per the feature README's Decisions Made, REQ-004/ACC-004 were revised: there
-is no `QaFrontmatter.version`-based dispatch/gate (that field was found to
-encode the shared `models.md` parsing engine's own schema version, hardcoded
-to major 1, and can never carry a major-2 value). `parse_qa` mirrors
-`uc/models/v2/parser.py::parse_uc`'s unconditional-v2-parsing shape instead.
+is no `QaFrontmatter.version`-based dispatch/gate. Since feat-307 the field is
+the per-type schema version, exactly `2.0.0` for QA (derived from
+`SCHEMA_COMMENT_VERSION = "v2"`). `parse_qa` mirrors
+`uc/models/v2/parser.py::parse_uc`'s unconditional-v2-parsing shape.
 
 Covers:
-- A full v2-shaped reference document (with `version: 1.0.0` frontmatter --
-  the only value `QaFrontmatter.version` will ever accept) parses
+- A full v2-shaped reference document (with `version: 2.0.0` frontmatter --
+  the only value `QaFrontmatter.version` accepts) parses
   successfully end to end via `parse_qa`.
 - A v1-shaped body (missing the mandatory `## Elicitation Context` section
   v2 requires) combined with otherwise-valid frontmatter fails to parse via
@@ -169,7 +169,7 @@ Some raw requirements text.
 )
 
 
-def _make_document(body: str, version: str = "1.0.0") -> str:
+def _make_document(body: str, version: str = "2.0.0") -> str:
     frontmatter = textwrap.dedent(
         f"""\
         ---
@@ -197,7 +197,7 @@ class TestParseQaAcceptsV2ShapedDocument(unittest.TestCase):
 
         self.assertIsInstance(document, QaDocument)
         self.assertEqual(document.frontmatter.id, "qa-002")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertEqual(document.frontmatter.version, "2.0.0")
         self.assertEqual(document.body.text, "Widget Frobnicator Q&A")
 
     def test_body_reflects_v2_shape(self) -> None:

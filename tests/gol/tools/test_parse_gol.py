@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: gol-001
     type: gol
+    version: 1.0.0
     status: draft
     ---
 

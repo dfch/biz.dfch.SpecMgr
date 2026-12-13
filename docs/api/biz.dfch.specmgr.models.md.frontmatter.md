@@ -68,14 +68,13 @@ status:
     document types may have different valid status vocabularies, and a
     subclass is free to add its own stricter validator.
 version:
-    The ``models.md`` schema major.minor.patch version this document's
-    frontmatter was written with. Defaults to
-    :data:`biz.dfch.specmgr.models.md._util.CURRENT_SCHEMA_VERSION`.
-    Must share this package's major component -- a
-    ``MarkdownFrontmatter`` (or subclass) never accepts a ``"2.x.x"``
-    value while ``models.md``'s
-    :data:`biz.dfch.specmgr.models.md._util.SCHEMA_MAJOR_VERSION` is
-    ``1``.
+    The schema version of the doc type, not a revision of the doc (DEC
+    c9bd618f-8cf6-4edf-a759-fd81da4c4919). Must be exactly the class's
+    :attr:`SCHEMA_VERSION`; a different, blank or non-string value is
+    rejected. Defaults to :attr:`SCHEMA_VERSION` on the write path; on
+    read (the ``read`` validation context set by ``parse_frontmatter``)
+    a missing ``version`` key is rejected. Each ``<Type>Frontmatter``
+    redeclares this field with its own ``SCHEMA_VERSION`` as default.
 classification:
     Free-text classification label for the document -- e.g. a security
     classification, a business-confidentiality level, or a
@@ -494,4 +493,15 @@ classification:
 - `update_forward_refs(**localns: 'Any') -> 'None'`
 
 - `validate(value: 'Any') -> 'Self'`
+
+
+## Functions
+
+### `_add_version_to_required(schema: 'dict[str, Any]') -> 'None'`
+
+Append ``version`` to the generated JSON Schema's ``required`` list (feat-307 REQ-007).
+
+A callable, not a dict: pydantic applies a dict ``json_schema_extra`` with
+``schema.update(extra)``, which would replace the generated ``required`` list (and drop, e.g.,
+``SvgFrontmatter``'s ``id``) instead of extending it.
 

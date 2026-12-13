@@ -48,7 +48,6 @@ from ...general.models import ValidateResult, ValidationErrorEntry
 from ...general.tools._path_safety import assert_feat_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import format_text, snippet
 from ...server import mcp
@@ -217,7 +216,6 @@ def create_feat(content: str, id: str | None = None) -> FeatFrontmatter | Valida
             status="planning",
             created=now,
             updated=now,
-            version=CURRENT_SCHEMA_VERSION,
         )
         write_feat_file(target_path, new_frontmatter, content)
         read_feat(

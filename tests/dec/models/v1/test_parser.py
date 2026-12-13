@@ -276,22 +276,24 @@ class TestParseDec(unittest.TestCase):
 
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying DecFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_dec(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_dec(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "dec")
-        self.assertEqual(document.frontmatter.status, "draft")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
 
     def test_related_artifacts_sub_lists_independently_optional(self) -> None:
         """Each of the four sub-lists can be present/absent independently (ACC-002)."""
         text = (
             textwrap.dedent(
                 """\
+                ---
+                version: 1.0.0
+                ---
+
                 # Choose a Document Store
 
                 ## Context and Problem Statement
@@ -334,6 +336,10 @@ class TestParseDec(unittest.TestCase):
         text = (
             textwrap.dedent(
                 """\
+                ---
+                version: 1.0.0
+                ---
+
                 # Choose a Document Store
 
                 ## Context and Problem Statement
@@ -420,6 +426,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """An H2 heading no field claims is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -443,6 +453,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Context and Problem Statement` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Decision Outcome
@@ -458,6 +472,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Decision Outcome` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -473,6 +491,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """`## Decision Outcome` with a bare list in place of the lead paragraph is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -492,6 +514,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A `## Pros and Cons` H2 present with zero options is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -513,6 +539,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """`### Option 1` without `: title` fails the option alias at parse time."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -536,6 +566,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A `## Updates` H2 present with zero entries is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -557,6 +591,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """An `## Updates` entry whose heading carries no lead paragraph is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -580,6 +618,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """Misordering: `## Updates` must come after `## More Information`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -609,6 +651,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """Misordering: `## Related Artifacts` must come before `## Pros and Cons`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -640,6 +686,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """Misordering: `### Consequences` only belongs under `## Decision Outcome`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ### Consequences
@@ -663,6 +713,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """Misordering: `### Confirmation` only belongs under `## Decision Outcome`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ### Confirmation
@@ -693,6 +747,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A duplicated `## Context and Problem Statement` H2 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -716,6 +774,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """Non-blank content before the H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             Some leading prose.
 
             # Choose a Document Store
@@ -737,6 +799,10 @@ class TestParseDecStructuralViolations(unittest.TestCase):
         """A second H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Choose a Document Store
 
             ## Context and Problem Statement
@@ -825,6 +891,9 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
     a bullet list, and a fenced code block after the mandatory lead paragraph.
     """
 
+    #: A minimal frontmatter for the full-parser tests of this class (feat-307: `version` is mandatory on read).
+    _FRONTMATTER = "---\nversion: 1.0.0\n---\n\n"
+
     _DOC = (
         textwrap.dedent(
             """\
@@ -862,7 +931,7 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
     def test_parses_document_with_further_blocks(self) -> None:
         """ACC-001: the full parser accepts the relaxed lead; `statement` holds the first
         paragraph, `further_blocks` the remainder, the H3s their sections."""
-        document = parse_dec(self._DOC)
+        document = parse_dec(self._FRONTMATTER + self._DOC)
 
         outcome = document.body.outcome
         self.assertEqual(outcome.statement.text, "We chose the document store because it meets the latency budget.")
@@ -877,7 +946,7 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
     def test_further_blocks_document_round_trips_and_dumps(self) -> None:
         """ACC-003: the body round-trips byte-exact and `model_dump(mode='json')` carries the extra
         blocks under `outcome.further_blocks.text`."""
-        document = parse_dec(self._DOC)
+        document = parse_dec(self._FRONTMATTER + self._DOC)
 
         self.assertEqual(str(document.body), format_text(self._DOC))
         dump = document.model_dump(mode="json")
@@ -899,7 +968,7 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
         text = self._DOC.replace("```python\np95_ms = 80\n```", "> A quoted block.")
 
         with self.assertRaises(AssertionError):
-            parse_dec(text)
+            parse_dec(self._FRONTMATTER + text)
 
     def test_bare_list_in_place_of_the_lead_is_an_assertion_error(self) -> None:
         """ACC-002: a bare list in place of the lead paragraph is rejected end to end."""
@@ -918,7 +987,7 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
         )
 
         with self.assertRaises(AssertionError):
-            parse_dec(text)
+            parse_dec(self._FRONTMATTER + text)
 
     def test_empty_outcome_body_is_an_assertion_error(self) -> None:
         """ACC-002: an empty `## Decision Outcome` body (no lead paragraph at all) is rejected end
@@ -946,7 +1015,7 @@ class TestParseDecOutcomeBlocks(unittest.TestCase):
         )
 
         with self.assertRaises(AssertionError):
-            parse_dec(text)
+            parse_dec(self._FRONTMATTER + text)
 
 
 if __name__ == "__main__":

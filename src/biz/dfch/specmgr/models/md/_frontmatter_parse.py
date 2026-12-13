@@ -57,6 +57,8 @@ import yaml.error
 from pydantic import BaseModel, ValidationError
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
+from .frontmatter import READ_CONTEXT_KEY
+
 __all__ = [
     "parse_frontmatter",
     "frontmatter_opening_line",
@@ -287,7 +289,10 @@ def parse_frontmatter(
         The concrete frontmatter model to validate the parsed metadata against (a
         ``MarkdownFrontmatter`` subclass for every whole-body domain, or UC v1's own
         ``UseCaseFrontmatter`` -- both plain
-        ``pydantic.BaseModel`` subclasses with no shared base).
+        ``pydantic.BaseModel`` subclasses with no shared base). Validated with the ``read``
+        validation context (:data:`~biz.dfch.specmgr.models.md.frontmatter.READ_CONTEXT_KEY`),
+        so a ``MarkdownFrontmatter`` rejects a missing ``version`` key (feat-307 REQ-002);
+        ``UseCaseFrontmatter`` ignores the context.
     domain:
         The short domain code (e.g. ``"tsk"``, ``"req"``) named in the enriched
         ``pydantic.ValidationError`` message.
@@ -324,7 +329,7 @@ def parse_frontmatter(
 
     metadata = post.metadata if stringify_metadata is None else stringify_metadata(post.metadata)
     try:
-        fm = frontmatter_cls.model_validate(metadata)
+        fm = frontmatter_cls.model_validate(metadata, context={READ_CONTEXT_KEY: True})
     except ValidationError as error:
         raise enrich_frontmatter_validation_error(text, error, domain=domain) from error
 

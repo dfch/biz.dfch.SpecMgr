@@ -51,7 +51,6 @@ import re
 
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, validate_id
 from ...general.tools._timestamps import now_timestamp
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ..models.v1 import SvgFrontmatter, SvgTitleError
 from ..models.v1._block import insert_title_edit, locate, render_block
 from ..models.v1._errors import describe, reported_lines
@@ -145,7 +144,6 @@ def provisional_frontmatter(id_: str, status: str | None, classification: str | 
         classification=classification,
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     return result
 
@@ -373,6 +371,5 @@ def validate_body(content: str) -> None:
         status="draft",
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     compose_document(body, placeholder, line_map=line_map)

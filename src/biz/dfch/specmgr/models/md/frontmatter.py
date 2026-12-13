@@ -39,13 +39,33 @@ no-dependency invariant (DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae).
 from __future__ import annotations
 
 import re
+from typing import Any, ClassVar
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
-from ._util import CURRENT_SCHEMA_VERSION, blank_to_none, default_if_blank, validate_schema_version
+from ._util import blank_to_none, default_if_blank, version_mismatch_message, version_missing_message
 
 #: Default ``status`` value when omitted or blank/``None``.
 DEFAULT_STATUS = "draft"
+
+#: The validation-context key that marks a frontmatter as *read* from a document
+#: (``_frontmatter_parse.parse_frontmatter`` sets it); on read, a missing ``version`` key is an
+#: error, while keyword construction on the write path takes the default (feat-307 REQ-002).
+READ_CONTEXT_KEY = "read"
+
+
+def _add_version_to_required(schema: dict[str, Any]) -> None:
+    """Append ``version`` to the generated JSON Schema's ``required`` list (feat-307 REQ-007).
+
+    A callable, not a dict: pydantic applies a dict ``json_schema_extra`` with
+    ``schema.update(extra)``, which would replace the generated ``required`` list (and drop, e.g.,
+    ``SvgFrontmatter``'s ``id``) instead of extending it.
+    """
+    required = schema.setdefault("required", [])
+    assert isinstance(required, list), type(required)
+    if "version" not in required:
+        required.append("version")
+
 
 #: The date+time variant accepted for ``created``/``updated`` (feat-146,
 #: DEC 8c889262-152b-4b8e-ae2c-75371f7a9edf): ``yyyy-MM-dd`` + (``T`` or
@@ -112,14 +132,13 @@ class MarkdownFrontmatter(BaseModel):
         document types may have different valid status vocabularies, and a
         subclass is free to add its own stricter validator.
     version:
-        The ``models.md`` schema major.minor.patch version this document's
-        frontmatter was written with. Defaults to
-        :data:`biz.dfch.specmgr.models.md._util.CURRENT_SCHEMA_VERSION`.
-        Must share this package's major component -- a
-        ``MarkdownFrontmatter`` (or subclass) never accepts a ``"2.x.x"``
-        value while ``models.md``'s
-        :data:`biz.dfch.specmgr.models.md._util.SCHEMA_MAJOR_VERSION` is
-        ``1``.
+        The schema version of the doc type, not a revision of the doc (DEC
+        c9bd618f-8cf6-4edf-a759-fd81da4c4919). Must be exactly the class's
+        :attr:`SCHEMA_VERSION`; a different, blank or non-string value is
+        rejected. Defaults to :attr:`SCHEMA_VERSION` on the write path; on
+        read (the ``read`` validation context set by ``parse_frontmatter``)
+        a missing ``version`` key is rejected. Each ``<Type>Frontmatter``
+        redeclares this field with its own ``SCHEMA_VERSION`` as default.
     classification:
         Free-text classification label for the document -- e.g. a security
         classification, a business-confidentiality level, or a
@@ -130,12 +149,19 @@ class MarkdownFrontmatter(BaseModel):
         input normalizes to ``None``, same as ``created``/``updated``.
     """
 
+    #: The schema version of this frontmatter's doc type (DEC c9bd618f). Each
+    #: ``<Type>Frontmatter`` overrides it with the value derived from its own
+    #: ``SCHEMA_COMMENT_VERSION`` and redeclares ``version`` with it as default.
+    SCHEMA_VERSION: ClassVar[str] = "1.0.0"
+
+    model_config = ConfigDict(json_schema_extra=_add_version_to_required)
+
     id: str | None = None
     type: str
     created: str | None = Field(default=None, json_schema_extra={"pattern": _DATE_TIME_PATTERN.pattern})
     updated: str | None = Field(default=None, json_schema_extra={"pattern": _DATE_TIME_PATTERN.pattern})
     status: str = DEFAULT_STATUS
-    version: str = CURRENT_SCHEMA_VERSION
+    version: str = SCHEMA_VERSION
     classification: str | None = None
 
     @field_validator("type")
@@ -145,10 +171,31 @@ class MarkdownFrontmatter(BaseModel):
             raise ValueError("type must not be blank")
         return value
 
-    @field_validator("version")
+    @model_validator(mode="before")
     @classmethod
-    def _validate_version(cls, value: str) -> str:
-        return validate_schema_version(value)
+    def _require_version_on_read(cls, data: Any, info: ValidationInfo) -> Any:
+        """Reject a frontmatter read from a document without a ``version`` key (feat-307 REQ-002).
+
+        Runs only with the ``read`` validation context, which ``parse_frontmatter`` sets; keyword
+        construction on the write path has no context and takes :attr:`SCHEMA_VERSION`.
+        """
+        context = info.context
+        if isinstance(context, dict) and context.get(READ_CONTEXT_KEY) and isinstance(data, dict):
+            if "version" not in data:
+                raise ValueError(version_missing_message(cls.SCHEMA_VERSION))
+        return data
+
+    @field_validator("version", mode="before")
+    @classmethod
+    def _validate_version(cls, value: object) -> object:
+        """Require exactly :attr:`SCHEMA_VERSION` (feat-307 REQ-002).
+
+        ``mode="before"`` so a blank (``None``) or non-string value gets the version message, not
+        pydantic's generic string type error.
+        """
+        if not (isinstance(value, str) and value == cls.SCHEMA_VERSION):
+            raise ValueError(version_mismatch_message(cls.SCHEMA_VERSION, value))
+        return value
 
     @field_validator("status", mode="before")
     @classmethod

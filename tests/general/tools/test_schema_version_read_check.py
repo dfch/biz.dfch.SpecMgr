@@ -1,0 +1,360 @@
+# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published
+# by the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+"""The strict ``version`` read check on every channel (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919).
+
+- ACC-002: for each of the 15 doc types, on the EN path and on a language variant path (``de``; ``feat`` is always
+  English), a stored document whose frontmatter ``version`` is wrong (``1.0.1``; the other major), blank, not a
+  string (``2``) or missing gives ``valid=False`` from ``validate(full=True)`` (EN), a ``ValidateResult`` from
+  ``parse_<type>``, a ``ParseFailureResult`` from ``get_<type>`` and from ``update``/``edit``/``set_status``/
+  ``set_classification`` (nothing written), exit 1 from ``specmgr lint``, a failed row counted in ``error_count``
+  from ``list_<type>`` (byte-identical to the ``get_<type>`` error; for ``feat`` the tier-1 row of the dirty stage),
+  ``parseable=False`` from ``list_languages`` and an ``unparseable`` finding from ``check_translation_drift``. The
+  frontmatter returned by a write tool that passes no ``version`` keyword carries the type's ``SCHEMA_VERSION``.
+- ACC-003: the error message parts, the 300-character cap of ``validate(full=True)``/``parse_sysrs`` (the worst of
+  the 15 types) for a 5-, 10- and 200-character found value and one with a line break, the uncapped message of
+  ``get_sysrs``/``update``/``set_classification``, the complete missing-key message on every channel, and the path in
+  every result that knows it.
+"""
+
+from __future__ import annotations
+
+import importlib
+import re
+import shutil
+import tempfile
+import unittest
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+from typer.testing import CliRunner
+
+from biz.dfch.specmgr.cli import app
+from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
+from biz.dfch.specmgr.general.models import ParseFailureResult, ValidateResult
+from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from biz.dfch.specmgr.general.tools._status_fsm import _STATUS_TRANSITIONS_BY_TYPE
+from biz.dfch.specmgr.general.tools.check_translation_drift import check_translation_drift
+from biz.dfch.specmgr.general.tools.edit import edit
+from biz.dfch.specmgr.general.tools.list_languages import list_languages
+from biz.dfch.specmgr.general.tools.set_classification import set_classification
+from biz.dfch.specmgr.general.tools.set_status import set_status
+from biz.dfch.specmgr.general.tools.update import update
+from biz.dfch.specmgr.general.tools.validate import validate
+from biz.dfch.specmgr.models.md._util import version_mismatch_message, version_missing_message
+from biz.dfch.specmgr.sysrs.tools.create_sysrs import create_sysrs
+from biz.dfch.specmgr.sysrs.tools.get_sysrs import get_sysrs
+from biz.dfch.specmgr.sysrs.tools.parse_sysrs import parse_sysrs
+
+from ...svg.models.v1._fixtures import PLAIN_BODY
+from .test_i18n_all_domains import translate
+
+#: The doc types whose model package is ``v2``; every other doc type is ``v1``.
+_V2_TYPES = frozenset({"uc", "qa"})
+
+#: The variant language of the matrix.
+_VARIANT = "de"
+
+#: The text a value-case validator message carries up to (and including) ``Found ``.
+_MISMATCH_PREFIX = (
+    "must be {expected!r}, the type's schema version, not a doc revision; fix only this line by hand. Found "
+)
+
+_VERSION_LINE = re.compile(r"^version:[^\n]*\n", re.M)
+
+
+def _expected(doc_type: str) -> str:
+    """The ``SCHEMA_VERSION`` of ``doc_type``."""
+    result = "2.0.0" if doc_type in _V2_TYPES else "1.0.0"
+    return result
+
+
+def _cases(doc_type: str) -> list[tuple[str, str | None]]:
+    """``(case, replacement version line)``; ``None`` removes the line (the missing-key case)."""
+    other_major = "1.0.0" if doc_type in _V2_TYPES else "2.0.0"
+    result = [
+        ("wrong", "version: 1.0.1\n"),
+        ("other-major", f"version: {other_major}\n"),
+        ("blank", "version:\n"),
+        ("non-string", "version: 2\n"),
+        ("missing", None),
+    ]
+    return result
+
+
+def _tool(doc_type: str, name: str) -> Callable[..., Any]:
+    """The ``<name>_<type>`` tool function."""
+    module = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools.{name}_{doc_type}")
+    result = getattr(module, f"{name}_{doc_type}")
+    return result
+
+
+def _reset_caches() -> None:
+    for doc_type in WHOLE_BODY_DOMAINS:
+        module = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools._cache")
+        getattr(module, f"reset_{doc_type}_cache")()
+    importlib.import_module("biz.dfch.specmgr.feat.tools._cache").reset_feat_dirty_cache()
+
+
+def _body(doc_type: str) -> str:
+    """The EN body a document is created with: the packaged template's body (``svg``: a plain SVG body)."""
+    if doc_type == "svg":
+        return PLAIN_BODY
+    text = read_packaged_text(doc_type, "template")
+    result = text.split("\n---\n", 1)[1].lstrip("\n")
+    return result
+
+
+def _variant_body(doc_type: str) -> str:
+    """The ``de`` variant body (``svg``: a translated title)."""
+    if doc_type == "svg":
+        return PLAIN_BODY.replace("Order flow", "Bestellablauf")
+    result = translate(_body(doc_type), _VARIANT)
+    return result
+
+
+def _edit_old_str(doc_type: str, body: str) -> str:
+    """A substring of ``body`` that ``edit`` would match (its first heading line; ``svg``: the root title)."""
+    if doc_type == "svg":
+        return "<title>"
+    result = next(line for line in body.splitlines() if line.startswith("# "))
+    return result
+
+
+class _TempRootsTestCase(unittest.TestCase):
+    """A temporary docs root and feature root per test, with every read cache reset around it."""
+
+    def setUp(self) -> None:
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.docs_root = root / "docs"
+        self.feat_root = root / "feat"
+        self.docs_root.mkdir()
+        self.feat_root.mkdir()
+        env = {DOCS_DIR_ENV_VAR: str(self.docs_root), FEAT_DIR_ENV_VAR: str(self.feat_root)}
+        self.enterContext(mock.patch.dict("os.environ", env))
+        _reset_caches()
+        self.addCleanup(_reset_caches)
+
+    def stored_path(self, doc_type: str, doc_id: str, language: str = "en") -> Path:
+        """The stored file of ``doc_id`` in ``language``."""
+        if doc_type == "feat":
+            return self.feat_root / doc_id / "README.md"
+        (result,) = [
+            path for path in (self.docs_root / doc_type / language).rglob("*") if path.name.startswith(f"{doc_id}-")
+        ]
+        return result
+
+
+class TestVersionReadCheckOnEveryChannel(_TempRootsTestCase):
+    """ACC-002 over the 15 doc types (one generated test method per type)."""
+
+    def _seed(self, doc_type: str) -> str:
+        """Create the EN document (and, except for ``feat``, its ``de`` variant) through the tools; return the id."""
+        create = _tool(doc_type, "create")
+        created = create(_body(doc_type))
+        self.assertNotIsInstance(created, ValidateResult, created)
+        # A write tool builds the frontmatter without a `version` keyword: it carries the type's SCHEMA_VERSION.
+        self.assertEqual(created.version, _expected(doc_type))
+        if doc_type != "feat":
+            variant = create(_variant_body(doc_type), id=created.id, language=_VARIANT)
+            self.assertNotIsInstance(variant, ValidateResult, variant)
+            self.assertEqual(variant.version, _expected(doc_type))
+        return created.id
+
+    def _corrupt(self, path: Path, line: str | None) -> None:
+        text = path.read_text(encoding="utf-8")
+        new_text, count = _VERSION_LINE.subn(lambda _match: line or "", text, count=1)
+        self.assertEqual(count, 1)
+        path.write_text(new_text, encoding="utf-8")
+
+    def _assert_version_error(self, doc_type: str, case: str, message: str) -> None:
+        if case == "missing":
+            self.assertIn(version_missing_message(_expected(doc_type)), message)
+        else:
+            self.assertIn(_MISMATCH_PREFIX.format(expected=_expected(doc_type)), message)
+
+    def _check(self, doc_type: str, language: str, case: str, line: str | None) -> None:
+        doc_id = self._seed(doc_type)
+        path = self.stored_path(doc_type, doc_id, language)
+        self._corrupt(path, line)
+        before = path.read_bytes()
+        lang = {} if doc_type == "feat" else {"language": language}
+        body = _body(doc_type) if language == "en" else _variant_body(doc_type)
+
+        # validate(full=True) -- the canonical (EN) document text
+        if language == "en":
+            result = validate(type=doc_type, content=before.decode("utf-8"), full=True)
+            self.assertFalse(result.valid)
+            self._assert_version_error(doc_type, case, result.errors[0].message)
+
+        # parse_<type> -- capped ValidateResult
+        result = _tool(doc_type, "parse")(str(path))
+        self.assertIsInstance(result, ValidateResult)
+        self.assertFalse(result.valid)
+        self._assert_version_error(doc_type, case, result.errors[0].message)
+
+        # get_<type> -- uncapped ParseFailureResult with the path
+        got = _tool(doc_type, "get")(doc_id, **lang)
+        self.assertIsInstance(got, ParseFailureResult)
+        self.assertEqual(got.path, str(path.resolve()))
+        self.assertEqual(got.id, doc_id)
+        self._assert_version_error(doc_type, case, got.error)
+
+        # list_<type> -- a failed row counted in error_count, byte-identical to get_<type>
+        listed = _tool(doc_type, "list")(**lang)
+        self.assertEqual(listed.error_count, 1)
+        (failed,) = [row for row in listed.results if row.error is not None]
+        self.assertEqual(failed.error, got.error)
+        self.assertEqual(failed.path, str(path.resolve()))
+
+        # the four mutation tools -- ParseFailureResult, nothing written
+        status = sorted(_STATUS_TRANSITIONS_BY_TYPE[doc_type]["planning" if doc_type == "feat" else _create(doc_type)])
+        mutations: list[Callable[[], Any]] = [
+            lambda: update(id=doc_id, type=doc_type, content=body, **lang),
+            lambda: edit(id=doc_id, type=doc_type, old_str=_edit_old_str(doc_type, body), new_str="x", **lang),
+            lambda: set_status(id=doc_id, type=doc_type, status=status[0], **lang),
+            lambda: set_classification(id=doc_id, type=doc_type, classification="internal", **lang),
+        ]
+        for mutate in mutations:
+            outcome = mutate()
+            self.assertIsInstance(outcome, ParseFailureResult)
+            self.assertEqual(outcome.error, got.error)
+            self.assertEqual(outcome.path, str(path.resolve()))
+            self.assertEqual(path.read_bytes(), before)
+
+        # specmgr lint -- exit 1
+        lint = CliRunner().invoke(app, ["lint", "--type", doc_type, str(path)])
+        self.assertEqual(lint.exit_code, 1, lint.output)
+        self.assertIn("version", lint.output)
+
+        if doc_type == "feat":
+            return
+        # list_languages -- parseable=False for the broken language
+        languages = list_languages(type=doc_type, id=doc_id)
+        (entry,) = [entry for entry in languages.entries if entry.language == language]
+        self.assertFalse(entry.parseable)
+        # check_translation_drift -- an unparseable finding
+        drift = check_translation_drift(type=doc_type, id=doc_id, language=_VARIANT)
+        self.assertIn("unparseable", [finding.kind for finding in drift.structural])
+
+    def _run(self, doc_type: str) -> None:
+        languages = ("en",) if doc_type == "feat" else ("en", _VARIANT)
+        for language in languages:
+            for case, line in _cases(doc_type):
+                with self.subTest(language=language, case=case):
+                    self._reset_roots()
+                    self._check(doc_type, language, case, line)
+
+    def _reset_roots(self) -> None:
+        """Start each sub-case from empty roots and cold caches."""
+        for root in (self.docs_root, self.feat_root):
+            for child in list(root.iterdir()):
+                shutil.rmtree(child)
+        _reset_caches()
+
+
+def _create(doc_type: str) -> str:
+    """The status ``create_<type>`` assigns."""
+    result = {"rsk": "open", "feat": "planning"}.get(doc_type, "draft")
+    return result
+
+
+for _doc_type in WHOLE_BODY_DOMAINS:
+    setattr(
+        TestVersionReadCheckOnEveryChannel,
+        f"test_{_doc_type}",
+        lambda self, doc_type=_doc_type: self._run(doc_type),
+    )
+
+
+class TestVersionMessageUnderTheCap(_TempRootsTestCase):
+    """ACC-003 on ``sysrs``, the type with the longest overhead in front of the validator text."""
+
+    _EXPECTED = "1.0.0"
+
+    def _text(self, line: str | None) -> str:
+        example = read_packaged_text("sysrs", "example")
+        result = _VERSION_LINE.sub(lambda _match: line or "", example, count=1)
+        return result
+
+    def _capped_messages(self, line: str | None) -> list[str]:
+        """The ``validate(full=True)`` and ``parse_sysrs`` messages for a stored text with ``line``."""
+        text = self._text(line)
+        validated = validate(type="sysrs", content=text, full=True)
+        path = self.docs_root / "x.md"
+        path.write_text(text, encoding="utf-8")
+        parsed = parse_sysrs(str(path))
+        self.assertIsInstance(parsed, ValidateResult)
+        result = [validated.errors[0].message, parsed.errors[0].message]
+        for message in result:
+            self.assertLessEqual(len(message), 300 + len("... (truncated)"))
+            if line is not None:
+                self.assertIn("frontmatter block, field 'version' (document line", message)
+        return result
+
+    def test_short_found_values_survive_the_cap_in_full(self) -> None:
+        for found in ("1.0.1", "1.0.12345x"):
+            with self.subTest(found=found):
+                for message in self._capped_messages(f"version: '{found}'\n"):
+                    self.assertIn(version_mismatch_message(self._EXPECTED, found), message)
+
+    def test_long_and_multiline_found_values_keep_the_expected_value_and_fix(self) -> None:
+        for line in (f"version: '{'x' * 200}'\n", 'version: "1.0\\n1"\n'):
+            with self.subTest(line=line[:20]):
+                for message in self._capped_messages(line):
+                    self.assertIn(_MISMATCH_PREFIX.format(expected=self._EXPECTED), message)
+                    self.assertNotIn("Found '1.0 1'", message)
+                    self.assertIn("sysrs", message)
+
+    def test_missing_key_message_is_complete_under_the_cap(self) -> None:
+        for message in self._capped_messages(None):
+            self.assertIn(f"sysrs frontmatter block: Value error, {version_missing_message(self._EXPECTED)}", message)
+
+    def test_uncapped_channels_carry_the_full_message_and_the_path(self) -> None:
+        cases = {
+            "long": (f"version: '{'x' * 200}'\n", version_mismatch_message(self._EXPECTED, "x" * 200)),
+            "line break": ('version: "1.0\\n1"\n', version_mismatch_message(self._EXPECTED, "1.0\n1")),
+            "missing": (None, version_missing_message(self._EXPECTED)),
+        }
+        for name, (line, full) in cases.items():
+            with self.subTest(case=name):
+                created = create_sysrs(_body("sysrs"))
+                path = self.stored_path("sysrs", created.id)
+                text = _VERSION_LINE.sub(lambda _match: line or "", path.read_text(encoding="utf-8"), count=1)
+                path.write_text(text, encoding="utf-8")
+                results = [
+                    get_sysrs(created.id),
+                    update(id=created.id, type="sysrs", content=_body("sysrs")),
+                    set_classification(id=created.id, type="sysrs", classification="internal"),
+                ]
+                for result in results:
+                    self.assertIsInstance(result, ParseFailureResult)
+                    self.assertIn(full, result.error)
+                    self.assertEqual(result.path, str(path.resolve()))
+                    if name == "long":
+                        self.assertGreater(len(result.error), 300)
+                    if line is not None:
+                        self.assertIn("sysrs frontmatter block, field 'version' (document line", result.error)
+                    self.assertNotIn("\n1'", result.error)  # the found value stays on one line (`!r`)
+
+
+if __name__ == "__main__":
+    unittest.main()

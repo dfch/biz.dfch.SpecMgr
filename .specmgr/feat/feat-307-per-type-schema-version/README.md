@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
-status: planning
+status: progress
 type: feat
-updated: '2026-12-13T22:59:36.000+01:00'
+updated: '2026-12-13T23:53:39.120+01:00'
 version: 1.0.0
 ---
 
@@ -104,15 +104,15 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 #### Phase 100: Per-Type Schema Version, Read Check and Repository Data
 
-- [ ] Task 100.100: Write a narrow DEC that amends only DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29: `version` is the per-type schema version derived from `SCHEMA_COMMENT_VERSION`, must match exactly and be present on read, is always written correctly by SpecMgr (default and override on the write path), is published as `const` and `required` in the schemas, and is not migrated automatically (hand repair; no migration tool in scope). It is also the recorded decision for the re-pinned parse-perf corpus and goldens, accepted before Task 100.135 re-records them. Implementation details (error message wording, the repair-workflow exception, the svg hand-fix) stay in this plan. Add one Updates entry each to DEC bc5e18ad, DEC 3c744957-494c-4afe-8490-f28c867357d7 and DEC e369ee2e-3353-4f92-991c-6367d76d832e (whose "`version` (semver, starts at `1.0.0`)" wording the new DEC clarifies) that only points to the new DEC (their decision text does not change). DEC bbf412a7-965e-4435-8669-c338407d73b7 is cited as background only and is not changed.
-- [ ] Task 100.110: Add `schema_version_from_token()`; move svg's `SCHEMA_COMMENT_VERSION` into `svg/models/v1/_util.py`, imported by `document.py` and re-exported from `svg/models/v1/__init__.py`; remove `CURRENT_SCHEMA_VERSION`/`SCHEMA_MAJOR_VERSION`/`validate_schema_version()` and their imports in `models/md/__init__.py`, `models/md/frontmatter.py` and the tests.
-- [ ] Task 100.115: Remove the explicit `version=` from the 15 create tools (13 with the EN path and `_create_variant`, `create_feat`, `svg/tools/create_svg.py:146`), `adopt_svg` and `svg/tools/_content.py` (both sites).
-- [ ] Task 100.120: Add `SCHEMA_VERSION` and the redeclared `version` field (default and `const`) to the 15 `<Type>Frontmatter` classes; give the base class `SCHEMA_VERSION = "1.0.0"`; make the base validator a `mode="before"` validator that compares with `cls.SCHEMA_VERSION`; add the read-context missing-key `model_validator` to the base and pass the context from `parse_frontmatter`; add `version` to each schema's `required` with a callable `json_schema_extra` that appends to the generated list (svg keeps `id`); update `whitelist.py` if a validator name changes or vulture reports the new one.
-- [ ] Task 100.130: Write the two error messages of REQ-003 (wrong/blank/non-string value and missing key; no doc type, expected value and fix first, found value `!r` last); pin ACC-003 in a test (capped: `parse_sysrs` and `validate(full=True)` with a 5-, a 10- and a 200-character found value and one with a line break; uncapped: the full message in the `ParseFailureResult` of `get_sysrs` and `update`/`set_classification`), and verify that the tool wrappers add the path.
-- [ ] Task 100.135: Repair this repository's data by hand: add `version` to every doc, packaged template/example, test fixture and inline test doc of any doc type whose frontmatter has no `version` key (except the tests that assert the missing-key error); the 4 packaged uc/qa templates and examples, the 5 QA docs under `docs/qa/en/`, the uc/qa test fixtures (deliberately broken ones included, so they keep failing for their intended reason), the uc/qa assertions and broken fixtures of `evals/agent-test/plans/`, and the inline test docs and `"1.0.0"` literals found by the `git grep` of the Design Notes (`-- tests evals`); re-pin the parse-perf corpus hash and goldens and any other affected golden; run `specmgr lint --all`.
-- [ ] Task 100.137: Rewrite the existing version tests to the exact-match rule: `test_version_accepts_matching_major_with_different_minor_patch` in the 14 domain `test_frontmatter.py` modules and its uc counterpart (`tests/uc/models/v2/test_frontmatter.py:98-103`), `tests/qa/models/v2/test_frontmatter.py:67`, `tests/models/md/test_frontmatter.py:56-71`, and `test_version_defaults_to_current_schema_version` in `tests/models/md/test_frontmatter.py` and its 15 per-domain copies (now: the default equals the type's `SCHEMA_VERSION`).
-- [ ] Task 100.140: Tests per doc type for ACC-001 to ACC-003 and ACC-006, on EN and variant paths, including `list_<type>`, `list_languages`, `check_translation_drift` and the blank, non-string and missing-`version`-key cases of ACC-002.
-- [ ] Task 100.150: Regenerate the JSON schemas and their packaged copies (`specmgr schema`), `docs/api/` and `docs/GENERATED.md` (`specmgr docs`) for the Phase 100 model and docstring changes, so the phase-end commit passes the pre-commit hooks.
+- [x] Task 100.100: Write a narrow DEC that amends only DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29: `version` is the per-type schema version derived from `SCHEMA_COMMENT_VERSION`, must match exactly and be present on read, is always written correctly by SpecMgr (default and override on the write path), is published as `const` and `required` in the schemas, and is not migrated automatically (hand repair; no migration tool in scope). It is also the recorded decision for the re-pinned parse-perf corpus and goldens, accepted before Task 100.135 re-records them. Implementation details (error message wording, the repair-workflow exception, the svg hand-fix) stay in this plan. Add one Updates entry each to DEC bc5e18ad, DEC 3c744957-494c-4afe-8490-f28c867357d7 and DEC e369ee2e-3353-4f92-991c-6367d76d832e (whose "`version` (semver, starts at `1.0.0`)" wording the new DEC clarifies) that only points to the new DEC (their decision text does not change). DEC bbf412a7-965e-4435-8669-c338407d73b7 is cited as background only and is not changed.
+- [x] Task 100.110: Add `schema_version_from_token()`; move svg's `SCHEMA_COMMENT_VERSION` into `svg/models/v1/_util.py`, imported by `document.py` and re-exported from `svg/models/v1/__init__.py`; remove `CURRENT_SCHEMA_VERSION`/`SCHEMA_MAJOR_VERSION`/`validate_schema_version()` and their imports in `models/md/__init__.py`, `models/md/frontmatter.py` and the tests.
+- [x] Task 100.115: Remove the explicit `version=` from the 15 create tools (13 with the EN path and `_create_variant`, `create_feat`, `svg/tools/create_svg.py:146`), `adopt_svg` and `svg/tools/_content.py` (both sites).
+- [x] Task 100.120: Add `SCHEMA_VERSION` and the redeclared `version` field (default and `const`) to the 15 `<Type>Frontmatter` classes; give the base class `SCHEMA_VERSION = "1.0.0"`; make the base validator a `mode="before"` validator that compares with `cls.SCHEMA_VERSION`; add the read-context missing-key `model_validator` to the base and pass the context from `parse_frontmatter`; add `version` to each schema's `required` with a callable `json_schema_extra` that appends to the generated list (svg keeps `id`); update `whitelist.py` if a validator name changes or vulture reports the new one.
+- [x] Task 100.130: Write the two error messages of REQ-003 (wrong/blank/non-string value and missing key; no doc type, expected value and fix first, found value `!r` last); pin ACC-003 in a test (capped: `parse_sysrs` and `validate(full=True)` with a 5-, a 10- and a 200-character found value and one with a line break; uncapped: the full message in the `ParseFailureResult` of `get_sysrs` and `update`/`set_classification`), and verify that the tool wrappers add the path.
+- [x] Task 100.135: Repair this repository's data by hand: add `version` to every doc, packaged template/example, test fixture and inline test doc of any doc type whose frontmatter has no `version` key (except the tests that assert the missing-key error); the 4 packaged uc/qa templates and examples, the 5 QA docs under `docs/qa/en/`, the uc/qa test fixtures (deliberately broken ones included, so they keep failing for their intended reason), the uc/qa assertions and broken fixtures of `evals/agent-test/plans/`, and the inline test docs and `"1.0.0"` literals found by the `git grep` of the Design Notes (`-- tests evals`); re-pin the parse-perf corpus hash and goldens and any other affected golden; run `specmgr lint --all`.
+- [x] Task 100.137: Rewrite the existing version tests to the exact-match rule: `test_version_accepts_matching_major_with_different_minor_patch` in the 14 domain `test_frontmatter.py` modules and its uc counterpart (`tests/uc/models/v2/test_frontmatter.py:98-103`), `tests/qa/models/v2/test_frontmatter.py:67`, `tests/models/md/test_frontmatter.py:56-71`, and `test_version_defaults_to_current_schema_version` in `tests/models/md/test_frontmatter.py` and its 15 per-domain copies (now: the default equals the type's `SCHEMA_VERSION`).
+- [x] Task 100.140: Tests per doc type for ACC-001 to ACC-003 and ACC-006, on EN and variant paths, including `list_<type>`, `list_languages`, `check_translation_drift` and the blank, non-string and missing-`version`-key cases of ACC-002.
+- [x] Task 100.150: Regenerate the JSON schemas and their packaged copies (`specmgr schema`), `docs/api/` and `docs/GENERATED.md` (`specmgr docs`) for the Phase 100 model and docstring changes, so the phase-end commit passes the pre-commit hooks.
 
 #### Phase 110: Write Override and Repair Workflow
 
@@ -130,7 +130,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Current Status
 
-**As of 2026-12-13**: Planning. The plan was refined after four `feat-refiner` reviews; nothing is implemented.
+**As of 2026-12-13**: In progress. Phase 100 is implemented (not committed): DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 is accepted, every doc type has its `SCHEMA_VERSION` and the strict read check, the repository data is repaired, and the schemas and API docs are regenerated. Phase 110 (write override, repair workflow texts) and Phase 120 (docs, CHANGELOG, final gate) are open.
 
 ### Blockers
 
@@ -139,6 +139,16 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:52:54.000Z - Phase 100 implemented
+
+Phase 100 is implemented (Tasks 100.100 to 100.150):
+- DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 ("Per-type frontmatter schema version, exact on read, mandatory, written by SpecMgr") is accepted and amends only DEC bc5e18ad; DEC bc5e18ad, DEC 3c744957 and DEC e369ee2e each have one pointer-only Updates entry.
+- `models/md/_util.py` has `schema_version_from_token()` (re-exported from `models.md`) and the two message builders `version_mismatch_message()`/`version_missing_message()`; `CURRENT_SCHEMA_VERSION`, `SCHEMA_MAJOR_VERSION` and `validate_schema_version()` are removed with every importer. svg's `SCHEMA_COMMENT_VERSION` moved to the new `svg/models/v1/_util.py`.
+- `MarkdownFrontmatter` has `SCHEMA_VERSION = "1.0.0"`, a `mode="before"` `_validate_version` that requires exactly `cls.SCHEMA_VERSION`, the read-context `model_validator` `_require_version_on_read` (context `{"read": True}`, set by `parse_frontmatter`), and a callable `json_schema_extra` that appends `version` to `required`. The 15 `<Type>Frontmatter` classes have `SCHEMA_VERSION` and redeclare `version` with default and `const`. No create tool, `adopt_svg` or `svg/tools/_content.py` passes `version`.
+- Data repaired by hand: the 4 packaged uc/qa templates/examples, the 5 QA docs, the uc/qa fixtures (parse-perf, uc-diagrams, reference-graphs, the 2 broken eval fixtures), the 3 uc/qa reference copies under `.specmgr/feat/` (a test reads one), the uc/qa assertions of `evals/agent-test/plans/{uc,qa,i18n}.toml`, and the inline test docs; the parse-perf `MANIFEST.json` hashes and the 8 uc/qa model goldens are re-pinned under DEC c9bd618f (only `fixture_sha256` and `model_dump_sha256` changed; the error golden is unchanged).
+- New tests: `tests/models/md/test_schema_version.py` (ACC-001, ACC-006, the schema `const`/`required`) and `tests/general/tools/test_schema_version_read_check.py` (ACC-002 on every channel for the 15 types, EN and `de` variant, wrong/other-major/blank/non-string/missing; ACC-003 on `sysrs`). The existing version tests are rewritten to the exact-match rule.
+- `specmgr schema` (docs and the 15 packaged copies), `specmgr docs` regenerated; `docs/MCP.md` and the harness bundle have no drift.
 
 #### 2026-12-13 21:59:36.000Z - Plan refined a fourth time
 
@@ -184,6 +194,15 @@ The feature was created from GitHub issue #307.
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 22:52:54.000Z - Phase 100 implementation choices
+
+- **Wrong-value message** (validator text, after pydantic's `Value error, `): `must be '<expected>', the type's schema version, not a doc revision; fix only this line by hand. Found <found!r>`. On `validate(type="sysrs", full=True)` and `parse_sysrs` a found value of up to 10 characters survives the cap; the cap cuts only the `input_value` echo.
+- **Missing-key message**: `version is mandatory: add version: '<expected>' (the type's schema version, not a doc revision) by hand; change nothing else`. It starts with `version` (the plan draft started with `mandatory:`), because the model-level error names no field. It fits the cap in full.
+- **A document without a frontmatter block** has no `version` key and is rejected on read, like a block without the key (the read-context validator sees empty metadata). The former `test_defaults_frontmatter_when_absent` tests now assert this rejection, and the parser tests that passed body-only text to `parse_<type>` got a minimal frontmatter block. Body-only validation (`validate(full=False)`, the create tools) does not read a frontmatter and is unchanged.
+- **Order of frontmatter errors**: the missing-key check is a `mode="before"` model validator, so it runs before the field validators; a frontmatter without `version` and with another bad field reports only the missing key first.
+- **Helper names**: `schema_version_from_token()` is re-exported from `biz.dfch.specmgr.models.md`; the message builders stay private in `models/md/_util.py`; the read-context key is `READ_CONTEXT_KEY = "read"` in `models/md/frontmatter.py`; the `required` hook is `_add_version_to_required`, set once in `MarkdownFrontmatter.model_config` and inherited by the 15 subclasses; `whitelist.py` lists `_._require_version_on_read`.
+- **Left unchanged**: the `mdformat` tests' inline frontmatter inputs (formatter input, never read through a model), and `tests/fixtures/parse-perf/feat-m-1.mdtxt`, a frozen corpus document whose prose mentions `CURRENT_SCHEMA_VERSION` (not a module; a plain `git grep` over `tests` lists it).
 
 #### 2026-12-13 21:59:36.000Z - Fourth refinement choices
 

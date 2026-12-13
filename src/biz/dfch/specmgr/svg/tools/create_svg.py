@@ -45,7 +45,6 @@ from ...general.tools._doc_paths import new_variant_path, sharded_doc_path, slug
 from ...general.tools._path_safety import DEFAULT_LANGUAGE
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import snippet
 from ...server import mcp
@@ -143,7 +142,6 @@ def create_svg(
         status=_CREATE_STATUS,
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     try:
         with wrap_tool_errors(domain=SVG_TYPE_NAME, tool="create_svg", channel=BODY_CHANNEL):

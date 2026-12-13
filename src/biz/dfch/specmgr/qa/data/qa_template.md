@@ -4,7 +4,7 @@ id: deaddead-cafe-cafe-cafe-deaddeadcafe
 status: draft
 type: qa
 updated: '2025-09-20T17:29:44.902Z'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Level 1 Heading is the Title of the Q&A Document
