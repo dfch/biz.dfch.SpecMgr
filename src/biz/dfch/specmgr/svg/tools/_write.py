@@ -103,7 +103,8 @@ def frontmatter_text(frontmatter_: SvgFrontmatter) -> str:
     """
     assert isinstance(frontmatter_, SvgFrontmatter), type(frontmatter_)
 
-    post = frontmatter.Post(content="", **frontmatter_.model_dump())
+    # The type's schema version is always written, whatever the object holds (feat-307, DEC c9bd618f).
+    post = frontmatter.Post(content="", **(frontmatter_.model_dump() | {"version": SvgFrontmatter.SCHEMA_VERSION}))
     result = frontmatter.dumps(post).strip()
     return result
 
@@ -175,6 +176,7 @@ def compose_document(
     with reported_lines(body_map.then(edit)):
         doc = parse_svg(text)
     assert doc.frontmatter.id == frontmatter_.id, (doc.frontmatter.id, frontmatter_.id)
+    assert doc.frontmatter.version == SvgFrontmatter.SCHEMA_VERSION, doc.frontmatter.version
     result = (text, doc)
     return result
 

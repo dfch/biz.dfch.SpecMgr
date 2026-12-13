@@ -91,7 +91,8 @@ class TestUpdateReqPrompt(unittest.TestCase):
             "Do not write raw markdown yourself beyond the body content you pass to `update`, and every change "
             "to the document goes through the specmgr MCP tools listed below -- with one exception: the "
             '"Legacy `## Level` value recovery" block in step 1 repairs a document that fails to parse with '
-            "the host's own file-read/file-write tools and leaves its frontmatter block byte-for-byte unchanged.",
+            "the host's own file-read/file-write tools and leaves its frontmatter block byte-for-byte unchanged, "
+            "except its `version:` line (see step 1).",
             flat,
         )
 

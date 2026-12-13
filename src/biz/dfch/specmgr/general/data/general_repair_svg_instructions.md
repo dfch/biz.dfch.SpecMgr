@@ -13,13 +13,26 @@ resource). Decide from the `error` of step 1 which part is broken:
   names the lines of every block), or give the other element another `id`;
   change nothing else. In step 4 `content` is the complete raw text of the
   file, with `type="svg"` and `full=True`.
-- **A missing or invalid block** -- the `error` says the file has no
-  specmgr block, or names the specmgr block, its frontmatter or a
+- **Only `version` is wrong or missing** -- check this case before the
+  next one: the `error` names `version` (a wrong, blank or non-string
+  value, or `version is mandatory` for a missing key, although that error
+  names only the frontmatter block). This is the one case where the block
+  is edited by hand: do NOT call `adopt_svg` (its fresh block would reset
+  `status` and `classification`). Repair the raw file with steps 2 to 6:
+  in step 3 set only the `version:` line in the block's frontmatter to the
+  expected value the error names, or add `version: '<expected>'` when the
+  key is missing, and change nothing else in the block or the body. In
+  step 4 `content` is the complete raw text of the file, with `type="svg"`
+  and `full=True`; if `validate` then names another block defect, follow
+  the next case.
+- **A missing or invalid block** -- every other `error` that says the file
+  has no specmgr block, or names the specmgr block, its frontmatter or a
   frontmatter field (a block that holds a child element, a comment or a
   processing instruction, a block larger than its 64 KiB limit, a block
   without a `---` delimited YAML frontmatter, a YAML error, or a wrong
-  `type`/`id`/`version`/`status`/`created`/`updated` value):
-  NEVER write or edit the block by hand. Import the stored file again with
+  `type`/`id`/`status`/`created`/`updated` value):
+  NEVER write or edit the block by hand (the `version` case above is the
+  one exception). Import the stored file again with
   the `adopt_svg` tool instead:
   `adopt_svg(path=<the document's absolute path>, id=<the document's id>)`,
   plus `language=<the variant's language>` when the path lies in a language

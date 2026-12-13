@@ -7,7 +7,8 @@ the body content you pass to `update`, and every change to the document
 goes through the specmgr MCP tools listed below -- with one exception:
 the "Legacy `## Level` value recovery" block in step 1 repairs a document
 that fails to parse with the host's own file-read/file-write tools and
-leaves its frontmatter block byte-for-byte unchanged.
+leaves its frontmatter block byte-for-byte unchanged,
+except its `version:` line (see step 1).
 
 ## 1. Read current state first
 Call `get_req(id)` to load the document's current frontmatter and body.
@@ -29,7 +30,11 @@ one of the four ISO 29148 kinds), do not treat this as a fatal error:
 3. In that raw text, locate the `## Level` value line and replace its
    value with the chosen kind. Leave the frontmatter block byte-for-byte
    unchanged -- `id`, `created`, `status`, `version`, and `updated`
-   included: a repair is not an edit.
+   included: a repair is not an edit. The one exception is `version`, the
+   schema version of the document type (not a revision): when an error
+   names `version` (a wrong, blank or non-string value, or a missing
+   `version` key), set the `version:` line to the expected value the error
+   names, or add `version: '<expected>'` when the key is missing.
 4. Dry-run the repaired text with
    `validate(type="req", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not

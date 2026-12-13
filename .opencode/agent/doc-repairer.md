@@ -87,7 +87,13 @@ read and the write-back must be host-native.
      carries `id="specmgr"`, `adopt_svg` rejects the file: repair the raw
      file with steps 2 to 6 (remove the extra block, keeping the one with
      this document's frontmatter byte-for-byte, or give the other element
-     another `id`). When the `error` says the file has no specmgr block, or
+     another `id`). When the `error` names `version` (a wrong, blank or
+     non-string value, or `version is mandatory` for a missing key, which
+     names only the frontmatter block), do NOT call `adopt_svg`: this is
+     the one case where the block is edited by hand -- continue with step
+     2, and in step 3 set or add only the `version:` line in the block
+     (this keeps `status` and `classification`). Otherwise, when the
+     `error` says the file has no specmgr block, or
      names the specmgr block, its frontmatter or a frontmatter field (a
      block holding an element, a comment or a processing instruction, no
      `---` delimited YAML, a YAML error, a wrong frontmatter value), NEVER
@@ -111,7 +117,11 @@ read and the write-back must be host-native.
    enriched error names (field path, 1-based line, cause/fix hint). Do not
    reformat, rewrap, reorder, or "improve" anything else. Preserve the
    frontmatter `id`/`created`/`status`/`version` fields byte-for-byte, and
-   leave `updated` untouched -- a repair is not an edit. If the hint does
+   leave `updated` untouched -- a repair is not an edit. The one exception
+   is `version`, the schema version of the document type (not a revision):
+   when the error names `version` (a wrong, blank or non-string value, or a
+   missing key), set the `version:` line to the expected value the error
+   names, or add `version: '<expected>'` when it is missing. If the hint does
    not pin down a unique fix, use the `question` tool to ask -- do not
    guess.
 4. **Loop `validate`.** Call the generic `validate` MCP tool with

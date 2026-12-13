@@ -6,14 +6,23 @@ An svg document is one SVG file with two parts: the specmgr block (the
 `<metadata id="specmgr">` element that holds the YAML frontmatter) and the
 body (the file without that block). Follow this sequence exactly. Every
 change to the document goes through the specmgr MCP tools listed below;
-never write the specmgr block yourself.
+never write the specmgr block yourself (the one exception is the
+`version:` line of a block whose `version` is wrong or missing, step 1).
 
 ## 1. Read current state first
 
 Call `get_svg(id)` to load the document's frontmatter, title and `desc`.
 Never assume prior state -- the on-disk file is always the source of truth
 and may have been changed by another tool since you last saw it. If it
-returns a `ParseFailureResult`, the stored file fails to parse. When its
+returns a `ParseFailureResult`, the stored file fails to parse. Check
+the `version` case first: when its `error` names `version` (a wrong, blank
+or non-string value, or `version is mandatory` for a missing key, although
+that error names only the frontmatter block), do not call `adopt_svg` --
+this is the one case where the block is edited by hand. Follow the
+`repair` prompt's raw-file route and set or add only the `version:` line in
+the block to the expected value the error names (`version` is the schema
+version of the document type, not a revision); `status` and
+`classification` are kept. Otherwise, when its
 `error` says the file has no specmgr block (another tool removed it), or
 names the specmgr block, its frontmatter or a frontmatter field (an invalid
 block), the recovery is `adopt_svg(<the result's path>, id=$id)` on the

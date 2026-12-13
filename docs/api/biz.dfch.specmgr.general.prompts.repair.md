@@ -32,7 +32,10 @@ anything, returning the non-raising ``ParseFailureResult`` for a broken
 one instead of writing or raising -- a truly-absent id still raises the
 domain's not-found error -- and nothing is ever written), fixing only
 what the error addresses while preserving the frontmatter
-``id``/``created``/``status``/``version`` byte-for-byte and leaving
+``id``/``created``/``status``/``version`` byte-for-byte (the one exception:
+setting the ``version:`` line to the expected value an error that names
+``version`` gives, or adding it when it is missing -- ``version`` is the
+schema version of the document type, feat-307) and leaving
 ``updated`` untouched (a repair is not an edit), looping the generic
 ``validate(type, content, full=True)`` tool over the full raw text until
 green, writing the repaired text back to the same path via the host's own

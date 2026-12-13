@@ -452,12 +452,24 @@ optimizer (for example `svgo` with its default settings) removes the
 specmgr write puts it back into the canonical form). A file at a shard
 position without a block is a document that fails to parse: `list_svg`
 shows it as a failed row, `get_svg` returns a `ParseFailureResult`, and
-`specmgr lint` fails it (with the pointer `/repair svg <id>`). The recovery
+`specmgr lint` fails it (with the pointer `/repair svg <id>`).
+
+Check one case first: an error that names `version` (a wrong, blank or
+non-string value, or `version is mandatory` for a missing key, although
+that error names only the frontmatter block). `version` is the schema
+version of the document type, not a revision. This is the one case where
+the block is edited by hand: in the raw file, set or add only the
+`version:` line in the block to the expected value the error names, change nothing else, and
+check the file with `validate(type="svg", full=True)` until it passes; do
+not call `adopt_svg`, so `status` and `classification` are kept.
+
+For every other block defect, the recovery
 is to import the file again: call `adopt_svg` with the file's own path and,
 to keep the document's `id`, with the `id` from its file name
 (`<uuid>-<slug>.svg`). The same holds for a block that is invalid (a block
 that holds anything but the frontmatter, a frontmatter that does not
-validate): never write or edit the block by hand; `adopt_svg` with the `id`
+validate): never write or edit the block by hand (except the `version` case
+above); `adopt_svg` with the `id`
 writes a fresh block whenever the stored file does not parse, whatever the
 defect, a body defect included (status `draft`, version `1.0.0`, new
 `created`/`updated`, no `classification`). Note the `status` and the

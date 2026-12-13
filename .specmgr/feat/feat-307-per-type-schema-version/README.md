@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: progress
 type: feat
-updated: '2026-12-13T23:53:39.120+01:00'
+updated: '2026-12-14T00:23:24.000+01:00'
 version: 1.0.0
 ---
 
@@ -116,9 +116,9 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 #### Phase 110: Write Override and Repair Workflow
 
-- [ ] Task 110.100: Override `version` in the 14 markdown `write_<type>_file()` functions and in svg's `frontmatter_text()`, keeping the `compose_document` assertion consistent.
-- [ ] Task 110.115: Update every site of REQ-008: `general_repair_instructions.md`, `general_repair_svg_instructions.md`, `general/prompts/repair.py` (the byte-for-byte text, the description and the `_TYPE_ROUTES` comment), `.opencode/skill/repair/SKILL.md` and `.opencode/agent/doc-repairer.md` (the generic byte-for-byte text and the svg step), `.opencode/command/repair.md`, `req_update_instructions.md`, `prb_update_instructions.md`, the update instructions of dec, feat, gol, qa, rsk, set, sop, sysrs, tsk, txt, uc and vcr (new `repair` step), `svg_rules.md`, `svg_update_instructions.md` (the `version` exception, missing key included, checked before the `adopt_svg` routing), `.opencode/skill/specmgr-svg/SKILL.md`; regenerate the harness bundle, `docs/MCP.md` (`specmgr mcp-docs`, for the changed `repair` prompt description) and, if a docstring changed, `docs/api/`.
-- [ ] Task 110.120: Tests for ACC-004, ACC-005 and ACC-008.
+- [x] Task 110.100: Override `version` in the 14 markdown `write_<type>_file()` functions and in svg's `frontmatter_text()`, keeping the `compose_document` assertion consistent.
+- [x] Task 110.115: Update every site of REQ-008: `general_repair_instructions.md`, `general_repair_svg_instructions.md`, `general/prompts/repair.py` (the byte-for-byte text, the description and the `_TYPE_ROUTES` comment), `.opencode/skill/repair/SKILL.md` and `.opencode/agent/doc-repairer.md` (the generic byte-for-byte text and the svg step), `.opencode/command/repair.md`, `req_update_instructions.md`, `prb_update_instructions.md`, the update instructions of dec, feat, gol, qa, rsk, set, sop, sysrs, tsk, txt, uc and vcr (new `repair` step), `svg_rules.md`, `svg_update_instructions.md` (the `version` exception, missing key included, checked before the `adopt_svg` routing), `.opencode/skill/specmgr-svg/SKILL.md`; regenerate the harness bundle, `docs/MCP.md` (`specmgr mcp-docs`, for the changed `repair` prompt description) and, if a docstring changed, `docs/api/`.
+- [x] Task 110.120: Tests for ACC-004, ACC-005 and ACC-008.
 
 #### Phase 120: Schemas, Documentation and Gate
 
@@ -130,7 +130,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Current Status
 
-**As of 2026-12-13**: In progress. Phase 100 is implemented (not committed): DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 is accepted, every doc type has its `SCHEMA_VERSION` and the strict read check, the repository data is repaired, and the schemas and API docs are regenerated. Phase 110 (write override, repair workflow texts) and Phase 120 (docs, CHANGELOG, final gate) are open.
+**As of 2026-12-14**: In progress. Phase 100 is committed (61b73102). Phase 110 is implemented (not committed): every write path writes the type's `SCHEMA_VERSION`, every REQ-008 workflow text except the two AGENTS.md sites names the `version` exception or the `repair` step, and the harness bundle, `docs/MCP.md` and `docs/api/` are regenerated. Phase 120 (AGENTS.md, docstrings, CHANGELOG, final gate) is open.
 
 ### Blockers
 
@@ -139,6 +139,14 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:23:24.000Z - Phase 110 implemented
+
+Phase 110 is implemented (Tasks 110.100 to 110.120):
+- The 14 markdown `write_<type>_file()` functions write `frontmatter_.model_dump() | {"version": type(frontmatter_).SCHEMA_VERSION}`; svg's `frontmatter_text()` writes `SvgFrontmatter.SCHEMA_VERSION`, and `compose_document` also asserts that the parsed-back `version` is `SCHEMA_VERSION` (it compared only the `id` before).
+- REQ-008 texts: the generic exception (set the `version:` line to the expected value the error names, or add `version: '<expected>'` when the key is missing) in `general_repair_instructions.md` step 3, the `repair` prompt's docstring and description, the `repair` skill, the `doc-repairer` agent, the `/repair` command, and the req/prb recovery flows (preamble and recovery block). The svg hand fix (an error that names `version`, the `version is mandatory` missing-key error included, is fixed by hand and not sent to `adopt_svg`, keeping `status`/`classification`) is checked before the `adopt_svg` route in `general_repair_svg_instructions.md` (a new first-match case; `version` removed from the `adopt_svg` case's field list), the svg routes of the skill and agent, the `/repair` command, the prompt description and `_TYPE_ROUTES` comment, `svg_rules.md` section 7, `svg_update_instructions.md` step 1 and preamble, and the `specmgr-svg` skill. The update instructions of dec, feat, gol, qa, rsk, set, sop, sysrs, tsk, txt, uc and vcr gained a step-1 paragraph that sends a `ParseFailureResult` to the `repair` prompt.
+- Regenerated: the harness bundle, `docs/MCP.md`, `docs/api/biz.dfch.specmgr.general.prompts.repair.md`, `docs/GENERATED.md` (test count).
+- New tests: `tests/general/tools/test_schema_version_write.py` (ACC-004 on disk for every write tool, EN and `de` variant, `create_<type>`'s returned frontmatter equal to the parsed stored one; `adopt_svg` new/again/variant and `set_feat_id`; the override itself with a `model_construct` object; ACC-005 `mdformat`) and `tests/general/test_schema_version_workflow_texts.py` (ACC-008 for every non-AGENTS.md site, the bundle and the `docs/MCP.md` `repair` row). `tests/req/prompts/test_update_req.py` pins the changed req preamble.
 
 #### 2026-12-13 22:52:54.000Z - Phase 100 implemented
 
@@ -194,6 +202,15 @@ The feature was created from GitHub issue #307.
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:23:24.000Z - Phase 110 implementation choices
+
+- **One wording across the sites**: generic: "set the `version:` line to the expected value the error names, or add `version: '<expected>'` when the key is missing", plus "`version` is the schema version of the document type, not a revision"; svg: "an error that names `version` (a wrong, blank or non-string value, or `version is mandatory` for a missing key, although that error names only the frontmatter block) ... the one case where the block is edited by hand ... do not call `adopt_svg`", which keeps `status` and `classification`.
+- **The svg version case is its own first-match case** in the svg repair route, `svg_rules.md` and `svg_update_instructions.md`, placed before the `adopt_svg` case, which now lists the other fields only and refers back to it; if `validate` then names another block defect, the `adopt_svg` case applies.
+- **The repair step of the 12 update prompts** is a paragraph at the end of step 1 (no renumbering of their steps): a `ParseFailureResult` from `get_<type>(id)` goes to the `repair` prompt (`type`, `id`), then step 1 starts again.
+- **The `compose_document` assertion** now also checks `version` against `SvgFrontmatter.SCHEMA_VERSION` (it compares fields, not the whole object, so it stays consistent with the override).
+- **The write override is a comment, not a docstring change**, so `docs/api/` changes only for the `repair` prompt module.
+- **The ACC-008 test reads `repair.py` as a file**: `biz.dfch.specmgr.general.prompts.repair` resolves to the function, not the module, through the package re-export.
 
 #### 2026-12-13 22:52:54.000Z - Phase 100 implementation choices
 

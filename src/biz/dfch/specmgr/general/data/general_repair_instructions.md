@@ -76,6 +76,12 @@ not reformat, rewrap, reorder, or "improve" anything else in the document.
 While doing so:
 - Preserve the YAML frontmatter's `id`, `created`, `status`, and `version`
   fields byte-for-byte -- do not change their values or their order.
+- The one exception is `version`, the schema version of the document type
+  (not a revision of the document): when the error names `version` (a
+  wrong, blank or non-string value, or a missing `version` key), set the
+  `version:` line to the expected value the error names, or add
+  `version: '<expected>'` when the key is missing. Change nothing else in
+  the frontmatter, and never bump `version` yourself.
 - Leave the frontmatter's `updated` field exactly as it is -- a repair is
   not an edit, and `updated` must not move.
 - Change nothing outside the defect the error addresses.

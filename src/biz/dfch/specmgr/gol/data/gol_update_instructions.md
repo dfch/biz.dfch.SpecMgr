@@ -10,6 +10,13 @@ Call `get_gol(id)` to load the document's current frontmatter and body.
 Never assume prior state -- the on-disk file is always the source of
 truth and may have been hand-edited since you last saw it.
 
+If `get_gol(id)` returns a `ParseFailureResult` (`error`/`path`/`id`),
+the stored file fails to parse -- for example a wrong, blank or missing
+`version` (the schema version of the document type, not a revision).
+Do not work around it: repair the document first with the `repair`
+prompt (`type="gol"`, `id=$id`), which sets or adds only the
+`version:` line for a `version` error, then start again with step 1.
+
 ## 2. Show which sections are present and which are empty
 
 Show the user which of the sections -- the goal `statement` (always
