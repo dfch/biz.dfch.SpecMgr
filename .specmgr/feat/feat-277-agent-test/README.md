@@ -4,7 +4,7 @@ created: '2026-11-26T18:48:28.901+01:00'
 id: feat-277-agent-test
 status: done
 type: feat
-updated: '2026-12-12T23:39:47.000+01:00'
+updated: '2026-12-13T11:34:07.000+01:00'
 version: 1.0.0
 ---
 
@@ -252,9 +252,9 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 #### Phase 400: Follow-ups, tracked but not blocking this feature
 
-- [ ] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010].
-- [ ] Task 400.110: The surface diff against the last PyPI release as its own feature; the oc-farm instance already runs the released server next to the test entry, which is a possible source [QA 1.0080].
-- [ ] Task 400.120: Outcome checks for the code-oriented prompts (`implement_feat`, `implement_task`, `review_feat`, `refine_feat`) on bounded seed targets, as its own feature.
+- [x] Task 400.100: The exploratory pass (the agent designs its own tests from the registered surface; findings are advisory; it works on a copy of the data directory) as its own feature [QA 5.0010]. Moved 2026-12-13 to GitHub issue #305; its plan goes into its own feature folder.
+- [x] Task 400.110: The surface diff against the last PyPI release as its own feature; the oc-farm instance already runs the released server next to the test entry, which is a possible source [QA 1.0080]. Moved 2026-12-13 to GitHub issue #304; its plan goes into its own feature folder.
+- [x] Task 400.120: Outcome checks for the code-oriented prompts (`implement_feat`, `implement_task`, `review_feat`, `refine_feat`) on bounded seed targets, as its own feature. Moved 2026-12-13 to GitHub issue #303; its plan goes into its own feature folder.
 - [x] Task 400.130: Language support in `specmgr lint` (it parses a language variant as English today), as its own issue. Closed 2026-12-02 (Task 270.170): resolved by `dev`'s language-aware `specmgr lint` of feat-245 (the sweep lints every language directory with its own heading table); no own issue needed.
 - [x] Task 400.140: The preflight also runs a cheap oc-farm status or version command on the oc-farm host over ssh, so a missing or broken oc-farm installation fails the run before the agent calls, not after about 70 minutes in the OpenCode part (owner decision 2026-12-02 on Phase 200 (6)). Done 2026-12-12: after `ssh <host> true` the preflight runs `oc-farm list` (with the `~/.local/bin` PATH prefix of the OpenCode part) only when the OpenCode part is not skipped; a non-zero exit is a preflight problem that names the command and the exit code (`preflight.OC_FARM_PROBE`).
 - [x] Task 400.150: Coverage through the owner: an owned item counts as covered only when its owning area exercised it; an item exercised only by another area fails coverage and is named (owner decision 2026-12-02 on Phase 220 (5), option (b)). Done 2026-12-12: `ItemCoverage.covered` counts only exercises of the owning area (any area for an unowned item); `coverage.json` names the other areas per missing and failing item (`exercised_only_by`), the stage detail says `exercised only outside the owning area: <kind> <item> (by <areas>, owner <area>)`; every item the shipped plans own already has a step in its owning area.
@@ -267,7 +267,7 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 
 ### Current Status
 
-**As of 2026-12-12**: feature done; Phases 100 to 300 are done, the owner confirmed the Phase 300 choices; Phase 300 (the findings of the review of 2026-12-12: E1, S1, I1 to I6, D1 to D6) is fixed and covered by unit tests, no real run. Phase 290 (the findings of the review of 2026-12-06, made against `f73fb5f2` and carried onto `88a4cdb9`): every prompt step is checked against its transcript as well as its `RESULT:` line (Task 290.110), confirmed by the real run of Task 290.130. Phase 400: Tasks 400.130 to 400.190 are done (400.140 to 400.190 on 2026-12-12: the oc-farm probe of the preflight, coverage through the owner, the harness tree in the run record, the French steps, the run directory kept for a run that does not pass, the `400` answers of the egress proxy; the owner confirmed the three defaults); 400.100 to 400.120 stay open as their own features, and I2 and I3 of the 2026-12-06 review stay open as improvements. `dev` v0.40.0 (feat-298) and feat-240 are merged. The full run against `cb5ef3e3` (specmgr 0.40.0) ended `pass` (896 of 896 steps, 229 of 229 items, 32 checks, the OpenCode part ok); its record `evals/agent-test/results/2026-12-12-cb5ef3e3.json` is the only record in `results/`. PR #293 merged into `dev`; Tasks 400.100 to 400.120 remain as their own features.
+**As of 2026-12-13**: Closed out to `done`. PR #293 was merged to `dev` as squash `5902b581` (tree identical to the branch head `698c8b99` plus the `dev` commit `c556b18f`, the feat-240 closeout, which landed after the branch's last merge of `dev`); GitHub issue #277 is closed. The push-to-`dev` run of "Lint and Test" on `5902b581` (run 49040561366) is green, the `lint-corpus` sweep included. The follow-ups Tasks 400.100, 400.110 and 400.120 moved to GitHub issues #305, #304 and #303; each gets its own feature folder, this plan keeps their notes. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Blockers
 
@@ -276,6 +276,10 @@ OpenCode part (spike, Phase 250; revised 2026-11-29 and, from live runs, 2026-11
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 10:34:07.000Z - Closeout: PR #293 merged to dev, status done, issue #277 closed
+
+PR #293 was squash-merged to `dev` as `5902b581` (2026-12-12 23:30:59 UTC, after every check passed on the branch head `698c8b99`). `git diff 698c8b99 5902b581` shows only `.specmgr/feat/feat-240-full-corpus-lint/README.md`, the change of `c556b18f` that reached `dev` after the branch's last merge of `dev`. The push-to-`dev` run of "Lint and Test" on `5902b581` (run 49040561366) is green, the `lint-corpus` sweep included. The status was already set to `done` on the branch (`698c8b99`). The branch name equals the folder id, so the release precheck attributes the delivery to this folder. The follow-ups moved to GitHub issues: Task 400.100 (exploratory pass) #305, Task 400.110 (surface diff against the last PyPI release) #304, Task 400.120 (outcome checks for the code-oriented prompts) #303; the issues point here, and this plan's task notes stay the source of truth until each gets its own feature folder.
 
 #### 2026-12-12 22:39:47.000Z - Phase 300 choices confirmed; feature done
 
@@ -816,7 +820,7 @@ The owner chose the short name `agent-test`; the issue number 277 is the `NNN` i
 
 ### Related PRs / Commits
 
-- PR #293: the pull request of this branch `feat-277-agent-test` into `dev`.
+- PR #293: the pull request of this branch `feat-277-agent-test` into `dev`. Squash-merged to `dev` as `5902b581` (2026-12-12).
 
 ### More Information
 
