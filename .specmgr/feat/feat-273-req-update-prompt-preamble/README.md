@@ -4,7 +4,7 @@ created: '2026-12-10T21:33:20.608+01:00'
 id: feat-273-req-update-prompt-preamble
 status: review
 type: feat
-updated: '2026-12-11T08:28:18.000+01:00'
+updated: '2026-12-13T15:32:34.000+01:00'
 version: 1.0.0
 ---
 
@@ -110,7 +110,7 @@ Wrap new and rewritten lines at 78 columns.
 
 #### 2026-12-11T07:28:18.000Z - Post-review fixes
 
-Applied the feat-reviewer findings: G2 (`### Related PRs / Commits` lists PR #300 and the implementation commit `e645379d`); D1 (`### Current Status` states the committed state, status `review`, and the open PR #300); D2 (the "Phase 100 complete" entry is dated at the implementation commit's author time, 21:16:25Z, and the "Created" entry and its "Mirror the full PRB recovery" decision at the frontmatter `created`, 20:33:20.608Z); I1 (the `update_req.py` module docstring sentence on the `specmgr://req/{id}` resource is in present tense, modeled on `update_prb.py`, and `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` is regenerated); I2 (recovery sub-step 6 says each write tool bumps `updated` itself when it writes; the matching assertion in `tests/req/prompts/test_update_req.py` follows). G1 and I3 (a dry-run loop exit for frontmatter or non-converging defects, and guidance for parse failures other than the `## Level` value, both shared with the PRB prompt) are deferred to a follow-up issue. I4 (the CHANGELOG entry length) is left as is.
+Applied the feat-reviewer findings: G2 (`### Related PRs / Commits` lists PR #300 and the implementation commit `e645379d`); D1 (`### Current Status` states the committed state, status `review`, and the open PR #300); D2 (the "Phase 100 complete" entry is dated at the implementation commit's author time, 21:16:25Z, and the "Created" entry and its "Mirror the full PRB recovery" decision at the frontmatter `created`, 20:33:20.608Z); I1 (the `update_req.py` module docstring sentence on the `specmgr://req/{id}` resource is in present tense, modeled on `update_prb.py`, and `docs/api/biz.dfch.specmgr.req.prompts.update_req.md` is regenerated); I2 (recovery sub-step 6 says each write tool bumps `updated` itself when it writes; the matching assertion in `tests/req/prompts/test_update_req.py` follows). G1 and I3 (a dry-run loop exit for frontmatter or non-converging defects, and guidance for parse failures other than the `## Level` value, both shared with the PRB prompt) are deferred to GitHub issue #306 (FEAT feat-306-update-recovery-exit). I4 (the CHANGELOG entry length) is left as is.
 
 #### 2026-12-10T21:16:25.000Z - Phase 100 complete
 
