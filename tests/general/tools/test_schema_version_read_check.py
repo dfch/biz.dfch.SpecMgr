@@ -341,8 +341,11 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
             with self.subTest(line=line[:20]):
                 for message in self._capped_messages(line):
                     self.assertIn(_MISMATCH_PREFIX.format(expected=self._EXPECTED), message)
-                    self.assertNotIn("Found '1.0 1'", message)
                     self.assertIn("sysrs", message)
+                    if "1.0" in line:
+                        # The found value stays on one line: the escaped ``!r`` form, a literal backslash-n.
+                        self.assertIn("Found '1.0\\n1'", message)
+                        self.assertNotIn("1.0\n1", message)
 
     def test_missing_key_message_is_complete_under_the_cap(self) -> None:
         for message in self._capped_messages(None):

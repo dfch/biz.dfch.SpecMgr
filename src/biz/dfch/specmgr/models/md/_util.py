@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 
 #: The shape of a ``SCHEMA_COMMENT_VERSION`` token, ``"v"`` followed by the major version.
-_SCHEMA_TOKEN_PATTERN = re.compile(r"^v(?P<major>[0-9]+)$")
+_SCHEMA_TOKEN_PATTERN = re.compile(r"^v(?P<major>[1-9][0-9]*)$")
 
 
 def schema_version_from_token(token: str) -> str:
@@ -40,8 +40,8 @@ def schema_version_from_token(token: str) -> str:
     Parameters
     ----------
     token:
-        The ``SCHEMA_COMMENT_VERSION`` token of the doc type, ``"v"`` followed by one or more
-        digits (e.g. ``"v1"``, ``"v2"``, ``"v10"``).
+        The ``SCHEMA_COMMENT_VERSION`` token of the doc type, ``"v"`` followed by a major version
+        of at least 1 without a leading zero (e.g. ``"v1"``, ``"v2"``, ``"v10"``).
 
     Returns
     -------
@@ -51,12 +51,15 @@ def schema_version_from_token(token: str) -> str:
     Raises
     ------
     ValueError
-        If ``token`` is not a string of the shape ``v<digits>`` (e.g. ``""``, ``"1"``, ``"v"``,
-        ``"v1.0"``, ``"V2"``, ``"v-1"``).
+        If ``token`` is not a string of the shape ``v<major>`` with a major of at least 1 and no
+        leading zero (e.g. ``""``, ``"1"``, ``"v"``, ``"v0"``, ``"v00"``, ``"v01"``, ``"v1.0"``,
+        ``"V2"``, ``"v-1"``).
     """
     match = _SCHEMA_TOKEN_PATTERN.fullmatch(token) if isinstance(token, str) else None
     if match is None:
-        raise ValueError(f"schema comment version token must match 'v<digits>', got {token!r}")
+        raise ValueError(
+            f"schema comment version token must match 'v<major>' (major >= 1, no leading zero), got {token!r}"
+        )
     result = f"{int(match.group('major'))}.0.0"
     return result
 

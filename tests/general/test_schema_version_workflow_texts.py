@@ -28,6 +28,7 @@ the schema version of the doc type (ACC-010).
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import json
 import re
@@ -38,13 +39,17 @@ from biz.dfch.specmgr.commands.mcp_docs import generate_mcp_docs
 from biz.dfch.specmgr.general.prompts.repair import repair
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools.validate import validate
+from biz.dfch.specmgr.server import mcp
 
 from ..svg.models.v1._fixtures import PLAIN_BODY, document, frontmatter_text
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-#: The source of the ``repair`` prompt module (its docstring, its ``_TYPE_ROUTES`` comment and its description).
+#: The source of the ``repair`` prompt module (its ``_TYPE_ROUTES`` comment, which only the source holds).
 _REPAIR_SOURCE = _REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / "general" / "prompts" / "repair.py"
+
+#: The ``repair`` prompt module; the name ``repair`` in ``general.prompts`` resolves to the function.
+_REPAIR_MODULE = importlib.import_module("biz.dfch.specmgr.general.prompts.repair")
 
 #: The generic exception: set the ``version:`` line to the expected value, or add it when the key is missing.
 _SET_LINE = "set the `version:` line to the expected value the error names"
@@ -61,6 +66,10 @@ _ECHO = "`input_value` echo of the whole frontmatter"
 
 #: The generic texts name the case of a missing or empty frontmatter block (feat-307 G1).
 _NO_BLOCK = "add a `---` delimited frontmatter block"
+
+#: The validate loop under the cap: fix the first reported error and never guess a cut-off expected value (feat-307 I4).
+_FIRST_ERROR = "fix the first reported error, call `validate` again, and repeat until it passes"
+_NO_GUESS = "never guess an expected value from a cut-off message"
 
 #: The documented signature as a pattern over an error text: ``field 'version'`` in the enrichment prefix.
 _SIGNATURE_PATTERN = re.compile(r"frontmatter block, field 'version'")
@@ -92,6 +101,21 @@ def _flat(text: str) -> str:
 
 def _repo_text(relative: str) -> str:
     result = _flat((_REPO_ROOT / relative).read_text(encoding="utf-8"))
+    return result
+
+
+def _repair_description() -> str:
+    """The registered description of the ``repair`` prompt (what ``docs/MCP.md`` copies), whitespace-flattened."""
+    prompts = [prompt for prompt in asyncio.run(mcp.list_prompts()) if prompt.name == "repair"]
+    assert len(prompts) == 1, prompts
+    result = _flat(prompts[0].description or "")
+    return result
+
+
+def _repair_comments() -> str:
+    """The ``#:`` comments of ``repair.py`` without their markers, whitespace-flattened (re-wrap independent)."""
+    lines = _REPAIR_SOURCE.read_text(encoding="utf-8").splitlines()
+    result = _flat(" ".join(line.strip().removeprefix("#:") for line in lines if line.strip().startswith("#:")))
     return result
 
 
@@ -133,14 +157,14 @@ class TestGenericVersionException(unittest.TestCase):
         )
 
     def test_repair_prompt_description_and_docstring(self) -> None:
-        source = _REPAIR_SOURCE.read_text(encoding="utf-8")
         self.assertIn(
-            'except setting the version: line to "\n        "the expected value an error that names the field version '
-            '(field \'version\') gives, or adding it "\n        "when it is missing; "',
-            source,
+            "except setting the version: line to the expected value an error that names the field version "
+            "(field 'version') gives, or adding it when it is missing;",
+            _repair_description(),
         )
         self.assertIn(
-            "setting the ``version:`` line to the expected value an error that names\nthe field ``version``", source
+            "setting the ``version:`` line to the expected value an error that names the field ``version``",
+            _flat(_REPAIR_MODULE.__doc__ or ""),
         )
 
     def test_req_and_prb_recovery_flows(self) -> None:
@@ -151,6 +175,37 @@ class TestGenericVersionException(unittest.TestCase):
                 self.assertIn("leaves its frontmatter block byte-for-byte unchanged, except its `version:` line", text)
                 # The exception sits in the recovery block, before the step that maps the requested change.
                 self.assertLess(text.index(_SET_LINE), text.index("## 2. If no change was specified"))
+
+
+class TestCappedValidateLoop(unittest.TestCase):
+    """I4: the repair texts say that the capped ``validate`` message can cut off later frontmatter errors."""
+
+    def _assert_loop(self, text: str) -> None:
+        self.assertIn("cut off", text)
+        self.assertIn(_FIRST_ERROR, text)
+        self.assertIn(_NO_GUESS, text)
+
+    def test_repair_prompt_and_svg_route(self) -> None:
+        for doc_type in ("req", "svg"):
+            with self.subTest(doc_type=doc_type):
+                self._assert_loop(_flat(repair(doc_type, _ID)))
+        self._assert_loop(_flat(read_packaged_text("general", "repair_svg_instructions", "md")))
+        text = _flat(read_packaged_text("general", "repair_instructions", "md"))
+        self._assert_loop(text[text.index("## 4. Loop the generic `validate` tool") : text.index("## 5. ")])
+
+    def test_host_files(self) -> None:
+        for relative in (
+            ".opencode/skill/repair/SKILL.md",
+            ".opencode/agent/doc-repairer.md",
+            ".opencode/command/repair.md",
+        ):
+            with self.subTest(relative=relative):
+                self._assert_loop(_repo_text(relative))
+
+    def test_req_and_prb_recovery_flows(self) -> None:
+        for doc_type, module in (("req", "update_req"), ("prb", "update_prb")):
+            with self.subTest(doc_type=doc_type):
+                self._assert_loop(_prompt(doc_type, module, module))
 
 
 class TestRepairStepInUpdatePrompts(unittest.TestCase):
@@ -206,13 +261,11 @@ class TestSvgVersionHandFix(unittest.TestCase):
             "key included)"
         )
         self.assertIn(phrase, _repo_text(".opencode/command/repair.md"))
-        description = phrase.replace("`", "")
-        source = _flat(_REPAIR_SOURCE.read_text(encoding="utf-8")).replace('" "', "")
-        self.assertIn(description, source)
+        self.assertIn(phrase.replace("`", ""), _repair_description())
         self.assertIn(
-            "names the field ``version`` (``field 'version'``, a missing key included), whose ``version:`` line #: "
+            "names the field ``version`` (``field 'version'``, a missing key included), whose ``version:`` line "
             "is set or added",
-            source,
+            _repair_comments(),
         )
 
     def test_svg_rules(self) -> None:

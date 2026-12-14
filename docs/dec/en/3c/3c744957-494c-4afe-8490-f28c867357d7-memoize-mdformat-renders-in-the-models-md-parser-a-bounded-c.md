@@ -114,7 +114,7 @@ The measurements, scripts and goldens are in feat-286-md-parse-perf: the frozen 
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-### 2026-12-13 23:25:20.000+01:00 - Corpus and goldens re-pinned under DEC c9bd618f (feat-307)
+### 2026-12-13T23:25:20.000+01:00 - Corpus and goldens re-pinned under DEC c9bd618f (feat-307)
 
 The parse-perf corpus and its goldens are re-pinned under DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 

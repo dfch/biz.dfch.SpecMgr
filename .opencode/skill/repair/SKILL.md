@@ -86,6 +86,10 @@ propagate: repair it, or report it clearly.
      block that holds it). A `'version'` only in the `input_value` echo of
      the whole frontmatter is not a `version` error.
   4. **Validate loop**: `validate(type="<type>", content=<full raw text>, full=True)` until `valid: true`.
+     The capped message can cut off later frontmatter errors (the `version`
+     error and its expected value included): fix the first reported error,
+     call `validate` again, and repeat until it passes; never guess an
+     expected value from a cut-off message.
   5. **Write back**: the green text to the same `path` via your own host
      file-write tool -- never via `update` (or `edit`).
   6. **Confirm on disk**: `get_<type>(id)` again (success is the parsed

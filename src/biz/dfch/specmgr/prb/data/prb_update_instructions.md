@@ -68,7 +68,11 @@ paragraph does not match the template), do not treat this as a fatal error:
    -- `full=True` because the text includes the frontmatter block, not
    just the body. While it returns `valid: false`, read the
    `errors[].message`, apply the smallest fix, and call `validate`
-   again, until it returns `valid: true`.
+   again, until it returns `valid: true`. The capped message can cut
+   off later frontmatter errors (the `version` error and its expected
+   value included): fix the first reported error, call `validate` again,
+   and repeat until it passes; never guess an expected value from a
+   cut-off message.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the
    existing document before writing and cannot repair one.

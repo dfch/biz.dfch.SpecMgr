@@ -104,8 +104,9 @@ read and the write-back must be host-native.
      name `<uuid>-<slug>.svg`), plus `language` when the file lies in a
      language directory other than `en`. It keeps the id, path, file name
      and title. When the stored block could not be read it writes a fresh
-     block (status `draft`, version `1.0.0`, the type's schema version): tell the user which values
-     the broken block held and, if they want them back, restore them with
+     block (status `draft`, the type's schema version): tell the user
+     which values the broken block held and, if they want them back,
+     restore them with
      `set_status`/`set_classification` (`type="svg"`; `final` takes two
      steps, `review` then `final`, as there is no `draft -> final`). If it returns a
      `ValidateResult`, relay the message verbatim (ask for a title with the
@@ -134,7 +135,11 @@ read and the write-back must be host-native.
    `type="<type>"`, `content` set to the full raw text, and `full=True`;
    while it returns `valid: false`, read the enriched `errors[].message`,
    apply the smallest fix per step 3, and call it again -- until
-   `valid: true`.
+   `valid: true`. The message is capped: when it reports several
+   frontmatter errors, it can cut off the later ones (the `version` error
+   and its expected value included), so fix the first reported error, call
+   `validate` again, and repeat until it passes; never guess an expected
+   value from a cut-off message.
 5. **Write back.** Write the `validate`-green text to the **same** `path`
    with your host's own file-write tool, preserving the file's existing
    encoding and line endings. Never via the generic `update` (or `edit`) MCP tool.

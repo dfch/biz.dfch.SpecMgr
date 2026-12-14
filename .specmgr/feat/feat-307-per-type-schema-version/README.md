@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: review
 type: feat
-updated: '2026-12-14T06:18:50.263+01:00'
+updated: '2026-12-14T07:12:15.000+01:00'
 version: 1.0.0
 ---
 
@@ -32,7 +32,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Acceptance Criteria
 
-- [x] ACC-001: For each of the 15 doc types, `SCHEMA_VERSION` equals the value derived from its `SCHEMA_COMMENT_VERSION` (uc and qa `2.0.0`, all others `1.0.0`), and the `version` default equals it; `schema_version_from_token()` returns `N.0.0` for `v1`/`v2`/`v10` and raises for malformed tokens (`""`, `"1"`, `"v"`, `"v1.0"`, `"V2"`, `"v-1"`), tested directly, not by reloading a module.
+- [x] ACC-001: For each of the 15 doc types, `SCHEMA_VERSION` equals the value derived from its `SCHEMA_COMMENT_VERSION` (uc and qa `2.0.0`, all others `1.0.0`), and the `version` default equals it; `schema_version_from_token()` returns `N.0.0` for `v1`/`v2`/`v10` and raises for malformed tokens (`""`, `"1"`, `"v"`, `"v0"`, `"v00"`, `"v01"`, `"v1.0"`, `"V2"`, `"v-1"`), tested directly, not by reloading a module.
 - [x] ACC-002: For each doc type, on the EN path and on a language variant path, a doc with a wrong `version` (for example `1.0.1`; `2.0.0` for a v1 type; `1.0.0` for uc/qa) gives `valid=False` from `validate(type=…, full=True)`, a `ValidateResult` from `parse_<type>`, a `ParseFailureResult` from `get_<type>` and from `update`/`edit`/`set_status`/`set_classification` (nothing written), exit 1 from `specmgr lint`, a failed row counted in `error_count` from `list_<type>` (for feat: the tier-1 row of the dirty stage, byte-identical to `get_feat`), `parseable=False` from `list_languages`, and an `unparseable` finding from `check_translation_drift`. A doc with a blank `version:` or a non-string `version` (for example `2`) and a doc without a `version` key give the same results on every channel; a frontmatter object built by a SpecMgr write tool without a `version` keyword still takes the `SCHEMA_VERSION` of its type.
 - [x] ACC-003: The error message has all parts of REQ-003. A test pins the capped worst case (`sysrs` through `parse_sysrs` and `validate(type="sysrs", full=True)`): with a 5-character and a 10-character found value, everything up to and including the found value in the validator text survives the cap; with a 200-character found value and with a found value that contains a line break, the expected value and the fix instruction survive the cap. The same test checks that `get_sysrs` and `update`/`set_classification` (`ParseFailureResult.error`, uncapped) carry the full message, and that the missing-key message is complete on all of these channels. The file path is in the result wherever the tool knows the path (every `ParseFailureResult`; `ValidateResult` has no path field, Phase 130 G4).
 - [x] ACC-004: A doc written by any SpecMgr write tool, on the EN path and on a variant path, has `version` equal to the `SCHEMA_VERSION` of its type; the frontmatter returned by `create_<type>` equals the one on disk (uc and qa `2.0.0`).
@@ -75,7 +75,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Design Notes
 
-- Helper in `models/md/_util.py`: `schema_version_from_token(token: str) -> str` accepts only `^v\d+$` and returns `N.0.0`; any other token raises `ValueError`. Each frontmatter module calls it once at class definition, so a malformed token fails at import; ACC-001 tests the function directly.
+- Helper in `models/md/_util.py`: `schema_version_from_token(token: str) -> str` accepts only `^v[1-9][0-9]*$` (a major of at least 1, no leading zero; Phase 140, I2) and returns `N.0.0`; any other token raises `ValueError`. Each frontmatter module calls it once at class definition, so a malformed token fails at import; ACC-001 tests the function directly.
 - svg keeps its `SCHEMA_COMMENT_VERSION` in `svg/models/v1/document.py`, which imports `.frontmatter`. To avoid an import cycle, move the token into a new `svg/models/v1/_util.py` (like the other 14 domains), import it in `document.py`, and keep the re-export in `svg/models/v1/__init__.py` (line 45, now from `._util`), because `commands/schema.py:75` and `tests/svg/tools/test_parse_and_packaged.py:31` import it from the package.
 - Base class: only `tests/models/md/test_frontmatter.py` creates a `MarkdownFrontmatter` directly. The base keeps `SCHEMA_VERSION: ClassVar[str] = "1.0.0"`, and its single `field_validator("version", mode="before")` compares the raw input with `cls.SCHEMA_VERSION` before pydantic's `str` check, so a blank (`None`) or non-string value gets the version message of REQ-003, not "Input should be a valid string". A ClassVar on a subclass does not change the base field's default, so each `<Type>Frontmatter` redeclares `version: str = SCHEMA_VERSION`. If the validator is renamed or moved, update `whitelist.py` (it lists `_._validate_version`).
 - The error is raised as a `ValueError` in the validator, so the existing enrichment in `models/md/_frontmatter_parse.py` adds the doc type, field and line. Measured on the current code, `validate(type="sysrs", full=True)` with a wrong `version` gives 284 characters (sysrs is the worst of the 15 types), 203 of them fixed overhead around the validator text: the pydantic header (`1 validation error for SysrsFrontmatter` and the field), the enrichment and `wrap_tool_errors` prefix, and the suffix `[type=…, input_value='…', input_type=str]`, which echoes the found value a second time; `parse_sysrs` adds 3 characters; there is no pydantic documentation footer on the `ValidateResult` channel. The cap applies only there: `get_<type>`, `update`/`edit`/`set_status`/`set_classification` (a frontmatter failure on load returns the uncapped `ParseFailureResult`, `update.py:1221-1227`, `set_classification.py:717-725`; their capped `ValidateResult` wraps only the submitted body), the `list_<type>` row and `specmgr lint` carry the full message. So the validator text leaves out the doc type (the prefix names it) and puts the expected value and the fix first and the found value (`!r`) last, so the cap can cut only the tail; the whole message need not survive. Draft for a wrong value (105 characters for a 5-character found value, about 311 on `parse_sysrs`, so the cap cuts only part of the `input_value` echo): `must be '2.0.0', the type's schema version, not a doc revision; fix only this line by hand. Found '1.0.1'`. Draft for a missing key (108 characters, superseded): `mandatory: add version: '2.0.0' ...`; the implemented text starts with `version is mandatory: add version: '<expected>' ...` (Decisions Made, Phase 100), and Phase 130 added a separate text for a missing or empty frontmatter, `version is mandatory and the frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '<expected>' (the type's schema version) at the top by hand`. The exact wording is pinned by the ACC-003 test and the model tests.
@@ -142,11 +142,22 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 - [x] Task 130.210: D6: svg's `frontmatter_text()` uses `type(frontmatter_).SCHEMA_VERSION`, like the 14 markdown writers.
 - [x] Task 130.220: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
 
+#### Phase 140: Remaining Review Items
+
+- [x] Task 140.100: S2: `tests/general/test_schema_version_workflow_texts.py` checks the `repair` prompt's registered description (`mcp.list_prompts()`), the module docstring (`importlib.import_module`) and the `_TYPE_ROUTES` comment whitespace-flattened, not the Python source formatting of `repair.py`, so a re-wrap without a change of meaning does not fail.
+- [x] Task 140.110: S3: `tests/general/tools/test_schema_version_read_check.py` asserts the escaped one-line `!r` form (`Found '1.0\n1'`, a literal backslash-n) on the capped `validate(full=True)` and `parse_sysrs` channels, where it survives the cap, instead of a form nobody produces.
+- [x] Task 140.120: S4: the svg fresh-block texts (`svg_rules.md`, `svg_update_instructions.md`, `general_repair_svg_instructions.md`, `doc-repairer`, `specmgr-svg`) say "the type's schema version" without a hard-coded value; `tests/opencode/test_skill_svg.py` pins it; the harness bundle is regenerated.
+- [x] Task 140.130: I2: `schema_version_from_token()` accepts only `^v[1-9][0-9]*$` (a major of at least 1, no leading zero), so `v0`, `v00` and `v01` fail; docstring, ACC-001 and the malformed-token test updated.
+- [x] Task 140.140: I3: the module docstring of `tests/models/md/test_schema_version.py` says that a plain `git grep` for the removed names also hits the frozen parse-perf corpus prose `tests/fixtures/parse-perf/feat-m-1.mdtxt` (DEC 3c744957), which is expected (the fixture is not changed).
+- [x] Task 140.150: I4: the repair texts (`general_repair_instructions.md` step 4, `general_repair_svg_instructions.md`, the `repair` skill, the `doc-repairer` agent, the `/repair` command, the req/prb recovery flows) say that the capped `validate` message can cut off later frontmatter errors (the `version` error and its expected value included), so the agent fixes the first reported error and calls `validate` again until it passes, and never guesses an expected value from a cut-off message; pinned by `TestCappedValidateLoop`; the harness bundle is regenerated. No change to the error wrapper.
+- [x] Task 140.160: D5: every Updates heading feat-307 added to DEC bc5e18ad, e369ee2e, 3c744957 and c9bd618f uses the canonical `T` separator (3c744957's heading changed from a space) and is not later than its DEC's `updated`.
+- [x] Task 140.170: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8) and 120 (1f648388) are committed, and the status was set to `review` (b2db89e9, PR #308). Phase 130 (not committed) fixes the findings of the feature review the maintainer approved (I1, E1, G1-G4, D1-D6); its gate is green. Ready for another review.
+**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388) and 130 (03376591) are committed, and the status is `review` (b2db89e9, PR #308). Phase 140 (not committed) implements the remaining review items the maintainer decided (S2-S4, I2-I4, D5); its gate is green. Ready for another review.
 
 ### Blockers
 
@@ -155,6 +166,17 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-14T07:12:15.000+01:00 - Phase 140 implemented
+
+Phase 140 implements the remaining review items (Tasks 140.100 to 140.170):
+- S2/S3: the workflow-text test checks the registered `repair` description, the module docstring and the flattened `_TYPE_ROUTES` comment instead of `repair.py`'s source formatting; the cap test asserts the escaped `Found '1.0\n1'` on both capped channels.
+- S4: the svg fresh-block texts say "the type's schema version" without a value.
+- I2: `schema_version_from_token()` rejects `v0` and a leading zero (`^v[1-9][0-9]*$`).
+- I3: the `test_schema_version.py` docstring names the expected `git grep` hit in the frozen parse-perf corpus.
+- I4: the repair texts tell the agent to fix the first reported error and call `validate` again when the capped message cuts off later frontmatter errors, and never to guess an expected value from a cut-off message.
+- D5: DEC 3c744957's feat-307 heading uses the canonical `T` separator, like the other three.
+- Regenerated: the harness bundle, `docs/api/`, `docs/GENERATED.md`.
 
 #### 2026-12-14 05:18:00.000Z - Phase 130 implemented
 
@@ -241,6 +263,14 @@ The feature was created from GitHub issue #307.
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-14T07:12:15.000+01:00 - Phase 140 decisions of the maintainer
+
+- **Schema token (I2)**: the major must be at least 1 and has no leading zero (`^v[1-9][0-9]*$`); `v0`, `v00` and `v01` are malformed.
+- **Cut-off errors (I4)**: texts only: the repair texts describe the fix-first-error-and-revalidate loop; the error wrapper and its cap are not changed, and no follow-up issue is opened.
+- **Empty svg block**: the behaviour for an empty specmgr block is left as it is.
+- **DEC headings (D5)**: every Updates heading feat-307 added uses the canonical `T` separator; this supersedes the per-DEC separator style of the Phase 130 entry (DEC 3c744957's heading had a space).
+- **svg fresh-block texts (S4)**: they name "the type's schema version" without a value; this supersedes the Phase 120 choice to keep `1.0.0` in them.
+
 #### 2026-12-14 05:18:00.000Z - Phase 130 review-fix choices
 
 - **Missing-key marker (I1)**: the read-context `model_validator` does not raise; it inserts a private `_AbsentVersion` instance under `version` (`repr` `<no version key>`, so pydantic's `input_value` echo is short and names the cause), and `_validate_version` rejects it. The marker exists only in the read context and is always rejected, so no model, `model_dump` or JSON schema ever holds it (pinned by a model test). The missing-key text keeps its `version is mandatory: ...` wording, now behind `field 'version'`.
@@ -313,3 +343,4 @@ The maintainer decided: the per-type version is derived from `SCHEMA_COMMENT_VER
 - 1601e3b8: Phase 110 (write override, version exception in the repair workflows)
 - 1f648388: Phase 120 (documentation, CHANGELOG BREAKING entry)
 - b2db89e9: feature status set to `review`
+- 03376591: Phase 130 (post-implementation review fixes)

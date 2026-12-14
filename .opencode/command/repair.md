@@ -29,7 +29,11 @@ Repair a failing specmgr document. My input:
    `version:` line is set or added by hand, keeping `status` and
    `classification`; a defect in the body, more
    than one block and `id="specmgr"` on another element (which `adopt_svg`
-   rejects) go through the raw-file loop.
+   rejects) go through the raw-file loop. The capped `validate` message
+   can cut off later frontmatter errors (the `version` error and its
+   expected value included): fix the first reported error, call
+   `validate` again, and repeat until it passes; never guess an expected
+   value from a cut-off message.
 3. Report the document's `path`, the original error, the fix you applied,
    and the post-write confirmation outcome -- the repair counts as done
    only once `get_<type>(id)` (or `list_<type>()` again) parses the file

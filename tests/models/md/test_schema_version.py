@@ -23,7 +23,9 @@
   and its ``version`` default equals it.
 - ACC-006: no module in ``src/`` or ``tests/`` references the removed ``CURRENT_SCHEMA_VERSION``,
   ``SCHEMA_MAJOR_VERSION`` or ``validate_schema_version``, and no create tool, ``adopt_svg`` or
-  ``svg/tools/_content.py`` passes a ``version`` keyword (AST checks).
+  ``svg/tools/_content.py`` passes a ``version`` keyword (AST checks). A plain ``git grep`` for the removed names
+  also hits the prose of the frozen parse-perf corpus document ``tests/fixtures/parse-perf/feat-m-1.mdtxt``
+  (pinned by DEC 3c744957-494c-4afe-8490-f28c867357d7); that is expected, since ACC-006 is about modules only.
 - The generated frontmatter JSON Schema carries ``version`` as ``default`` and ``const`` and lists it in
   ``required`` without dropping an existing entry (svg keeps ``id``).
 """
@@ -71,7 +73,7 @@ class TestSchemaVersionFromToken(unittest.TestCase):
                 self.assertEqual(schema_version_from_token(token), expected)
 
     def test_malformed_tokens_raise_value_error(self) -> None:
-        for token in ("", "1", "v", "v1.0", "V2", "v-1", " v1", "v1 ", "v١"):
+        for token in ("", "1", "v", "v0", "v00", "v01", "v1.0", "V2", "v-1", " v1", "v1 ", "v١"):
             with self.subTest(token=token), self.assertRaises(ValueError):
                 schema_version_from_token(token)
 
