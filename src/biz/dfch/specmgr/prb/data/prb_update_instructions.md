@@ -57,10 +57,12 @@ paragraph does not match the template), do not treat this as a fatal error:
    In both cases, leave the frontmatter block byte-for-byte unchanged --
    `id`, `created`, `status`, `version`, and `updated` included: a repair is
    not an edit. The one exception is `version`, the schema version of the
-   document type (not a revision): when an error names `version` (a wrong,
-   blank or non-string value, or a missing `version` key), set the
-   `version:` line to the expected value the error names, or add
-   `version: '<expected>'` when the key is missing.
+   document type (not a revision): when an error names the field `version`
+   (`field 'version'`: a wrong, blank or non-string value, or
+   `version is mandatory` for a missing key), set the `version:` line to
+   the expected value the error names, or add `version: '<expected>'` when
+   the key is missing (when the error says the frontmatter is missing or
+   empty, add a `---` delimited frontmatter block that holds it).
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not

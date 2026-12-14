@@ -261,7 +261,9 @@ type or cross-cutting:
   file with the host's file-read tool at the parse-failure result's
   `path`, derive/confirm the sentence, insert it under the H1 (or replace
   a non-template first paragraph with it) leaving the frontmatter
-  byte-unchanged, dry-run the full raw text with
+  byte-unchanged except the `version:` line (set to the expected value an
+  error that names the field `version` gives, or added when the key is
+  missing; feat-307), dry-run the full raw text with
   `validate(type="prb", full=True)` until valid, write it back with the
   host's file-write tool, confirm with `get_prb(id)`, then proceed)
   (feat-132-prb-update, feat-248-249-stale-docs). Schema at `prb/models/v1/`,
@@ -946,9 +948,10 @@ type or cross-cutting:
   hand edit (a body defect, more than one block and `id="specmgr"` on
   another element — which `adopt_svg` rejects — go through the raw-file
   loop), with one exception: a `version`-only defect (an error that names
-  `version` — a wrong, blank or non-string value, or `version is
-  mandatory` for a missing key, although that error names only the
-  frontmatter block) is fixed by hand in the block, setting or adding
+  the field `version`, `field 'version'` — a wrong, blank or non-string
+  value, or `version is mandatory` for a missing key; a `'version'` only
+  in pydantic's `input_value` echo of the whole frontmatter does not
+  count) is fixed by hand in the block, setting or adding
   only the `version:` line, never with `adopt_svg`, so `status` and
   `classification` are kept (feat-307);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
@@ -1478,8 +1481,16 @@ default and JSON-schema `const` (every generated schema also lists
 context), a `version` that is not exactly that string — wrong, blank or
 not a string — or a missing `version` key fails validation on every
 channel with an actionable message (expected value and the hand fix first,
-found value last); every SpecMgr write writes `SCHEMA_VERSION` whatever the
-frontmatter object holds. There is no migration tool: a broken `version`
+found value last). Every such error is an error of the field `version`
+(`field 'version'`): on read, a `model_validator(mode="before")` puts a
+private marker under a missing key, which the `version` field validator
+rejects with `version is mandatory: ...` (or, for a missing or empty
+frontmatter, a message that tells the reader to add a `---` delimited
+block holding `version`), so a missing key never masks the other field
+errors of the same frontmatter and the marker never reaches a model; the
+svg repair route keys on `field 'version'`, never on a `'version'` in
+pydantic's `input_value` echo of the whole frontmatter. Every SpecMgr write
+writes `SCHEMA_VERSION` whatever the frontmatter object holds. There is no migration tool: a broken `version`
 is fixed by hand (only that line), which is the one frontmatter exception
 the `repair` workflow and the req/prb recovery flows allow; never bump
 `version` by hand. The former `CURRENT_SCHEMA_VERSION`/

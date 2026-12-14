@@ -454,14 +454,18 @@ position without a block is a document that fails to parse: `list_svg`
 shows it as a failed row, `get_svg` returns a `ParseFailureResult`, and
 `specmgr lint` fails it (with the pointer `/repair svg <id>`).
 
-Check one case first: an error that names `version` (a wrong, blank or
-non-string value, or `version is mandatory` for a missing key, although
-that error names only the frontmatter block). `version` is the schema
-version of the document type, not a revision. This is the one case where
-the block is edited by hand: in the raw file, set or add only the
-`version:` line in the block to the expected value the error names, change nothing else, and
-check the file with `validate(type="svg", full=True)` until it passes; do
-not call `adopt_svg`, so `status` and `classification` are kept.
+Check one case first: an error that names the field `version`
+(`field 'version'`, followed by `must be '<expected>', the type's schema
+version` for a wrong, blank or non-string value, or by
+`version is mandatory` for a missing key; a `'version'` only in pydantic's
+`input_value` echo of the whole frontmatter, after an error of another
+field, does not count). `version` is the schema version of the document
+type, not a revision. This is the one case where the block is edited by
+hand: in the raw file, set or add only the `version:` line in the block to
+the expected value the error names, change nothing else, and check the
+file with `validate(type="svg", full=True)` until it passes; do not call
+`adopt_svg`, so `status` and `classification` are kept. If `validate` then
+names another block defect, the recovery below applies to it.
 
 For every other block defect, the recovery
 is to import the file again: call `adopt_svg` with the file's own path and,

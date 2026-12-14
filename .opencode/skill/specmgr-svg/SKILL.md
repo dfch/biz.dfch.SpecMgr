@@ -31,9 +31,11 @@ rejects, it never strips content) and the text set (root `title` and root
 - **Never write or edit the specmgr block by hand.** The tools own it: a
   block inside submitted content is removed unread, and a fresh one is
   written. The one exception is a `version`-only defect: when a
-  `ParseFailureResult`'s `error` names `version` (a wrong, blank or
-  non-string value, or `version is mandatory` for a missing key, although
-  that error names only the frontmatter block), set or add only the
+  `ParseFailureResult`'s `error` names the field `version`
+  (`field 'version'`: a wrong, blank or non-string value, or
+  `version is mandatory` for a missing key; a `'version'` only in the
+  `input_value` echo of the whole frontmatter, after an error of another
+  field, does not count), set or add only the
   `version:` line in the block of the stored file to the expected value
   the error names (the schema version of the document type, not a
   revision), check it with `validate(type="svg", full=True)`, and do not
@@ -61,7 +63,8 @@ Use it for every SVG file the user points at.
      the id is the UUID at the start of the file name `<uuid>-<slug>.svg`,
      and `path` may be the stored file itself),
    - another tool damaged the stored file's block (not for an error that
-     names `version` only: that one is the hand fix above), or
+     names the field `version`, `field 'version'`: that one is the hand fix
+     above), or
    - the user regenerated the image of an existing document.
 
    Not for a stored file with more than one specmgr block, or with

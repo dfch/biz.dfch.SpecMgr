@@ -87,12 +87,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   bc5e18ad-6bbf-4265-bae4-3e34984a2d29). Each of the 15 document types
   derives its `SCHEMA_VERSION` from its `SCHEMA_COMMENT_VERSION` (`uc`
   and `qa` `2.0.0`, every other type `1.0.0`). A document (EN or a
-  language variant) whose `version` is not exactly that string — wrong,
-  blank or not a string — or that has no `version` key fails on every
+  language variant) whose `version` is not exactly that string — wrong
+  or blank (a YAML number such as `version: 2` is read as the string
+  `'2'`, a wrong value) — or that has no `version` key fails on every
   read channel (`get_<type>`, `list_<type>` failed row, `parse_<type>`,
   `validate(full=True)`, the generic mutation tools, `specmgr lint`,
-  `list_languages`, `check_translation_drift`) with a message that names
-  the expected value and the hand fix. Before, any `1.x.y` was accepted
+  `list_languages`, `check_translation_drift`) with an error of the field
+  `version` (`field 'version'`) that names the expected value and the hand
+  fix; a missing key is reported together with every other frontmatter
+  error, and a document with no (or an empty) frontmatter block is told to
+  add a `---` delimited block holding `version`. Before, any `1.x.y` was accepted
   and a missing key defaulted. Three kinds of existing documents now fail
   until repaired:
   - `uc` and `qa` documents that carry `version: 1.0.0` (expected

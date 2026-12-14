@@ -77,11 +77,18 @@ While doing so:
 - Preserve the YAML frontmatter's `id`, `created`, `status`, and `version`
   fields byte-for-byte -- do not change their values or their order.
 - The one exception is `version`, the schema version of the document type
-  (not a revision of the document): when the error names `version` (a
-  wrong, blank or non-string value, or a missing `version` key), set the
-  `version:` line to the expected value the error names, or add
-  `version: '<expected>'` when the key is missing. Change nothing else in
-  the frontmatter, and never bump `version` yourself.
+  (not a revision of the document): when the error names the field
+  `version` (`field 'version'`, followed by `must be '<expected>', the
+  type's schema version` for a wrong, blank or non-string value, or by
+  `version is mandatory` for a missing key), set the `version:` line to
+  the expected value the error names, or add `version: '<expected>'` when
+  the key is missing. When the error says the frontmatter is missing or
+  empty, the file has no frontmatter block to add the line to: add a `---`
+  delimited frontmatter block at the top of the file that holds
+  `version: '<expected>'`. Change nothing else in the frontmatter, and
+  never bump `version` yourself. A `'version'` that appears only in
+  pydantic's `input_value` echo of the whole frontmatter (after an error
+  of another field) is not a `version` error.
 - Leave the frontmatter's `updated` field exactly as it is -- a repair is
   not an edit, and `updated` must not move.
 - Change nothing outside the defect the error addresses.

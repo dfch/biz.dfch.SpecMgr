@@ -502,6 +502,16 @@ classification:
 - `validate(value: 'Any') -> 'Self'`
 
 
+### `_AbsentVersion`
+
+The private marker that stands for a ``version`` key missing from a frontmatter read from a document.
+
+``MarkdownFrontmatter._mark_missing_version_on_read`` puts it under ``version`` (read context
+only) and ``MarkdownFrontmatter._validate_version`` always rejects it, so it never reaches a
+model, ``model_dump`` or a JSON schema. Its ``repr`` is what pydantic's ``input_value`` echo
+shows.
+
+
 ## Functions
 
 ### `_add_version_to_required(schema: 'dict[str, Any]') -> 'None'`

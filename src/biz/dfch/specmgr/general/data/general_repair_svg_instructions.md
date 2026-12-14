@@ -14,9 +14,12 @@ resource). Decide from the `error` of step 1 which part is broken:
   change nothing else. In step 4 `content` is the complete raw text of the
   file, with `type="svg"` and `full=True`.
 - **Only `version` is wrong or missing** -- check this case before the
-  next one: the `error` names `version` (a wrong, blank or non-string
-  value, or `version is mandatory` for a missing key, although that error
-  names only the frontmatter block). This is the one case where the block
+  next one: the `error` names the field `version` (`field 'version'`,
+  followed by `must be '<expected>', the type's schema version` for a
+  wrong, blank or non-string value, or by `version is mandatory` for a
+  missing key; a `'version'` only in pydantic's `input_value` echo of the
+  whole frontmatter, after an error of another field, does not count).
+  This is the one case where the block
   is edited by hand: do NOT call `adopt_svg` (its fresh block would reset
   `status` and `classification`). Repair the raw file with steps 2 to 6:
   in step 3 set only the `version:` line in the block's frontmatter to the

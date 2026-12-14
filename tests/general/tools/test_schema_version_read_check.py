@@ -18,17 +18,24 @@
 """The strict ``version`` read check on every channel (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919).
 
 - ACC-002: for each of the 15 doc types, on the EN path and on a language variant path (``de``; ``feat`` is always
-  English), a stored document whose frontmatter ``version`` is wrong (``1.0.1``; the other major), blank, not a
-  string (``2``) or missing gives ``valid=False`` from ``validate(full=True)`` (EN), a ``ValidateResult`` from
+  English), a stored document whose frontmatter ``version`` is wrong (``1.0.1``; the other major), blank, the
+  YAML integer ``2`` or missing gives ``valid=False`` from ``validate(full=True)`` (EN), a ``ValidateResult`` from
   ``parse_<type>``, a ``ParseFailureResult`` from ``get_<type>`` and from ``update``/``edit``/``set_status``/
   ``set_classification`` (nothing written), exit 1 from ``specmgr lint``, a failed row counted in ``error_count``
   from ``list_<type>`` (byte-identical to the ``get_<type>`` error; for ``feat`` the tier-1 row of the dirty stage),
   ``parseable=False`` from ``list_languages`` and an ``unparseable`` finding from ``check_translation_drift``. The
   frontmatter returned by a write tool that passes no ``version`` keyword carries the type's ``SCHEMA_VERSION``.
+  Each domain's ``_stringify_metadata`` turns the YAML integer ``2`` into the string ``'2'`` before validation, so
+  on read it is a wrong string value; the validator's own non-string branch is pinned by the model tests
+  (``tests/models/md/test_frontmatter.py``), not end to end here.
 - ACC-003: the error message parts, the 300-character cap of ``validate(full=True)``/``parse_sysrs`` (the worst of
   the 15 types) for a 5-, 10- and 200-character found value and one with a line break, the uncapped message of
   ``get_sysrs``/``update``/``set_classification``, the complete missing-key message on every channel, and the path in
-  every result that knows it.
+  every result that knows it (``ParseFailureResult.path``; ``ValidateResult`` has no path field, so the
+  ``validate``/``parse_sysrs`` results carry none).
+- feat-307 Phase 130: a missing ``version`` key is an error of the field ``version`` that does not mask the other
+  frontmatter errors (G2); a document with no frontmatter block gets the message that tells the reader to add the
+  whole block (G1).
 """
 
 from __future__ import annotations
@@ -59,7 +66,13 @@ from biz.dfch.specmgr.general.tools.set_classification import set_classification
 from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.general.tools.update import update
 from biz.dfch.specmgr.general.tools.validate import validate
-from biz.dfch.specmgr.models.md._util import version_mismatch_message, version_missing_message
+from biz.dfch.specmgr.models.md._util import (
+    version_mismatch_message,
+    version_missing_message,
+    version_no_frontmatter_message,
+)
+from biz.dfch.specmgr.req.tools.create_req import create_req
+from biz.dfch.specmgr.req.tools.get_req import get_req
 from biz.dfch.specmgr.sysrs.tools.create_sysrs import create_sysrs
 from biz.dfch.specmgr.sysrs.tools.get_sysrs import get_sysrs
 from biz.dfch.specmgr.sysrs.tools.parse_sysrs import parse_sysrs
@@ -308,7 +321,14 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
             self.assertLessEqual(len(message), 300 + len("... (truncated)"))
             if line is not None:
                 self.assertIn("frontmatter block, field 'version' (document line", message)
+            else:
+                self.assertIn("frontmatter block, field 'version': Value error, version is mandatory", message)
         return result
+
+    def test_validate_result_has_no_path_field(self) -> None:
+        """ACC-003's "path wherever the tool knows it": ``ValidateResult`` carries no path, so the capped
+        ``validate``/``parse_sysrs`` results cannot name it; ``ParseFailureResult`` does (see below)."""
+        self.assertEqual(set(ValidateResult.model_fields), {"valid", "errors"})
 
     def test_short_found_values_survive_the_cap_in_full(self) -> None:
         for found in ("1.0.1", "1.0.12345x"):
@@ -326,7 +346,10 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
 
     def test_missing_key_message_is_complete_under_the_cap(self) -> None:
         for message in self._capped_messages(None):
-            self.assertIn(f"sysrs frontmatter block: Value error, {version_missing_message(self._EXPECTED)}", message)
+            self.assertIn(
+                f"sysrs frontmatter block, field 'version': Value error, {version_missing_message(self._EXPECTED)}",
+                message,
+            )
 
     def test_uncapped_channels_carry_the_full_message_and_the_path(self) -> None:
         cases = {
@@ -353,7 +376,57 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
                         self.assertGreater(len(result.error), 300)
                     if line is not None:
                         self.assertIn("sysrs frontmatter block, field 'version' (document line", result.error)
+                    else:
+                        self.assertIn("sysrs frontmatter block, field 'version': Value error", result.error)
                     self.assertNotIn("\n1'", result.error)  # the found value stays on one line (`!r`)
+
+
+class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
+    """G1 and G2 of the feat-307 review (Phase 130) through the tool channels."""
+
+    def test_missing_version_does_not_mask_another_frontmatter_error(self) -> None:
+        """G2: a ``req`` frontmatter without ``version`` and with a bad ``status`` reports both errors."""
+        created = create_req(_body("req"))
+        path = self.stored_path("req", created.id)
+        text = _VERSION_LINE.sub("", path.read_text(encoding="utf-8"), count=1)
+        text = text.replace("status: draft\n", "status: bogus\n", 1)
+        path.write_text(text, encoding="utf-8")
+
+        got = get_req(created.id)
+        self.assertIsInstance(got, ParseFailureResult)
+        self.assertIn("2 validation errors for ReqFrontmatter", got.error)
+        self.assertIn("req frontmatter block, field 'version': Value error, version is mandatory", got.error)
+        self.assertIn("req frontmatter block, field 'status' (document line", got.error)
+
+        parsed = _tool("req", "parse")(str(path))
+        self.assertIsInstance(parsed, ValidateResult)
+        self.assertIn("2 validation errors for ReqFrontmatter", parsed.errors[0].message)
+
+    def test_document_without_frontmatter_block_is_told_to_add_the_block(self) -> None:
+        """G1: a stored document with no frontmatter block gets the add-the-block message, with no line."""
+        created = create_sysrs(_body("sysrs"))
+        path = self.stored_path("sysrs", created.id)
+        text = path.read_text(encoding="utf-8")
+        body_only = text.split("\n---\n", 1)[1].lstrip("\n")
+        # A body line that starts with `version:` must not be reported as the line of the missing key.
+        path.write_text(f"version: not the frontmatter\n\n{body_only}", encoding="utf-8")
+        expected = version_no_frontmatter_message(self._EXPECTED)
+
+        parsed = parse_sysrs(str(path))
+        self.assertIsInstance(parsed, ValidateResult)
+        self.assertIn(f"sysrs frontmatter block, field 'version': Value error, {expected}", parsed.errors[0].message)
+
+        got = get_sysrs(created.id)
+        self.assertIsInstance(got, ParseFailureResult)
+        self.assertIn(f"sysrs frontmatter block, field 'version': Value error, {expected}", got.error)
+        self.assertNotIn("document line", got.error)
+        self.assertEqual(got.path, str(path.resolve()))
+
+        lint = CliRunner().invoke(app, ["lint", "--type", "sysrs", str(path)])
+        self.assertEqual(lint.exit_code, 1, lint.output)
+        self.assertIn("frontmatter is missing or empty", lint.output)
+
+    _EXPECTED = "1.0.0"
 
 
 if __name__ == "__main__":

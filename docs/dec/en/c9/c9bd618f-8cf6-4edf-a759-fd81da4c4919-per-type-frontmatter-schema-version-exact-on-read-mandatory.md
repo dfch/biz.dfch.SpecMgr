@@ -76,6 +76,6 @@ GitHub issue #307 (https://github.com/dfch/biz.dfch.SpecMgr/issues/307), tracked
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-### 2026-12-13 23:30:00.000+01:00 - Created and accepted
+### 2026-12-13T23:25:11.965+01:00 - Created and accepted
 
 Created and accepted for FEAT feat-307-per-type-schema-version (GitHub issue #307), Task 100.100.

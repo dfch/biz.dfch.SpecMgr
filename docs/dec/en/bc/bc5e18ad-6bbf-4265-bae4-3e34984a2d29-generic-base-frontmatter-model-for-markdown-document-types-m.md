@@ -54,7 +54,7 @@ Tracked in .specmgr/feat/feat-5-md-model-parser/README.md (GitHub issue #5), REQ
 
 ## Updates
 
-### 2026-12-13T23:30:00.000+01:00 - Amended by DEC c9bd618f (per-type schema version)
+### 2026-12-13T23:25:20.000+01:00 - Amended by DEC c9bd618f (per-type schema version)
 
 The `version` part of this decision is amended by DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 

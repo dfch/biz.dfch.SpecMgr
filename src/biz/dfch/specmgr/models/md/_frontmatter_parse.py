@@ -255,6 +255,11 @@ def _frontmatter_content_lines(text: str) -> tuple[list[str], int]:
 
     opening_line = frontmatter_opening_line(text)
     lines = text.splitlines()
+    if opening_line > len(lines) or not _DELIMITER_PATTERN.match(lines[opening_line - 1]):
+        # No frontmatter block (feat-307): a missing ``version`` key must not be located on a
+        # body line that happens to start with ``version:``.
+        result = [], opening_line
+        return result
     start_index = opening_line  # 0-based index of the line right after the opening delimiter
     end_index = len(lines)
     for index in range(start_index, len(lines)):

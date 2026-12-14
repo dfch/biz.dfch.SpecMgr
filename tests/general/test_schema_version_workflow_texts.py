@@ -30,12 +30,16 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import unittest
 from pathlib import Path
 
 from biz.dfch.specmgr.commands.mcp_docs import generate_mcp_docs
 from biz.dfch.specmgr.general.prompts.repair import repair
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from biz.dfch.specmgr.general.tools.validate import validate
+
+from ..svg.models.v1._fixtures import PLAIN_BODY, document, frontmatter_text
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -46,8 +50,20 @@ _REPAIR_SOURCE = _REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / "general" / "
 _SET_LINE = "set the `version:` line to the expected value the error names"
 _ADD_LINE = "add `version: '<expected>'`"
 
-#: The svg hand fix names the missing-key error, which names only the frontmatter block.
+#: The svg hand fix names the missing-key error text.
 _MISSING_KEY = "`version is mandatory` for a missing key"
+
+#: The documented trigger of the ``version`` exception: an error of the field ``version`` (feat-307 E1).
+_FIELD_SIGNATURE = "names the field `version` (`field 'version'`"
+
+#: The svg texts say that a ``'version'`` in pydantic's ``input_value`` echo of the whole frontmatter does not count.
+_ECHO = "`input_value` echo of the whole frontmatter"
+
+#: The generic texts name the case of a missing or empty frontmatter block (feat-307 G1).
+_NO_BLOCK = "add a `---` delimited frontmatter block"
+
+#: The documented signature as a pattern over an error text: ``field 'version'`` in the enrichment prefix.
+_SIGNATURE_PATTERN = re.compile(r"frontmatter block, field 'version'")
 
 #: The 12 update prompts that gained the ``repair`` step, by doc type: ``(module, function)``.
 _REPAIR_STEP_PROMPTS = {
@@ -93,6 +109,8 @@ class TestGenericVersionException(unittest.TestCase):
         self.assertIn(_SET_LINE, text)
         self.assertIn(_ADD_LINE, text)
         self.assertIn("schema version of the document type", text)
+        self.assertIn(_FIELD_SIGNATURE.removeprefix("names "), text)
+        self.assertIn(_NO_BLOCK, text)
 
     def test_repair_prompt_every_type(self) -> None:
         for doc_type in ("req", "uc", "feat", "svg"):
@@ -109,19 +127,21 @@ class TestGenericVersionException(unittest.TestCase):
     def test_repair_command(self) -> None:
         text = _repo_text(".opencode/command/repair.md")
         self.assertIn(
-            "Keep the frontmatter byte-for-byte, except the `version:` line: when the error names `version`, set it "
-            "to the expected value the error names, or add it when it is missing.",
+            "Keep the frontmatter byte-for-byte, except the `version:` line: when the error names the field `version` "
+            "(`field 'version'`), set it to the expected value the error names, or add it when it is missing.",
             text,
         )
 
     def test_repair_prompt_description_and_docstring(self) -> None:
         source = _REPAIR_SOURCE.read_text(encoding="utf-8")
         self.assertIn(
-            'except setting the version: line to "\n        "the expected value an error that names version gives, '
-            'or adding it when it is missing; "',
+            'except setting the version: line to "\n        "the expected value an error that names the field version '
+            '(field \'version\') gives, or adding it "\n        "when it is missing; "',
             source,
         )
-        self.assertIn("setting the ``version:`` line to the expected value an error that names", source)
+        self.assertIn(
+            "setting the ``version:`` line to the expected value an error that names\nthe field ``version``", source
+        )
 
     def test_req_and_prb_recovery_flows(self) -> None:
         for doc_type, module in (("req", "update_req"), ("prb", "update_prb")):
@@ -154,6 +174,9 @@ class TestSvgVersionHandFix(unittest.TestCase):
 
     def _assert_hand_fix_before(self, text: str, adopt_route: str) -> None:
         self.assertIn(_MISSING_KEY, text)
+        self.assertIn(_FIELD_SIGNATURE, text)
+        self.assertIn(_ECHO, text)
+        self.assertLess(text.index(_FIELD_SIGNATURE), text.index(adopt_route))
         self.assertIn("not call `adopt_svg`", text.replace("NOT", "not"))
         self.assertIn("`status` and `classification`", text)
         self.assertLess(text.index(_MISSING_KEY), text.index(adopt_route))
@@ -178,16 +201,24 @@ class TestSvgVersionHandFix(unittest.TestCase):
                 self.assertIn("the one case where the block is edited by hand", text)
 
     def test_repair_command_and_prompt_description(self) -> None:
-        phrase = "except a `version`-only defect (an error that names `version`, a missing key included)"
+        phrase = (
+            "except a `version`-only defect (an error that names the field `version`, `field 'version'`, a missing "
+            "key included)"
+        )
         self.assertIn(phrase, _repo_text(".opencode/command/repair.md"))
         description = phrase.replace("`", "")
         source = _flat(_REPAIR_SOURCE.read_text(encoding="utf-8")).replace('" "', "")
         self.assertIn(description, source)
-        self.assertIn("names ``version`` (a missing key included), whose ``version:`` line is set or added", source)
+        self.assertIn(
+            "names the field ``version`` (``field 'version'``, a missing key included), whose ``version:`` line #: "
+            "is set or added",
+            source,
+        )
 
     def test_svg_rules(self) -> None:
         text = _flat(read_packaged_text("svg", "rules", "md"))
         self._assert_hand_fix_before(text, "For every other block defect, the recovery is to import the file again")
+        self.assertIn("If `validate` then names another block defect, the recovery below applies to it", text)
         self.assertIn("never write or edit the block by hand (except the `version` case above)", text)
 
     def test_svg_update_instructions(self) -> None:
@@ -195,6 +226,7 @@ class TestSvgVersionHandFix(unittest.TestCase):
         self.assertIn("Check the `version` case first", text)
         self._assert_hand_fix_before(text, "Otherwise, when its `error` says the file has no specmgr block")
         self.assertIn("this is the one case where the block is edited by hand", text)
+        self.assertIn("If `validate` then names another block defect, the `adopt_svg` recovery below applies", text)
 
     def test_specmgr_svg_skill(self) -> None:
         text = _repo_text(".opencode/skill/specmgr-svg/SKILL.md")
@@ -226,10 +258,11 @@ class TestAgentsMdSites(unittest.TestCase):
         route = "The `repair` prompt routes a missing or invalid block to `adopt_svg(path, id=...)` on the stored file"
         self.assertIn(route, self.text)
         hand_fix = (
-            "with one exception: a `version`-only defect (an error that names `version` — a wrong, blank or "
-            "non-string value, or `version is mandatory` for a missing key, although that error names only the "
-            "frontmatter block) is fixed by hand in the block, setting or adding only the `version:` line, never "
-            "with `adopt_svg`, so `status` and `classification` are kept (feat-307)"
+            "with one exception: a `version`-only defect (an error that names the field `version`, `field 'version'` "
+            "— a wrong, blank or non-string value, or `version is mandatory` for a missing key; a `'version'` only "
+            "in pydantic's `input_value` echo of the whole frontmatter does not count) is fixed by hand in the block, "
+            "setting or adding only the `version:` line, never with `adopt_svg`, so `status` and `classification` "
+            "are kept (feat-307)"
         )
         self.assertIn(hand_fix, self.text)
         self.assertLess(self.text.index(route), self.text.index(hand_fix))
@@ -263,7 +296,41 @@ class TestGeneratedCopiesInSync(unittest.TestCase):
         rows = [[line for line in lines if line.startswith("| [`repair`]")] for lines in (committed, generated)]
         self.assertEqual(rows[0], rows[1])
         self.assertEqual(len(rows[0]), 1)
-        self.assertIn("except a version-only defect (an error that names version, a missing key included)", rows[0][0])
+        self.assertIn(
+            "except a version-only defect (an error that names the field version, field 'version', a missing key "
+            "included)",
+            rows[0][0],
+        )
+
+
+class TestSvgVersionSignatureOnRealErrors(unittest.TestCase):
+    """E1: the documented trigger (``field 'version'``) matches a ``version`` error and nothing else.
+
+    An svg block without ``id`` gives a dict-level error whose ``input_value`` echo holds the whole frontmatter,
+    ``'version': '1.0.0'`` included; it must not look like a ``version`` error.
+    """
+
+    def _error(self, frontmatter: str) -> str:
+        result = validate(type="svg", content=document(PLAIN_BODY, frontmatter), full=True)
+        self.assertFalse(result.valid)
+        return result.errors[0].message
+
+    def test_missing_id_does_not_match_the_version_signature(self) -> None:
+        message = self._error(frontmatter_text(id=None))
+        self.assertIn("field 'id'", message)
+        self.assertIn("'version': '1.0.0'", message)  # the echo that misled the former "names `version`" rule
+        self.assertIsNone(_SIGNATURE_PATTERN.search(message), message)
+
+    def test_wrong_and_missing_version_match_the_version_signature(self) -> None:
+        cases = {
+            "wrong": (frontmatter_text(version="1.0.1"), "must be '1.0.0', the type's schema version"),
+            "missing": (frontmatter_text(version=None), "version is mandatory"),
+        }
+        for name, (frontmatter, text) in cases.items():
+            with self.subTest(case=name):
+                message = self._error(frontmatter)
+                self.assertIsNotNone(_SIGNATURE_PATTERN.search(message), message)
+                self.assertIn(text, message)
 
 
 if __name__ == "__main__":

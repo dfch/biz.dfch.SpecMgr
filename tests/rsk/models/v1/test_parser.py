@@ -179,7 +179,10 @@ class TestParseRsk(unittest.TestCase):
         with self.assertRaises(ValidationError) as caught:
             parse_rsk(text)
 
-        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
     def test_invalid_status_raises_validation_error(self) -> None:
         """A frontmatter `status` outside RskFrontmatter's closed set fails validation.

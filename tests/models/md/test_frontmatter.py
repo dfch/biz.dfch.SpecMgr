@@ -97,6 +97,36 @@ class TestMarkdownFrontmatter(unittest.TestCase):
         frontmatter = MarkdownFrontmatter.model_validate({"type": "uc", "version": "1.0.0"}, context={"read": True})
         self.assertEqual(frontmatter.version, "1.0.0")
 
+    def test_missing_version_key_is_a_field_error_reported_with_the_other_field_errors(self):
+        """On read, a missing version key is an error of the field `version` (feat-307 I1), so pydantic also
+        reports every other field error of the same frontmatter in the same pass."""
+        with self.assertRaises(ValidationError) as caught:
+            MarkdownFrontmatter.model_validate({"type": " ", "updated": "yesterday"}, context={"read": True})
+        locs = {error["loc"] for error in caught.exception.errors()}
+        self.assertEqual(locs, {("version",), ("type",), ("updated",)})
+        (version_error,) = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+        self.assertIn("version is mandatory: add version: '1.0.0'", version_error["msg"])
+        self.assertEqual(repr(version_error["input"]), "<no version key>")
+
+    def test_empty_frontmatter_on_read_names_the_missing_block(self):
+        """On read, an empty (or missing) frontmatter gets the message that tells the reader to add a block (G1)."""
+        with self.assertRaises(ValidationError) as caught:
+            MarkdownFrontmatter.model_validate({}, context={"read": True})
+        version_errors = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+        self.assertEqual(len(version_errors), 1)
+        self.assertIn(
+            "version is mandatory and the frontmatter is missing or empty: add a '---' delimited frontmatter block "
+            "holding version: '1.0.0'",
+            version_errors[0]["msg"],
+        )
+
+    def test_missing_version_marker_never_reaches_a_model_or_a_schema(self):
+        """The private missing-key marker is set on read only and always rejected: the write path, model_dump and
+        the JSON schema never see it."""
+        frontmatter = MarkdownFrontmatter.model_validate({"type": "uc"})
+        self.assertEqual(frontmatter.model_dump()["version"], "1.0.0")
+        self.assertNotIn("no version key", str(MarkdownFrontmatter.model_json_schema()))
+
     def test_subclass_schema_version_drives_the_check(self):
         """The base validator compares with cls.SCHEMA_VERSION, so a subclass override takes effect."""
 

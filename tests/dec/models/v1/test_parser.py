@@ -283,7 +283,10 @@ class TestParseDec(unittest.TestCase):
         with self.assertRaises(ValidationError) as caught:
             parse_dec(text)
 
-        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
     def test_related_artifacts_sub_lists_independently_optional(self) -> None:
         """Each of the four sub-lists can be present/absent independently (ACC-002)."""

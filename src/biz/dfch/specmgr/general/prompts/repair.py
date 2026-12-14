@@ -51,7 +51,7 @@ domain's not-found error -- and nothing is ever written), fixing only
 what the error addresses while preserving the frontmatter
 ``id``/``created``/``status``/``version`` byte-for-byte (the one exception:
 setting the ``version:`` line to the expected value an error that names
-``version`` gives, or adding it when it is missing -- ``version`` is the
+the field ``version`` gives, or adding it when it is missing -- ``version`` is the
 schema version of the document type, feat-307) and leaving
 ``updated`` untouched (a repair is not an edit), looping the generic
 ``validate(type, content, full=True)`` tool over the full raw text until
@@ -98,9 +98,10 @@ from ...server import mcp
 #: The domains whose instructions carry a type-specific route section between steps 1 and 2, by the
 #: stem of the packaged data file that holds it (feat-275-svg Task 160.110: an ``svg`` block defect
 #: is repaired with ``adopt_svg``, never by hand -- except a ``version``-only defect, an error that
-#: names ``version`` (a missing key included), whose ``version:`` line is set or added by hand so
-#: ``status`` and ``classification`` are kept, feat-307). Every other domain substitutes an empty
-#: string, so its rendered text is byte-identical to the text before the section existed.
+#: names the field ``version`` (``field 'version'``, a missing key included), whose ``version:`` line
+#: is set or added by hand so ``status`` and ``classification`` are kept, feat-307). Every other
+#: domain substitutes an empty string, so its rendered text is byte-identical to the text before the
+#: section existed.
 _TYPE_ROUTES: dict[str, str] = {"svg": "repair_svg_instructions"}
 
 assert set(_TYPE_ROUTES) <= set(WHOLE_BODY_DOMAINS), sorted(set(_TYPE_ROUTES) - set(WHOLE_BODY_DOMAINS))
@@ -128,7 +129,8 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "list_<d>()'s '<failed to parse>' failed row without one; read the raw file with the "
         "host's own file-read tool, fix only what the error addresses while preserving the "
         "frontmatter id/created/status/version byte-for-byte (except setting the version: line to "
-        "the expected value an error that names version gives, or adding it when it is missing; "
+        "the expected value an error that names the field version (field 'version') gives, or adding it "
+        "when it is missing; "
         "version is the schema version of the document type) (a repair is not an edit), loop "
         "validate(type, content, full=True) until green, write the repaired text back to the same "
         "path with the host's own file-write tool (never via the generic update (or edit) tool, "
@@ -137,7 +139,8 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "call (success: the parsed document, not an error-carrying result). Degrades to diagnose-only "
         "on a host without file read/write tools. For svg, a missing or invalid specmgr block is "
         "repaired with adopt_svg(path, id=...) on the stored file, never by writing a block by hand, "
-        "except a version-only defect (an error that names version, a missing key included): its "
+        "except a version-only defect (an error that names the field version, field 'version', a missing "
+        "key included): its "
         "version: line is set or added by hand, which keeps status and classification; more "
         'than one block, id="specmgr" on another element (both rejected by adopt_svg) and a defect in the '
         "body go through the host-native raw-file repair with the "

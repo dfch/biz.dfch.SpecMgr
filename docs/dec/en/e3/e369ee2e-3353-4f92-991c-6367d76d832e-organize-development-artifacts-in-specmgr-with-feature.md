@@ -169,7 +169,7 @@ dfch
 
 ## Updates
 
-### 2026-12-13T23:30:00.000+01:00 - Feature frontmatter `version` clarified by DEC c9bd618f
+### 2026-12-13T23:25:20.000+01:00 - Feature frontmatter `version` clarified by DEC c9bd618f
 
 The meaning of the feature frontmatter `version` is clarified by DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 

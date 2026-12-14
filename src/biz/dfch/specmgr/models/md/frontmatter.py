@@ -50,7 +50,13 @@ from typing import Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
-from ._util import blank_to_none, default_if_blank, version_mismatch_message, version_missing_message
+from ._util import (
+    blank_to_none,
+    default_if_blank,
+    version_mismatch_message,
+    version_missing_message,
+    version_no_frontmatter_message,
+)
 
 #: Default ``status`` value when omitted or blank/``None``.
 DEFAULT_STATUS = "draft"
@@ -92,6 +98,33 @@ def _add_version_to_required(schema: dict[str, Any]) -> None:
 #: just here. Supersedes feat-38-39-41-43-44 D5's ``T`` rejection and D4's
 #: space-canonical write form.
 _DATE_TIME_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})$")
+
+
+class _AbsentVersion:
+    """The private marker that stands for a ``version`` key missing from a frontmatter read from a document.
+
+    ``MarkdownFrontmatter._mark_missing_version_on_read`` puts it under ``version`` (read context
+    only) and ``MarkdownFrontmatter._validate_version`` always rejects it, so it never reaches a
+    model, ``model_dump`` or a JSON schema. Its ``repr`` is what pydantic's ``input_value`` echo
+    shows.
+    """
+
+    __slots__ = ("frontmatter_empty",)
+
+    def __init__(self, frontmatter_empty: bool) -> None:
+        """Create the marker; ``frontmatter_empty`` is true when the read frontmatter has no key at all."""
+        self.frontmatter_empty = frontmatter_empty
+
+    def __repr__(self) -> str:
+        result = "<no version key>"
+        return result
+
+
+#: The marker for a read frontmatter that has keys but no ``version`` key.
+_VERSION_KEY_MISSING = _AbsentVersion(frontmatter_empty=False)
+
+#: The marker for a read frontmatter that is missing or empty (no key at all).
+_FRONTMATTER_EMPTY = _AbsentVersion(frontmatter_empty=True)
 
 
 class MarkdownFrontmatter(BaseModel):
@@ -180,16 +213,22 @@ class MarkdownFrontmatter(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _require_version_on_read(cls, data: Any, info: ValidationInfo) -> Any:
-        """Reject a frontmatter read from a document without a ``version`` key (feat-307 REQ-002).
+    def _mark_missing_version_on_read(cls, data: Any, info: ValidationInfo) -> Any:
+        """Mark a frontmatter read from a document without a ``version`` key (feat-307 REQ-002).
 
         Runs only with the ``read`` validation context, which ``parse_frontmatter`` sets; keyword
-        construction on the write path has no context and takes :attr:`SCHEMA_VERSION`.
+        construction on the write path has no context and takes :attr:`SCHEMA_VERSION`. It does not
+        raise: it puts a private :class:`_AbsentVersion` marker under ``version``, so
+        :meth:`_validate_version` reports the missing key as an error of the field ``version``
+        (``loc=('version',)``) and pydantic still validates, and reports, every other field in the
+        same pass. The marker is always rejected, so it never reaches a model.
         """
         context = info.context
         if isinstance(context, dict) and context.get(READ_CONTEXT_KEY) and isinstance(data, dict):
             if "version" not in data:
-                raise ValueError(version_missing_message(cls.SCHEMA_VERSION))
+                marker = _FRONTMATTER_EMPTY if not data else _VERSION_KEY_MISSING
+                result = {**data, "version": marker}
+                return result
         return data
 
     @field_validator("version", mode="before")
@@ -198,8 +237,14 @@ class MarkdownFrontmatter(BaseModel):
         """Require exactly :attr:`SCHEMA_VERSION` (feat-307 REQ-002).
 
         ``mode="before"`` so a blank (``None``) or non-string value gets the version message, not
-        pydantic's generic string type error.
+        pydantic's generic string type error, and so the :class:`_AbsentVersion` marker of
+        :meth:`_mark_missing_version_on_read` gets the missing-key message (or, for a frontmatter
+        that is missing or empty, the message that names the missing block).
         """
+        if isinstance(value, _AbsentVersion):
+            if value.frontmatter_empty:
+                raise ValueError(version_no_frontmatter_message(cls.SCHEMA_VERSION))
+            raise ValueError(version_missing_message(cls.SCHEMA_VERSION))
         if not (isinstance(value, str) and value == cls.SCHEMA_VERSION):
             raise ValueError(version_mismatch_message(cls.SCHEMA_VERSION, value))
         return value

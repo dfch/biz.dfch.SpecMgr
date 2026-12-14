@@ -46,9 +46,11 @@ propagate: repair it, or report it clearly.
      specmgr block, or that another element carries `id="specmgr"`, repair
      the raw file (steps 2 to 6: remove the extra block, keeping the one
      with this document's frontmatter, or rename the other element's `id`)
-     -- `adopt_svg` rejects both. When the `error` names `version` (a
-     wrong, blank or non-string value, or `version is mandatory` for a
-     missing key, which names only the frontmatter block), do not call
+     -- `adopt_svg` rejects both. When the `error` names the field
+     `version` (`field 'version'`: a wrong, blank or non-string value, or
+     `version is mandatory` for a missing key; a `'version'` only in the
+     `input_value` echo of the whole frontmatter, after an error of
+     another field, does not count), do not call
      `adopt_svg`: this is the one case where the block is edited by hand --
      continue with step 2 and, in step 3, set or add only the `version:`
      line in the block (this keeps `status` and `classification`).
@@ -76,9 +78,13 @@ propagate: repair it, or report it clearly.
      `id`/`created`/`status`/`version` byte-for-byte; leave `updated`
      untouched -- a repair is not an edit. The one exception is
      `version`, the schema version of the document type (not a revision):
-     when the error names `version` (a wrong, blank or non-string value, or
-     a missing key), set the `version:` line to the expected value the
-     error names, or add `version: '<expected>'` when it is missing.
+     when the error names the field `version` (`field 'version'`: a wrong,
+     blank or non-string value, or `version is mandatory` for a missing
+     key), set the `version:` line to the expected value the error names,
+     or add `version: '<expected>'` when it is missing (when the error says
+     the frontmatter is missing or empty, add a `---` delimited frontmatter
+     block that holds it). A `'version'` only in the `input_value` echo of
+     the whole frontmatter is not a `version` error.
   4. **Validate loop**: `validate(type="<type>", content=<full raw text>, full=True)` until `valid: true`.
   5. **Write back**: the green text to the same `path` via your own host
      file-write tool -- never via `update` (or `edit`).

@@ -66,6 +66,16 @@ found value (``!r``, so a value with line breaks stays on one line) last, so the
 
 Return the validator text for a frontmatter that is read without a ``version`` key.
 
-The error has no field, so the enrichment prefix names only the frontmatter block; the text
-therefore names ``version`` itself (feat-307 REQ-003).
+The error is an error of the field ``version`` (the enrichment prefix names the doc type and
+``field 'version'``, but no line, since the key has none); the text still starts with
+``version is mandatory``, the signature the svg repair route keys on (feat-307 REQ-003).
+
+
+### `version_no_frontmatter_message(expected: 'str') -> 'str'`
+
+Return the validator text for a document read with a missing or empty frontmatter.
+
+A ``version:`` line alone, without the ``---`` delimiters, is not a frontmatter block, so the
+text tells the reader to add the whole block (feat-307 REQ-003). It starts with
+``version is mandatory``, like :func:`version_missing_message`.
 
