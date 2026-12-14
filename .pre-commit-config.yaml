@@ -3,17 +3,22 @@
 # Set up once per clone (see AGENTS.md):
 #   uv run --frozen pre-commit install
 #
+# pre-commit 3.2 or later: the stage names pre-commit/pre-push/commit-msg below.
+minimum_pre_commit_version: '3.2.0'
 # `pre-commit install` installs the hook types in
-# `default_install_hook_types`: `pre-commit` for the file hooks and
+# `default_install_hook_types`: `pre-commit` for the file hooks, `pre-push`
+# for the full-corpus sweep (feat-240-full-corpus-lint, REQ-010) and
 # `commit-msg` for the commit-message hook (feat-297). A clone (or the main
 # repository whose .git/hooks the worktrees share) installed before
-# feat-297 must re-run the install once to get the commit-msg hook.
-default_install_hook_types: [pre-commit, commit-msg]
+# feat-240/feat-297 must re-run the install once to get the new hook types.
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
 
 # Hooks without their own `stages` run at the `pre-commit` stage only
-# (feat-297). Without this, pre-commit also considers every file hook when
-# it checks a commit message, and the `always_run` hook
-# `specmgr-docs-test-count` would run a second time on every commit.
+# (feat-240 REQ-009, feat-297). Without this, pre-commit would also consider
+# every file hook at the pre-push and commit-msg stages, and the
+# `always_run` hook `specmgr-docs-test-count` would run a second time on
+# every commit. Only specmgr-corpus-sweep runs at the pre-push stage and only
+# the commit-msg hook runs at the commit-msg stage.
 default_stages: [pre-commit]
 
 repos:
@@ -58,6 +63,19 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src/.*\.py|whitelist\.py)$
+
+      - id: vulture-agent-test
+        name: vulture (agent-test harness)
+        description: >-
+          Static dead-code check of the repository-only agent-test harness
+          (feat-277). Only 100% findings (unused imports, unreachable code
+          after return/raise, ...) fail: the harness's test-only entry points
+          (StubDriver, replace_stage) are used from tests/ only and show at
+          60% confidence, so a lower threshold would need a whitelist.
+        entry: uv run --frozen vulture evals/agent-test/agent_test --min-confidence 100
+        language: system
+        pass_filenames: false
+        files: ^evals/agent-test/agent_test/.*\.py$
 
       - id: specmgr-docs
         name: specmgr docs
@@ -425,11 +443,13 @@ repos:
           the primary dev machine with coverage on, vs. 9-11 min serially).
           Deliberately placed last (not right after vulture) so every
           faster check -- ruff, vulture, and the doc/schema drift checks
-          above -- fails fast first.
+          above -- fails fast first. A change below evals/agent-test/plans/
+          (any file type: the plan TOMLs and their fixtures) runs it too, so
+          the harness's test_shipped_plans.py runs for a plan-only change.
         entry: uv run --frozen pytest -n auto --cov=src --cov-report=
         language: system
         pass_filenames: false
-        files: ^(src|tests|evals)/.*\.py$
+        files: ^((src|tests|evals)/.*\.py|evals/agent-test/plans/.*)$
 
       - id: specmgr-coverage-badge
         name: specmgr coverage-badge (CI source-less condition)
@@ -453,3 +473,50 @@ repos:
         language: system
         pass_filenames: false
         files: ^(src|tests)/.*\.py$
+
+      - id: specmgr-corpus-sweep
+        name: specmgr full-corpus lint sweep (pre-push, dev only)
+        description: >-
+          Full-corpus parseability sweep before a push to dev
+          (feat-240-full-corpus-lint): runs the specmgr lint full-parse
+          gate over every document of every registered domain (the
+          sharded documents under docs/ and the feature READMEs under
+          .specmgr/feat/) and blocks the push when a document fails to
+          parse, so a parser or schema change that breaks a document
+          nobody touched is caught before it reaches dev. Pre-push stage
+          only (the sweep takes minutes; every other hook stays at the
+          pre-commit stage via default_stages). The guard
+          scripts/pre_push_dev_only.sh makes it dev-only (a push to any
+          other branch exits 0 at once), HEAD-only (a push to dev of a
+          commit other than the checked-out HEAD is refused, since the
+          sweep reads the working tree; push HEAD:dev or bypass with
+          git push --no-verify; a push that carries the remote's whole
+          history names no pushed commit, so the local side of the
+          refspec is compared with HEAD instead: refused when it
+          resolves to another commit, otherwise swept as the working
+          tree is), and free of local configuration
+          (SPECMGR_DOCS_DIR/SPECMGR_FEAT_DIR are set to the repository's
+          own tree, so neither the environment nor a local .env can
+          redirect it). CI is the authoritative gate: the lint-corpus job
+          of "Lint and Test" runs the same sweep on every push to dev,
+          and scripts/release.sh skips this hook for its own push
+          (SKIP=specmgr-corpus-sweep). Limitations: pre-commit checks
+          one ref per push, the first one (in the order git passes them,
+          not the command-line order) that is not a deletion and has
+          something new to check, so push dev on its own; a push that
+          creates dev on a remote at commits the remote already has
+          runs no pre-push check at all, so it is not swept locally (CI
+          still sweeps it; a fast-forward of an existing dev is
+          checked); untracked documents and staged but uncommitted
+          changes in the working tree are swept too (pre-commit stashes
+          only unstaged changes); every push fails
+          while .pre-commit-config.yaml has unstaged changes or the index
+          has unmerged paths; a stale INSTALL_PYTHON pointer in the
+          shared hooks breaks .git/hooks/pre-push for every push; existing
+          clones run `uv run --frozen pre-commit install` once again,
+          from the main checkout, to get this hook.
+        entry: scripts/pre_push_dev_only.sh uv run --frozen --all-extras specmgr lint --all
+        language: system
+        stages: [pre-push]
+        pass_filenames: false
+        always_run: true

@@ -1,0 +1,226 @@
+# The `plantuml` area: the PlantUML validation chain with the real backend (the PlantUML server sidecar,
+# `SPECMGR_PLANTUML_URL`; REQ-004, ACC-014), the URL encoding, and the use-case PlantUML template, example and
+# rulebook resources.
+#
+# `validate_plantuml` on a valid diagram must report `checked_by` `url` (a real backend) with `source_state`
+# `ok`; on a diagram that the structure check accepts but PlantUML itself rejects, the backend's verdict; on the
+# broken fixture, the structure errors (the chain stops before the backend). `plantuml_encode` of the valid
+# diagram is pinned to the exact encoding, the same value the `cli` area expects from `specmgr plantuml-encode`
+# on the fixture `valid.puml` (the same text). The area only reads.
+area = 'plantuml'
+description = 'the PlantUML validation with the real backend, the encoding, and the use-case PlantUML template, example and rulebook.'
+
+[owns]
+tools = [
+  "validate_plantuml",
+  "plantuml_encode",
+  "get_uc_plantuml_template",
+  "get_uc_plantuml_example",
+]
+resources = [
+  "specmgr://uc/plantuml",
+  "specmgr://uc/plantuml-template",
+  "specmgr://uc/plantuml-example",
+]
+
+[[step]]
+id = 'plantuml.config'
+kind = 'resource'
+item = 'specmgr://config'
+instruction = 'Read the MCP resource specmgr://config from the server "{{server}}".'
+expected = 'the server configuration; its plantuml section selects the url source.'
+expect = [
+  { is_error = false },
+  { path = 'plantuml.selected', equals = 'url' },
+  { path = 'plantuml.url.set', equals = true },
+  { path = 'plantuml.jar.set', equals = false },
+  { path = 'plantuml.bin.set', equals = false },
+]
+
+[[step]]
+id = 'plantuml.validate-valid'
+kind = 'tool'
+item = 'validate_plantuml'
+instruction = '''
+Call the tool validate_plantuml with exactly these arguments and no other argument:
+- text: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+@startuml
+actor Partner
+participant Portal
+Partner -> Portal : open the key page
+@enduml
+END CONTENT>>>
+'''
+expected = 'the diagram is valid, checked by the real PlantUML backend (checked_by url, source_state ok), with no error.'
+expect = [
+  { is_error = false },
+  { path = 'structure_ok', equals = true },
+  { path = 'checked_by', equals = 'url' },
+  { path = 'source_state', equals = 'ok' },
+  { path = 'valid', equals = true },
+  { path = 'available', equals = true },
+  { path = 'errors', length = 0 },
+]
+
+[[step]]
+id = 'plantuml.validate-backend-invalid'
+kind = 'tool'
+item = 'validate_plantuml'
+instruction = '''
+Call the tool validate_plantuml with exactly these arguments and no other argument:
+- text: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+@startuml
+aass
+@enduml
+END CONTENT>>>
+'''
+expected = 'the structure check passes, and the real PlantUML backend rejects the diagram: valid false, checked_by url, source_state ok, one error.'
+expect = [
+  { is_error = false },
+  { path = 'structure_ok', equals = true },
+  { path = 'checked_by', equals = 'url' },
+  { path = 'source_state', equals = 'ok' },
+  { path = 'valid', equals = false },
+  { path = 'errors', min_length = 1 },
+]
+
+[[step]]
+id = 'plantuml.validate-backend-inconclusive'
+kind = 'tool'
+item = 'validate_plantuml'
+instruction = '''
+Call the tool validate_plantuml with exactly these arguments and no other argument:
+- text: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+@startuml
+actor Partner
+participant Portal
+Partner -> Portal : open the key page
+this line is no plantuml at all
+@enduml
+END CONTENT>>>
+'''
+expected = 'a syntax error on line 5 that the url backend answers with its minimal 400 page: valid null and source_state inconclusive (rulebook specmgr://uc/plantuml, section 5.2, drift note (e); never INVALID).'
+expect = [
+  { is_error = false },
+  { path = 'structure_ok', equals = true },
+  { path = 'checked_by', equals = 'url' },
+  { path = 'source_state', equals = 'inconclusive' },
+  { path = 'valid', is_null = true },
+  { path = 'available', equals = true },
+  { path = 'reason', contains = 'INCONCLUSIVE, never INVALID' },
+]
+
+[[step]]
+id = 'plantuml.validate-structure-warnings'
+kind = 'tool'
+item = 'validate_plantuml'
+instruction = '''
+Call the tool validate_plantuml with exactly these arguments and no other argument:
+- text: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+@startuml
+' Broken PlantUML fixture of the agent test: the diagram has no @enduml line,
+' and the arrow below has no target.
+actor Partner
+Partner ->
+END CONTENT>>>
+'''
+expected = 'the broken fixture: the real backend accepts it (valid true, checked_by url, source_state ok); the dangling arrow and the missing @enduml are two warnings on line 5, no error.'
+expect = [
+  { is_error = false },
+  { path = 'structure_ok', equals = true },
+  { path = 'checked_by', equals = 'url' },
+  { path = 'source_state', equals = 'ok' },
+  { path = 'valid', equals = true },
+  { path = 'errors', length = 0 },
+  { path = 'warnings', length = 2 },
+  { path = 'warnings.0.line', equals = 5 },
+  { path = 'warnings.0.message', equals = "dangling arrow 'Partner' -> with no target on the line (the parser tolerates it)" },
+  { path = 'warnings.1.message', equals = 'missing @enduml (the parser ends the diagram at EOF)' },
+]
+
+[[step]]
+id = 'plantuml.encode'
+kind = 'tool'
+item = 'plantuml_encode'
+instruction = '''
+Call the tool plantuml_encode with exactly these arguments and no other argument:
+- text: the text between the marker lines `<<<BEGIN CONTENT` and `END CONTENT>>>` below (the two marker lines are not part of the text; pass every line between them unchanged)
+<<<BEGIN CONTENT
+@startuml
+actor Partner
+participant Portal
+Partner -> Portal : open the key page
+@enduml
+END CONTENT>>>
+'''
+expected = 'the classic PlantUML URL encoding of the diagram, as one string.'
+expect = [
+  { is_error = false },
+  { path = '', equals = 'SoWkIImgAStDuKfCBialKWW0yl9IYxWAW7HcScP1Obw9Ga1-KKbY3XTKIa7N3YgYOAMGNv2Qfr2IaQgGdLgfK92Odihba9gN0ZGE0000' },
+]
+
+[[step]]
+id = 'plantuml.template'
+kind = 'tool'
+item = 'get_uc_plantuml_template'
+instruction = 'Call the tool get_uc_plantuml_template without arguments.'
+expected = 'the PlantUML source of the sequence-skeleton template.'
+expect = [
+  { is_error = false },
+  { path = '', regex = "^@startuml Use Case Title\n" },
+  { path = '', contains = "actor \"Primary actor\" as p1\n" },
+  { path = '', regex = "\n@enduml\n$" },
+]
+
+[[step]]
+id = 'plantuml.example'
+kind = 'tool'
+item = 'get_uc_plantuml_example'
+instruction = 'Call the tool get_uc_plantuml_example without arguments.'
+expected = 'the complete, attributed Buy Goods sequence diagram, as PlantUML source.'
+expect = [
+  { is_error = false },
+  { path = '', contains = "\n@startuml Buy Goods\n" },
+  { path = '', contains = "\nactor Buyer\n" },
+  { path = '', not_contains = 'UNATTRIBUTED step' },
+]
+
+[[step]]
+id = 'plantuml.rulebook'
+kind = 'resource'
+item = 'specmgr://uc/plantuml'
+instruction = 'Read the MCP resource specmgr://uc/plantuml from the server "{{server}}".'
+expected = 'the markdown rulebook of the UC to PlantUML mapping (its title UC → PlantUML Diagram Rulebook).'
+expect = [
+  { is_error = false },
+  { contains = '# UC → PlantUML Diagram Rulebook' },
+  { contains = 'render' },
+]
+
+[[step]]
+id = 'plantuml.resource-template'
+kind = 'resource'
+item = 'specmgr://uc/plantuml-template'
+instruction = 'Read the MCP resource specmgr://uc/plantuml-template from the server "{{server}}".'
+expected = 'the same template text as the tool get_uc_plantuml_template.'
+expect = [
+  { is_error = false },
+  { regex = "^@startuml Use Case Title\n" },
+  { contains = "actor \"Primary actor\" as p1\n" },
+]
+
+[[step]]
+id = 'plantuml.resource-example'
+kind = 'resource'
+item = 'specmgr://uc/plantuml-example'
+instruction = 'Read the MCP resource specmgr://uc/plantuml-example from the server "{{server}}".'
+expected = 'the same example text as the tool get_uc_plantuml_example.'
+expect = [
+  { is_error = false },
+  { contains = "\n@startuml Buy Goods\n" },
+  { contains = "\nactor Buyer\n" },
+]

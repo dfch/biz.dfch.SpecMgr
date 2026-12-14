@@ -20,7 +20,7 @@
 Since ``svg`` is in the domain registry, ``svg.tools._content`` delegates to ``validate_id("svg", ...)`` and
 ``guard_language("svg", ...)`` (which resolves the heading table of a non-default language of a language-aware
 domain), instead of the type-free primitives and the explicit ``resolve_heading_table`` of Phase 120. The
-messages are unchanged: the Phase 120 tool tests (ACC-015's ``language="xx"`` rejections included) still pass
+messages are unchanged: the Phase 120 tool tests (ACC-015's ``language="zz"`` rejections included) still pass
 as they are; this module pins the delegation and that ``guard_language`` accepts ``svg``.
 """
 
@@ -56,7 +56,7 @@ class TestRegistryAwareChecks(unittest.TestCase):
         guard_language("svg", "en")
         guard_language("svg", "de")
         with self.assertRaises(ValueError) as ctx:
-            guard_language("svg", "xx")
+            guard_language("svg", "zz")
         self.assertIn("no heading-mapping table", str(ctx.exception))
         with self.assertRaises(ValueError):
             guard_language("svg", "../x")

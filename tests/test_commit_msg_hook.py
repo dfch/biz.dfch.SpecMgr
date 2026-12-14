@@ -45,7 +45,7 @@ _HOOK_ID: str = "no-claude-co-author"
 _EXPECTED_ENTRY: str = r"^\s*co-authored-by:\s*claude"
 """The pygrep pattern the hook must carry (REQ-001)."""
 
-_EXPECTED_INSTALL_HOOK_TYPES: list[str] = ["pre-commit", "commit-msg"]
+_EXPECTED_INSTALL_HOOK_TYPES: list[str] = ["pre-commit", "pre-push", "commit-msg"]
 _EXPECTED_DEFAULT_STAGES: list[str] = ["pre-commit"]
 """The hook types one ``pre-commit install`` must install (REQ-002)."""
 
