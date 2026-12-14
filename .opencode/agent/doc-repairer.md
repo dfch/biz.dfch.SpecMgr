@@ -102,7 +102,7 @@ read and the write-back must be host-native.
      name `<uuid>-<slug>.svg`), plus `language` when the file lies in a
      language directory other than `en`. It keeps the id, path, file name
      and title. When the stored block could not be read it writes a fresh
-     block (status `draft`, version `1.0.0`): tell the user which values
+     block (status `draft`, version `1.0.0`, the type's schema version): tell the user which values
      the broken block held and, if they want them back, restore them with
      `set_status`/`set_classification` (`type="svg"`; `final` takes two
      steps, `review` then `final`, as there is no `draft -> final`). If it returns a

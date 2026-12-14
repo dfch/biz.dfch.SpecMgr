@@ -27,7 +27,7 @@ version of the document type, not a revision); `status` and
 names the specmgr block, its frontmatter or a frontmatter field (an invalid
 block), the recovery is `adopt_svg(<the result's path>, id=$id)` on the
 stored file itself. Because the stored file does not parse, that call
-writes a fresh block (status `draft`, version `1.0.0`, new
+writes a fresh block (status `draft`, version `1.0.0` (the type's schema version), new
 `created`/`updated`, no `classification`): before it, note the `status` and
 the `classification` the broken block still shows in the raw file and tell
 the user; restore them afterwards with `set_status` and

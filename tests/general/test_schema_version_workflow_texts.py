@@ -21,8 +21,9 @@ Every text that tells the agent to keep the frontmatter byte-for-byte names the 
 line to the expected value, or add it when it is missing); every svg text that routes a block error to ``adopt_svg``
 or forbids a hand edit of the block names the ``version`` hand fix (the missing-key case included, checked before the
 ``adopt_svg`` route); the update prompts without a recovery flow of their own send a ``ParseFailureResult`` to the
-``repair`` prompt. The harness bundle and ``docs/MCP.md`` carry the changed texts. The AGENTS.md sites of REQ-008 are
-pinned in Phase 120.
+``repair`` prompt. The harness bundle and ``docs/MCP.md`` carry the changed texts. The two AGENTS.md sites of REQ-008
+(the ``general/`` bullet's ``repair`` text and the svg bullet) are pinned too, and AGENTS.md describes ``version`` as
+the schema version of the doc type (ACC-010).
 """
 
 from __future__ import annotations
@@ -200,6 +201,43 @@ class TestSvgVersionHandFix(unittest.TestCase):
         self.assertIn("The one exception is a `version`-only defect", text)
         self._assert_hand_fix_before(text, "another tool damaged the stored file's block")
         self.assertIn("except a `version`-only defect, which is the hand fix of the `version:` line", text)
+
+
+class TestAgentsMdSites(unittest.TestCase):
+    """The AGENTS.md sites of REQ-008 name the ``version`` exception; AGENTS.md calls ``version`` the schema version."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = _repo_text("AGENTS.md")
+
+    def test_general_bullet_repair_text_names_the_exception(self) -> None:
+        keep = "preserving the frontmatter `id`/`created`/`status`/`version` byte-for-byte"
+        self.assertIn(keep, self.text)
+        exception = (
+            "with one exception: setting the `version:` line to the expected value the error names, or adding "
+            "`version: '<expected>'` when the key is missing (`version` is the schema version of the document type, "
+            "not a revision; feat-307)"
+        )
+        self.assertIn(exception, self.text)
+        self.assertLess(self.text.index(keep), self.text.index(exception))
+        self.assertLess(self.text.index(exception) - self.text.index(keep), 200)
+
+    def test_svg_bullet_names_the_version_hand_fix(self) -> None:
+        route = "The `repair` prompt routes a missing or invalid block to `adopt_svg(path, id=...)` on the stored file"
+        self.assertIn(route, self.text)
+        hand_fix = (
+            "with one exception: a `version`-only defect (an error that names `version` — a wrong, blank or "
+            "non-string value, or `version is mandatory` for a missing key, although that error names only the "
+            "frontmatter block) is fixed by hand in the block, setting or adding only the `version:` line, never "
+            "with `adopt_svg`, so `status` and `classification` are kept (feat-307)"
+        )
+        self.assertIn(hand_fix, self.text)
+        self.assertLess(self.text.index(route), self.text.index(hand_fix))
+
+    def test_version_is_described_as_the_schema_version(self) -> None:
+        self.assertNotIn("`version` (semver, starts at `1.0.0`)", self.text)
+        self.assertIn("`version` (the schema version of the `feat` document type, `1.0.0`", self.text)
+        self.assertIn("made the frontmatter `version` the **schema version of the document type**", self.text)
 
 
 class TestGeneratedCopiesInSync(unittest.TestCase):

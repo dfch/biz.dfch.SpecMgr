@@ -80,6 +80,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **BREAKING**: the frontmatter `version` is now the schema version of
+  the document type, not a revision of the document, and is checked
+  exactly on read (feat-307-per-type-schema-version, GitHub issue #307,
+  DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
+  bc5e18ad-6bbf-4265-bae4-3e34984a2d29). Each of the 15 document types
+  derives its `SCHEMA_VERSION` from its `SCHEMA_COMMENT_VERSION` (`uc`
+  and `qa` `2.0.0`, every other type `1.0.0`). A document (EN or a
+  language variant) whose `version` is not exactly that string — wrong,
+  blank or not a string — or that has no `version` key fails on every
+  read channel (`get_<type>`, `list_<type>` failed row, `parse_<type>`,
+  `validate(full=True)`, the generic mutation tools, `specmgr lint`,
+  `list_languages`, `check_translation_drift`) with a message that names
+  the expected value and the hand fix. Before, any `1.x.y` was accepted
+  and a missing key defaulted. Three kinds of existing documents now fail
+  until repaired:
+  - `uc` and `qa` documents that carry `version: 1.0.0` (expected
+    `2.0.0`);
+  - documents of any `1.0.0` type with a hand-changed `1.x.y` other than
+    `1.0.0` (for example `1.0.1`);
+  - documents without a `version` key, including documents with no
+    frontmatter block at all.
+
+  There is no migration tool: fix only the `version:` line by hand (set
+  it to the expected value the error names, or add
+  `version: '<expected>'`), change nothing else; the `repair` prompt,
+  skill, agent and `/repair` command, and the `update_req`/`update_prb`
+  recovery flows allow exactly this one frontmatter change, every other
+  update prompt sends a `ParseFailureResult` to the `repair` prompt, and
+  for `svg` a `version`-only defect is fixed by hand in the block (not
+  with `adopt_svg`, so `status` and `classification` are kept). Every
+  SpecMgr write writes the type's `SCHEMA_VERSION`; the create tools,
+  `adopt_svg` and the `svg` composition no longer pass `version`. The
+  generated JSON schemas (`docs/<type>_schema.json` and the
+  `get_<type>_schema` copies) now carry `version` with `default` and
+  `const` equal to the type's schema version and list it in `required`
+  (`svg`: `["id", "version"]`); `$comment` is unchanged. Removed from
+  `biz.dfch.specmgr.models.md`: `CURRENT_SCHEMA_VERSION`,
+  `SCHEMA_MAJOR_VERSION` and `validate_schema_version()`; added
+  `schema_version_from_token()`. This repository's packaged `uc`/`qa`
+  templates and examples, its `qa` documents and its test fixtures are
+  repaired; the parse-perf corpus is re-pinned under the same DEC.
+
 - `.python-version` now says `3.13` instead of the exact `3.13.13`
   (feat-277-agent-test, GitHub issue #277): a container or host that
   ships another 3.13 patch release (the oc-farm image has 3.13.5) can

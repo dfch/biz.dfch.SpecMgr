@@ -41,7 +41,7 @@ resource). Decide from the `error` of step 1 which part is broken:
   name (`<uuid>-<slug>.svg`). The call keeps the document's id, path and
   file name and the root `title`, and leaves the body unchanged. Because
   the stored file does not parse (whatever the defect), it always writes a
-  fresh block (status `draft`, version `1.0.0`, new `created`/`updated`, no
+  fresh block (status `draft`, version `1.0.0` (the type's schema version), new `created`/`updated`, no
   `classification`): BEFORE the call, note the `status` and the
   `classification` the broken block still shows in the raw file (read it
   with the host's file-read tool), tell the user which values will be

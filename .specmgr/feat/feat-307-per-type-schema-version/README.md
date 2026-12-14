@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: progress
 type: feat
-updated: '2026-12-14T00:23:24.000+01:00'
+updated: '2026-12-14T00:44:17.000+01:00'
 version: 1.0.0
 ---
 
@@ -32,17 +32,17 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: For each of the 15 doc types, `SCHEMA_VERSION` equals the value derived from its `SCHEMA_COMMENT_VERSION` (uc and qa `2.0.0`, all others `1.0.0`), and the `version` default equals it; `schema_version_from_token()` returns `N.0.0` for `v1`/`v2`/`v10` and raises for malformed tokens (`""`, `"1"`, `"v"`, `"v1.0"`, `"V2"`, `"v-1"`), tested directly, not by reloading a module.
-- [ ] ACC-002: For each doc type, on the EN path and on a language variant path, a doc with a wrong `version` (for example `1.0.1`; `2.0.0` for a v1 type; `1.0.0` for uc/qa) gives `valid=False` from `validate(type=…, full=True)`, a `ValidateResult` from `parse_<type>`, a `ParseFailureResult` from `get_<type>` and from `update`/`edit`/`set_status`/`set_classification` (nothing written), exit 1 from `specmgr lint`, a failed row counted in `error_count` from `list_<type>` (for feat: the tier-1 row of the dirty stage, byte-identical to `get_feat`), `parseable=False` from `list_languages`, and an `unparseable` finding from `check_translation_drift`. A doc with a blank `version:` or a non-string `version` (for example `2`) and a doc without a `version` key give the same results on every channel; a frontmatter object built by a SpecMgr write tool without a `version` keyword still takes the `SCHEMA_VERSION` of its type.
-- [ ] ACC-003: The error message has all parts of REQ-003. A test pins the capped worst case (`sysrs` through `parse_sysrs` and `validate(type="sysrs", full=True)`): with a 5-character and a 10-character found value, everything up to and including the found value in the validator text survives the cap; with a 200-character found value and with a found value that contains a line break, the expected value and the fix instruction survive the cap. The same test checks that `get_sysrs` and `update`/`set_classification` (`ParseFailureResult.error`, uncapped) carry the full message, and that the missing-key message is complete on all of these channels. The file path is in the result wherever the tool knows the path.
-- [ ] ACC-004: A doc written by any SpecMgr write tool, on the EN path and on a variant path, has `version` equal to the `SCHEMA_VERSION` of its type; the frontmatter returned by `create_<type>` equals the one on disk (uc and qa `2.0.0`).
-- [ ] ACC-005: `mdformat` on a doc with a wrong `version` leaves the value unchanged.
-- [ ] ACC-006: No module in `src/` or `tests/` references `CURRENT_SCHEMA_VERSION`, `SCHEMA_MAJOR_VERSION` or `validate_schema_version`, and no create tool, `adopt_svg` or `svg/tools/_content.py` passes a `version` keyword (AST test).
-- [ ] ACC-007: The regenerated `docs/<type>_schema.json` and the packaged copies are in sync; `version` has `default` and `const` equal to `SCHEMA_VERSION` (uc and qa `2.0.0`) and is in `required`, and no existing `required` entry is dropped (svg's `SvgFrontmatter.required` is `["id", "version"]`, the other 14 are `["version"]`); `$comment` values are unchanged; the schema marker tests stay green.
-- [ ] ACC-008: Every site of REQ-008 (the repair prompt (including its description and `_TYPE_ROUTES` comment) and its data, the svg repair data, the `repair` skill and the `doc-repairer` agent (the generic byte-for-byte texts and their svg routes), the `/repair` command, the AGENTS.md `general/` bullet's `repair` text, `req_update_instructions.md`, `prb_update_instructions.md`, the `<type>_update_instructions.md` of dec, feat, gol, qa, rsk, set, sop, sysrs, tsk, txt, uc and vcr, `svg_rules.md`, `svg_update_instructions.md`, the `specmgr-svg` skill, the AGENTS.md svg bullet) names the `version` exception (set or add the `version:` line), the svg hand-fix (including the missing-key case, which is not routed to `adopt_svg`) or the `repair` step of REQ-008; the harness bundle and `docs/MCP.md` are regenerated and in sync.
-- [ ] ACC-009: `specmgr lint --all` passes on this repository; the parse-perf corpus hash and goldens are re-pinned under the DEC of Task 100.100; deliberately broken fixtures (in `tests/` and in `evals/agent-test/plans/fixtures/parse-failure/`) still fail for their intended reason; the uc/qa assertions of `evals/agent-test/plans/uc.toml` (lines 188, 409), `qa.toml` (lines 207, 428) and `i18n.toml` (line 170, the `create_uc` German variant, and line 303, the `create_qa` German variant) expect `2.0.0`.
-- [ ] ACC-010: The DEC of Task 100.100 is accepted and amends only DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29; DEC bc5e18ad, DEC 3c744957-494c-4afe-8490-f28c867357d7 and DEC e369ee2e-3353-4f92-991c-6367d76d832e each get one Updates entry that only points to the new DEC (no change to their decision text); DEC bbf412a7-965e-4435-8669-c338407d73b7 is unchanged (cited as background only); AGENTS.md describes `version` as the schema version of the doc type; the `CHANGELOG.md` `[Unreleased]` BREAKING entry names all three broken cases of the Overview (uc/qa `1.0.0`, a v1 `1.x.y` other than `1.0.0`, a missing key); `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md` are regenerated.
-- [ ] ACC-011: The full test suite, ruff, vulture and the coverage gate pass.
+- [x] ACC-001: For each of the 15 doc types, `SCHEMA_VERSION` equals the value derived from its `SCHEMA_COMMENT_VERSION` (uc and qa `2.0.0`, all others `1.0.0`), and the `version` default equals it; `schema_version_from_token()` returns `N.0.0` for `v1`/`v2`/`v10` and raises for malformed tokens (`""`, `"1"`, `"v"`, `"v1.0"`, `"V2"`, `"v-1"`), tested directly, not by reloading a module.
+- [x] ACC-002: For each doc type, on the EN path and on a language variant path, a doc with a wrong `version` (for example `1.0.1`; `2.0.0` for a v1 type; `1.0.0` for uc/qa) gives `valid=False` from `validate(type=…, full=True)`, a `ValidateResult` from `parse_<type>`, a `ParseFailureResult` from `get_<type>` and from `update`/`edit`/`set_status`/`set_classification` (nothing written), exit 1 from `specmgr lint`, a failed row counted in `error_count` from `list_<type>` (for feat: the tier-1 row of the dirty stage, byte-identical to `get_feat`), `parseable=False` from `list_languages`, and an `unparseable` finding from `check_translation_drift`. A doc with a blank `version:` or a non-string `version` (for example `2`) and a doc without a `version` key give the same results on every channel; a frontmatter object built by a SpecMgr write tool without a `version` keyword still takes the `SCHEMA_VERSION` of its type.
+- [x] ACC-003: The error message has all parts of REQ-003. A test pins the capped worst case (`sysrs` through `parse_sysrs` and `validate(type="sysrs", full=True)`): with a 5-character and a 10-character found value, everything up to and including the found value in the validator text survives the cap; with a 200-character found value and with a found value that contains a line break, the expected value and the fix instruction survive the cap. The same test checks that `get_sysrs` and `update`/`set_classification` (`ParseFailureResult.error`, uncapped) carry the full message, and that the missing-key message is complete on all of these channels. The file path is in the result wherever the tool knows the path.
+- [x] ACC-004: A doc written by any SpecMgr write tool, on the EN path and on a variant path, has `version` equal to the `SCHEMA_VERSION` of its type; the frontmatter returned by `create_<type>` equals the one on disk (uc and qa `2.0.0`).
+- [x] ACC-005: `mdformat` on a doc with a wrong `version` leaves the value unchanged.
+- [x] ACC-006: No module in `src/` or `tests/` references `CURRENT_SCHEMA_VERSION`, `SCHEMA_MAJOR_VERSION` or `validate_schema_version`, and no create tool, `adopt_svg` or `svg/tools/_content.py` passes a `version` keyword (AST test).
+- [x] ACC-007: The regenerated `docs/<type>_schema.json` and the packaged copies are in sync; `version` has `default` and `const` equal to `SCHEMA_VERSION` (uc and qa `2.0.0`) and is in `required`, and no existing `required` entry is dropped (svg's `SvgFrontmatter.required` is `["id", "version"]`, the other 14 are `["version"]`); `$comment` values are unchanged; the schema marker tests stay green.
+- [x] ACC-008: Every site of REQ-008 (the repair prompt (including its description and `_TYPE_ROUTES` comment) and its data, the svg repair data, the `repair` skill and the `doc-repairer` agent (the generic byte-for-byte texts and their svg routes), the `/repair` command, the AGENTS.md `general/` bullet's `repair` text, `req_update_instructions.md`, `prb_update_instructions.md`, the `<type>_update_instructions.md` of dec, feat, gol, qa, rsk, set, sop, sysrs, tsk, txt, uc and vcr, `svg_rules.md`, `svg_update_instructions.md`, the `specmgr-svg` skill, the AGENTS.md svg bullet) names the `version` exception (set or add the `version:` line), the svg hand-fix (including the missing-key case, which is not routed to `adopt_svg`) or the `repair` step of REQ-008; the harness bundle and `docs/MCP.md` are regenerated and in sync.
+- [x] ACC-009: `specmgr lint --all` passes on this repository; the parse-perf corpus hash and goldens are re-pinned under the DEC of Task 100.100; deliberately broken fixtures (in `tests/` and in `evals/agent-test/plans/fixtures/parse-failure/`) still fail for their intended reason; the uc/qa assertions of `evals/agent-test/plans/uc.toml` (lines 188, 409), `qa.toml` (lines 207, 428) and `i18n.toml` (line 170, the `create_uc` German variant, and line 303, the `create_qa` German variant) expect `2.0.0`.
+- [x] ACC-010: The DEC of Task 100.100 is accepted and amends only DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29; DEC bc5e18ad, DEC 3c744957-494c-4afe-8490-f28c867357d7 and DEC e369ee2e-3353-4f92-991c-6367d76d832e each get one Updates entry that only points to the new DEC (no change to their decision text); DEC bbf412a7-965e-4435-8669-c338407d73b7 is unchanged (cited as background only); AGENTS.md describes `version` as the schema version of the doc type; the `CHANGELOG.md` `[Unreleased]` BREAKING entry names all three broken cases of the Overview (uc/qa `1.0.0`, a v1 `1.x.y` other than `1.0.0`, a missing key); `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md` are regenerated.
+- [x] ACC-011: The full test suite, ruff, vulture and the coverage gate pass.
 
 ### Scope
 
@@ -122,15 +122,15 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 #### Phase 120: Schemas, Documentation and Gate
 
-- [ ] Task 120.100: Check ACC-007 on the schemas regenerated in Task 100.150 (and again after Task 120.110).
-- [ ] Task 120.110: Update the docs that mention the schema version: AGENTS.md (including the feature frontmatter text "`version` (semver, starts at `1.0.0`)", the svg bullet's "never a hand edit" text and the `general/` bullet's `repair` text of REQ-008), the docstrings of `models/md/frontmatter.py`, `models/md/_util.py` (and its comment that cites DEC 832cd6c1), the `<Type>Frontmatter` classes, `qa/models/v2/parser.py:23`, `svg/tools/create_svg.py:22`, the feat templates/examples where they mention it; add the BREAKING entry to `CHANGELOG.md` `[Unreleased]` (naming the three broken cases of the Overview); regenerate the JSON schemas, `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md` for the changed docstrings.
-- [ ] Task 120.120: Run `specmgr lint --all`, the full test suite, ruff, vulture and the coverage gate.
+- [x] Task 120.100: Check ACC-007 on the schemas regenerated in Task 100.150 (and again after Task 120.110).
+- [x] Task 120.110: Update the docs that mention the schema version: AGENTS.md (including the feature frontmatter text "`version` (semver, starts at `1.0.0`)", the svg bullet's "never a hand edit" text and the `general/` bullet's `repair` text of REQ-008), the docstrings of `models/md/frontmatter.py`, `models/md/_util.py` (and its comment that cites DEC 832cd6c1), the `<Type>Frontmatter` classes, `qa/models/v2/parser.py:23`, `svg/tools/create_svg.py:22`, the feat templates/examples where they mention it; add the BREAKING entry to `CHANGELOG.md` `[Unreleased]` (naming the three broken cases of the Overview); regenerate the JSON schemas, `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md` for the changed docstrings.
+- [x] Task 120.120: Run `specmgr lint --all`, the full test suite, ruff, vulture and the coverage gate.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: In progress. Phase 100 is committed (61b73102). Phase 110 is implemented (not committed): every write path writes the type's `SCHEMA_VERSION`, every REQ-008 workflow text except the two AGENTS.md sites names the `version` exception or the `repair` step, and the harness bundle, `docs/MCP.md` and `docs/api/` are regenerated. Phase 120 (AGENTS.md, docstrings, CHANGELOG, final gate) is open.
+**As of 2026-12-14**: All three phases are implemented. Phase 100 (61b73102) and Phase 110 (1601e3b8) are committed; Phase 120 (not committed) updated AGENTS.md, the docstrings, the svg fresh-block texts and `CHANGELOG.md`, regenerated the schemas, `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md` and the harness bundle, and ran the final gate (ACC-001 to ACC-011 evidenced). Ready for the feature review.
 
 ### Blockers
 
@@ -139,6 +139,17 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:44:17.000Z - Phase 120 implemented
+
+Phase 120 is implemented (Tasks 120.100 to 120.120):
+- ACC-007 checked on the regenerated schemas against the pre-feature baseline (`61b73102~1`): all 15 `docs/<type>_schema.json` equal their packaged copies; `version` has `default` and `const` equal to `SCHEMA_VERSION` (uc and qa `2.0.0`); `required` is `["version"]` (svg `["id", "version"]`); no `required` entry of any `$defs` entry is dropped; the `$comment` values are unchanged.
+- AGENTS.md: a new `feat-307-per-type-schema-version` paragraph describes `version` as the schema version of the doc type; the `.specmgr/` Frontmatter bullet no longer says "semver, starts at `1.0.0`"; the `general/` bullet's `repair` text names the `version` exception; the svg bullet names the `version`-only hand fix (missing key included). `tests/general/test_schema_version_workflow_texts.py` pins the two REQ-008 sites and the schema-version wording (`TestAgentsMdSites`).
+- Docstrings: the module docstring of `models/md/frontmatter.py`, the `version` attribute of the 15 `<Type>Frontmatter` classes (uc gained one; `version` dropped from their "All other fields ... inherited" lists, since every class redeclares it), `svg/tools/create_svg.py`. `models/md/_util.py` and `qa/models/v2/parser.py` were already correct after Phase 100; the feat template and example carry only `version: 1.0.0` frontmatter, no prose about it.
+- The svg fresh-block sentences (`svg_rules.md`, `svg_update_instructions.md`, `general_repair_svg_instructions.md`, `doc-repairer`, `specmgr-svg`) say "version `1.0.0` (the type's schema version)"; `tests/opencode/test_skill_svg.py` pins the new phrase.
+- `CHANGELOG.md` `[Unreleased]` `### Changed`: the BREAKING entry (the three broken cases, a doc with no frontmatter block included, the hand repair, the schemas' `const`/`required`, the removed and added names, DEC c9bd618f).
+- Regenerated: the 15 schemas and their packaged copies, `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md` (no change), the harness bundle; a second run of each shows no drift.
+- Gate: ruff, vulture, the full suite with coverage, the coverage badge, `specmgr lint --all` and the generated-test-count check pass.
 
 #### 2026-12-13 23:23:24.000Z - Phase 110 implemented
 
@@ -202,6 +213,13 @@ The feature was created from GitHub issue #307.
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-13 23:44:17.000Z - Phase 120 implementation choices
+
+- **AGENTS.md wording**: the `general/` bullet keeps its "preserving ... `version` byte-for-byte" text and adds "with one exception: setting the `version:` line to the expected value the error names, or adding `version: '<expected>'` when the key is missing"; the svg bullet adds the hand fix after the `adopt_svg` route; the feat frontmatter bullet says "the schema version of the `feat` document type, `1.0.0` -- not a revision of the feature". The general description is its own paragraph next to the other cross-cutting `models/md` paragraphs (after feat-27-validation).
+- **svg fresh-block texts keep `1.0.0`** and add "(the type's schema version)", since the value is correct for svg and the users read it from the stored file.
+- **CHANGELOG entry under `### Changed`**, following the repo's BREAKING-entry precedent (for example the `## Level` entry of 0.39.0).
+- **`tests/fixtures/parse-perf/feat-m-1.mdtxt`** stays unchanged (frozen corpus prose, not a module).
 
 #### 2026-12-13 23:23:24.000Z - Phase 110 implementation choices
 

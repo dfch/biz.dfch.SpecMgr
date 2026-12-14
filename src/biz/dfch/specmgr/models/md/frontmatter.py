@@ -32,6 +32,13 @@ subclasses :class:`MarkdownFrontmatter` and adds its own fields, narrowing
 
 This model has no shared base class and no shared validator module -- each document type owns its own frontmatter model.
 
+The ``version`` field is the schema version of the doc type, not a revision of the doc (feat-307, DEC
+c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29): each concrete
+``<Type>Frontmatter`` derives its ``SCHEMA_VERSION`` from its ``SCHEMA_COMMENT_VERSION`` (``"vN"`` gives
+``N.0.0``) and redeclares ``version`` with it as default; on read the value must be exactly that string and the key
+must be present, and every SpecMgr write writes it. A wrong, blank, non-string or missing ``version`` is repaired by
+hand (only that line); there is no migration tool.
+
 This module has no import dependency on any other document-type package, consistent with ``models.md``'s existing
 no-dependency invariant (DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae).
 """

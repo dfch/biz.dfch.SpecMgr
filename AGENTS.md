@@ -945,7 +945,12 @@ type or cross-cutting:
   invalid block to `adopt_svg(path, id=...)` on the stored file, never a
   hand edit (a body defect, more than one block and `id="specmgr"` on
   another element — which `adopt_svg` rejects — go through the raw-file
-  loop);
+  loop), with one exception: a `version`-only defect (an error that names
+  `version` — a wrong, blank or non-string value, or `version is
+  mandatory` for a missing key, although that error names only the
+  frontmatter block) is fixed by hand in the block, setting or adding
+  only the `version:` line, never with `adopt_svg`, so `status` and
+  `classification` are kept (feat-307);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
   paragraph below); `specmgr://config` lists its base directory. The
   cross-domain consumers cover it: `SVG` is the 12th reference tag
@@ -1288,7 +1293,11 @@ type or cross-cutting:
       still raises the domain's not-found error)),
       fix only what the enriched error addresses while preserving the
       frontmatter `id`/`created`/`status`/`version` byte-for-byte and leaving
-      `updated` untouched (a repair is not an edit), loop the generic
+      `updated` untouched (a repair is not an edit) — with one exception:
+      setting the `version:` line to the expected value the error names, or
+      adding `version: '<expected>'` when the key is missing (`version` is
+      the schema version of the document type, not a revision; feat-307) —
+      loop the generic
       `validate` tool with `full=True` over the full raw text until green,
       write the repaired text back to the same path via the host's own
       file-write tool — never via `update` (or `edit`) — and then confirm the repair
@@ -1455,6 +1464,26 @@ cause/fix hint (e.g. a bare `<word>` token parsed as raw HTML, or a `+`/`-`/`*`-
 prefixed line starting a stray CommonMark list), with domain + tool + channel
 context prepended by the shared `models/md/_errors.wrap_tool_errors` wrapper —
 same exception types throughout, messages only (no new exception types).
+
+`feat-307-per-type-schema-version` (GitHub issue #307, DEC
+c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
+bc5e18ad-6bbf-4265-bae4-3e34984a2d29) made the frontmatter `version` the
+**schema version of the document type**, never a revision of the document:
+each of the 15 `<Type>Frontmatter` classes carries a `SCHEMA_VERSION`
+ClassVar derived from its own `SCHEMA_COMMENT_VERSION` by
+`models/md/_util.schema_version_from_token` (`"vN"` gives `N.0.0` — `uc`
+and `qa` `2.0.0`, the other 13 `1.0.0`) and redeclares `version` with it as
+default and JSON-schema `const` (every generated schema also lists
+`version` in `required`). On read (`parse_frontmatter` passes the read
+context), a `version` that is not exactly that string — wrong, blank or
+not a string — or a missing `version` key fails validation on every
+channel with an actionable message (expected value and the hand fix first,
+found value last); every SpecMgr write writes `SCHEMA_VERSION` whatever the
+frontmatter object holds. There is no migration tool: a broken `version`
+is fixed by hand (only that line), which is the one frontmatter exception
+the `repair` workflow and the req/prb recovery flows allow; never bump
+`version` by hand. The former `CURRENT_SCHEMA_VERSION`/
+`SCHEMA_MAJOR_VERSION`/`validate_schema_version()` are gone.
 
 `feat-99-list-item` (GitHub issue #99) added
 `MarkdownListItem.single_line_text(self, *, expected: str) -> str`
@@ -1757,7 +1786,10 @@ documentation in `docs/`:
   feature folder. See feat-93 for the consolidation.
 - **Frontmatter**: every feature `README.md` starts with a minimal YAML
   frontmatter block — `id` (the `feat-NNN-slug` folder name itself, not a
-  generated UUID), `version` (semver, starts at `1.0.0`), `status`
+  generated UUID), `version` (the schema version of the `feat` document
+  type, `1.0.0` — not a revision of the feature: never bumped, written by
+  SpecMgr, checked exactly on read; DEC
+  c9bd618f-8cf6-4edf-a759-fd81da4c4919), `status`
   (`planning` | `progress` | `review` | `done`), and `created`/`updated`
   (full ISO 8601 date+time — `yyyy-MM-dd` + `T` or space + `HH:mm:ss.SSS` +
   `Z`/`±HH:mm`; the MCP writes the `T`-separated canonical form and both

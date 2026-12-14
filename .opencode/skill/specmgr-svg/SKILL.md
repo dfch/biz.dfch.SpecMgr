@@ -76,7 +76,7 @@ Use it for every SVG file the user points at.
    bumped. When the stored file does not parse -- for ANY reason, a
    missing or unreadable block or a defect in the body alike -- a fresh
    block is written with the same id: this resets `status` to `draft`,
-   `version` to `1.0.0`, `created` and `updated` to now, and drops the
+   `version` to `1.0.0` (the type's schema version), `created` and `updated` to now, and drops the
    `classification`. Before the call, note the `status` and the
    `classification` the stored block still shows in the raw file; tell the
    user plainly which values are reset, and restore the status with `set_status` and the

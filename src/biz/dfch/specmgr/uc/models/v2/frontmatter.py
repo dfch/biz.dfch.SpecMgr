@@ -104,8 +104,14 @@ class UcFrontmatter(MarkdownFrontmatter):
         vocabulary. Blank/absent still defaults to `"draft"` (inherited from
         the base's `_default_blank_status_to_draft` validator, which runs
         before this one).
+    version:
+        The schema version of this doc type, exactly :attr:`SCHEMA_VERSION`
+        (`2.0.0`, derived from `SCHEMA_COMMENT_VERSION = "v2"`), not a
+        revision of the document. Mandatory on read; always written by
+        SpecMgr. DO NOT CHANGE! (feat-307, DEC
+        c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
-    All other fields (`id`, `created`, `updated`, `version`) are inherited
+    All other fields (`id`, `created`, `updated`) are inherited
     unchanged from :class:`MarkdownFrontmatter`.
     """
 

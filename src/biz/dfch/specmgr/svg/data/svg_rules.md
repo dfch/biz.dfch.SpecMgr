@@ -471,7 +471,7 @@ that holds anything but the frontmatter, a frontmatter that does not
 validate): never write or edit the block by hand (except the `version` case
 above); `adopt_svg` with the `id`
 writes a fresh block whenever the stored file does not parse, whatever the
-defect, a body defect included (status `draft`, version `1.0.0`, new
+defect, a body defect included (status `draft`, version `1.0.0` (the type's schema version), new
 `created`/`updated`, no `classification`). Note the `status` and the
 `classification` the stored block still shows before the call, and restore
 them with `set_status` and `set_classification` afterwards -- the state
