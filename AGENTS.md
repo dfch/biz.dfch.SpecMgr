@@ -257,7 +257,10 @@ type or cross-cutting:
   in-place, **BREAKING** `prb/models/v1` schema evolution (not a new
   `prb/models/v2`): a pre-existing PRB document without the lead
   paragraph fails `parse_prb`/`get_prb` until it is added, and
-  `update_prb`'s prompt instructions guide that recovery (read the raw
+  `update_prb`'s prompt instructions guide that recovery (entered on an
+  error of the field `version` too, which the frontmatter parse reports
+  before the body defect, and any other parse failure goes to the `repair`
+  prompt; feat-307; read the raw
   file with the host's file-read tool at the parse-failure result's
   `path`, derive/confirm the sentence, insert it under the H1 (or replace
   a non-template first paragraph with it) leaving the frontmatter

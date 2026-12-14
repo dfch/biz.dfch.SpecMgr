@@ -17,18 +17,24 @@ truth and may have been hand-edited since you last saw it.
 
 **Legacy `## Level` value recovery.** If `get_req(id)` returns a parse
 failure whose error names the `## Level` value (the value does not match
-one of the four ISO 29148 kinds), do not treat this as a fatal error:
+one of the four ISO 29148 kinds) or names the field `version`
+(`field 'version'`), do not treat this as a fatal error. The frontmatter
+is parsed before the body, so a document with both a wrong or missing
+`version` and a legacy `## Level` value reports only the `version` error
+first; the `## Level` error follows once the `version:` line is fixed:
 
-1. Read the cross-cutting `specmgr://iso29148` resource to confirm the
-   four kinds (BRS, StRS, SyRS, SRS) and choose the one that fits this
-   document.
+1. If the error names the `## Level` value, read the cross-cutting
+   `specmgr://iso29148` resource to confirm the four kinds (BRS, StRS,
+   SyRS, SRS) and choose the one that fits this document.
 2. No specmgr read returns the body of a document that fails to parse
    (a `raw=True` read of one returns the parse-failure result, never the
    body text) -- read the raw file with the host's own file-read tool at
    the `path` the parse-failure result carries. The raw file text starts
    with the YAML frontmatter block, followed by the body.
-3. In that raw text, locate the `## Level` value line and replace its
-   value with the chosen kind. Leave the frontmatter block byte-for-byte
+3. In that raw text, fix what the error names: for a `## Level` error,
+   locate the `## Level` value line and replace its value with the chosen
+   kind; for a `version` error, set or add only the `version:` line as
+   described below. Leave the frontmatter block byte-for-byte
    unchanged -- `id`, `created`, `status`, `version`, and `updated`
    included: a repair is not an edit. The one exception is `version`, the
    schema version of the document type (not a revision): when an error
@@ -47,7 +53,9 @@ one of the four ISO 29148 kinds), do not treat this as a fatal error:
    off later frontmatter errors (the `version` error and its expected
    value included): fix the first reported error, call `validate` again,
    and repeat until it passes; never guess an expected value from a
-   cut-off message.
+   cut-off message. If `validate` then names the `## Level` value (the
+   body defect the `version` error hid), choose the kind as in sub-step 1
+   and fix it in the same raw text before you call `validate` again.
 5. Write the `validate`-green text back to the same `path` with
    the host's own file-write tool -- the generic `update`/`edit` tools
    re-parse the existing document before writing and cannot repair one.
@@ -55,6 +63,12 @@ one of the four ISO 29148 kinds), do not treat this as a fatal error:
    successfully -- before proceeding to step 2 below with the originally
    requested change. That change follows the tool mapping in step 3,
    and each of those write tools bumps `updated` itself when it writes.
+
+If `get_req(id)` returns any other `ParseFailureResult` (`error`/`path`/`id`)
+-- an error that names neither the `## Level` value nor the field
+`version` -- the stored file fails to parse for another reason. Do not
+work around it: repair the document first with the `repair` prompt
+(`type="req"`, `id=$id`), then start again with step 1.
 
 ## 2. If no change was specified
 If "Requested change" above says "(not given)", ask the user what they

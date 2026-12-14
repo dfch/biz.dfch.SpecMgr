@@ -18,12 +18,12 @@ repointed at v2.
 `parser.py`'s `parse_qa` -- the shared QA parsing entry point -- are all
 implemented and exported here (`_QaCategory` stays private/un-exported).
 
-**No `version`-based dispatch/gate exists** (REQ-004/ACC-004 revised
-2026-08-23, see the feature README's Decisions Made): `QaFrontmatter.version`
-was found to encode the shared `models.md` parsing engine's own schema
-version (hardcoded to major 1), not a per-document-type body-schema version,
-so no major-2 dispatch is possible. `parse_qa` mirrors
-`uc/models/v2/parser.py::parse_uc`'s unconditional-v2-parsing shape exactly
-instead -- a v1-shaped document simply fails naturally with whatever
-structural error `Qa.from_text`/`QaFrontmatter.model_validate` raises on its
-own.
+**No `version`-based dispatch exists**: `QaFrontmatter.version` is the
+per-type schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919):
+`QaFrontmatter` accepts exactly its own `SCHEMA_VERSION` (`2.0.0`, derived
+from `SCHEMA_COMMENT_VERSION = "v2"`) and rejects every other value, so there
+is only one model to dispatch to. `parse_qa` mirrors
+`uc/models/v2/parser.py::parse_uc`'s unconditional-v2-parsing shape -- a
+document shaped for the removed v1 body schema simply fails naturally with
+whatever structural error `Qa.from_text`/`QaFrontmatter.model_validate`
+raises on its own.

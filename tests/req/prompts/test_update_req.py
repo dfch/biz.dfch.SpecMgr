@@ -61,8 +61,11 @@ class TestUpdateReqPrompt(unittest.TestCase):
         self.assertIn("**Legacy `## Level` value recovery.**", result)
         self.assertIn("If `get_req(id)` returns a parse", result)
         self.assertIn("failure whose error names the `## Level` value", result)
-        self.assertIn("Read the cross-cutting `specmgr://iso29148` resource to confirm the", result)
-        self.assertIn("four kinds (BRS, StRS, SyRS, SRS)", result)
+        flat = " ".join(result.split())
+        self.assertIn(
+            "read the cross-cutting `specmgr://iso29148` resource to confirm the four kinds (BRS, StRS, SyRS, SRS)",
+            flat,
+        )
         for kind in ("BRS", "StRS", "SyRS", "SRS"):
             with self.subTest(kind=kind):
                 self.assertIn(kind, result)
@@ -141,6 +144,49 @@ class TestUpdateReqPrompt(unittest.TestCase):
         self.assertEqual(sorted(positions), positions)
         self.assertNotIn("get_req(id, raw=True)", block)
         self.assertNotIn('update(id, type="req", content)', block)
+
+    def test_legacy_level_recovery_is_entered_on_a_version_error(self):
+        """The frontmatter is parsed before the body, so a document with a
+        legacy `## Level` value and a wrong or missing `version` reports only
+        `field 'version'`: the recovery block's trigger names that error too,
+        `## Level`-only sub-step 1 is conditional, and the `validate` loop
+        continues with the `## Level` error the `version` error hid
+        (feat-307 Phase 160, E1)."""
+        result = update_req("abc-123")
+        block = result[result.index("**Legacy `## Level` value recovery.**") : result.index("\n## 2. If no change")]
+        flat = " ".join(block.split())
+        self.assertIn(
+            "If `get_req(id)` returns a parse failure whose error names the `## Level` value (the value does not "
+            "match one of the four ISO 29148 kinds) or names the field `version` (`field 'version'`), do not treat "
+            "this as a fatal error.",
+            flat,
+        )
+        self.assertIn("1. If the error names the `## Level` value, read the cross-cutting `specmgr://iso29148`", flat)
+        self.assertIn("for a `version` error, set or add only the `version:` line", flat)
+        self.assertIn(
+            "If `validate` then names the `## Level` value (the body defect the `version` error hid), choose the "
+            "kind as in sub-step 1 and fix it in the same raw text before you call `validate` again.",
+            flat,
+        )
+
+    def test_any_other_parse_failure_goes_to_the_repair_prompt(self):
+        """After the recovery block, any other `ParseFailureResult` goes to
+        the `repair` prompt, then step 1 starts again, like in the sibling
+        update prompts (feat-307 Phase 160, G1)."""
+        result = update_req("abc-123")
+        step = result[result.index("## 1. Read current state first") : result.index("\n## 2. If no change")]
+        flat = " ".join(step.split())
+        self.assertIn(
+            "If `get_req(id)` returns any other `ParseFailureResult` (`error`/`path`/`id`) -- an error that names "
+            "neither the `## Level` value nor the field `version` -- the stored file fails to parse for another "
+            'reason. Do not work around it: repair the document first with the `repair` prompt (`type="req"`, '
+            "`id=abc-123`), then start again with step 1.",
+            flat,
+        )
+        self.assertLess(
+            flat.index("Confirm the repair with a real `get_req(id)` call"),
+            flat.index("returns any other `ParseFailureResult`"),
+        )
 
     def test_no_change_history_wording_in_recovery_and_preamble(self):
         """The preamble and the recovery block state the present behavior

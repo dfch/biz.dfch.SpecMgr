@@ -21,9 +21,10 @@ Every text that tells the agent to keep the frontmatter byte-for-byte names the 
 line to the expected value, or add it when it is missing); every svg text that routes a block error to ``adopt_svg``
 or forbids a hand edit of the block names the ``version`` hand fix (the missing-key case included, checked before the
 ``adopt_svg`` route); the update prompts without a recovery flow of their own send a ``ParseFailureResult`` to the
-``repair`` prompt. The harness bundle and ``docs/MCP.md`` carry the changed texts. The two AGENTS.md sites of REQ-008
-(the ``general/`` bullet's ``repair`` text and the svg bullet) are pinned too, and AGENTS.md describes ``version`` as
-the schema version of the doc type (ACC-010).
+``repair`` prompt, and the req/prb recovery flows are entered on a ``field 'version'`` error too and send any other
+``ParseFailureResult`` to it (feat-307 Phase 160). The harness bundle and ``docs/MCP.md`` carry the changed texts.
+The two AGENTS.md sites of REQ-008 (the ``general/`` bullet's ``repair`` text and the svg bullet) are pinned too, and
+AGENTS.md describes ``version`` as the schema version of the doc type (ACC-010).
 """
 
 from __future__ import annotations
@@ -32,11 +33,15 @@ import asyncio
 import importlib
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from biz.dfch.specmgr.commands.mcp_docs import generate_mcp_docs
 from biz.dfch.specmgr.general.prompts.repair import repair
+from biz.dfch.specmgr.general.models import ParseFailureResult
+from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.server import mcp
@@ -240,6 +245,148 @@ class TestRepairStepInUpdatePrompts(unittest.TestCase):
                     f'repair the document first with the `repair` prompt (`type="{doc_type}"`, `id={_ID}`)', step
                 )
                 self.assertIn("then start again with step 1", step)
+
+
+#: The req/prb recovery flows: ``(doc type, prompt module and function, bold lead-in, body-defect trigger)``.
+_RECOVERY_FLOWS = (
+    ("req", "update_req", "**Legacy `## Level` value recovery.**", "error names the `## Level` value"),
+    ("prb", "update_prb", "**Old-shape recovery.**", "error names the `problem_statement` field"),
+)
+
+
+class TestReqPrbRecoveryRouting(unittest.TestCase):
+    """E1/G1 (feat-307 Phase 160): the req/prb recovery flows are entered on a ``version`` error too.
+
+    The frontmatter is parsed before the body, so a document with both a legacy body defect and a wrong or missing
+    ``version`` reports only ``field 'version'``; the recovery step's trigger names it, and the step continues with
+    the body defect ``validate`` reports after the ``version:`` fix. Any other ``ParseFailureResult`` goes to the
+    ``repair`` prompt, like in the 12 sibling update prompts.
+    """
+
+    def _step_1(self, doc_type: str, module: str) -> str:
+        """Step 1 of the prompt, up to the ``## 2.`` heading line (prb's block also names it inline), flattened."""
+        text = getattr(importlib.import_module(f"biz.dfch.specmgr.{doc_type}.prompts.{module}"), module)(_ID)
+        result = _flat(text[text.index("## 1. Read current state first") : text.index("\n## 2. If no change")])
+        return result
+
+    def test_trigger_names_the_version_error(self) -> None:
+        for doc_type, module, lead_in, defect in _RECOVERY_FLOWS:
+            with self.subTest(doc_type=doc_type):
+                step = self._step_1(doc_type, module)
+                trigger = step[step.index(lead_in) : step.index("1. ", step.index(lead_in))]
+                self.assertIn(defect, trigger)
+                self.assertIn("or names the field `version` (`field 'version'`)", trigger)
+                self.assertIn("The frontmatter is parsed before the body", trigger)
+                self.assertIn("reports only the `version` error first", trigger)
+
+    def test_validate_loop_continues_with_the_hidden_body_defect(self) -> None:
+        for doc_type, module, _, _ in _RECOVERY_FLOWS:
+            with self.subTest(doc_type=doc_type):
+                step = self._step_1(doc_type, module)
+                self.assertIn("(the body defect the `version` error hid)", step)
+                self.assertLess(
+                    step.index(f'validate(type="{doc_type}", content=<the full raw file text>, full=True)'),
+                    step.index("(the body defect the `version` error hid)"),
+                )
+
+    def test_any_other_parse_failure_goes_to_the_repair_prompt(self) -> None:
+        for doc_type, module, lead_in, _ in _RECOVERY_FLOWS:
+            with self.subTest(doc_type=doc_type):
+                step = self._step_1(doc_type, module)
+                other = f"If `get_{doc_type}(id)` returns any other `ParseFailureResult`"
+                self.assertIn(other, step)
+                self.assertIn(
+                    f'repair the document first with the `repair` prompt (`type="{doc_type}"`, `id={_ID}`), then '
+                    "start again with step 1",
+                    step,
+                )
+                # The generic step follows the defect-specific recovery block.
+                self.assertLess(step.index(lead_in), step.index(other))
+                self.assertLess(
+                    step.index(f"Confirm the repair with a real `get_{doc_type}(id)` call"), step.index(other)
+                )
+
+
+def _registered_prompt(name: str) -> str:
+    """The text of the registered prompt ``name`` for ``_ID`` (what an MCP client receives), whitespace-flattened."""
+    rendered = asyncio.run(mcp.get_prompt(name, {"id": _ID}))
+    result = _flat(rendered.messages[0].content.text)  # type: ignore[union-attr]
+    return result
+
+
+def _legacy_req() -> str:
+    """The packaged req example with a legacy ``## Level`` value (not one of the four ISO 29148 kinds)."""
+    text = read_packaged_text("req", "example", "md")
+    assert "\n## Level\n\nSyRS\n" in text
+    result = text.replace("\n## Level\n\nSyRS\n", "\n## Level\n\nMust\n")
+    return result
+
+
+def _old_shape_prb() -> str:
+    """The packaged prb example without its ``problem_statement`` lead paragraph (an old-shape PRB)."""
+    text = read_packaged_text("prb", "example", "md")
+    start = text.index("The migration tool's lack")
+    result = text[:start] + text[text.index("## Current State") :]
+    return result
+
+
+class TestReqPrbRecoveryOnRealErrors(unittest.TestCase):
+    """E1 (feat-307 Phase 160): the first error of a document with a legacy body defect and a ``version`` defect.
+
+    The frontmatter is parsed before the body, so ``validate(full=True)`` and ``get_<type>`` report ``field
+    'version'``, not the body defect; once only the ``version:`` line is fixed, ``validate`` reports the body defect.
+    The recovery flow's trigger in the registered prompt text names both errors.
+    """
+
+    #: ``(doc type, prompt, broken document, the token that identifies the body defect in the error and the trigger)``
+    _CASES = (
+        ("req", "update_req", _legacy_req, "Level"),
+        ("prb", "update_prb", _old_shape_prb, "problem_statement"),
+    )
+
+    #: ``(case, replacement of the valid version line)``; an empty replacement removes the key.
+    _VERSION_DEFECTS = (("wrong", "version: 1.0.1\n"), ("missing", ""))
+
+    def _get_error(self, doc_type: str, text: str) -> str:
+        """The ``ParseFailureResult.error`` of ``get_<type>(id)`` for ``text`` stored under a temporary docs root."""
+        id_ = re.search(r"^id: (\S+)$", text, re.M).group(1)  # type: ignore[union-attr]
+        module = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools.get_{doc_type}")
+        cache = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools._cache")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / doc_type / "en" / id_[:2] / f"{id_}-recovery.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(text, encoding="utf-8")
+            with mock.patch.dict("os.environ", {DOCS_DIR_ENV_VAR: tmp}):
+                getattr(cache, f"reset_{doc_type}_cache")()
+                try:
+                    result = getattr(module, f"get_{doc_type}")(id_)
+                finally:
+                    getattr(cache, f"reset_{doc_type}_cache")()
+        self.assertIsInstance(result, ParseFailureResult)
+        return result.error
+
+    def test_version_error_comes_first_then_the_body_defect(self) -> None:
+        for doc_type, prompt, broken, defect in self._CASES:
+            trigger_text = _registered_prompt(prompt)
+            text = broken()
+            self.assertIn("version: 1.0.0\n", text)
+            fixed = validate(type=doc_type, content=text, full=True)
+            self.assertFalse(fixed.valid)
+            self.assertIn(defect, fixed.errors[0].message)
+            self.assertNotIn("field 'version'", fixed.errors[0].message)
+            for case, line in self._VERSION_DEFECTS:
+                with self.subTest(doc_type=doc_type, case=case):
+                    broken_text = text.replace("version: 1.0.0\n", line, 1)
+                    first = validate(type=doc_type, content=broken_text, full=True)
+                    self.assertFalse(first.valid)
+                    self.assertIn("field 'version'", first.errors[0].message)
+                    self.assertNotIn(defect, first.errors[0].message)
+                    seen = self._get_error(doc_type, broken_text)
+                    self.assertIn("field 'version'", seen)
+                    self.assertNotIn(defect, seen)
+                    # The registered trigger covers the error the agent sees first and the one that follows.
+                    self.assertIn("or names the field `version` (`field 'version'`)", trigger_text)
+                    self.assertIn(f"error names the `{'## Level' if defect == 'Level' else defect}`", trigger_text)
 
 
 class TestSvgVersionHandFix(unittest.TestCase):
