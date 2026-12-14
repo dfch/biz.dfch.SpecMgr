@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
-status: progress
+status: review
 type: feat
-updated: '2026-12-14T00:44:17.000+01:00'
+updated: '2026-12-14T01:07:39.058+01:00'
 version: 1.0.0
 ---
 
