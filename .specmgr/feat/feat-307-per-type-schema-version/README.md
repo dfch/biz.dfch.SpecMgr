@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: review
 type: feat
-updated: '2026-12-14T07:12:15.000+01:00'
+updated: '2026-12-14T10:50:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -21,7 +21,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Requirements
 
 - REQ-001: Each of the 15 doc types has a schema version derived from its `SCHEMA_COMMENT_VERSION` (`"vN"` gives `N.0.0`), exposed as `SCHEMA_VERSION` (ClassVar) on its `<Type>Frontmatter`, which redeclares its `version` field with `SCHEMA_VERSION` as the default. The plain `MarkdownFrontmatter` base class keeps `SCHEMA_VERSION = "1.0.0"`.
-- REQ-002: On read, a doc (EN or language variant) whose frontmatter `version` is not exactly the `SCHEMA_VERSION` of its doc type fails validation; this includes a blank `version:` (YAML null) and a value that is not a string (for example `version: 2`), which get the same message as a wrong value, not pydantic's generic type error. A doc without a `version` key fails validation too: `version` is mandatory in every frontmatter that is read. Only the write path (an object built by a SpecMgr tool) takes `SCHEMA_VERSION` as the default.
+- REQ-002: On read, a doc (EN or language variant) whose frontmatter `version` is not exactly the `SCHEMA_VERSION` of its doc type fails validation; this includes a blank `version:` (YAML null) and a value that is not a string, which get the same message as a wrong value, not pydantic's generic type error. On read, every domain's `_stringify_metadata` turns a YAML scalar such as `version: 2` into the string `'2'` (a wrong value), so only a blank reaches the non-string branch there; the other non-string values are exercised at model level (Phase 150, D3). A doc without a `version` key fails validation too: `version` is mandatory in every frontmatter that is read. Only the write path (an object built by a SpecMgr tool) takes `SCHEMA_VERSION` as the default.
 - REQ-003: The error message of REQ-002 names the doc type and, for a present key, the line (both from the existing enrichment prefix), the expected value, the value found (formatted with `!r`, so a value with line breaks stays on one line), says that `version` is the schema version of the doc type and not a doc revision, and tells the reader to fix only this line by hand (change nothing else). The validator's own text does not repeat the doc type and puts the expected value and the fix instruction first and the found value last. Only `validate(full=True)` and `parse_<type>` carry this error through the 300-character cap of `ValidateResult.errors[].message`; there the cap may cut only the tail (the found value and pydantic's `input_value` echo), never the expected value or the fix instruction, for any found value; for a found value of up to 10 characters, the found value in the validator text survives too (only the echo may be cut). Every other channel (`get_<type>`, `update`/`edit`/`set_status`/`set_classification`, the `list_<type>` row, `specmgr lint`) carries the message uncapped. For a missing key, the error is an error of the field `version` too (Phase 130, I1): the message names the doc type, the frontmatter block and `field 'version'` (no line: the key has none), the expected value, says that `version` is mandatory and is the schema version of the doc type, and tells the reader to add `version: '<expected>'` by hand and change nothing else; it does not mask the other field errors of the same frontmatter. For a frontmatter that is missing or empty (no key at all), the message tells the reader to add a `---` delimited frontmatter block holding `version: '<expected>'` (Phase 130, G1).
 - REQ-004: On write, SpecMgr always writes the `SCHEMA_VERSION` of the doc type, independent of the value in the frontmatter object (defence in depth: a validated object already holds it). For svg the override is in `frontmatter_text()`.
 - REQ-005: `mdformat` keeps the `version` as it is and only formats (regression guard; the tool does not build a frontmatter model today).
@@ -33,7 +33,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Acceptance Criteria
 
 - [x] ACC-001: For each of the 15 doc types, `SCHEMA_VERSION` equals the value derived from its `SCHEMA_COMMENT_VERSION` (uc and qa `2.0.0`, all others `1.0.0`), and the `version` default equals it; `schema_version_from_token()` returns `N.0.0` for `v1`/`v2`/`v10` and raises for malformed tokens (`""`, `"1"`, `"v"`, `"v0"`, `"v00"`, `"v01"`, `"v1.0"`, `"V2"`, `"v-1"`), tested directly, not by reloading a module.
-- [x] ACC-002: For each doc type, on the EN path and on a language variant path, a doc with a wrong `version` (for example `1.0.1`; `2.0.0` for a v1 type; `1.0.0` for uc/qa) gives `valid=False` from `validate(type=…, full=True)`, a `ValidateResult` from `parse_<type>`, a `ParseFailureResult` from `get_<type>` and from `update`/`edit`/`set_status`/`set_classification` (nothing written), exit 1 from `specmgr lint`, a failed row counted in `error_count` from `list_<type>` (for feat: the tier-1 row of the dirty stage, byte-identical to `get_feat`), `parseable=False` from `list_languages`, and an `unparseable` finding from `check_translation_drift`. A doc with a blank `version:` or a non-string `version` (for example `2`) and a doc without a `version` key give the same results on every channel; a frontmatter object built by a SpecMgr write tool without a `version` keyword still takes the `SCHEMA_VERSION` of its type.
+- [x] ACC-002: For each doc type, on the EN path and on a language variant path, a doc with a wrong `version` (for example `1.0.1`; `2.0.0` for a v1 type; `1.0.0` for uc/qa) gives `valid=False` from `validate(type=…, full=True)`, a `ValidateResult` from `parse_<type>`, a `ParseFailureResult` from `get_<type>` and from `update`/`edit`/`set_status`/`set_classification` (nothing written), exit 1 from `specmgr lint`, a failed row counted in `error_count` from `list_<type>` (for feat: the tier-1 row of the dirty stage, byte-identical to `get_feat`), `parseable=False` from `list_languages`, and an `unparseable` finding from `check_translation_drift`. A doc with a blank `version:` or a YAML `version: 2` (read as the wrong string `'2'`) and a doc without a `version` key give the same results on every channel; a frontmatter object built by a SpecMgr write tool without a `version` keyword still takes the `SCHEMA_VERSION` of its type.
 - [x] ACC-003: The error message has all parts of REQ-003. A test pins the capped worst case (`sysrs` through `parse_sysrs` and `validate(type="sysrs", full=True)`): with a 5-character and a 10-character found value, everything up to and including the found value in the validator text survives the cap; with a 200-character found value and with a found value that contains a line break, the expected value and the fix instruction survive the cap. The same test checks that `get_sysrs` and `update`/`set_classification` (`ParseFailureResult.error`, uncapped) carry the full message, and that the missing-key message is complete on all of these channels. The file path is in the result wherever the tool knows the path (every `ParseFailureResult`; `ValidateResult` has no path field, Phase 130 G4).
 - [x] ACC-004: A doc written by any SpecMgr write tool, on the EN path and on a variant path, has `version` equal to the `SCHEMA_VERSION` of its type; the frontmatter returned by `create_<type>` equals the one on disk (uc and qa `2.0.0`).
 - [x] ACC-005: `mdformat` on a doc with a wrong `version` leaves the value unchanged.
@@ -153,11 +153,25 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 - [x] Task 140.160: D5: every Updates heading feat-307 added to DEC bc5e18ad, e369ee2e, 3c744957 and c9bd618f uses the canonical `T` separator (3c744957's heading changed from a space) and is not later than its DEC's `updated`.
 - [x] Task 140.170: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
 
+#### Phase 150: Re-Review Fixes
+
+- [x] Task 150.100: G1 and D2: the `/repair` command, the `repair` prompt's docstring and description, and the AGENTS.md `general/` bullet's `repair` text say what to do when there is no frontmatter block (add a `---` delimited block holding `version: '<expected>'`) and that a `'version'` only in pydantic's `input_value` echo does not count; the AGENTS.md bullet names the `field 'version'` trigger; `docs/MCP.md`, `docs/api/` and the harness bundle are regenerated; the pins in `tests/general/test_schema_version_workflow_texts.py` are extended.
+- [x] Task 150.110: G2: the decoy `version:` line of `test_document_without_frontmatter_block_is_told_to_add_the_block` moves to document line 3 (after the H1, before any thematic break), where the scan before the Phase 130 fix looked; new direct tests of `_frontmatter_content_lines`/`_field_line` for a text without a block (`TestFrontmatterContentLines` in `tests/models/md/test_frontmatter_errors.py`); both fail against the pre-fix logic.
+- [x] Task 150.120: G3: `svg_rules.md` section 7 and the `specmgr-svg` skill's `version` hand fix carry the capped-`validate` loop sentence (an `id` error comes before the `version` error); pinned by `TestCappedValidateLoop.test_svg_version_hand_fix_loops`; the harness bundle is regenerated.
+- [x] Task 150.130: D1: Current Status and Related PRs / Commits name Phase 140 (2dc9e78e) and Phase 150.
+- [x] Task 150.140: D3: REQ-002, ACC-002 and the AGENTS.md feat-307 paragraph no longer use `version: 2` as an unqualified non-string example: on read it is the wrong string `'2'`, only a blank reaches the non-string branch.
+- [x] Task 150.150: D4: the Phase 110 Decisions Made entries on the `compose_document` assertion and on reading `repair.py` as a file are marked as superseded (by Phase 130 D3 and Phase 140 S2).
+- [x] Task 150.160: S1: `_frontmatter_content_lines` tests the stripped opening line, so a field error of a text whose opening `---` has leading whitespace (which `frontmatter.loads` accepts) still names its line; regression tests in `TestFrontmatterContentLines`.
+- [x] Task 150.170: S2: `test_missing_version_marker_never_reaches_a_model_a_dump_or_a_schema` (renamed) checks the read context too: a frontmatter with a `version` key holds no marker, one without (with keys or empty) never returns a model and raises with `loc=('version',)`.
+- [x] Task 150.180: S3: `tests/general/tools/test_schema_version_read_check.py` uses one module-level `_SYSRS_EXPECTED = SysrsFrontmatter.SCHEMA_VERSION` instead of two class constants.
+- [x] Task 150.190: I4: the `version_missing_message` docstring names `field 'version'` as the trigger and the message text as the second part of the signature; `docs/api/` is regenerated.
+- [x] Task 150.200: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388) and 130 (03376591) are committed, and the status is `review` (b2db89e9, PR #308). Phase 140 (not committed) implements the remaining review items the maintainer decided (S2-S4, I2-I4, D5); its gate is green. Ready for another review.
+**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591) and 140 (2dc9e78e) are committed, and the status is `review` (b2db89e9, PR #308). Phase 150 (not committed) fixes the findings of the re-review of Phases 130-140 that the maintainer approved (G1-G3, D1-D4, S1-S3, I4); its gate is green. Ready for another review.
 
 ### Blockers
 
@@ -166,6 +180,16 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-14T10:50:00.000+01:00 - Phase 150 implemented
+
+Phase 150 fixes the approved findings of the re-review of Phases 130-140 (Tasks 150.100 to 150.200):
+- G1/D2: the `/repair` command, the `repair` prompt (docstring and description) and the AGENTS.md `general/` bullet name the missing-block case and the `input_value` echo rule; the AGENTS.md bullet names `field 'version'`.
+- G2/S1: the missing-block test's decoy sits where the pre-fix scan looked; new `TestFrontmatterContentLines`; an opening `---` with leading whitespace opens a block for the line lookup too.
+- G3: the svg hand-fix texts (`svg_rules.md`, `specmgr-svg`) carry the capped-`validate` loop sentence.
+- D1/D3/D4: Current Status and commits; REQ-002, ACC-002 and AGENTS.md qualify `version: 2`; two Phase 110 decisions marked as superseded.
+- S2/S3/I4: the marker test covers the read context; one `_SYSRS_EXPECTED` constant; the `version_missing_message` docstring names the trigger.
+- Regenerated: the harness bundle, `docs/MCP.md`, `docs/api/`.
 
 #### 2026-12-14T07:12:15.000+01:00 - Phase 140 implemented
 
@@ -263,6 +287,13 @@ The feature was created from GitHub issue #307.
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-14T10:50:00.000+01:00 - Phase 150 re-review choices
+
+- **Scope**: the maintainer approved G1, G2, G3, D1, D2, D3, D4, S1, S2, S3 and I4 of the re-review; I1, I2, I3 and D5 were left out by the maintainer's decision.
+- **`svg_update_instructions.md` (G3)**: unchanged; its `version` case follows the `repair` prompt's raw-file route, whose text already carries the capped-`validate` loop sentence, so it runs no `validate` loop of its own.
+- **Indented opening delimiter (S1)**: `_frontmatter_content_lines` tests the opening line with `lstrip()`, the same view `frontmatter.loads` (which strips the text) and `frontmatter_opening_line` take; the closing delimiter is matched unchanged, as `frontmatter.loads` does.
+- **Constant (S3)**: one module-level `_SYSRS_EXPECTED = SysrsFrontmatter.SCHEMA_VERSION`, since both test classes use `sysrs`.
+
 #### 2026-12-14T07:12:15.000+01:00 - Phase 140 decisions of the maintainer
 
 - **Schema token (I2)**: the major must be at least 1 and has no leading zero (`^v[1-9][0-9]*$`); `v0`, `v00` and `v01` are malformed.
@@ -291,9 +322,9 @@ The feature was created from GitHub issue #307.
 - **One wording across the sites**: generic: "set the `version:` line to the expected value the error names, or add `version: '<expected>'` when the key is missing", plus "`version` is the schema version of the document type, not a revision"; svg: "an error that names `version` (a wrong, blank or non-string value, or `version is mandatory` for a missing key, although that error names only the frontmatter block) ... the one case where the block is edited by hand ... do not call `adopt_svg`", which keeps `status` and `classification`.
 - **The svg version case is its own first-match case** in the svg repair route, `svg_rules.md` and `svg_update_instructions.md`, placed before the `adopt_svg` case, which now lists the other fields only and refers back to it; if `validate` then names another block defect, the `adopt_svg` case applies.
 - **The repair step of the 12 update prompts** is a paragraph at the end of step 1 (no renumbering of their steps): a `ParseFailureResult` from `get_<type>(id)` goes to the `repair` prompt (`type`, `id`), then step 1 starts again.
-- **The `compose_document` assertion** now also checks `version` against `SvgFrontmatter.SCHEMA_VERSION` (it compares fields, not the whole object, so it stays consistent with the override).
+- **The `compose_document` assertion** (superseded by Phase 130, D3: it compares the whole parsed-back frontmatter) now also checks `version` against `SvgFrontmatter.SCHEMA_VERSION` (it compares fields, not the whole object, so it stays consistent with the override).
 - **The write override is a comment, not a docstring change**, so `docs/api/` changes only for the `repair` prompt module.
-- **The ACC-008 test reads `repair.py` as a file**: `biz.dfch.specmgr.general.prompts.repair` resolves to the function, not the module, through the package re-export.
+- **The ACC-008 test reads `repair.py` as a file** (superseded by Phase 140, S2: it checks the registered description, the module docstring and the flattened `_TYPE_ROUTES` comment): `biz.dfch.specmgr.general.prompts.repair` resolves to the function, not the module, through the package re-export.
 
 #### 2026-12-13 22:52:54.000Z - Phase 100 implementation choices
 
@@ -344,3 +375,4 @@ The maintainer decided: the per-type version is derived from `SCHEMA_COMMENT_VER
 - 1f648388: Phase 120 (documentation, CHANGELOG BREAKING entry)
 - b2db89e9: feature status set to `review`
 - 03376591: Phase 130 (post-implementation review fixes)
+- 2dc9e78e: Phase 140 (remaining review items)

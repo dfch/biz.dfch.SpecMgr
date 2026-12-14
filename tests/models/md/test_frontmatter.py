@@ -23,6 +23,7 @@ from typing import Literal
 from pydantic import ValidationError
 
 from biz.dfch.specmgr.models.md import MarkdownFrontmatter
+from biz.dfch.specmgr.models.md.frontmatter import _AbsentVersion
 
 
 class _UcFrontmatter(MarkdownFrontmatter):
@@ -120,11 +121,27 @@ class TestMarkdownFrontmatter(unittest.TestCase):
             version_errors[0]["msg"],
         )
 
-    def test_missing_version_marker_never_reaches_a_model_or_a_schema(self):
-        """The private missing-key marker is set on read only and always rejected: the write path, model_dump and
+    def test_missing_version_marker_never_reaches_a_model_a_dump_or_a_schema(self):
+        """The private missing-key marker is set on read only and always rejected (feat-307 S2): a read frontmatter
+        with a `version` key holds no marker, one without never returns a model, and the write path, model_dump and
         the JSON schema never see it."""
-        frontmatter = MarkdownFrontmatter.model_validate({"type": "uc"})
-        self.assertEqual(frontmatter.model_dump()["version"], "1.0.0")
+        read = {"read": True}
+
+        with_key = MarkdownFrontmatter.model_validate({"type": "uc", "version": "1.0.0"}, context=read)
+        self.assertFalse(any(isinstance(value, _AbsentVersion) for value in vars(with_key).values()))
+        self.assertEqual(with_key.model_dump()["version"], "1.0.0")
+
+        for data in ({"type": "uc"}, {}):
+            with self.subTest(data=data):
+                with self.assertRaises(ValidationError) as caught:
+                    MarkdownFrontmatter.model_validate(data, context=read)
+                version_errors = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+                self.assertEqual(len(version_errors), 1)
+                self.assertIsInstance(version_errors[0]["input"], _AbsentVersion)
+
+        written = MarkdownFrontmatter.model_validate({"type": "uc"})
+        self.assertFalse(any(isinstance(value, _AbsentVersion) for value in vars(written).values()))
+        self.assertEqual(written.model_dump()["version"], "1.0.0")
         self.assertNotIn("no version key", str(MarkdownFrontmatter.model_json_schema()))
 
     def test_subclass_schema_version_drives_the_check(self):

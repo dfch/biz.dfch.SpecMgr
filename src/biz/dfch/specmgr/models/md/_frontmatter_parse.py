@@ -255,7 +255,9 @@ def _frontmatter_content_lines(text: str) -> tuple[list[str], int]:
 
     opening_line = frontmatter_opening_line(text)
     lines = text.splitlines()
-    if opening_line > len(lines) or not _DELIMITER_PATTERN.match(lines[opening_line - 1]):
+    # ``frontmatter.loads`` strips the text first, so an opening delimiter with leading
+    # whitespace opens a block too: test the stripped line, like ``frontmatter_opening_line``.
+    if opening_line > len(lines) or not _DELIMITER_PATTERN.match(lines[opening_line - 1].lstrip()):
         # No frontmatter block (feat-307): a missing ``version`` key must not be located on a
         # body line that happens to start with ``version:``.
         result = [], opening_line

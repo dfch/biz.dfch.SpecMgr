@@ -85,8 +85,9 @@ def version_missing_message(expected: str) -> str:
     """Return the validator text for a frontmatter that is read without a ``version`` key.
 
     The error is an error of the field ``version`` (the enrichment prefix names the doc type and
-    ``field 'version'``, but no line, since the key has none); the text still starts with
-    ``version is mandatory``, the signature the svg repair route keys on (feat-307 REQ-003).
+    ``field 'version'``, but no line, since the key has none). The svg repair route keys on that
+    field, ``field 'version'``; the text, which starts with ``version is mandatory``, is the
+    second part of the signature (feat-307 REQ-003).
     """
     assert isinstance(expected, str) and expected, expected
 

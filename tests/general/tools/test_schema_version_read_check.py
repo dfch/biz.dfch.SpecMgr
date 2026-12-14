@@ -73,6 +73,7 @@ from biz.dfch.specmgr.models.md._util import (
 )
 from biz.dfch.specmgr.req.tools.create_req import create_req
 from biz.dfch.specmgr.req.tools.get_req import get_req
+from biz.dfch.specmgr.sysrs.models.v1.frontmatter import SysrsFrontmatter
 from biz.dfch.specmgr.sysrs.tools.create_sysrs import create_sysrs
 from biz.dfch.specmgr.sysrs.tools.get_sysrs import get_sysrs
 from biz.dfch.specmgr.sysrs.tools.parse_sysrs import parse_sysrs
@@ -85,6 +86,9 @@ _V2_TYPES = frozenset({"uc", "qa"})
 
 #: The variant language of the matrix.
 _VARIANT = "de"
+
+#: The expected ``version`` of the ``sysrs`` documents of the ACC-003 and missing-frontmatter tests.
+_SYSRS_EXPECTED = SysrsFrontmatter.SCHEMA_VERSION
 
 #: The text a value-case validator message carries up to (and including) ``Found ``.
 _MISMATCH_PREFIX = (
@@ -301,8 +305,6 @@ for _doc_type in WHOLE_BODY_DOMAINS:
 class TestVersionMessageUnderTheCap(_TempRootsTestCase):
     """ACC-003 on ``sysrs``, the type with the longest overhead in front of the validator text."""
 
-    _EXPECTED = "1.0.0"
-
     def _text(self, line: str | None) -> str:
         example = read_packaged_text("sysrs", "example")
         result = _VERSION_LINE.sub(lambda _match: line or "", example, count=1)
@@ -334,13 +336,13 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
         for found in ("1.0.1", "1.0.12345x"):
             with self.subTest(found=found):
                 for message in self._capped_messages(f"version: '{found}'\n"):
-                    self.assertIn(version_mismatch_message(self._EXPECTED, found), message)
+                    self.assertIn(version_mismatch_message(_SYSRS_EXPECTED, found), message)
 
     def test_long_and_multiline_found_values_keep_the_expected_value_and_fix(self) -> None:
         for line in (f"version: '{'x' * 200}'\n", 'version: "1.0\\n1"\n'):
             with self.subTest(line=line[:20]):
                 for message in self._capped_messages(line):
-                    self.assertIn(_MISMATCH_PREFIX.format(expected=self._EXPECTED), message)
+                    self.assertIn(_MISMATCH_PREFIX.format(expected=_SYSRS_EXPECTED), message)
                     self.assertIn("sysrs", message)
                     if "1.0" in line:
                         # The found value stays on one line: the escaped ``!r`` form, a literal backslash-n.
@@ -350,15 +352,15 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
     def test_missing_key_message_is_complete_under_the_cap(self) -> None:
         for message in self._capped_messages(None):
             self.assertIn(
-                f"sysrs frontmatter block, field 'version': Value error, {version_missing_message(self._EXPECTED)}",
+                f"sysrs frontmatter block, field 'version': Value error, {version_missing_message(_SYSRS_EXPECTED)}",
                 message,
             )
 
     def test_uncapped_channels_carry_the_full_message_and_the_path(self) -> None:
         cases = {
-            "long": (f"version: '{'x' * 200}'\n", version_mismatch_message(self._EXPECTED, "x" * 200)),
-            "line break": ('version: "1.0\\n1"\n', version_mismatch_message(self._EXPECTED, "1.0\n1")),
-            "missing": (None, version_missing_message(self._EXPECTED)),
+            "long": (f"version: '{'x' * 200}'\n", version_mismatch_message(_SYSRS_EXPECTED, "x" * 200)),
+            "line break": ('version: "1.0\\n1"\n', version_mismatch_message(_SYSRS_EXPECTED, "1.0\n1")),
+            "missing": (None, version_missing_message(_SYSRS_EXPECTED)),
         }
         for name, (line, full) in cases.items():
             with self.subTest(case=name):
@@ -411,9 +413,11 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
         path = self.stored_path("sysrs", created.id)
         text = path.read_text(encoding="utf-8")
         body_only = text.split("\n---\n", 1)[1].lstrip("\n")
-        # A body line that starts with `version:` must not be reported as the line of the missing key.
-        path.write_text(f"version: not the frontmatter\n\n{body_only}", encoding="utf-8")
-        expected = version_no_frontmatter_message(self._EXPECTED)
+        heading, rest = body_only.split("\n", 1)
+        # A body line that starts with `version:` must not be reported as the line of the missing key. It sits on
+        # document line 3, after the H1 and before any thematic break, where the scan before the G1 fix looked.
+        path.write_text(f"{heading}\n\nversion: not the frontmatter\n{rest}", encoding="utf-8")
+        expected = version_no_frontmatter_message(_SYSRS_EXPECTED)
 
         parsed = parse_sysrs(str(path))
         self.assertIsInstance(parsed, ValidateResult)
@@ -428,8 +432,6 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
         lint = CliRunner().invoke(app, ["lint", "--type", "sysrs", str(path)])
         self.assertEqual(lint.exit_code, 1, lint.output)
         self.assertIn("frontmatter is missing or empty", lint.output)
-
-    _EXPECTED = "1.0.0"
 
 
 if __name__ == "__main__":

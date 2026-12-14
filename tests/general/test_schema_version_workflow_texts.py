@@ -152,18 +152,25 @@ class TestGenericVersionException(unittest.TestCase):
         text = _repo_text(".opencode/command/repair.md")
         self.assertIn(
             "Keep the frontmatter byte-for-byte, except the `version:` line: when the error names the field `version` "
-            "(`field 'version'`), set it to the expected value the error names, or add it when it is missing.",
+            "(`field 'version'`), set it to the expected value the error names, or add it when it is missing (when "
+            "the error says the frontmatter is missing or empty, add a `---` delimited frontmatter block that holds "
+            "`version: '<expected>'`). A `'version'` only in pydantic's `input_value` echo of the whole frontmatter "
+            "does not count.",
             text,
         )
 
     def test_repair_prompt_description_and_docstring(self) -> None:
         self.assertIn(
             "except setting the version: line to the expected value an error that names the field version "
-            "(field 'version') gives, or adding it when it is missing;",
+            "(field 'version') gives, or adding it when it is missing, for a missing or empty frontmatter a '---' "
+            "delimited frontmatter block holding version: '<expected>'; a 'version' only in pydantic's input_value "
+            "echo does not count;",
             _repair_description(),
         )
         self.assertIn(
-            "setting the ``version:`` line to the expected value an error that names the field ``version``",
+            "setting the ``version:`` line to the expected value an error that names the field ``version`` gives, or "
+            "adding it when it is missing -- for a missing or empty frontmatter, a ``---`` delimited frontmatter block "
+            "holding ``version: '<expected>'``; a ``'version'`` only in pydantic's ``input_value`` echo does not count;",
             _flat(_REPAIR_MODULE.__doc__ or ""),
         )
 
@@ -206,6 +213,17 @@ class TestCappedValidateLoop(unittest.TestCase):
         for doc_type, module in (("req", "update_req"), ("prb", "update_prb")):
             with self.subTest(doc_type=doc_type):
                 self._assert_loop(_prompt(doc_type, module, module))
+
+    def test_svg_version_hand_fix_loops(self) -> None:
+        """G3: the svg texts that run their own ``validate(type="svg", full=True)`` loop for the hand fix."""
+        texts = {
+            "svg_rules.md": _flat(read_packaged_text("svg", "rules", "md")),
+            "specmgr-svg": _repo_text(".opencode/skill/specmgr-svg/SKILL.md"),
+        }
+        for name, text in texts.items():
+            with self.subTest(text=name):
+                self._assert_loop(text)
+                self.assertIn("an `id` error comes before the `version` error", text)
 
 
 class TestRepairStepInUpdatePrompts(unittest.TestCase):
@@ -299,9 +317,11 @@ class TestAgentsMdSites(unittest.TestCase):
         keep = "preserving the frontmatter `id`/`created`/`status`/`version` byte-for-byte"
         self.assertIn(keep, self.text)
         exception = (
-            "with one exception: setting the `version:` line to the expected value the error names, or adding "
-            "`version: '<expected>'` when the key is missing (`version` is the schema version of the document type, "
-            "not a revision; feat-307)"
+            "with one exception: when the error names the field `version` (`field 'version'`; a `'version'` only in "
+            "pydantic's `input_value` echo of the whole frontmatter does not count), setting the `version:` line to "
+            "the expected value the error names, or adding `version: '<expected>'` when the key is missing (for a "
+            "missing or empty frontmatter, a `---` delimited frontmatter block holding it) (`version` is the schema "
+            "version of the document type, not a revision; feat-307)"
         )
         self.assertIn(exception, self.text)
         self.assertLess(self.text.index(keep), self.text.index(exception))

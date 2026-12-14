@@ -33,6 +33,8 @@ import yaml
 from pydantic import BaseModel, ValidationError, field_validator
 
 from biz.dfch.specmgr.models.md._frontmatter_parse import (
+    _field_line,
+    _frontmatter_content_lines,
     enrich_frontmatter_validation_error,
     enrich_frontmatter_yaml_error,
     frontmatter_opening_line,
@@ -181,6 +183,41 @@ class TestEnrichFrontmatterValidationError(unittest.TestCase):
 
         self.assertIsInstance(result, ValidationError)
         self.assertIs(type(result), type(original))
+
+
+class TestFrontmatterContentLines(unittest.TestCase):
+    """The frontmatter block's own lines, and the line of a field, located in the raw text (feat-307 G1, S1)."""
+
+    def test_text_without_a_block_has_no_content_lines(self) -> None:
+        # A `version:` body line after the H1 and before any thematic break: the scan before the G1 fix started at
+        # document line 2 and took every line up to the next `---`, so it named line 3 for a missing `version` key.
+        text = "# Title\n\nversion: not the frontmatter\n\nbody\n"
+
+        self.assertEqual(_frontmatter_content_lines(text), ([], 1))
+        self.assertIsNone(_field_line(text, "version"))
+
+    def test_text_with_a_block_has_its_content_lines(self) -> None:
+        text = "---\nother: y\nversion: '1.0.0'\n---\n\nversion: body line\n"
+
+        self.assertEqual(_frontmatter_content_lines(text), (["other: y", "version: '1.0.0'"], 2))
+        self.assertEqual(_field_line(text, "version"), 3)
+
+    def test_opening_delimiter_with_leading_whitespace_opens_a_block(self) -> None:
+        # `frontmatter.loads` strips the text first, so it reads an indented opening `---` as a block (S1).
+        text = "  ---\nother: y\nstatus: nope\n---\nbody\n"
+        self.assertEqual(frontmatter.loads(text).metadata, {"other": "y", "status": "nope"})  # type: ignore[union-attr]
+
+        self.assertEqual(_frontmatter_content_lines(text), (["other: y", "status: nope"], 2))
+        self.assertEqual(_field_line(text, "status"), 3)
+
+    def test_field_error_on_an_indented_opening_delimiter_names_its_line(self) -> None:
+        text = "  ---\nother: y\nstatus: nope\n---\nbody\n"
+        original = _validation_error({"other": "y", "status": "nope"})
+
+        sut = enrich_frontmatter_validation_error
+        result = sut(text, original, domain="demo")
+
+        self.assertIn("demo frontmatter block, field 'status' (document line 3): ", str(result))
 
 
 def _validation_error(metadata: dict[str, object]) -> ValidationError:

@@ -51,8 +51,11 @@ domain's not-found error -- and nothing is ever written), fixing only
 what the error addresses while preserving the frontmatter
 ``id``/``created``/``status``/``version`` byte-for-byte (the one exception:
 setting the ``version:`` line to the expected value an error that names
-the field ``version`` gives, or adding it when it is missing -- ``version`` is the
-schema version of the document type, feat-307) and leaving
+the field ``version`` gives, or adding it when it is missing -- for a
+missing or empty frontmatter, a ``---`` delimited frontmatter block holding
+``version: '<expected>'``; a ``'version'`` only in pydantic's ``input_value``
+echo does not count; ``version`` is the schema version of the document type,
+feat-307) and leaving
 ``updated`` untouched (a repair is not an edit), looping the generic
 ``validate(type, content, full=True)`` tool over the full raw text until
 green, writing the repaired text back to the same path via the host's own
@@ -130,7 +133,8 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "host's own file-read tool, fix only what the error addresses while preserving the "
         "frontmatter id/created/status/version byte-for-byte (except setting the version: line to "
         "the expected value an error that names the field version (field 'version') gives, or adding it "
-        "when it is missing; "
+        "when it is missing, for a missing or empty frontmatter a '---' delimited frontmatter block holding "
+        "version: '<expected>'; a 'version' only in pydantic's input_value echo does not count; "
         "version is the schema version of the document type) (a repair is not an edit), loop "
         "validate(type, content, full=True) until green, write the repaired text back to the same "
         "path with the host's own file-write tool (never via the generic update (or edit) tool, "

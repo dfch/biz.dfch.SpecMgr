@@ -1297,8 +1297,12 @@ type or cross-cutting:
       fix only what the enriched error addresses while preserving the
       frontmatter `id`/`created`/`status`/`version` byte-for-byte and leaving
       `updated` untouched (a repair is not an edit) — with one exception:
-      setting the `version:` line to the expected value the error names, or
-      adding `version: '<expected>'` when the key is missing (`version` is
+      when the error names the field `version` (`field 'version'`; a
+      `'version'` only in pydantic's `input_value` echo of the whole
+      frontmatter does not count), setting the `version:` line to the
+      expected value the error names, or adding `version: '<expected>'` when
+      the key is missing (for a missing or empty frontmatter, a `---`
+      delimited frontmatter block holding it) (`version` is
       the schema version of the document type, not a revision; feat-307) —
       loop the generic
       `validate` tool with `full=True` over the full raw text until green,
@@ -1478,8 +1482,11 @@ ClassVar derived from its own `SCHEMA_COMMENT_VERSION` by
 and `qa` `2.0.0`, the other 13 `1.0.0`) and redeclares `version` with it as
 default and JSON-schema `const` (every generated schema also lists
 `version` in `required`). On read (`parse_frontmatter` passes the read
-context), a `version` that is not exactly that string — wrong, blank or
-not a string — or a missing `version` key fails validation on every
+context), a `version` that is not exactly that string — wrong (a YAML
+`version: 2` is read as the string `'2'`, a wrong value), blank or not a
+string (on read only a blank `version:` reaches the non-string branch; the
+other non-string values are pinned by the model tests) — or a missing
+`version` key fails validation on every
 channel with an actionable message (expected value and the hand fix first,
 found value last). Every such error is an error of the field `version`
 (`field 'version'`): on read, a `model_validator(mode="before")` puts a
