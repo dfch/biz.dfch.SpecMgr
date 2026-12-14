@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: review
 type: feat
-updated: '2026-12-14T15:11:47.000+01:00'
+updated: '2026-12-14T15:40:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -176,11 +176,17 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 - [x] Task 160.140: D3: Current Status and Related PRs / Commits name Phase 150 (b24ac74a) and Phase 160.
 - [x] Task 160.150: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
 
+#### Phase 170: Phase 160 Follow-Up
+
+- [x] Task 170.100: Related PRs / Commits and Current Status name the Phase 160 commit (df89788b).
+- [x] Task 170.110: The `update_req` and `update_prb` prompt descriptions name the wrong or missing frontmatter `version` repair next to the legacy `## Level` / old-shape repair; `docs/MCP.md` is regenerated; the Phase 160 decision to keep them unchanged is marked as superseded.
+- [x] Task 170.120: Run the phase-end gate (the pre-commit hooks, including the full test suite and `specmgr mcp-docs`).
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591), 140 (2dc9e78e) and 150 (b24ac74a) are committed, and the status is `review` (b2db89e9, PR #308). Phase 160 (not committed) fixes the findings of the third review (fa743e07..b24ac74a): the req/prb recovery flows are entered on a `field 'version'` error and send any other `ParseFailureResult` to the `repair` prompt (E1/G1), the stale qa package and `_stringify_metadata` docstrings are corrected (D1/D2); its gate is green. Ready for another review.
+**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591), 140 (2dc9e78e) and 150 (b24ac74a) are committed, and the status is `review` (b2db89e9, PR #308). Phase 160 (df89788b) fixes the findings of the third review (fa743e07..b24ac74a): the req/prb recovery flows are entered on a `field 'version'` error and send any other `ParseFailureResult` to the `repair` prompt (E1/G1), the stale qa package and `_stringify_metadata` docstrings are corrected (D1/D2); its gate is green. Phase 170 (not committed) records the Phase 160 commit and names the `version` case in the `update_req`/`update_prb` prompt descriptions. Ready for a review of the Phase 160-170 delta only.
 
 ### Blockers
 
@@ -189,6 +195,10 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-14T15:40:00.000+01:00 - Phase 170 implemented
+
+Phase 170 records the Phase 160 commit (df89788b) and names the wrong or missing frontmatter `version` repair in the `update_req`/`update_prb` prompt descriptions; `docs/MCP.md` is regenerated.
 
 #### 2026-12-14T15:11:47.000+01:00 - Phase 160 implemented
 
@@ -310,7 +320,7 @@ The feature was created from GitHub issue #307.
 
 - **One recovery block, widened trigger**: the req/prb recovery block keeps its name and its sub-steps; its trigger adds "or names the field `version`", a `version` error fixes only the `version:` line (req: sub-step 1 reads `specmgr://iso29148` only for a `## Level` error; prb: a `version` error skips the lead-sentence work), and the `validate` loop (sub-step 4) continues with the body defect it then reports. No separate version-only block, so the preamble and its pinned wording stay unchanged.
 - **Generic step after the block**: "any other `ParseFailureResult`" (an error that names neither the body defect nor `field 'version'`) goes to the `repair` prompt, then step 1 starts again, with the sibling prompts' wording.
-- **Prompt descriptions unchanged**: the `update_req`/`update_prb` descriptions ("if needed, repairing a legacy `## Level` value" / "an old-shape document") stay as they are, so `docs/MCP.md` does not change.
+- **Prompt descriptions unchanged** (superseded by Phase 170): the `update_req`/`update_prb` descriptions ("if needed, repairing a legacy `## Level` value" / "an old-shape document") stay as they are, so `docs/MCP.md` does not change.
 - **`_stringify_metadata`**: besides the empty-key example, the "every inherited field is `str | None`" sentence says `str` or `str | None`, since `version` is a `str`.
 
 #### 2026-12-14T10:50:00.000+01:00 - Phase 150 re-review choices
@@ -403,4 +413,5 @@ The maintainer decided: the per-type version is derived from `SCHEMA_COMMENT_VER
 - 03376591: Phase 130 (post-implementation review fixes)
 - 2dc9e78e: Phase 140 (remaining review items)
 - b24ac74a: Phase 150 (re-review fixes)
-- Phase 160 (third review fixes): not committed yet
+- df89788b: Phase 160 (third review fixes)
+- Phase 170 (follow-up): not committed yet
