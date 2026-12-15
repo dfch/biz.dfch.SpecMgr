@@ -137,7 +137,7 @@
       "type": "object"
     },
     "GolFrontmatter": {
-      "description": "Goal (GOL) frontmatter: `MarkdownFrontmatter` narrowed for the ``gol`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"gol\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"gol\"] = \"gol\"``, so a document\n    omitting ``type`` entirely still parses as a goal document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"superseded\"``,\n    ``\"deprecated\"``, ``\"rejected\"``, ``\"implemented\"``. Narrows the base's\n    free-form ``str = \"draft\"`` default to this closed seven-value set\n    (REQ's exact set -- goals are business-level requirements, so\n    requirement-lifecycle semantics apply). Blank/absent still defaults\n    to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The ``models.md`` schema major.minor.patch version this document's\n    frontmatter was written with. DO NOT CHANGE!\n\nAll other fields (``id``, ``created``, ``updated``, ``version``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Goal (GOL) frontmatter: `MarkdownFrontmatter` narrowed for the ``gol`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"gol\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"gol\"] = \"gol\"``, so a document\n    omitting ``type`` entirely still parses as a goal document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"superseded\"``,\n    ``\"deprecated\"``, ``\"rejected\"``, ``\"implemented\"``. Narrows the base's\n    free-form ``str = \"draft\"`` default to this closed seven-value set\n    (REQ's exact set -- goals are business-level requirements, so\n    requirement-lifecycle semantics apply). Blank/absent still defaults\n    to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -210,11 +210,15 @@
           "title": "Updated"
         },
         "version": {
+          "const": "1.0.0",
           "default": "1.0.0",
           "title": "Version",
           "type": "string"
         }
       },
+      "required": [
+        "version"
+      ],
       "title": "GolFrontmatter",
       "type": "object"
     },

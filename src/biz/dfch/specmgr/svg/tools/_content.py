@@ -51,7 +51,6 @@ import re
 
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, validate_id
 from ...general.tools._timestamps import now_timestamp
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ..models.v1 import SvgFrontmatter, SvgTitleError
 from ..models.v1._block import insert_title_edit, locate, render_block
 from ..models.v1._errors import describe, reported_lines
@@ -114,9 +113,10 @@ def provisional_frontmatter(id_: str, status: str | None, classification: str | 
     """Return the frontmatter a write would carry, built before any file access (feat-275 Task 250.110).
 
     The caller's values, every field that is read from the stored file only at its written length:
-    ``created`` and ``updated`` the current timestamp, ``version`` the current schema version, and,
-    when ``status`` is ``None``, the longest status of the closed vocabulary. Used only to measure
-    the specmgr block (:func:`check_block_size`); never written.
+    ``created`` and ``updated`` the current timestamp, ``version`` the type's schema version
+    ``SvgFrontmatter.SCHEMA_VERSION``, and, when ``status`` is ``None``, the longest status of the
+    closed vocabulary. Used only to measure the specmgr block (:func:`check_block_size`); never
+    written.
 
     Parameters
     ----------
@@ -145,7 +145,6 @@ def provisional_frontmatter(id_: str, status: str | None, classification: str | 
         classification=classification,
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     return result
 
@@ -373,6 +372,5 @@ def validate_body(content: str) -> None:
         status="draft",
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     compose_document(body, placeholder, line_map=line_map)

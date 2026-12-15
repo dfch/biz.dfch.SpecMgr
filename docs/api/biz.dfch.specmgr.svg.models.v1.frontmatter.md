@@ -33,8 +33,9 @@ status:
     One of ``"draft"``, ``"review"``, ``"final"``. Blank or absent defaults to ``"draft"``
     (the base's ``_default_blank_status_to_draft`` validator runs first).
 version:
-    The ``models.md`` schema major.minor.patch version this frontmatter was written with.
-    DO NOT CHANGE!
+    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from
+    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always
+    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
 The fields ``created``, ``updated`` and ``classification`` are inherited unchanged from
 :class:`MarkdownFrontmatter`.

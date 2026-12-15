@@ -7,7 +7,8 @@ the body content you pass to `update`, and every change to the document
 goes through the specmgr MCP tools listed below -- with one exception:
 the "Old-shape recovery" block in step 1 repairs a document that fails
 to parse with the host's own file-read/file-write tools and leaves its
-frontmatter block byte-for-byte unchanged.
+frontmatter block byte-for-byte unchanged,
+except its `version:` line (see step 1).
 
 ## 1. Read current state first
 
@@ -18,7 +19,14 @@ truth and may have been hand-edited since you last saw it.
 **Old-shape recovery.** If `get_prb(id)` returns a parse failure
 whose error names the `problem_statement` field (the body is
 missing the mandatory lead sentence directly under the H1, or the first
-paragraph does not match the template), do not treat this as a fatal error:
+paragraph does not match the template) or names the field `version`
+(`field 'version'`), do not treat this as a fatal error. The frontmatter
+is parsed before the body, so a document with both a wrong or missing
+`version` and an old-shape body reports only the `version` error first;
+the `problem_statement` error follows once the `version:` line is fixed.
+For a `version` error, skip the lead-sentence work of sub-steps 2 and 3
+and set or add only the `version:` line (the frontmatter rule at the end
+of sub-step 3):
 
 1. No specmgr read returns the body of a document that fails to parse
    (a `raw=True` read of one returns the parse-failure result, never the
@@ -55,13 +63,25 @@ paragraph does not match the template), do not treat this as a fatal error:
 
    In both cases, leave the frontmatter block byte-for-byte unchanged --
    `id`, `created`, `status`, `version`, and `updated` included: a repair is
-   not an edit.
+   not an edit. The one exception is `version`, the schema version of the
+   document type (not a revision): when an error names the field `version`
+   (`field 'version'`: a wrong, blank or non-string value, or
+   `version is mandatory` for a missing key), set the `version:` line to
+   the expected value the error names, or add `version: '<expected>'` when
+   the key is missing (when the error says the frontmatter is missing or
+   empty, add a `---` delimited frontmatter block that holds it).
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
    just the body. While it returns `valid: false`, read the
    `errors[].message`, apply the smallest fix, and call `validate`
-   again, until it returns `valid: true`.
+   again, until it returns `valid: true`. The capped message can cut
+   off later frontmatter errors (the `version` error and its expected
+   value included): fix the first reported error, call `validate` again,
+   and repeat until it passes; never guess an expected value from a
+   cut-off message. If `validate` then names the `problem_statement`
+   field (the body defect the `version` error hid), do sub-steps 2 and 3
+   for it in the same raw text before you call `validate` again.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the
    existing document before writing and cannot repair one.
@@ -69,6 +89,12 @@ paragraph does not match the template), do not treat this as a fatal error:
    successfully -- before proceeding to `## 2. If no change was specified`
    below with the originally requested change. That change goes through
    `update` as usual, which bumps `updated` itself.
+
+If `get_prb(id)` returns any other `ParseFailureResult` (`error`/`path`/`id`)
+-- an error that names neither the `problem_statement` field nor the field
+`version` -- the stored file fails to parse for another reason. Do not
+work around it: repair the document first with the `repair` prompt
+(`type="prb"`, `id=$id`), then start again with step 1.
 
 ## 2. If no change was specified
 

@@ -32,7 +32,7 @@ from biz.dfch.specmgr.gol.models.v1 import GolDocument, GolFrontmatter, parse_go
 from biz.dfch.specmgr.gol.tools._paths import gol_base_dir
 from biz.dfch.specmgr.gol.tools.create_gol import create_gol
 from biz.dfch.specmgr.gol.tools.get_gol import get_gol
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
+from biz.dfch.specmgr.gol.models.v1 import GolFrontmatter as _SchemaFrontmatter
 
 _MINIMAL_BODY = textwrap.dedent(
     """\
@@ -88,7 +88,8 @@ class TestCreateGol(TempGolDirTestCase):
         self.assertEqual(result.status, "draft")
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)
-        self.assertEqual(result.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
 
         fetched = get_gol(result.id)
         self.assertEqual(fetched.body.text, "Competitive Engines in Consumer Vehicles")

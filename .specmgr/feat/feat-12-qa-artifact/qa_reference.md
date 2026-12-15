@@ -4,7 +4,7 @@ id: deaddead-feed-feed-feed-deaddeadfeed
 status: active
 type: qa
 updated: '2026-08-18 00:00:00.000Z'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Widget Registry Migration — Requirements Interview

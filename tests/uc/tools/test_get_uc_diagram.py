@@ -169,7 +169,9 @@ class TestGetUcDiagram(unittest.TestCase):
         """An id whose on-disk file exists but fails to parse must return the feat-150
         ParseFailureResult channel, never the not-found error and never a diagram."""
         created = create_uc(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 2.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         result = get_uc_diagram(created.id)
 

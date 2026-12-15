@@ -30,11 +30,7 @@ from pydantic import BaseModel, Field
 
 from .frontmatter import SvgFrontmatter
 
-__all__ = ["SCHEMA_COMMENT_VERSION", "SvgDocument"]
-
-#: The schema-layout version marker written into the ``$comment`` key of the generated JSON
-#: Schema (``commands/schema.py``), the same marker every markdown domain carries.
-SCHEMA_COMMENT_VERSION = "v1"
+__all__ = ["SvgDocument"]
 
 
 class SvgDocument(BaseModel):

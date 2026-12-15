@@ -103,7 +103,8 @@ def frontmatter_text(frontmatter_: SvgFrontmatter) -> str:
     """
     assert isinstance(frontmatter_, SvgFrontmatter), type(frontmatter_)
 
-    post = frontmatter.Post(content="", **frontmatter_.model_dump())
+    # The type's schema version is always written, whatever the object holds (feat-307, DEC c9bd618f).
+    post = frontmatter.Post(content="", **(frontmatter_.model_dump() | {"version": type(frontmatter_).SCHEMA_VERSION}))
     result = frontmatter.dumps(post).strip()
     return result
 
@@ -174,7 +175,10 @@ def compose_document(
         text, edit = compose_edit(body, frontmatter_text(frontmatter_))
     with reported_lines(body_map.then(edit)):
         doc = parse_svg(text)
-    assert doc.frontmatter.id == frontmatter_.id, (doc.frontmatter.id, frontmatter_.id)
+    # The parsed-back block holds exactly the written frontmatter: ``frontmatter_`` with the type's
+    # schema version (the write override of ``frontmatter_text``, feat-307).
+    written = frontmatter_.model_copy(update={"version": type(frontmatter_).SCHEMA_VERSION})
+    assert doc.frontmatter.model_dump() == written.model_dump(), (doc.frontmatter, written)
     result = (text, doc)
     return result
 

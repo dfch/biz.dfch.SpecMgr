@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: txt-001
     type: txt
+    version: 1.0.0
     status: draft
     ---
 

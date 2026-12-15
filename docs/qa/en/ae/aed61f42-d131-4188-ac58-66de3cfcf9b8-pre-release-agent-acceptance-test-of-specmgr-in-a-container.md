@@ -5,7 +5,7 @@ id: aed61f42-d131-4188-ac58-66de3cfcf9b8
 status: done
 type: qa
 updated: '2026-11-30T17:51:03.000+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Pre-Release Agent Acceptance Test of specmgr in a Container — Requirements Interview

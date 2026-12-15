@@ -76,6 +76,19 @@ not reformat, rewrap, reorder, or "improve" anything else in the document.
 While doing so:
 - Preserve the YAML frontmatter's `id`, `created`, `status`, and `version`
   fields byte-for-byte -- do not change their values or their order.
+- The one exception is `version`, the schema version of the document type
+  (not a revision of the document): when the error names the field
+  `version` (`field 'version'`, followed by `must be '<expected>', the
+  type's schema version` for a wrong, blank or non-string value, or by
+  `version is mandatory` for a missing key), set the `version:` line to
+  the expected value the error names, or add `version: '<expected>'` when
+  the key is missing. When the error says the frontmatter is missing or
+  empty, the file has no frontmatter block to add the line to: add a `---`
+  delimited frontmatter block at the top of the file that holds
+  `version: '<expected>'`. Change nothing else in the frontmatter, and
+  never bump `version` yourself. A `'version'` that appears only in
+  pydantic's `input_value` echo of the whole frontmatter (after an error
+  of another field) is not a `version` error.
 - Leave the frontmatter's `updated` field exactly as it is -- a repair is
   not an edit, and `updated` must not move.
 - Change nothing outside the defect the error addresses.
@@ -91,7 +104,11 @@ the full raw text you are about to write, and `full=True` (i.e.
 While it returns `valid: false`, read the enriched `errors[].message`
 (field path, 1-based line, cause/fix hint), apply the smallest fix under
 step 3's rules, and call `validate` again. Repeat until it returns
-`valid: true`.
+`valid: true`. The `validate` message is capped: when it reports several
+frontmatter errors, it can cut off the later ones (the `version` error and
+its expected value included), so fix the first reported error, call
+`validate` again, and repeat until it passes; never guess an expected
+value from a cut-off message.
 
 ## 5. Write the repaired text back with your own file-write tool
 

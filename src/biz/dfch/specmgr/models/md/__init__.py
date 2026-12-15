@@ -20,7 +20,7 @@
 from .alias_type import AliasType
 from .markdown import markdown
 from .alias import alias
-from ._util import CURRENT_SCHEMA_VERSION, SCHEMA_MAJOR_VERSION
+from ._util import schema_version_from_token
 from .frontmatter import MarkdownFrontmatter
 from .markdown_str import MarkdownStr
 from .markdown_block_quote import MarkdownBlockQuote
@@ -59,8 +59,7 @@ __all__ = [
     "markdown",
     "alias",
     "AliasType",
-    "CURRENT_SCHEMA_VERSION",
-    "SCHEMA_MAJOR_VERSION",
+    "schema_version_from_token",
     "MarkdownFrontmatter",
     "MarkdownStr",
     "MarkdownBlockQuote",

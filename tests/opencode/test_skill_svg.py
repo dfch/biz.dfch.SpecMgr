@@ -167,7 +167,7 @@ class TestSkillHoldsTheAdoptFlow(unittest.TestCase):
         # Phase 160: repairing an unreadable block writes a fresh block through adopt_svg
         for phrase in (
             "a fresh block is written with the same id",
-            "resets `status` to `draft`, `version` to `1.0.0`, `created` and `updated` to now",
+            "resets `status` to `draft`, `version` to the type's schema version, `created` and `updated` to now",
             "drops the `classification`",
             "restore the status with `set_status`",
         ):

@@ -142,7 +142,9 @@ class TestSetLifecycleIntegration(TempSetDirTestCase):
         # 6. break the file: get_set must return the non-raising ParseFailureResult channel,
         #    and list_set's failed row must carry the byte-identical error.
         before_break = expected_path.read_text(encoding="utf-8")
-        expected_path.write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        expected_path.write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         broken_get = get_set(set_id)
         self.assertIsInstance(broken_get, ParseFailureResult)
@@ -175,7 +177,9 @@ class TestSetLifecycleIntegration(TempSetDirTestCase):
         create_set(_INITIAL_BODY)
         broken_path = set_base_dir() / "00" / "broken.md"
         broken_path.parent.mkdir(parents=True, exist_ok=True)
-        broken_path.write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        broken_path.write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         with self.assertRaises(SetNotFoundError):
             get_set("00000000-0000-0000-0000-000000000000")

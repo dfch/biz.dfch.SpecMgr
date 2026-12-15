@@ -59,7 +59,6 @@ from ...general.tools._doc_paths import new_variant_path, sharded_doc_path, slug
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import snippet
 from ...server import mcp
@@ -114,8 +113,8 @@ def create_rsk(  # pylint: disable=too-many-locals
     built by this tool: a fresh id (``uuid.uuid4()``), ``type="rsk"``,
     ``status="open"`` (always, never caller-supplied on create -- a risk
     lifecycle starts ``open``), ``created``/``updated`` both set to the
-    current timestamp, and ``version`` set to the current ``models.md``
-    schema version.
+    current timestamp, and ``version`` set to the type's schema version
+    ``RskFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a
     :class:`~biz.dfch.specmgr.rsk.models.v1.Risk` from it
@@ -237,7 +236,6 @@ def create_rsk(  # pylint: disable=too-many-locals
         status="open",
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     path = sharded_doc_path(ensure_rsk_base_dir(), new_id, slugify(body.text))
     write_rsk_file(path, new_frontmatter, content)
@@ -300,7 +298,6 @@ def _create_variant(id_: str, language: str, content: str) -> RskFrontmatter:
             status="open",
             created=now,
             updated=now,
-            version=CURRENT_SCHEMA_VERSION,
         )
         write_rsk_file(path, new_frontmatter, content)
         read_rsk(path)  # warm the variant's own cache entry (path-keyed; the EN entry is untouched)

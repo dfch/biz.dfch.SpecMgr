@@ -602,7 +602,7 @@
       "type": "object"
     },
     "UcFrontmatter": {
-      "description": "Use-case frontmatter: `MarkdownFrontmatter` narrowed for the `uc` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always `\"uc\"`. Narrows the base's mandatory,\n    default-less `str` field to a `Literal[\"uc\"] = \"uc\"`, so a document\n    omitting `type` entirely still parses as a use case.\nstatus:\n    One of `\"draft\"`, `\"proposed\"`, `\"accepted\"`, `\"deprecated\"`,\n    `\"superseded\"`. Narrows the base's free-form `str = \"draft\"` default\n    to this closed five-value set, matching `uc/models/v1`'s own\n    vocabulary. Blank/absent still defaults to `\"draft\"` (inherited from\n    the base's `_default_blank_status_to_draft` validator, which runs\n    before this one).\n\nAll other fields (`id`, `created`, `updated`, `version`) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Use-case frontmatter: `MarkdownFrontmatter` narrowed for the `uc` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always `\"uc\"`. Narrows the base's mandatory,\n    default-less `str` field to a `Literal[\"uc\"] = \"uc\"`, so a document\n    omitting `type` entirely still parses as a use case.\nstatus:\n    One of `\"draft\"`, `\"proposed\"`, `\"accepted\"`, `\"deprecated\"`,\n    `\"superseded\"`. Narrows the base's free-form `str = \"draft\"` default\n    to this closed five-value set, matching `uc/models/v1`'s own\n    vocabulary. Blank/absent still defaults to `\"draft\"` (inherited from\n    the base's `_default_blank_status_to_draft` validator, which runs\n    before this one).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION`\n    (`2.0.0`, derived from `SCHEMA_COMMENT_VERSION = \"v2\"`), not a\n    revision of the document. Mandatory on read; always written by\n    SpecMgr. DO NOT CHANGE! (feat-307, DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (`id`, `created`, `updated`) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -673,11 +673,15 @@
           "title": "Updated"
         },
         "version": {
-          "default": "1.0.0",
+          "const": "2.0.0",
+          "default": "2.0.0",
           "title": "Version",
           "type": "string"
         }
       },
+      "required": [
+        "version"
+      ],
       "title": "UcFrontmatter",
       "type": "object"
     },

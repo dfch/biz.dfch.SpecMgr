@@ -68,7 +68,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ...general.tools._listing import FAILED_TO_PARSE_MARKER
-from ..models.v1 import RskDocument, RskSummary, parse_rsk
+from ..models.v1 import RskDocument, RskFrontmatter, RskSummary, parse_rsk
 
 __all__ = ["build_failed_rsk_summary"]
 
@@ -80,14 +80,16 @@ __all__ = ["build_failed_rsk_summary"]
 #: -- are the most passive/neutral values of their respective closed
 #: vocabularies (``RskFrontmatter._ALLOWED_STATUSES`` / ``Strategy``'s TARA
 #: 4-value set), so a fabricated row cannot accidentally trigger any
-#: strategy/status-keyed downstream automation.
-_SENTINEL_RSK_TEXT = """\
+#: strategy/status-keyed downstream automation. Its ``version`` is
+#: ``RskFrontmatter.SCHEMA_VERSION``, never a hand-typed value (feat-307), so
+#: a schema version change cannot break the sentinel parse.
+_SENTINEL_RSK_TEXT = f"""\
 ---
 created: '2026-01-01T00:00:00.000Z'
 status: dropped
 type: rsk
 updated: '2026-01-01T00:00:00.000Z'
-version: 1.0.0
+version: {RskFrontmatter.SCHEMA_VERSION}
 ---
 
 # RSK Sentinel Document (Internal)
