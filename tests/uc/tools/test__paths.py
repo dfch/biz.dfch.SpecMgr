@@ -41,7 +41,7 @@ _DOC_TEMPLATE = textwrap.dedent(
     ---
     id: {id}
     type: uc
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-05T00:00:00.000Z'
     updated: '2026-08-05T00:00:00.000Z'

@@ -62,7 +62,6 @@ from ...general.tools._doc_paths import find_parse_failure, new_variant_path, sh
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_within
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import snippet
 from ...server import mcp
@@ -193,7 +192,6 @@ def _fresh_frontmatter(id_: str) -> SvgFrontmatter:
         status=_CREATE_STATUS,
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     return result
 

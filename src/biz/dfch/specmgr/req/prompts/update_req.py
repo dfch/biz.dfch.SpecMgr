@@ -80,7 +80,8 @@ from ...server import mcp
     description=(
         "Guides the LLM through revising an existing requirement by id: "
         "reading current state (if needed, repairing a legacy `## Level` "
-        "value with the host's own file-read/file-write tools), applying the "
+        "value or a wrong or missing frontmatter `version` with the host's own "
+        "file-read/file-write tools), applying the "
         "requested change with the right tool, and validating. The structure "
         "reference is the `get_req_schema` tool (the generated JSON Schema); the "
         "`get_req_template`/`get_req_example` tools return the authoring template and a complete sample."

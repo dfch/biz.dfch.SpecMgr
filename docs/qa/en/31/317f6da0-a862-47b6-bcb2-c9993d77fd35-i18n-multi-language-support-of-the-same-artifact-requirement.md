@@ -5,7 +5,7 @@ id: 317f6da0-a862-47b6-bcb2-c9993d77fd35
 status: draft
 type: qa
 updated: '2026-10-30T14:06:29.844+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # I18n: Multi-Language Support of the Same Artifact — Requirements Interview

@@ -171,7 +171,7 @@ class TestParseTxt(unittest.TestCase):
         """
         document = parse_txt(_FULL_DOC)
         rendered = str(document.body)
-        re_parsed_body = parse_txt(rendered).body
+        re_parsed_body = parse_txt("---\nversion: 1.0.0\n---\n\n" + rendered).body
 
         self.assertEqual(str(re_parsed_body), rendered)
 
@@ -199,16 +199,17 @@ class TestParseTxt(unittest.TestCase):
             "The findings were reviewed.\n",
         )
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying TxtFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_txt(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_txt(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "txt")
-        self.assertEqual(document.frontmatter.status, "draft")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
 
 class TestParseTxtValueViolations(unittest.TestCase):
@@ -255,7 +256,8 @@ class TestParseTxtStructuralViolations(unittest.TestCase):
         # (it may itself contain multi-line content, e.g. a fenced code
         # block), and dedenting a template into which such a body is
         # interpolated would mis-indent the H1 and the fence lines.
-        return f"# Ad-hoc review notes\n\n{body}\n"
+        # feat-307: a full parse needs a frontmatter block with `version`.
+        return f"---\nversion: 1.0.0\n---\n\n# Ad-hoc review notes\n\n{body}\n"
 
     def test_missing_updates_raises_assertion_error(self) -> None:
         """A document without `## Updates` at all is a structural failure (REQ-003/REQ-004)."""

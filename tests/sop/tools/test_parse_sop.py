@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: sop-001
     type: sop
+    version: 1.0.0
     status: draft
     ---
 

@@ -4,12 +4,13 @@
 
 ``create_svg`` stores caller-supplied SVG text as a new ``svg`` document, like every
 ``create_<d>``: specmgr owns the frontmatter and writes a fresh specmgr block (status ``draft``,
-``version`` ``1.0.0``, ``created`` = ``updated`` = now, no ``classification``). ``content`` is
-the body: one block inside it is removed without being read (REQ-012), the root ``title`` comes
-from the content or from the ``title`` parameter, and the composed text is validated in full
-before anything is written (REQ-005). A content failure returns the non-raising
-``ValidateResult`` and writes nothing (DEC f14f125e-eaad-4f4f-a6fd-3c931bed726e); caller-usage
-errors raise ``ValueError`` before any file access.
+``version`` the type's schema version ``SvgFrontmatter.SCHEMA_VERSION``, ``created`` = ``updated`` =
+now, no ``classification``). ``content`` is the body: one block inside it is removed without
+being read (REQ-012), the root ``title`` comes from the content or from the ``title`` parameter,
+and the composed text is validated in full before anything is written (REQ-005). A content
+failure returns the non-raising ``ValidateResult`` and writes nothing (DEC
+f14f125e-eaad-4f4f-a6fd-3c931bed726e); caller-usage errors raise ``ValueError`` before any file
+access.
 
 **Language variants (feat-197-i18n).** The markdown domains' rules, unchanged: with
 ``language`` omitted/``"en"`` a fresh id is assigned and ``id`` must be omitted; with another

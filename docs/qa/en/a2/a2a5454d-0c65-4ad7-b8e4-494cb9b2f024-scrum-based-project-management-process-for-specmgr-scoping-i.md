@@ -5,7 +5,7 @@ id: a2a5454d-0c65-4ad7-b8e4-494cb9b2f024
 status: draft
 type: qa
 updated: '2026-10-08T21:40:54.613+02:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Scrum-Based Project Management Process for specmgr — Scoping Interview

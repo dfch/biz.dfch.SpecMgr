@@ -55,16 +55,23 @@ class TestQaFrontmatter(unittest.TestCase):
     def test_version_defaults_to_current_schema_version(self):
         sut = QaFrontmatter(status="active")
 
-        self.assertEqual(sut.version, "1.0.0")
+        self.assertEqual(sut.version, QaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(sut.version, "2.0.0")
 
-    def test_version_accepts_matching_major_with_different_minor_patch(self):
-        sut = QaFrontmatter(version="1.4.2")
+    def test_version_rejects_same_major_with_different_minor_patch(self):
+        """The version must be exactly SCHEMA_VERSION; a hand-changed minor/patch is rejected (feat-307)."""
+        for value in ("2.4.2", "2.0.1", "1.0.0"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                QaFrontmatter(version=value)
 
-        self.assertEqual(sut.version, "1.4.2")
+    def test_version_accepts_exactly_the_schema_version(self):
+        """SCHEMA_VERSION is derived from SCHEMA_COMMENT_VERSION and accepted verbatim (feat-307)."""
+        self.assertEqual(QaFrontmatter.SCHEMA_VERSION, "2.0.0")
+        self.assertEqual(QaFrontmatter(version="2.0.0").version, "2.0.0")
 
     def test_version_rejects_mismatched_major(self):
         with self.assertRaises(ValidationError):
-            QaFrontmatter(version="2.0.0")
+            QaFrontmatter(version="1.0.0")
 
     def test_accepts_all_four_statuses(self):
         for status in ("draft", "active", "done", "cancelled"):

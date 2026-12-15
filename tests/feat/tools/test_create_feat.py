@@ -32,7 +32,7 @@ from biz.dfch.specmgr.feat.tools.create_feat import create_feat
 from biz.dfch.specmgr.feat.tools.get_feat import get_feat
 from biz.dfch.specmgr.general.models import ValidateResult
 from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
+from biz.dfch.specmgr.feat.models.v1 import FeatFrontmatter as _SchemaFrontmatter
 
 _MINIMAL_BODY = textwrap.dedent(
     """\
@@ -135,7 +135,8 @@ class TestCreateFeat(TempFeatDirTestCase):
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)
         self.assertRegex(result.created or "", r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}(?:Z|[+-]\d{2}:\d{2})$")
-        self.assertEqual(result.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
 
         fetched = get_feat(result.id)
         self.assertEqual(fetched.body.text, "Feature: Example Widget")

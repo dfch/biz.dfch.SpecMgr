@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: feat-1-example-widget
     type: feat
+    version: 1.0.0
     status: planning
     ---
 

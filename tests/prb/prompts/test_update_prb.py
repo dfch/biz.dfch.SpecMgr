@@ -133,6 +133,51 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         self.assertNotIn("get_prb(id, raw=True)", block)
         self.assertNotIn('update(id, type="prb", content)', block)
 
+    def test_old_shape_recovery_is_entered_on_a_version_error(self):
+        """The frontmatter is parsed before the body, so an old-shape PRB with
+        a wrong or missing `version` reports only `field 'version'`: the
+        recovery block's trigger names that error too, a `version` error skips
+        the lead-sentence work, and the `validate` loop continues with the
+        `problem_statement` error the `version` error hid (feat-307 Phase 160,
+        E1)."""
+        result = update_prb("abc-123")
+        block = result[result.index("**Old-shape recovery.**") : result.index("\n## 2. If no change")]
+        flat = " ".join(block.split())
+        self.assertIn(
+            "or the first paragraph does not match the template) or names the field `version` (`field 'version'`), "
+            "do not treat this as a fatal error.",
+            flat,
+        )
+        self.assertIn(
+            "For a `version` error, skip the lead-sentence work of sub-steps 2 and 3 and set or add only the "
+            "`version:` line",
+            flat,
+        )
+        self.assertIn(
+            "If `validate` then names the `problem_statement` field (the body defect the `version` error hid), do "
+            "sub-steps 2 and 3 for it in the same raw text before you call `validate` again.",
+            flat,
+        )
+
+    def test_any_other_parse_failure_goes_to_the_repair_prompt(self):
+        """After the recovery block, any other `ParseFailureResult` goes to
+        the `repair` prompt, then step 1 starts again, like in the sibling
+        update prompts (feat-307 Phase 160, G1)."""
+        result = update_prb("abc-123")
+        step = result[result.index("## 1. Read current state first") : result.index("\n## 2. If no change")]
+        flat = " ".join(step.split())
+        self.assertIn(
+            "If `get_prb(id)` returns any other `ParseFailureResult` (`error`/`path`/`id`) -- an error that names "
+            "neither the `problem_statement` field nor the field `version` -- the stored file fails to parse for "
+            'another reason. Do not work around it: repair the document first with the `repair` prompt (`type="prb"`, '
+            "`id=abc-123`), then start again with step 1.",
+            flat,
+        )
+        self.assertLess(
+            flat.index("Confirm the repair with a real `get_prb(id)` call"),
+            flat.index("returns any other `ParseFailureResult`"),
+        )
+
     def test_mentions_deriving_or_eliciting_lead_sentence_blanks(self):
         """The recovery flow must instruct deriving/confirming (or eliciting)
         the lead sentence's 4 blanks, mirroring create_prb's own flow (REQ-006)."""

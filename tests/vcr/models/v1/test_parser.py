@@ -201,16 +201,17 @@ class TestParseVcr(unittest.TestCase):
 
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying VcrFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_vcr(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_vcr(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "vcr")
-        self.assertEqual(document.frontmatter.status, "draft")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
 
 class TestParseVcrValueViolations(unittest.TestCase):
@@ -286,6 +287,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """An H2 heading no field claims is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -315,6 +320,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Verifies` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Coverage
@@ -334,6 +343,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Coverage` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -355,6 +368,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A missing mandatory `## Acceptance Criteria` is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -376,6 +393,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A `## Acceptance Criteria` H2 present with zero criteria is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -399,6 +420,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """`### AC-001 (Test):` without criterion text fails the AC alias at parse time."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -424,6 +449,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """`### AC-001 (Certification): ...` fails the AC alias at parse time (not a DTAIS word)."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -449,6 +478,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A `#### Test Steps` present with zero items is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -476,6 +509,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """Misordering: `## Updates` must come after `## More Information`."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -511,6 +548,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A duplicated `## Coverage` H2 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies
@@ -540,6 +581,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """Non-blank content before the H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             Some leading prose.
 
             # API Key Revocation Latency Verification
@@ -567,6 +612,10 @@ class TestParseVcrStructuralViolations(unittest.TestCase):
         """A second H1 is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # API Key Revocation Latency Verification
 
             ## Verifies

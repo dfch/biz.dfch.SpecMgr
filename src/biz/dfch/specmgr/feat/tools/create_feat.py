@@ -48,7 +48,6 @@ from ...general.models import ValidateResult, ValidationErrorEntry
 from ...general.tools._path_safety import assert_feat_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import format_text, snippet
 from ...server import mcp
@@ -89,7 +88,8 @@ def create_feat(content: str, id: str | None = None) -> FeatFrontmatter | Valida
     built by this tool: ``type="feat"``, ``status="planning"`` (always,
     never caller-supplied on create -- `feat`'s own default lifecycle
     state), ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the current ``models.md`` schema version.
+    ``version`` set to the type's schema version
+    ``FeatFrontmatter.SCHEMA_VERSION``.
 
     The document's ``feat-NNN-slug`` id (see this module's docstring) comes
     from one of two sources:
@@ -217,7 +217,6 @@ def create_feat(content: str, id: str | None = None) -> FeatFrontmatter | Valida
             status="planning",
             created=now,
             updated=now,
-            version=CURRENT_SCHEMA_VERSION,
         )
         write_feat_file(target_path, new_frontmatter, content)
         read_feat(

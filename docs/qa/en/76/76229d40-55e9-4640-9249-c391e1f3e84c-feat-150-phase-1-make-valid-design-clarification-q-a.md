@@ -5,7 +5,7 @@ id: 76229d40-55e9-4640-9249-c391e1f3e84c
 status: draft
 type: qa
 updated: '2026-09-25 08:07:07.181+02:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # feat-150 Phase 1 (make_valid) Design Clarification Q&A

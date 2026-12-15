@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: prb-001
     type: prb
+    version: 1.0.0
     status: draft
     ---
 

@@ -28,7 +28,7 @@ from unittest import mock
 from biz.dfch.specmgr.general.models import ValidateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
+from biz.dfch.specmgr.vcr.models.v1 import VcrFrontmatter as _SchemaFrontmatter
 from biz.dfch.specmgr.vcr.models.v1 import VcrDocument, VcrFrontmatter, parse_vcr
 from biz.dfch.specmgr.vcr.tools._paths import vcr_base_dir
 from biz.dfch.specmgr.vcr.tools.create_vcr import create_vcr
@@ -105,7 +105,8 @@ class TestCreateVcr(TempVcrDirTestCase):
         self.assertEqual(result.status, "draft")
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)
-        self.assertEqual(result.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
 
         fetched = get_vcr(result.id)
         self.assertEqual(fetched.body.text, "Sample Verification Case")

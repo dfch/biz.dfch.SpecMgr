@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: req-001
     type: req
+    version: 1.0.0
     status: draft
     ---
 

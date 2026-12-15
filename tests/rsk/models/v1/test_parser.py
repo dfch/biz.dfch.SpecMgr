@@ -172,15 +172,17 @@ class TestParseRsk(unittest.TestCase):
         # Re-round-trip stability: the rendered body equals the formatted body text.
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying RskFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_rsk(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_rsk(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "rsk")
-        self.assertEqual(document.frontmatter.status, "open")
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
     def test_invalid_status_raises_validation_error(self) -> None:
         """A frontmatter `status` outside RskFrontmatter's closed set fails validation.

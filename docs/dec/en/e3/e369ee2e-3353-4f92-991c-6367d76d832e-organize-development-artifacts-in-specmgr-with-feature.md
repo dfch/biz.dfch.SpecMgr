@@ -4,7 +4,7 @@ created: '2026-08-05T11:08:28.000+02:00'
 id: e369ee2e-3353-4f92-991c-6367d76d832e
 status: accepted
 type: dec
-updated: '2026-09-04T13:07:55.000+02:00'
+updated: '2026-12-13T23:25:36.144+01:00'
 version: 1.0.0
 ---
 
@@ -168,6 +168,10 @@ dfch
 > also removed (feat-93).
 
 ## Updates
+
+### 2026-12-13T23:25:20.000+01:00 - Feature frontmatter `version` clarified by DEC c9bd618f
+
+The meaning of the feature frontmatter `version` is clarified by DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 
 ### 2026-09-04T13:07:55.000+02:00 - Converted from ADR
 

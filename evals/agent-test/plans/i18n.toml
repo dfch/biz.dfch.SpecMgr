@@ -167,7 +167,7 @@ expect = [
   { path = 'id', equals = '{{seed.uc_main}}' },
   { path = 'type', equals = 'uc' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '2.0.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -300,7 +300,7 @@ expect = [
   { path = 'id', equals = '{{seed.qa_main}}' },
   { path = 'type', equals = 'qa' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '2.0.0' },
   { path = 'classification', is_null = true },
 ]
 

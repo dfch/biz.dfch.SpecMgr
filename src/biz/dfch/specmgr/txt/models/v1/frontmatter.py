@@ -33,12 +33,14 @@ post-load/pre-write (REQ-001/REQ-002).
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import ClassVar, Literal
 
 from pydantic import Field, field_validator
 
-from biz.dfch.specmgr.models.md import MarkdownFrontmatter
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter, schema_version_from_token
 from biz.dfch.specmgr.models.md.frontmatter import DEFAULT_STATUS
+
+from ._util import SCHEMA_COMMENT_VERSION
 
 #: Fixed, closed set of accepted ``status`` values for free-form text
 #: documents: ``draft`` (not started), ``progress`` (in work), ``done``
@@ -108,15 +110,24 @@ class TxtFrontmatter(MarkdownFrontmatter):
         ``_default_blank_status_to_draft`` validator, which runs before this
         one).
     version:
-        The ``models.md`` schema major.minor.patch version this document's
-        frontmatter was written with. DO NOT CHANGE!
+        The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from
+        ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always
+        written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
-    All other fields (``id``, ``created``, ``updated``, ``version``,
+    All other fields (``id``, ``created``, ``updated``,
     ``classification``) are inherited unchanged from
     :class:`MarkdownFrontmatter`.
     """
 
     type: Literal["txt"] = "txt"  # type: ignore
+
+    #: The schema version of this doc type, derived from its ``SCHEMA_COMMENT_VERSION`` (feat-307,
+    #: DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919). ``version`` must be exactly this value on read.
+    SCHEMA_VERSION: ClassVar[str] = schema_version_from_token(SCHEMA_COMMENT_VERSION)
+
+    # Redeclared so the default is this type's own SCHEMA_VERSION (a ClassVar on a subclass does not
+    # change the base field's default) and the generated JSON Schema carries it as `const`.
+    version: str = Field(default=SCHEMA_VERSION, json_schema_extra={"const": SCHEMA_VERSION})
 
     # feat-189 Phase 120 (C13) precedent: redeclare the inherited `status`
     # field (the only way to attach `json_schema_extra` to it) so the

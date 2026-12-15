@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: uc-001
     type: uc
+    version: 2.0.0
     status: draft
     ---
 

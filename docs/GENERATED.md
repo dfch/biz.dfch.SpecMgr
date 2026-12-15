@@ -456,6 +456,7 @@ First-line docstrings from each module, organized by domain:
 - `svg/models/v1/_precheck.py` — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
 - `svg/models/v1/_security.py` — The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
 - `svg/models/v1/_text.py` — The text set of an ``svg`` document (feat-275-svg Phase 100, REQ-017).
+- `svg/models/v1/_util.py` — Shared, private constants for the ``svg.models.v1`` subpackage.
 - `svg/models/v1/adopt_result.py` — Pydantic model for the result of ``adopt_svg`` (feat-275-svg Phase 120, REQ-013).
 - `svg/models/v1/document.py` — Pydantic model for a parsed ``svg`` document (feat-275-svg Phase 100).
 - `svg/models/v1/frontmatter.py` — SVG (``svg``) frontmatter, narrowing the generic ``MarkdownFrontmatter`` (REQ-006, REQ-007).
@@ -671,4 +672,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 570
+**Test files**: 574

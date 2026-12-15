@@ -17,6 +17,13 @@ saw it -- direct hand/agent editing of `.specmgr/feat/<id>/README.md` is
 the normal, sanctioned workflow for this domain, not just an MCP-tool
 convenience.
 
+If `get_feat(id)` returns a `ParseFailureResult` (`error`/`path`/`id`),
+the stored file fails to parse -- for example a wrong, blank or missing
+`version` (the schema version of the document type, not a revision).
+Do not work around it: repair the document first with the `repair`
+prompt (`type="feat"`, `id=$id`), which sets or adds only the
+`version:` line for a `version` error, then start again with step 1.
+
 ## 2. If no change was specified
 
 If "Requested change" above says "(not given)", ask the user what they

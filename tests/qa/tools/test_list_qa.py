@@ -89,7 +89,7 @@ _UNNUMBERED_QUESTION_FILE = textwrap.dedent(
     status: draft
     type: qa
     updated: '2026-09-27T07:40:00.000+02:00'
-    version: 1.0.0
+    version: 2.0.0
     ---
 
     # Unnumbered Question QA

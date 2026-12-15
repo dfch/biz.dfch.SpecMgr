@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: dec-001
     type: dec
+    version: 1.0.0
     status: draft
     ---
 
@@ -202,6 +203,7 @@ class TestParseDecToolOutcomeBlocks(unittest.TestCase):
         ---
         id: dec-001
         type: dec
+        version: 1.0.0
         status: draft
         ---
 

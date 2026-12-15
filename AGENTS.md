@@ -257,11 +257,16 @@ type or cross-cutting:
   in-place, **BREAKING** `prb/models/v1` schema evolution (not a new
   `prb/models/v2`): a pre-existing PRB document without the lead
   paragraph fails `parse_prb`/`get_prb` until it is added, and
-  `update_prb`'s prompt instructions guide that recovery (read the raw
+  `update_prb`'s prompt instructions guide that recovery (entered on an
+  error of the field `version` too, which the frontmatter parse reports
+  before the body defect, and any other parse failure goes to the `repair`
+  prompt; feat-307; read the raw
   file with the host's file-read tool at the parse-failure result's
   `path`, derive/confirm the sentence, insert it under the H1 (or replace
   a non-template first paragraph with it) leaving the frontmatter
-  byte-unchanged, dry-run the full raw text with
+  byte-unchanged except the `version:` line (set to the expected value an
+  error that names the field `version` gives, or added when the key is
+  missing; feat-307), dry-run the full raw text with
   `validate(type="prb", full=True)` until valid, write it back with the
   host's file-write tool, confirm with `get_prb(id)`, then proceed)
   (feat-132-prb-update, feat-248-249-stale-docs). Schema at `prb/models/v1/`,
@@ -945,7 +950,13 @@ type or cross-cutting:
   invalid block to `adopt_svg(path, id=...)` on the stored file, never a
   hand edit (a body defect, more than one block and `id="specmgr"` on
   another element — which `adopt_svg` rejects — go through the raw-file
-  loop);
+  loop), with one exception: a `version`-only defect (an error that names
+  the field `version`, `field 'version'` — a wrong, blank or non-string
+  value, or `version is mandatory` for a missing key; a `'version'` only
+  in pydantic's `input_value` echo of the whole frontmatter does not
+  count) is fixed by hand in the block, setting or adding
+  only the `version:` line, never with `adopt_svg`, so `status` and
+  `classification` are kept (feat-307);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
   paragraph below); `specmgr://config` lists its base directory. The
   cross-domain consumers cover it: `SVG` is the 12th reference tag
@@ -1288,7 +1299,15 @@ type or cross-cutting:
       still raises the domain's not-found error)),
       fix only what the enriched error addresses while preserving the
       frontmatter `id`/`created`/`status`/`version` byte-for-byte and leaving
-      `updated` untouched (a repair is not an edit), loop the generic
+      `updated` untouched (a repair is not an edit) — with one exception:
+      when the error names the field `version` (`field 'version'`; a
+      `'version'` only in pydantic's `input_value` echo of the whole
+      frontmatter does not count), setting the `version:` line to the
+      expected value the error names, or adding `version: '<expected>'` when
+      the key is missing (for a missing or empty frontmatter, a `---`
+      delimited frontmatter block holding it) (`version` is
+      the schema version of the document type, not a revision; feat-307) —
+      loop the generic
       `validate` tool with `full=True` over the full raw text until green,
       write the repaired text back to the same path via the host's own
       file-write tool — never via `update` (or `edit`) — and then confirm the repair
@@ -1455,6 +1474,37 @@ cause/fix hint (e.g. a bare `<word>` token parsed as raw HTML, or a `+`/`-`/`*`-
 prefixed line starting a stray CommonMark list), with domain + tool + channel
 context prepended by the shared `models/md/_errors.wrap_tool_errors` wrapper —
 same exception types throughout, messages only (no new exception types).
+
+`feat-307-per-type-schema-version` (GitHub issue #307, DEC
+c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
+bc5e18ad-6bbf-4265-bae4-3e34984a2d29) made the frontmatter `version` the
+**schema version of the document type**, never a revision of the document:
+each of the 15 `<Type>Frontmatter` classes carries a `SCHEMA_VERSION`
+ClassVar derived from its own `SCHEMA_COMMENT_VERSION` by
+`models/md/_util.schema_version_from_token` (`"vN"` gives `N.0.0` — `uc`
+and `qa` `2.0.0`, the other 13 `1.0.0`) and redeclares `version` with it as
+default and JSON-schema `const` (every generated schema also lists
+`version` in `required`). On read (`parse_frontmatter` passes the read
+context), a `version` that is not exactly that string — wrong (a YAML
+`version: 2` is read as the string `'2'`, a wrong value), blank or not a
+string (on read only a blank `version:` reaches the non-string branch; the
+other non-string values are pinned by the model tests) — or a missing
+`version` key fails validation on every
+channel with an actionable message (expected value and the hand fix first,
+found value last). Every such error is an error of the field `version`
+(`field 'version'`): on read, a `model_validator(mode="before")` puts a
+private marker under a missing key, which the `version` field validator
+rejects with `version is mandatory: ...` (or, for a missing or empty
+frontmatter, a message that tells the reader to add a `---` delimited
+block holding `version`), so a missing key never masks the other field
+errors of the same frontmatter and the marker never reaches a model; the
+svg repair route keys on `field 'version'`, never on a `'version'` in
+pydantic's `input_value` echo of the whole frontmatter. Every SpecMgr write
+writes `SCHEMA_VERSION` whatever the frontmatter object holds. There is no migration tool: a broken `version`
+is fixed by hand (only that line), which is the one frontmatter exception
+the `repair` workflow and the req/prb recovery flows allow; never bump
+`version` by hand. The former `CURRENT_SCHEMA_VERSION`/
+`SCHEMA_MAJOR_VERSION`/`validate_schema_version()` are gone.
 
 `feat-99-list-item` (GitHub issue #99) added
 `MarkdownListItem.single_line_text(self, *, expected: str) -> str`
@@ -1757,7 +1807,10 @@ documentation in `docs/`:
   feature folder. See feat-93 for the consolidation.
 - **Frontmatter**: every feature `README.md` starts with a minimal YAML
   frontmatter block — `id` (the `feat-NNN-slug` folder name itself, not a
-  generated UUID), `version` (semver, starts at `1.0.0`), `status`
+  generated UUID), `version` (the schema version of the `feat` document
+  type, `1.0.0` — not a revision of the feature: never bumped, written by
+  SpecMgr, checked exactly on read; DEC
+  c9bd618f-8cf6-4edf-a759-fd81da4c4919), `status`
   (`planning` | `progress` | `review` | `done`), and `created`/`updated`
   (full ISO 8601 date+time — `yyyy-MM-dd` + `T` or space + `HH:mm:ss.SSS` +
   `Z`/`±HH:mm`; the MCP writes the `T`-separated canonical form and both

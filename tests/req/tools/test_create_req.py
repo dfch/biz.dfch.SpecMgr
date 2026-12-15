@@ -28,7 +28,7 @@ from unittest import mock
 from biz.dfch.specmgr.general.models import ValidateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
+from biz.dfch.specmgr.req.models.v1 import ReqFrontmatter as _SchemaFrontmatter
 from biz.dfch.specmgr.req.models.v1 import ReqDocument, ReqFrontmatter, parse_req
 from biz.dfch.specmgr.req.tools._paths import req_base_dir
 from biz.dfch.specmgr.req.tools.create_req import create_req
@@ -85,7 +85,8 @@ class TestCreateReq(TempReqDirTestCase):
         self.assertEqual(result.status, "draft")
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)
-        self.assertEqual(result.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
 
         fetched = get_req(result.id)
         self.assertEqual(fetched.body.text, "Maximum Engine Temperature")

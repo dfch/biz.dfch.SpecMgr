@@ -766,6 +766,14 @@ _MISSING_FEAT_ID = "feat-999-does-not-exist"
 #: the markdown engine level, before any domain-specific section validation).
 _BROKEN_BODY = "not a valid document, no headings at all\n"
 
+
+def _broken_text(doc_type: str) -> str:
+    """``_BROKEN_BODY`` behind a frontmatter block with the type's ``version`` (feat-307: mandatory on read),
+    so the file fails on its body, not on a missing ``version`` key."""
+    version = "2.0.0" if doc_type in ("uc", "qa") else "1.0.0"
+    return f"---\nversion: {version}\n---\n\n{_BROKEN_BODY}"
+
+
 #: The core parse defect ``_BROKEN_BODY`` produces in every domain's parse error text.
 _CORE_DEFECT = "Token[0]: expected 'heading_open', got 'paragraph_open'."
 
@@ -1808,7 +1816,7 @@ class TestUpdateParseFailure(TempUpdateInjectionDirTestCase):
                 created = case.create(case.minimal_body)
                 doc_id = created.id
                 path = self._doc_path(case, doc_id)
-                path.write_text(_BROKEN_BODY, encoding="utf-8")
+                path.write_text(_broken_text(case.doc_type), encoding="utf-8")
                 before = path.read_bytes()
 
                 result = update(id=doc_id, type=case.doc_type, content=case.valid_content)
@@ -1824,7 +1832,7 @@ class TestUpdateParseFailure(TempUpdateInjectionDirTestCase):
                 created = case.create(case.minimal_body)
                 doc_id = created.id
                 path = self._doc_path(case, doc_id)
-                path.write_text(_BROKEN_BODY, encoding="utf-8")
+                path.write_text(_broken_text(case.doc_type), encoding="utf-8")
                 before = path.read_bytes()
 
                 result = update(id=doc_id, type=case.doc_type, content=case.valid_content, offset=1, limit=1)
@@ -1837,7 +1845,7 @@ class TestUpdateParseFailure(TempUpdateInjectionDirTestCase):
         created = create_feat(_FEAT_MINIMAL_BODY)
         doc_id = created.id
         path = feat_base_dir() / doc_id / "README.md"
-        path.write_text(_BROKEN_BODY, encoding="utf-8")
+        path.write_text(_broken_text("feat"), encoding="utf-8")
         before = path.read_bytes()
 
         result = update(id=doc_id, type="feat", content=_FEAT_MINIMAL_BODY)
@@ -1850,7 +1858,7 @@ class TestUpdateParseFailure(TempUpdateInjectionDirTestCase):
         created = create_feat(_FEAT_MINIMAL_BODY)
         doc_id = created.id
         path = feat_base_dir() / doc_id / "README.md"
-        path.write_text(_BROKEN_BODY, encoding="utf-8")
+        path.write_text(_broken_text("feat"), encoding="utf-8")
         before = path.read_bytes()
 
         result = update(id=doc_id, type="feat", content=_FEAT_MINIMAL_BODY, offset=1, limit=1)
@@ -1991,7 +1999,7 @@ class TestUpdateValidateFailure(TempUpdateInjectionDirTestCase):
                 created = case.create(case.minimal_body)
                 doc_id = created.id
                 path = self._doc_path(case, doc_id)
-                path.write_text(_BROKEN_BODY, encoding="utf-8")
+                path.write_text(_broken_text(case.doc_type), encoding="utf-8")
                 before = path.read_bytes()
 
                 result = update(id=doc_id, type=case.doc_type, content=_MALFORMED_BODY)
@@ -2012,7 +2020,7 @@ class TestUpdateValidateFailure(TempUpdateInjectionDirTestCase):
                 created = case.create(case.minimal_body)
                 doc_id = created.id
                 path = self._doc_path(case, doc_id)
-                path.write_text(_BROKEN_BODY, encoding="utf-8")
+                path.write_text(_broken_text(case.doc_type), encoding="utf-8")
                 before = path.read_bytes()
 
                 result = update(id=doc_id, type=case.doc_type, content=_MALFORMED_BODY, offset=1, limit=1)
@@ -2076,7 +2084,7 @@ class TestUpdateValidateFailure(TempUpdateInjectionDirTestCase):
         created = create_feat(_FEAT_MINIMAL_BODY)
         doc_id = created.id
         path = feat_base_dir() / doc_id / "README.md"
-        path.write_text(_BROKEN_BODY, encoding="utf-8")
+        path.write_text(_broken_text("feat"), encoding="utf-8")
         before = path.read_bytes()
 
         result = update(id=doc_id, type="feat", content=_MALFORMED_BODY)
@@ -2093,7 +2101,7 @@ class TestUpdateValidateFailure(TempUpdateInjectionDirTestCase):
         created = create_feat(_FEAT_MINIMAL_BODY)
         doc_id = created.id
         path = feat_base_dir() / doc_id / "README.md"
-        path.write_text(_BROKEN_BODY, encoding="utf-8")
+        path.write_text(_broken_text("feat"), encoding="utf-8")
         before = path.read_bytes()
 
         result = update(id=doc_id, type="feat", content=_MALFORMED_BODY, offset=1, limit=1)

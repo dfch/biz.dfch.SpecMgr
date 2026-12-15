@@ -38,6 +38,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: sysrs-001
     type: sysrs
+    version: 1.0.0
     status: draft
     ---
 

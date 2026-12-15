@@ -91,7 +91,8 @@ from ...server import mcp
     description=(
         "Guides the LLM through revising an existing problem statement by "
         "id: reading current state (if needed, repairing an old-shape "
-        "document missing the mandatory lead sentence with the host's own "
+        "document missing the mandatory lead sentence or a wrong or missing "
+        "frontmatter `version` with the host's own "
         "file-read/file-write tools), showing which of the 7 5W2H questions "
         "are answered, eliciting revisions, re-synthesizing Summary/Gap, "
         "applying the change with the right tool, and validating. The "

@@ -152,15 +152,17 @@ class TestParseFeat(unittest.TestCase):
 
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_feat(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_feat(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "feat")
-        self.assertEqual(document.frontmatter.status, "planning")
-        self.assertEqual(document.frontmatter.version, "1.0.0")
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
     def test_parses_in_between_phase_and_task_numbers(self) -> None:
         text = _MINIMAL_DOC.replace("#### Phase 100: Scaffolding", "#### Phase 105: Scaffolding").replace(
@@ -305,6 +307,10 @@ class TestParseFeatStructuralViolations(unittest.TestCase):
     def test_unknown_h2_raises_assertion_error(self) -> None:
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Feature: A Widget
 
             ## Plan
@@ -361,6 +367,10 @@ class TestParseFeatStructuralViolations(unittest.TestCase):
     def test_missing_requirements_raises_assertion_error(self) -> None:
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Feature: A Widget
 
             ## Plan
@@ -444,6 +454,10 @@ class TestParseFeatStructuralViolations(unittest.TestCase):
     def test_task_list_with_zero_phases_raises_assertion_error(self) -> None:
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Feature: A Widget
 
             ## Plan
@@ -492,6 +506,10 @@ class TestParseFeatStructuralViolations(unittest.TestCase):
     def test_updates_with_zero_entries_raises_assertion_error(self) -> None:
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Feature: A Widget
 
             ## Plan

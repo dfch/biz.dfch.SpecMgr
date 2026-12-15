@@ -57,6 +57,8 @@ import yaml.error
 from pydantic import BaseModel, ValidationError
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
+from .frontmatter import READ_CONTEXT_KEY
+
 __all__ = [
     "parse_frontmatter",
     "frontmatter_opening_line",
@@ -253,6 +255,13 @@ def _frontmatter_content_lines(text: str) -> tuple[list[str], int]:
 
     opening_line = frontmatter_opening_line(text)
     lines = text.splitlines()
+    # ``frontmatter.loads`` strips the text first, so an opening delimiter with leading
+    # whitespace opens a block too: test the stripped line, like ``frontmatter_opening_line``.
+    if opening_line > len(lines) or not _DELIMITER_PATTERN.match(lines[opening_line - 1].lstrip()):
+        # No frontmatter block (feat-307): a missing ``version`` key must not be located on a
+        # body line that happens to start with ``version:``.
+        result = [], opening_line
+        return result
     start_index = opening_line  # 0-based index of the line right after the opening delimiter
     end_index = len(lines)
     for index in range(start_index, len(lines)):
@@ -287,7 +296,10 @@ def parse_frontmatter(
         The concrete frontmatter model to validate the parsed metadata against (a
         ``MarkdownFrontmatter`` subclass for every whole-body domain, or UC v1's own
         ``UseCaseFrontmatter`` -- both plain
-        ``pydantic.BaseModel`` subclasses with no shared base).
+        ``pydantic.BaseModel`` subclasses with no shared base). Validated with the ``read``
+        validation context (:data:`~biz.dfch.specmgr.models.md.frontmatter.READ_CONTEXT_KEY`),
+        so a ``MarkdownFrontmatter`` rejects a missing ``version`` key (feat-307 REQ-002);
+        ``UseCaseFrontmatter`` ignores the context.
     domain:
         The short domain code (e.g. ``"tsk"``, ``"req"``) named in the enriched
         ``pydantic.ValidationError`` message.
@@ -324,7 +336,7 @@ def parse_frontmatter(
 
     metadata = post.metadata if stringify_metadata is None else stringify_metadata(post.metadata)
     try:
-        fm = frontmatter_cls.model_validate(metadata)
+        fm = frontmatter_cls.model_validate(metadata, context={READ_CONTEXT_KEY: True})
     except ValidationError as error:
         raise enrich_frontmatter_validation_error(text, error, domain=domain) from error
 

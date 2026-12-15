@@ -35,7 +35,7 @@ _DOC_TEMPLATE = textwrap.dedent(
     ---
     id: {id}
     type: qa
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-18T00:00:00.000Z'
     updated: '2026-08-18T00:00:00.000Z'
@@ -80,7 +80,7 @@ _V1_SHAPED_DOC_TEMPLATE = textwrap.dedent(
     ---
     id: {id}
     type: qa
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-18T00:00:00.000Z'
     updated: '2026-08-18T00:00:00.000Z'
@@ -133,7 +133,7 @@ _UNNUMBERED_QUESTION_DOC_TEMPLATE = textwrap.dedent(
     ---
     id: {id}
     type: qa
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-18T00:00:00.000Z'
     updated: '2026-08-18T00:00:00.000Z'

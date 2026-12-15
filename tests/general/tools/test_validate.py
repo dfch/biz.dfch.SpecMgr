@@ -156,7 +156,7 @@ _UC_FULL_DOCUMENT = (
     ---
     id: uc-001
     type: uc
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-05T00:00:00.000Z'
     updated: '2026-08-05T00:00:00.000Z'
@@ -279,7 +279,7 @@ _QA_FULL_DOCUMENT = (
     ---
     id: qa-001
     type: qa
-    version: 1.0.0
+    version: 2.0.0
     status: draft
     created: '2026-08-18T00:00:00.000Z'
     updated: '2026-08-18T00:00:00.000Z'

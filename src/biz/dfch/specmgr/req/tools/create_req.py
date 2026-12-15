@@ -61,7 +61,6 @@ from ...general.tools._doc_paths import new_variant_path, sharded_doc_path, slug
 from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_language, validate_id
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
-from ...models.md import CURRENT_SCHEMA_VERSION
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
 from ...models.md._markdown import snippet
 from ...server import mcp
@@ -116,7 +115,8 @@ def create_req(  # pylint: disable=too-many-locals
     frontmatter is built by this tool: a fresh id (``uuid.uuid4()``),
     ``type="req"``, ``status="draft"`` (always, never caller-supplied on
     create), ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the current ``models.md`` schema version.
+    ``version`` set to the type's schema version
+    ``ReqFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a
     :class:`~biz.dfch.specmgr.req.models.v1.Requirement` from it
@@ -238,7 +238,6 @@ def create_req(  # pylint: disable=too-many-locals
         status="draft",
         created=now,
         updated=now,
-        version=CURRENT_SCHEMA_VERSION,
     )
     path = sharded_doc_path(ensure_req_base_dir(), new_id, slugify(body.text))
     write_req_file(path, new_frontmatter, content)
@@ -301,7 +300,6 @@ def _create_variant(id_: str, language: str, content: str) -> ReqFrontmatter:
             status="draft",
             created=now,
             updated=now,
-            version=CURRENT_SCHEMA_VERSION,
         )
         write_req_file(path, new_frontmatter, content)
         read_req(path)  # warm the variant's own cache entry (path-keyed; the EN entry is untouched)

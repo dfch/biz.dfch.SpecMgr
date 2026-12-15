@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: vcr-001
     type: vcr
+    version: 1.0.0
     status: draft
     ---
 

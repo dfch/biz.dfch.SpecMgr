@@ -5,7 +5,7 @@ id: baddc0de-0277-4000-8000-000000000004
 status: draft
 type: qa
 updated: '2026-11-28T10:00:00.000Z'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Broken qa fixture of the agent test

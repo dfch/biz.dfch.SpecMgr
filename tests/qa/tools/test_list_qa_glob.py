@@ -63,7 +63,7 @@ id: {id}
 status: draft
 type: qa
 updated: '2026-08-30T10:00:00.000+02:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 """

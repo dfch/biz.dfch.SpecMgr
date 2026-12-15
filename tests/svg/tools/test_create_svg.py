@@ -26,7 +26,7 @@ from unittest import mock
 
 from biz.dfch.specmgr.general.models import ValidateResult
 from biz.dfch.specmgr.general.tools.validate import _MAX_VALIDATE_ERROR_CHARS
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
+from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter as _SchemaFrontmatter
 from biz.dfch.specmgr.svg.models.v1 import SvgFrontmatter, parse_svg
 from biz.dfch.specmgr.svg.models.v1._block import locate
 from biz.dfch.specmgr.svg.tools._paths import SvgNotFoundError
@@ -67,7 +67,8 @@ class TestCreateSvg(TempDocsTestCase):
         assert isinstance(result, SvgFrontmatter)
         self.assertEqual(result.type, "svg")
         self.assertEqual(result.status, "draft")
-        self.assertEqual(result.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
         self.assertEqual(result.version, "1.0.0")
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)

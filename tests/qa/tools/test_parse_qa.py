@@ -35,6 +35,7 @@ _VALID_DOC = textwrap.dedent(
     ---
     id: qa-001
     type: qa
+    version: 2.0.0
     status: draft
     ---
 
@@ -85,6 +86,7 @@ _NON_PARAGRAPH_INTRO_DOC = textwrap.dedent(
     ---
     id: qa-002
     type: qa
+    version: 2.0.0
     status: draft
     ---
 
@@ -134,6 +136,7 @@ _V1_SHAPED_DOC = textwrap.dedent(
     ---
     id: qa-001
     type: qa
+    version: 2.0.0
     status: draft
     ---
 

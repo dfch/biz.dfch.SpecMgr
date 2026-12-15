@@ -22,7 +22,8 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION, SCHEMA_MAJOR_VERSION, MarkdownFrontmatter
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter
+from biz.dfch.specmgr.models.md.frontmatter import _AbsentVersion
 
 
 class _UcFrontmatter(MarkdownFrontmatter):
@@ -49,26 +50,112 @@ class TestMarkdownFrontmatter(unittest.TestCase):
         frontmatter = MarkdownFrontmatter(type="uc")
         self.assertEqual(frontmatter.type, "uc")
 
-    def test_version_defaults_to_current_schema_version(self):
-        """Omitting version must default to CURRENT_SCHEMA_VERSION."""
-        frontmatter = MarkdownFrontmatter(type="uc")
-        self.assertEqual(frontmatter.version, CURRENT_SCHEMA_VERSION)
-        self.assertEqual(frontmatter.version, f"{SCHEMA_MAJOR_VERSION}.0.0")
+    def test_base_schema_version_is_1_0_0(self):
+        """The plain base class keeps SCHEMA_VERSION = "1.0.0" (feat-307 REQ-001)."""
+        self.assertEqual(MarkdownFrontmatter.SCHEMA_VERSION, "1.0.0")
 
-    def test_version_accepts_matching_major_with_different_minor_patch(self):
-        """A version with the same major but a different minor/patch must be accepted."""
-        frontmatter = MarkdownFrontmatter(type="uc", version=f"{SCHEMA_MAJOR_VERSION}.4.2")
-        self.assertEqual(frontmatter.version, f"{SCHEMA_MAJOR_VERSION}.4.2")
+    def test_version_defaults_to_current_schema_version(self):
+        """Omitting version on construction (the write path) defaults to the class's SCHEMA_VERSION."""
+        frontmatter = MarkdownFrontmatter(type="uc")
+        self.assertEqual(frontmatter.version, MarkdownFrontmatter.SCHEMA_VERSION)
+
+    def test_version_accepts_exact_schema_version(self):
+        """Exactly SCHEMA_VERSION is accepted (feat-307 REQ-002)."""
+        frontmatter = MarkdownFrontmatter(type="uc", version="1.0.0")
+        self.assertEqual(frontmatter.version, "1.0.0")
+
+    def test_version_rejects_same_major_with_different_minor_patch(self):
+        """A hand-changed minor/patch is no longer accepted: the version must match exactly (feat-307)."""
+        for value in ("1.4.2", "1.0.1", "1.1.0"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                MarkdownFrontmatter(type="uc", version=value)
 
     def test_version_rejects_mismatched_major(self):
-        """A version whose major component doesn't match this package's must be rejected."""
+        """A version whose major component doesn't match must be rejected."""
         with self.assertRaises(ValidationError):
-            MarkdownFrontmatter(type="uc", version=f"{SCHEMA_MAJOR_VERSION + 1}.0.0")
+            MarkdownFrontmatter(type="uc", version="2.0.0")
 
     def test_version_rejects_non_semver_string(self):
         """A malformed version string must be rejected."""
         with self.assertRaises(ValidationError):
             MarkdownFrontmatter(type="uc", version="not-a-version")
+
+    def test_version_rejects_blank_and_non_string_with_the_version_message(self):
+        """A blank (None) or non-string version gets the version message, not pydantic's type error."""
+        for value in (None, "", 1, 1.0):
+            with self.subTest(value=value), self.assertRaises(ValidationError) as caught:
+                MarkdownFrontmatter.model_validate({"type": "uc", "version": value})
+            self.assertIn("must be '1.0.0', the type's schema version", str(caught.exception))
+            self.assertNotIn("valid string", str(caught.exception))
+
+    def test_missing_version_key_rejected_only_with_read_context(self):
+        """A missing version key is rejected on read (the read context) and defaulted otherwise."""
+        frontmatter = MarkdownFrontmatter.model_validate({"type": "uc"})
+        self.assertEqual(frontmatter.version, "1.0.0")
+        with self.assertRaises(ValidationError) as caught:
+            MarkdownFrontmatter.model_validate({"type": "uc"}, context={"read": True})
+        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
+        frontmatter = MarkdownFrontmatter.model_validate({"type": "uc", "version": "1.0.0"}, context={"read": True})
+        self.assertEqual(frontmatter.version, "1.0.0")
+
+    def test_missing_version_key_is_a_field_error_reported_with_the_other_field_errors(self):
+        """On read, a missing version key is an error of the field `version` (feat-307 I1), so pydantic also
+        reports every other field error of the same frontmatter in the same pass."""
+        with self.assertRaises(ValidationError) as caught:
+            MarkdownFrontmatter.model_validate({"type": " ", "updated": "yesterday"}, context={"read": True})
+        locs = {error["loc"] for error in caught.exception.errors()}
+        self.assertEqual(locs, {("version",), ("type",), ("updated",)})
+        (version_error,) = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+        self.assertIn("version is mandatory: add version: '1.0.0'", version_error["msg"])
+        self.assertEqual(repr(version_error["input"]), "<no version key>")
+
+    def test_empty_frontmatter_on_read_names_the_missing_block(self):
+        """On read, an empty (or missing) frontmatter gets the message that tells the reader to add a block (G1)."""
+        with self.assertRaises(ValidationError) as caught:
+            MarkdownFrontmatter.model_validate({}, context={"read": True})
+        version_errors = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+        self.assertEqual(len(version_errors), 1)
+        self.assertIn(
+            "version is mandatory and the frontmatter is missing or empty: add a '---' delimited frontmatter block "
+            "holding version: '1.0.0'",
+            version_errors[0]["msg"],
+        )
+
+    def test_missing_version_marker_never_reaches_a_model_a_dump_or_a_schema(self):
+        """The private missing-key marker is set on read only and always rejected (feat-307 S2): a read frontmatter
+        with a `version` key holds no marker, one without never returns a model, and the write path, model_dump and
+        the JSON schema never see it."""
+        read = {"read": True}
+
+        with_key = MarkdownFrontmatter.model_validate({"type": "uc", "version": "1.0.0"}, context=read)
+        self.assertFalse(any(isinstance(value, _AbsentVersion) for value in vars(with_key).values()))
+        self.assertEqual(with_key.model_dump()["version"], "1.0.0")
+
+        for data in ({"type": "uc"}, {}):
+            with self.subTest(data=data):
+                with self.assertRaises(ValidationError) as caught:
+                    MarkdownFrontmatter.model_validate(data, context=read)
+                version_errors = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+                self.assertEqual(len(version_errors), 1)
+                self.assertIsInstance(version_errors[0]["input"], _AbsentVersion)
+
+        written = MarkdownFrontmatter.model_validate({"type": "uc"})
+        self.assertFalse(any(isinstance(value, _AbsentVersion) for value in vars(written).values()))
+        self.assertEqual(written.model_dump()["version"], "1.0.0")
+        self.assertNotIn("no version key", str(MarkdownFrontmatter.model_json_schema()))
+
+    def test_subclass_schema_version_drives_the_check(self):
+        """The base validator compares with cls.SCHEMA_VERSION, so a subclass override takes effect."""
+
+        class _V2Frontmatter(MarkdownFrontmatter):
+            SCHEMA_VERSION = "2.0.0"
+            type: Literal["uc"] = "uc"
+            version: str = "2.0.0"
+
+        self.assertEqual(_V2Frontmatter().version, "2.0.0")
+        self.assertEqual(_V2Frontmatter(version="2.0.0").version, "2.0.0")
+        with self.assertRaises(ValidationError):
+            _V2Frontmatter(version="1.0.0")
 
     def test_status_defaults_to_draft(self):
         """Omitting status must default to 'draft'."""
@@ -220,7 +307,7 @@ class TestMarkdownFrontmatterSubclassing(unittest.TestCase):
         """A subclass must still inherit status/version defaults from the base model."""
         frontmatter = _UcFrontmatter()
         self.assertEqual(frontmatter.status, "draft")
-        self.assertEqual(frontmatter.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(frontmatter.version, MarkdownFrontmatter.SCHEMA_VERSION)
 
     def test_subclass_accepts_its_own_additional_fields(self):
         """A subclass may declare further fields beyond the core set."""

@@ -30,7 +30,20 @@ rejects, it never strips content) and the text set (root `title` and root
   and do not retry with a changed file unless the user agrees.
 - **Never write or edit the specmgr block by hand.** The tools own it: a
   block inside submitted content is removed unread, and a fresh one is
-  written.
+  written. The one exception is a `version`-only defect: when a
+  `ParseFailureResult`'s `error` names the field `version`
+  (`field 'version'`: a wrong, blank or non-string value, or
+  `version is mandatory` for a missing key; a `'version'` only in the
+  `input_value` echo of the whole frontmatter, after an error of another
+  field, does not count), set or add only the
+  `version:` line in the block of the stored file to the expected value
+  the error names (the schema version of the document type, not a
+  revision), check it with `validate(type="svg", full=True)`, and do not
+  call `adopt_svg` -- this keeps `status` and `classification`. The capped
+  `validate` message can cut off later frontmatter errors (an `id` error
+  comes before the `version` error): fix the first reported error, call
+  `validate` again, and repeat until it passes; never guess an expected
+  value from a cut-off message.
 - **You never commit.**
 
 ## The adopt flow (a file on disk)
@@ -53,7 +66,9 @@ Use it for every SVG file the user points at.
      specmgr block, for example after an optimizer or editor removed it;
      the id is the UUID at the start of the file name `<uuid>-<slug>.svg`,
      and `path` may be the stored file itself),
-   - another tool damaged the stored file's block, or
+   - another tool damaged the stored file's block (not for an error that
+     names the field `version`, `field 'version'`: that one is the hand fix
+     above), or
    - the user regenerated the image of an existing document.
 
    Not for a stored file with more than one specmgr block, or with
@@ -68,8 +83,9 @@ Use it for every SVG file the user points at.
    bumped. When the stored file does not parse -- for ANY reason, a
    missing or unreadable block or a defect in the body alike -- a fresh
    block is written with the same id: this resets `status` to `draft`,
-   `version` to `1.0.0`, `created` and `updated` to now, and drops the
-   `classification`. Before the call, note the `status` and the
+   `version` to the type's schema version, `created` and `updated` to
+   now, and drops the `classification`. Before the call, note the
+   `status` and the
    `classification` the stored block still shows in the raw file; tell the
    user plainly which values are reset, and restore the status with `set_status` and the
    classification with `set_classification` (both `type="svg"`) when they
@@ -108,7 +124,8 @@ corrected input.
   gives the line numbers `update` takes), `list_svg()`, `parse_svg(path)`.
   A document that fails to parse is a `ParseFailureResult` /
   failed row; a missing or invalid block is repaired with the import-again
-  case above (the `repair` prompt routes there too).
+  case above (the `repair` prompt routes there too), except a
+  `version`-only defect, which is the hand fix of the `version:` line.
 - **Change the image text**: the generic `edit(type="svg", id, old_str,
   new_str)` (an exact match in the body) or `update(type="svg", id,
   content, offset, limit)`; the body must keep a non-empty root `title`.

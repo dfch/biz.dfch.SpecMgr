@@ -38,6 +38,7 @@ _FRONTMATTER = textwrap.dedent(
     ---
     id: dec-001
     type: dec
+    version: 1.0.0
     status: draft
     ---
 

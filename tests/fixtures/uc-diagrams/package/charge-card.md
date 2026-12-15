@@ -4,7 +4,7 @@ id: 22222222-2222-4222-8222-222222222222
 status: draft
 type: uc
 updated: '2026-10-04T00:00:00.000Z'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Charge Card

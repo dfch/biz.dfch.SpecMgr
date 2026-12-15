@@ -417,6 +417,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.svg.models.v1._precheck`](biz.dfch.specmgr.svg.models.v1._precheck.md) — The raw-text pre-check of an ``svg`` file or body (feat-275-svg Phase 100, REQ-009).
 - [`biz.dfch.specmgr.svg.models.v1._security`](biz.dfch.specmgr.svg.models.v1._security.md) — The security profile of an ``svg`` file or body (feat-275-svg Phase 100, REQ-010).
 - [`biz.dfch.specmgr.svg.models.v1._text`](biz.dfch.specmgr.svg.models.v1._text.md) — The text set of an ``svg`` document (feat-275-svg Phase 100, REQ-017).
+- [`biz.dfch.specmgr.svg.models.v1._util`](biz.dfch.specmgr.svg.models.v1._util.md) — Shared, private constants for the ``svg.models.v1`` subpackage.
 - [`biz.dfch.specmgr.svg.models.v1.adopt_result`](biz.dfch.specmgr.svg.models.v1.adopt_result.md) — Pydantic model for the result of ``adopt_svg`` (feat-275-svg Phase 120, REQ-013).
 - [`biz.dfch.specmgr.svg.models.v1.document`](biz.dfch.specmgr.svg.models.v1.document.md) — Pydantic model for a parsed ``svg`` document (feat-275-svg Phase 100).
 - [`biz.dfch.specmgr.svg.models.v1.frontmatter`](biz.dfch.specmgr.svg.models.v1.frontmatter.md) — SVG (``svg``) frontmatter, narrowing the generic ``MarkdownFrontmatter`` (REQ-006, REQ-007).

@@ -96,11 +96,17 @@ class TestUcFrontmatter(unittest.TestCase):
         self.assertIsNone(frontmatter.updated)
 
     def test_version_defaults_to_current_schema_version(self) -> None:
-        """`version` (inherited) defaults to the current models.md schema version."""
-        from biz.dfch.specmgr.models.md import CURRENT_SCHEMA_VERSION
-
+        """`version` defaults to the uc schema version, derived from `SCHEMA_COMMENT_VERSION` "v2" (feat-307)."""
         frontmatter = UcFrontmatter()
-        self.assertEqual(frontmatter.version, CURRENT_SCHEMA_VERSION)
+        self.assertEqual(frontmatter.version, UcFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(frontmatter.version, "2.0.0")
+
+    def test_version_rejects_every_value_but_the_schema_version(self) -> None:
+        """The version must be exactly "2.0.0"; the former shared "1.0.0" and a hand-changed minor/patch fail."""
+        self.assertEqual(UcFrontmatter(version="2.0.0").version, "2.0.0")
+        for value in ("1.0.0", "1.4.2", "2.0.1", "2.4.2", "3.0.0"):
+            with self.subTest(value=value), self.assertRaises(ValidationError):
+                UcFrontmatter(version=value)
 
 
 class TestUcStatusTransitions(unittest.TestCase):
