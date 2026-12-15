@@ -113,7 +113,8 @@ def create_sysrs(  # pylint: disable=too-many-locals
     built by this tool: a fresh id (``uuid.uuid4()``), ``type="sysrs"``,
     ``status="draft"`` (always, never caller-supplied on create),
     ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the current ``models.md`` schema version.
+    ``version`` set to the type's schema version
+    ``SysrsFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a
     :class:`~biz.dfch.specmgr.sysrs.models.v1.Sysrs` from it

@@ -88,7 +88,8 @@ def create_feat(content: str, id: str | None = None) -> FeatFrontmatter | Valida
     built by this tool: ``type="feat"``, ``status="planning"`` (always,
     never caller-supplied on create -- `feat`'s own default lifecycle
     state), ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the current ``models.md`` schema version.
+    ``version`` set to the type's schema version
+    ``FeatFrontmatter.SCHEMA_VERSION``.
 
     The document's ``feat-NNN-slug`` id (see this module's docstring) comes
     from one of two sources:

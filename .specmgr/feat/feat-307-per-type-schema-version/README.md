@@ -4,7 +4,7 @@ created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
 status: review
 type: feat
-updated: '2026-12-14T15:40:00.000+01:00'
+updated: '2026-12-15T11:05:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -182,11 +182,20 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 - [x] Task 170.110: The `update_req` and `update_prb` prompt descriptions name the wrong or missing frontmatter `version` repair next to the legacy `## Level` / old-shape repair; `docs/MCP.md` is regenerated; the Phase 160 decision to keep them unchanged is marked as superseded.
 - [x] Task 170.120: Run the phase-end gate (the pre-commit hooks, including the full test suite and `specmgr mcp-docs`).
 
+#### Phase 180: Fourth Review Fixes
+
+- [x] Task 180.100: D1 (fourth review, fa743e07..cb2f8db2; this phase fixes D1, D2, G1, S1 and S2, not I1-I3): the `create_<type>` docstrings of req, uc, qa, dec, gol, prb, rsk, set, sop, sysrs, tsk, txt, vcr and feat no longer say that `version` is "the current `models.md` schema version"; reword each in the `create_svg` style (the doc type's schema version, `<Type>Frontmatter.SCHEMA_VERSION`). Give `svg/tools/_content.py` ("the current schema version") the same wording. Search `src/` again for "models.md schema version" and "current schema version" and fix every hit outside the frozen parse-perf corpus. Regenerate `docs/api/`.
+- [x] Task 180.110: G1: pin the Phase 170 wording: assert that the registered `update_req` and `update_prb` prompt descriptions (via `mcp.list_prompts()`, as for `repair`) name the wrong or missing frontmatter `version` repair, in `tests/general/test_schema_version_workflow_texts.py`.
+- [x] Task 180.120: S1: `rsk/tools/_sentinel.py` no longer writes the schema version by hand: derive the sentinel's `version` from `RskFrontmatter.SCHEMA_VERSION` (or assert at import that the parsed sentinel's `version` equals it), with a test.
+- [x] Task 180.130: S2: remove `SCHEMA_COMMENT_VERSION` from `svg/models/v1/document.py`'s `__all__` and import if nothing imports it from `document` (check `src/` and `tests/`); regenerate `docs/api/` if it changes.
+- [x] Task 180.140: D2: correct the plan bookkeeping. The frontmatter `updated` and the Phase 170 Updates heading are not later than the Phase 170 commit (cb2f8db2, 2026-12-14 15:30:42 +01:00). Related PRs / Commits names cb2f8db2 for Phase 170 and lists Phase 180 without a hash ("Phase 180 (fourth review fixes): hash recorded at merge"). Current Status names cb2f8db2 for Phase 170, describes Phase 180 without "not committed" or any other wording that the commit makes false, and no longer says "Phase 160-170 delta only". The Phase 180 Updates entry and the new `updated` use the time of writing, which is before the commit. No follow-up phase records this phase's commit: every text written in this phase stays true after the commit, and the hash is recorded only in the merge bookkeeping (SOP 1e6d965c).
+- [x] Task 180.150: Run the phase-end gate: ruff, vulture, the full test suite with coverage, `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle` without drift, the generated-test-count check and `specmgr lint --all`.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591), 140 (2dc9e78e) and 150 (b24ac74a) are committed, and the status is `review` (b2db89e9, PR #308). Phase 160 (df89788b) fixes the findings of the third review (fa743e07..b24ac74a): the req/prb recovery flows are entered on a `field 'version'` error and send any other `ParseFailureResult` to the `repair` prompt (E1/G1), the stale qa package and `_stringify_metadata` docstrings are corrected (D1/D2); its gate is green. Phase 170 (not committed) records the Phase 160 commit and names the `version` case in the `update_req`/`update_prb` prompt descriptions. Ready for a review of the Phase 160-170 delta only.
+**As of 2026-12-15**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591), 140 (2dc9e78e), 150 (b24ac74a), 160 (df89788b) and 170 (cb2f8db2) are committed, and the status is `review` (b2db89e9, PR #308). Phase 160 fixes the findings of the third review (fa743e07..b24ac74a): the req/prb recovery flows are entered on a `field 'version'` error and send any other `ParseFailureResult` to the `repair` prompt (E1/G1), the stale qa package and `_stringify_metadata` docstrings are corrected (D1/D2). Phase 170 records the Phase 160 commit and names the `version` case in the `update_req`/`update_prb` prompt descriptions. Phase 180 fixes the findings D1, D2, G1, S1 and S2 of the fourth review (fa743e07..cb2f8db2; I1-I3 are out of scope): the `create_<type>` docstrings and `svg/tools/_content.py` name the type's schema version `<Type>Frontmatter.SCHEMA_VERSION` (D1), a test pins the `update_req`/`update_prb` prompt descriptions (G1), the rsk sentinel derives its `version` from `RskFrontmatter.SCHEMA_VERSION` (S1), `svg/models/v1/document.py` no longer re-exports `SCHEMA_COMMENT_VERSION` (S2), and the plan bookkeeping is corrected (D2); its gate is green. Ready for a review of the Phase 180 changes after cb2f8db2.
 
 ### Blockers
 
@@ -196,7 +205,17 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
-#### 2026-12-14T15:40:00.000+01:00 - Phase 170 implemented
+#### 2026-12-15T11:05:00.000+01:00 - Phase 180 implemented
+
+Phase 180 fixes the findings D1, D2, G1, S1 and S2 of the fourth review (fa743e07..cb2f8db2; Tasks 180.100 to 180.150):
+- D1: the `create_<type>` docstrings of req, uc, qa, dec, gol, prb, rsk, set, sop, sysrs, tsk, txt, vcr and feat and the `provisional_frontmatter` docstring of `svg/tools/_content.py` say that `version` is the type's schema version `<Type>Frontmatter.SCHEMA_VERSION`; a new search of `src/` finds no other "models.md schema version" or "current schema version"; `docs/api/` is regenerated.
+- G1: `TestReqPrbUpdatePromptDescriptions` in `tests/general/test_schema_version_workflow_texts.py` pins the wrong or missing frontmatter `version` repair in the registered `update_req`/`update_prb` descriptions (via `mcp.list_prompts()`).
+- S1: `rsk/tools/_sentinel.py` writes `RskFrontmatter.SCHEMA_VERSION` into the sentinel text; `tests/rsk/tools/test__sentinel.py` checks the value and reloads the module under a changed `SCHEMA_VERSION`.
+- S2: `svg/models/v1/document.py` no longer imports or exports `SCHEMA_COMMENT_VERSION` (nothing imported it from `document`); `docs/api/` did not change.
+- D2: the frontmatter `updated`, the Phase 170 Updates heading, Current Status and Related PRs / Commits are corrected; Phase 180 is listed without a hash, which the merge bookkeeping records (SOP 1e6d965c).
+- The gate is green: ruff, vulture, 8095 tests passed (18 skipped) with coverage, no drift of `specmgr schema`/`docs`/`mcp-docs`/`harness-bundle`, the generated-test-count check and `specmgr lint --all`.
+
+#### 2026-12-14T15:30:00.000+01:00 - Phase 170 implemented
 
 Phase 170 records the Phase 160 commit (df89788b) and names the wrong or missing frontmatter `version` repair in the `update_req`/`update_prb` prompt descriptions; `docs/MCP.md` is regenerated.
 
@@ -316,6 +335,11 @@ The feature was created from GitHub issue #307.
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-15T11:05:00.000+01:00 - Phase 180 review-fix choices
+
+- **Sentinel version derived, not asserted**: the rsk sentinel text is an f-string that holds `RskFrontmatter.SCHEMA_VERSION`, so a schema version change cannot break the sentinel parse; the test reloads the module with a patched `SCHEMA_VERSION`, which a hand-typed value would fail.
+- **No hash-recording phase**: Phase 180 is listed in Related PRs / Commits without a hash, and no text of this phase depends on the commit; the hash is recorded at merge (SOP 1e6d965c).
+
 #### 2026-12-14T15:11:47.000+01:00 - Phase 160 review-fix choices
 
 - **One recovery block, widened trigger**: the req/prb recovery block keeps its name and its sub-steps; its trigger adds "or names the field `version`", a `version` error fixes only the `version:` line (req: sub-step 1 reads `specmgr://iso29148` only for a `## Level` error; prb: a `version` error skips the lead-sentence work), and the `validate` loop (sub-step 4) continues with the body defect it then reports. No separate version-only block, so the preamble and its pinned wording stay unchanged.
@@ -414,4 +438,5 @@ The maintainer decided: the per-type version is derived from `SCHEMA_COMMENT_VER
 - 2dc9e78e: Phase 140 (remaining review items)
 - b24ac74a: Phase 150 (re-review fixes)
 - df89788b: Phase 160 (third review fixes)
-- Phase 170 (follow-up): not committed yet
+- cb2f8db2: Phase 170 (follow-up)
+- Phase 180 (fourth review fixes): hash recorded at merge

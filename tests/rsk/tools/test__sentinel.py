@@ -26,11 +26,14 @@ only indirectly through ``list_rsk``.
 
 from __future__ import annotations
 
+import importlib
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from biz.dfch.specmgr.general.tools._listing import FAILED_TO_PARSE_MARKER
-from biz.dfch.specmgr.rsk.models.v1 import LEVEL_VERY_HIGH, RskDocument, parse_rsk
+from biz.dfch.specmgr.rsk.models.v1 import LEVEL_VERY_HIGH, RskDocument, RskFrontmatter, parse_rsk
+from biz.dfch.specmgr.rsk.tools import _sentinel as _sentinel_module
 from biz.dfch.specmgr.rsk.tools._sentinel import _SENTINEL_RSK_DOCUMENT, _SENTINEL_RSK_TEXT, build_failed_rsk_summary
 
 
@@ -66,6 +69,22 @@ class TestSentinelRskTextParsesSuccessfully(unittest.TestCase):
 
     def test_scope_first_entry_is_unknown(self) -> None:
         self.assertEqual(_SENTINEL_RSK_DOCUMENT.body.scope.items[0].text, "unknown")
+
+    def test_version_is_derived_from_the_schema_version(self) -> None:
+        # feat-307 Task 180.120: the sentinel carries RskFrontmatter.SCHEMA_VERSION, never a hand-typed value.
+        self.assertIn(f"\nversion: {RskFrontmatter.SCHEMA_VERSION}\n", _SENTINEL_RSK_TEXT)
+        self.assertEqual(_SENTINEL_RSK_DOCUMENT.frontmatter.version, RskFrontmatter.SCHEMA_VERSION)
+
+    def test_version_follows_a_changed_schema_version(self) -> None:
+        # A hand-typed version would make the reloaded sentinel fail to parse under a changed SCHEMA_VERSION.
+        changed = "9.0.0"
+        try:
+            with patch.object(RskFrontmatter, "SCHEMA_VERSION", changed):
+                reloaded = importlib.reload(_sentinel_module)
+
+                self.assertEqual(reloaded._SENTINEL_RSK_DOCUMENT.frontmatter.version, changed)
+        finally:
+            importlib.reload(_sentinel_module)
 
 
 class TestBuildFailedRskSummary(unittest.TestCase):

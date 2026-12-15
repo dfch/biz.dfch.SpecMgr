@@ -113,8 +113,8 @@ def create_rsk(  # pylint: disable=too-many-locals
     built by this tool: a fresh id (``uuid.uuid4()``), ``type="rsk"``,
     ``status="open"`` (always, never caller-supplied on create -- a risk
     lifecycle starts ``open``), ``created``/``updated`` both set to the
-    current timestamp, and ``version`` set to the current ``models.md``
-    schema version.
+    current timestamp, and ``version`` set to the type's schema version
+    ``RskFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a
     :class:`~biz.dfch.specmgr.rsk.models.v1.Risk` from it

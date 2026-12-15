@@ -28,10 +28,9 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from ._util import SCHEMA_COMMENT_VERSION
 from .frontmatter import SvgFrontmatter
 
-__all__ = ["SCHEMA_COMMENT_VERSION", "SvgDocument"]
+__all__ = ["SvgDocument"]
 
 
 class SvgDocument(BaseModel):

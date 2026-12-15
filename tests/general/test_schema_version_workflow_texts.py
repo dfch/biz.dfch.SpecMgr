@@ -109,11 +109,17 @@ def _repo_text(relative: str) -> str:
     return result
 
 
-def _repair_description() -> str:
-    """The registered description of the ``repair`` prompt (what ``docs/MCP.md`` copies), whitespace-flattened."""
-    prompts = [prompt for prompt in asyncio.run(mcp.list_prompts()) if prompt.name == "repair"]
+def _prompt_description(name: str) -> str:
+    """The registered description of the prompt ``name`` (what ``docs/MCP.md`` copies), whitespace-flattened."""
+    prompts = [prompt for prompt in asyncio.run(mcp.list_prompts()) if prompt.name == name]
     assert len(prompts) == 1, prompts
     result = _flat(prompts[0].description or "")
+    return result
+
+
+def _repair_description() -> str:
+    """The registered description of the ``repair`` prompt (what ``docs/MCP.md`` copies), whitespace-flattened."""
+    result = _prompt_description("repair")
     return result
 
 
@@ -305,6 +311,33 @@ class TestReqPrbRecoveryRouting(unittest.TestCase):
                 self.assertLess(
                     step.index(f"Confirm the repair with a real `get_{doc_type}(id)` call"), step.index(other)
                 )
+
+
+class TestReqPrbUpdatePromptDescriptions(unittest.TestCase):
+    """G1 (feat-307 Phase 180): the registered ``update_req``/``update_prb`` descriptions name the ``version`` repair.
+
+    Phase 170 added the wrong or missing frontmatter ``version`` next to the legacy ``## Level`` (req) and old-shape
+    (prb) repair; the descriptions are read via ``mcp.list_prompts()``, like the ``repair`` prompt's, so a re-wrap
+    without a change of meaning does not fail.
+    """
+
+    def test_update_req_description_names_the_version_repair(self) -> None:
+        sut = _prompt_description("update_req")
+
+        self.assertIn(
+            "if needed, repairing a legacy `## Level` value or a wrong or missing frontmatter `version` with the "
+            "host's own file-read/file-write tools",
+            sut,
+        )
+
+    def test_update_prb_description_names_the_version_repair(self) -> None:
+        sut = _prompt_description("update_prb")
+
+        self.assertIn(
+            "if needed, repairing an old-shape document missing the mandatory lead sentence or a wrong or missing "
+            "frontmatter `version` with the host's own file-read/file-write tools",
+            sut,
+        )
 
 
 def _registered_prompt(name: str) -> str:

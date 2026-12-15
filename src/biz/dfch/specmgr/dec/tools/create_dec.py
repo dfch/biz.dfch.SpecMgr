@@ -113,7 +113,8 @@ def create_dec(  # pylint: disable=too-many-locals
     built by this tool: a fresh id (``uuid.uuid4()``), ``type="dec"``,
     ``status="draft"`` (always, never caller-supplied on create),
     ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the current ``models.md`` schema version.
+    ``version`` set to the type's schema version
+    ``DecFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a
     :class:`~biz.dfch.specmgr.dec.models.v1.Decision` from it
