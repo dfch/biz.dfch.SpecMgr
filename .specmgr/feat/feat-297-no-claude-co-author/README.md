@@ -3,7 +3,7 @@ created: '2026-12-10T06:47:33.405Z'
 id: feat-297-no-claude-co-author
 status: progress
 type: feat
-updated: '2026-12-10T07:19:07.199Z'
+updated: '2026-12-14T14:12:35.863Z'
 version: 1.0.0
 ---
 
@@ -31,12 +31,12 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `pre-commit run --hook-stage commit-msg --commit-msg-filename <file>` fails for messages holding `Co-authored-by: Claude <noreply@anthropic.com>`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, `CO-AUTHORED-BY: claude`, and an indented trailer, and passes for `Co-authored-by: Ronald Rink <...>`, `Co-authored-by: dependabot[bot] <...>`, a message mentioning `CLAUDE.md`, and a message without trailers (REQ-001, REQ-005).
+- [x] ACC-001: `pre-commit run --hook-stage commit-msg --commit-msg-filename <file>` fails for messages holding `Co-authored-by: Claude <noreply@anthropic.com>`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, `CO-AUTHORED-BY: claude`, and an indented trailer, and passes for `Co-authored-by: Ronald Rink <...>`, `Co-authored-by: dependabot[bot] <...>`, a message mentioning `CLAUDE.md`, and a message without trailers (REQ-001, REQ-005).
 - [ ] ACC-002: After `uv run --frozen pre-commit install`, `.git/hooks/commit-msg` exists and `.git/hooks/pre-commit` still runs the file hooks; a real `git commit` with a Claude trailer is rejected (REQ-001, REQ-002).
 - [ ] ACC-003: `scripts/check-commit-messages.sh` on a throwaway range holding one good and one bad commit exits 1 and names the bad commit; on `origin/dev~5..origin/dev` (after this feature merges) it exits 0 (REQ-003, REQ-006).
 - [ ] ACC-004: The workflow passes on this feature's own PR, and a test push of a bad commit to a scratch PR branch makes it fail (REQ-004).
-- [ ] ACC-005: A pytest test pins the hook (id, entry, args, stage, `default_install_hook_types`) and runs the pygrep regex over the ACC-001 message table, so a config edit that weakens the rule fails the suite (REQ-001, REQ-002, REQ-005).
-- [ ] ACC-006: AGENTS.md (Developer Commands and the pre-commit paragraph) and README.md (contributor setup) document the hook, the script, the workflow and the one-time re-install (REQ-007).
+- [x] ACC-005: A pytest test pins the hook (id, entry, args, stage, `default_install_hook_types`) and runs the pygrep regex over the ACC-001 message table, so a config edit that weakens the rule fails the suite (REQ-001, REQ-002, REQ-005).
+- [x] ACC-006: AGENTS.md (Developer Commands and the pre-commit paragraph) and README.md (contributor setup) document the hook, the script, the workflow and the one-time re-install (REQ-007).
 
 ### Scope
 
@@ -101,9 +101,9 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 #### Phase 120: Documentation
 
-- [ ] Task 120.100: Update AGENTS.md (Developer Commands, the pre-commit paragraph: the new hook, the script, the workflow, the one-time re-install incl. the shared-worktree-hooks note).
-- [ ] Task 120.110: Update README.md's contributor setup near `uv run --frozen pre-commit install`.
-- [ ] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry; regenerate `docs/GENERATED.md` (`specmgr docs`) for the new test file count.
+- [x] Task 120.100: Update AGENTS.md (Developer Commands, the pre-commit paragraph: the new hook, the script, the workflow, the one-time re-install incl. the shared-worktree-hooks note).
+- [x] Task 120.110: Update README.md's contributor setup near `uv run --frozen pre-commit install`.
+- [x] Task 120.120: Add a CHANGELOG.md `[Unreleased]` entry; regenerate `docs/GENERATED.md` (`specmgr docs`) for the new test file count.
 
 #### Phase 130: Verification and rollout
 
@@ -115,11 +115,19 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 ### Current Status
 
-**As of 2026-12-10**: Phases 100, 105 and 110 done (local commit-msg hook, `default_stages: [pre-commit]`, pin test, ACC-001 verified; `scripts/check-commit-messages.sh`, `.github/workflows/commit-messages.yml`, `tests/test_check_commit_messages.py`, ACC-003 verified on throwaway commits). `docs/GENERATED.md` regenerated for the new test files. Open: the open PR #257 (`feat-250-c4-structurizr-skills`) has seven commits with a Claude trailer, so the new workflow will fail on it (see the Phase 110 Updates entry). Next: Phase 120 (documentation). `pre-commit install` not run (owner step, Task 130.120).
+**As of 2026-12-14**: Phases 100, 105, 110 and 120 done (hook, `default_stages`, range script, CI workflow, tests, documentation); `origin/dev` merged in (feat-240's pre-push hook type combined with ours). ACC-001, ACC-005, ACC-006 met; ACC-003 met except its post-merge half. Open: PR #257 (`feat-250-c4-structurizr-skills`) still has seven commits with a Claude trailer, so the new workflow will fail on it. Next: Phase 130 (full gate incl. `pre-commit run --all-files`, open the PR, ACC-004; owner re-install after merge).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-14T14:12:35.863Z - Phase 120 done: documentation; dev merged in
+
+- Merged `origin/dev` (10 commits, incl. feat-240-full-corpus-lint): `.pre-commit-config.yaml` conflict resolved by combining both sides -- `minimum_pre_commit_version: '3.2.0'` (feat-240) and `default_install_hook_types: [pre-commit, pre-push, commit-msg]`, one merged header comment. REQ-002's list `[pre-commit, commit-msg]` is therefore now a subset of the configured list. `tests/test_commit_msg_hook.py` expects the three types; feat-240's pins in `tests/commands/test_lint.py` updated (install types; `test_no_other_hook_declares_stages` now allows `no-claude-co-author` besides `specmgr-corpus-sweep`). `docs/GENERATED.md` regenerated (572 test files).
+- AGENTS.md: Developer Commands (install comment names the commit-msg hook; `scripts/check-commit-messages.sh` line), the pre-commit paragraph (three hook types, the stale-pointer note covers `.git/hooks/commit-msg`), and a new paragraph on the commit-msg stage (hook, script, workflow, squash-merge coverage, untouched history, the one-time re-install from the main checkout).
+- README.md: the contributor setup lists the commit-msg hook, the re-install for existing clones, the CI workflow, and the local range check.
+- CHANGELOG.md: `[Unreleased]` / Added entry.
+- Gate: ruff format/check, `pytest -n auto` (8005 passed, 18 skipped) green.
 
 #### 2026-12-10 07:19:07.199Z - Phase 110 done: range check script and CI workflow
 
