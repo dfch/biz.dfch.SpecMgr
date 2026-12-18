@@ -154,7 +154,10 @@ frontmatter_cls:
     The concrete frontmatter model to validate the parsed metadata against (a
     ``MarkdownFrontmatter`` subclass for every whole-body domain, or UC v1's own
     ``UseCaseFrontmatter`` -- both plain
-    ``pydantic.BaseModel`` subclasses with no shared base).
+    ``pydantic.BaseModel`` subclasses with no shared base). Validated with the ``read``
+    validation context (:data:`~biz.dfch.specmgr.models.md.frontmatter.READ_CONTEXT_KEY`),
+    so a ``MarkdownFrontmatter`` rejects a missing ``version`` key (feat-307 REQ-002);
+    ``UseCaseFrontmatter`` ignores the context.
 domain:
     The short domain code (e.g. ``"tsk"``, ``"req"``) named in the enriched
     ``pydantic.ValidationError`` message.

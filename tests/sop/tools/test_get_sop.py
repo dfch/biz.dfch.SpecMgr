@@ -188,7 +188,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """numbered=True with raw=False must raise ValueError (ACC-005) -- even for a document that fails to
         parse: the guard fires before the feat-150 parse-failure channel."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         with self.assertRaises(ValueError) as ctx:
             get_sop(created.id, raw=False, numbered=True)
@@ -200,7 +202,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """A numbered raw read of a document that exists but fails to parse must return the feat-150
         ParseFailureResult channel, never numbered text (ACC-004's third clause, REQ-004)."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         result = get_sop(created.id, raw=True, numbered=True)
 
@@ -269,7 +273,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_broken_document_returns_parse_failure_result(self) -> None:
         """get_sop must return a ParseFailureResult (not raise) for an id whose on-disk file fails to parse."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         result = get_sop(created.id)
 
@@ -282,7 +288,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_broken_document_raw_true_returns_parse_failure_result_never_str(self) -> None:
         """raw=True on a broken document must return a ParseFailureResult, never a raw str."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         result = get_sop(created.id, raw=True)
 
@@ -293,7 +301,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """ParseFailureResult.error must be byte-identical to list_sop's failed-row error for the same broken
         file, in cold-get-then-warm-list read order (REQ-003)."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         get_result = get_sop(created.id)
         failed = [summary for summary in list_sop().results if summary.title == "<failed to parse>"]
@@ -309,7 +319,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
         """ParseFailureResult.error must be byte-identical to list_sop's failed-row error for the same broken
         file, in cold-list-then-warm-get read order (REQ-003)."""
         created = create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         failed = [summary for summary in list_sop().results if summary.title == "<failed to parse>"]
         get_result = get_sop(created.id)
@@ -324,7 +336,9 @@ class TestGetSop(unittest.TestCase):  # pylint: disable=too-many-public-methods
     def test_broken_document_list_error_is_stable_across_repeated_calls(self) -> None:
         """list_sop()'s row error text must be byte-identical across repeated calls (REQ-004)."""
         create_sop(_MINIMAL_BODY)
-        self._doc_path().write_text("not a valid document, no headings at all\n", encoding="utf-8")
+        self._doc_path().write_text(
+            "---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8"
+        )
 
         first_call = [s for s in list_sop().results if s.title == "<failed to parse>"]
         second_call = [s for s in list_sop().results if s.title == "<failed to parse>"]

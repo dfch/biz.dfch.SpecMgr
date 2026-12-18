@@ -38,6 +38,7 @@ _VALID_DOC = (
         ---
         id: rsk-001
         type: rsk
+        version: 1.0.0
         status: open
         ---
 

@@ -92,9 +92,11 @@ class TestSvgFrontmatter(unittest.TestCase):
     def test_blank_status_defaults_to_draft(self) -> None:
         self.assertEqual(SvgFrontmatter(id=SAMPLE_ID, status=None).status, "draft")
 
-    def test_version_must_be_semver_of_the_schema_major(self) -> None:
-        self.assertEqual(SvgFrontmatter(id=SAMPLE_ID, version="1.4.2").version, "1.4.2")
-        for version in ("1.0", "v1.0.0", "2.0.0", "one"):
+    def test_version_must_be_exactly_the_schema_version(self) -> None:
+        self.assertEqual(SvgFrontmatter.SCHEMA_VERSION, "1.0.0")
+        self.assertEqual(SvgFrontmatter(id=SAMPLE_ID).version, SvgFrontmatter.SCHEMA_VERSION)
+        self.assertEqual(SvgFrontmatter(id=SAMPLE_ID, version="1.0.0").version, "1.0.0")
+        for version in ("1.0", "v1.0.0", "2.0.0", "one", "1.4.2", "1.0.1"):
             with self.subTest(version=version):
                 with self.assertRaises(ValidationError):
                     SvgFrontmatter(id=SAMPLE_ID, version=version)

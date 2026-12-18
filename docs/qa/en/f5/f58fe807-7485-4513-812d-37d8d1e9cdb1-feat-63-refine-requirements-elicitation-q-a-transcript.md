@@ -5,7 +5,7 @@ id: f58fe807-7485-4513-812d-37d8d1e9cdb1
 status: active
 type: qa
 updated: '2026-11-26 08:45:59.273+01:00'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # feat-63-refine — Requirements Elicitation Q&A Transcript

@@ -4,7 +4,7 @@ created: '2026-08-11T23:22:33.000+02:00'
 id: bc5e18ad-6bbf-4265-bae4-3e34984a2d29
 status: accepted
 type: dec
-updated: '2026-08-11T23:22:33.000+02:00'
+updated: '2026-12-13T23:25:26.698+01:00'
 version: 1.0.0
 ---
 
@@ -53,6 +53,10 @@ dfch
 Tracked in .specmgr/feat/feat-5-md-model-parser/README.md (GitHub issue #5), REQ-006/Task 4.1. Related: DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae (generic heading-recursion engine this frontmatter model sits alongside, models/md/'s no-dependency-on-models/adr/v1/ invariant).
 
 ## Updates
+
+### 2026-12-13T23:25:20.000+01:00 - Amended by DEC c9bd618f (per-type schema version)
+
+The `version` part of this decision is amended by DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 (feat-307-per-type-schema-version, GitHub issue #307).
 
 ### 2026-08-11T23:22:33.000+02:00 - Converted from ADR
 

@@ -181,10 +181,12 @@ def _stringify_metadata(metadata: dict[str, object]) -> dict[str, object]:
     ``python-frontmatter`` parses the YAML block using PyYAML's standard loader,
     which auto-converts unquoted dates/timestamps into Python ``datetime``/
     ``date`` objects, but every :class:`RskFrontmatter` field inherited from
-    :class:`~biz.dfch.specmgr.models.md.MarkdownFrontmatter` is ``str | None``,
+    :class:`~biz.dfch.specmgr.models.md.MarkdownFrontmatter` is ``str`` or ``str | None``,
     so a raw non-``str`` object would fail Pydantic's (deliberately non-coercive)
-    string validation. ``None`` (from an empty YAML key like ``version:``) is
-    passed through so the field's own optional-ness applies normally.
+    string validation. ``None`` (from an empty YAML key like ``classification:``)
+    is passed through to the field's own validation: an optional field stays
+    unset, and a blank ``version:`` gets the ``version`` error of its
+    validator (``version`` is mandatory, feat-307).
 
     A coerced ``datetime`` (an unquoted timestamp in either the ``T`` or the
     space separator) is normalized to the ``T``-canonical form with exactly

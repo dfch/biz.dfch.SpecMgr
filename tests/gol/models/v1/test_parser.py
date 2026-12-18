@@ -129,15 +129,17 @@ class TestParseGol(unittest.TestCase):
 
         self.assertEqual(str(document.body), format_text(frontmatter.loads(text).content))
 
-    def test_defaults_frontmatter_when_absent(self) -> None:
-        """Omitting the frontmatter block entirely still parses, applying GolFrontmatter's defaults."""
+    def test_rejects_document_without_frontmatter_block(self) -> None:
+        """A document without a frontmatter block has no `version` key and is rejected on read (feat-307 REQ-002)."""
         text = "\n".join(_MINIMAL_DOC.splitlines()[8:]) + "\n"
 
-        document = parse_gol(text)
+        with self.assertRaises(ValidationError) as caught:
+            parse_gol(text)
 
-        self.assertIsNone(document.frontmatter.id)
-        self.assertEqual(document.frontmatter.type, "gol")
-        self.assertEqual(document.frontmatter.status, "draft")
+        self.assertIn(
+            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            str(caught.exception),
+        )
 
     def test_invalid_status_raises_validation_error(self) -> None:
         """A frontmatter `status` outside GolFrontmatter's closed set fails validation."""
@@ -174,6 +176,10 @@ class TestParseGol(unittest.TestCase):
         """An H1 with no `statement` lead paragraph (H2 immediately after) is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Competitive Engines in Consumer Vehicles
 
             ## Source
@@ -189,6 +195,10 @@ class TestParseGol(unittest.TestCase):
         """A missing mandatory `## Source` section is a structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Competitive Engines in Consumer Vehicles
 
             THE company shall provide engines that are competitive.
@@ -202,6 +212,10 @@ class TestParseGol(unittest.TestCase):
         """H2 sections not in declaration order (`## Source` before `## Tags`) leave text over: structural failure."""
         text = textwrap.dedent(
             """\
+            ---
+            version: 1.0.0
+            ---
+
             # Competitive Engines in Consumer Vehicles
 
             THE company shall provide engines that are competitive.

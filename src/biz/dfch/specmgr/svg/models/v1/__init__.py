@@ -42,7 +42,8 @@ from ._errors import (
     SvgTitleError,
 )
 from .adopt_result import AdoptSvgResult
-from .document import SCHEMA_COMMENT_VERSION, SvgDocument
+from ._util import SCHEMA_COMMENT_VERSION
+from .document import SvgDocument
 from .frontmatter import SvgFrontmatter
 from .parser import parse_svg
 from .summary import SvgSummary

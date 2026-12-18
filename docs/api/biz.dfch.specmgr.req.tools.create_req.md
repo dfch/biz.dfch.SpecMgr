@@ -79,7 +79,8 @@ sections) -- it must not carry a YAML frontmatter block. The entire
 frontmatter is built by this tool: a fresh id (``uuid.uuid4()``),
 ``type="req"``, ``status="draft"`` (always, never caller-supplied on
 create), ``created``/``updated`` both set to the current timestamp, and
-``version`` set to the current ``models.md`` schema version.
+``version`` set to the type's schema version
+``ReqFrontmatter.SCHEMA_VERSION``.
 
 ``content`` is validated by constructing a
 :class:`~biz.dfch.specmgr.req.models.v1.Requirement` from it

@@ -4,7 +4,7 @@ id: 44444444-4444-4444-8444-444444444444
 status: draft
 type: uc
 updated: '2026-10-04T00:00:00.000Z'
-version: 1.0.0
+version: 2.0.0
 ---
 
 # Broken Fixture

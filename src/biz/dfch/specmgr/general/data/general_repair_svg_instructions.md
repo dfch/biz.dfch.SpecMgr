@@ -13,13 +13,32 @@ resource). Decide from the `error` of step 1 which part is broken:
   names the lines of every block), or give the other element another `id`;
   change nothing else. In step 4 `content` is the complete raw text of the
   file, with `type="svg"` and `full=True`.
-- **A missing or invalid block** -- the `error` says the file has no
-  specmgr block, or names the specmgr block, its frontmatter or a
+- **Only `version` is wrong or missing** -- check this case before the
+  next one: the `error` names the field `version` (`field 'version'`,
+  followed by `must be '<expected>', the type's schema version` for a
+  wrong, blank or non-string value, or by `version is mandatory` for a
+  missing key; a `'version'` only in pydantic's `input_value` echo of the
+  whole frontmatter, after an error of another field, does not count).
+  This is the one case where the block
+  is edited by hand: do NOT call `adopt_svg` (its fresh block would reset
+  `status` and `classification`). Repair the raw file with steps 2 to 6:
+  in step 3 set only the `version:` line in the block's frontmatter to the
+  expected value the error names, or add `version: '<expected>'` when the
+  key is missing, and change nothing else in the block or the body. In
+  step 4 `content` is the complete raw text of the file, with `type="svg"`
+  and `full=True`; if `validate` then names another block defect, follow
+  the next case. The capped `validate` message can cut off a later error
+  and its expected value: fix the first reported error, call `validate`
+  again, and repeat until it passes; never guess an expected value from a
+  cut-off message.
+- **A missing or invalid block** -- every other `error` that says the file
+  has no specmgr block, or names the specmgr block, its frontmatter or a
   frontmatter field (a block that holds a child element, a comment or a
   processing instruction, a block larger than its 64 KiB limit, a block
   without a `---` delimited YAML frontmatter, a YAML error, or a wrong
-  `type`/`id`/`version`/`status`/`created`/`updated` value):
-  NEVER write or edit the block by hand. Import the stored file again with
+  `type`/`id`/`status`/`created`/`updated` value):
+  NEVER write or edit the block by hand (the `version` case above is the
+  one exception). Import the stored file again with
   the `adopt_svg` tool instead:
   `adopt_svg(path=<the document's absolute path>, id=<the document's id>)`,
   plus `language=<the variant's language>` when the path lies in a language
@@ -28,8 +47,9 @@ resource). Decide from the `error` of step 1 which part is broken:
   name (`<uuid>-<slug>.svg`). The call keeps the document's id, path and
   file name and the root `title`, and leaves the body unchanged. Because
   the stored file does not parse (whatever the defect), it always writes a
-  fresh block (status `draft`, version `1.0.0`, new `created`/`updated`, no
-  `classification`): BEFORE the call, note the `status` and the
+  fresh block (status `draft`, the type's schema version, new
+  `created`/`updated`, no `classification`): BEFORE the call, note the
+  `status` and the
   `classification` the broken block still shows in the raw file (read it
   with the host's file-read tool), tell the user which values will be
   reset, and, when they want them back,

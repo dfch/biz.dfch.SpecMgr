@@ -17,6 +17,13 @@ subclasses :class:`MarkdownFrontmatter` and adds its own fields, narrowing
 
 This model has no shared base class and no shared validator module -- each document type owns its own frontmatter model.
 
+The ``version`` field is the schema version of the doc type, not a revision of the doc (feat-307, DEC
+c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29): each concrete
+``<Type>Frontmatter`` derives its ``SCHEMA_VERSION`` from its ``SCHEMA_COMMENT_VERSION`` (``"vN"`` gives
+``N.0.0``) and redeclares ``version`` with it as default; on read the value must be exactly that string and the key
+must be present, and every SpecMgr write writes it. A wrong, blank, non-string or missing ``version`` is repaired by
+hand (only that line); there is no migration tool.
+
 This module has no import dependency on any other document-type package, consistent with ``models.md``'s existing
 no-dependency invariant (DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae).
 
@@ -68,14 +75,13 @@ status:
     document types may have different valid status vocabularies, and a
     subclass is free to add its own stricter validator.
 version:
-    The ``models.md`` schema major.minor.patch version this document's
-    frontmatter was written with. Defaults to
-    :data:`biz.dfch.specmgr.models.md._util.CURRENT_SCHEMA_VERSION`.
-    Must share this package's major component -- a
-    ``MarkdownFrontmatter`` (or subclass) never accepts a ``"2.x.x"``
-    value while ``models.md``'s
-    :data:`biz.dfch.specmgr.models.md._util.SCHEMA_MAJOR_VERSION` is
-    ``1``.
+    The schema version of the doc type, not a revision of the doc (DEC
+    c9bd618f-8cf6-4edf-a759-fd81da4c4919). Must be exactly the class's
+    :attr:`SCHEMA_VERSION`; a different, blank or non-string value is
+    rejected. Defaults to :attr:`SCHEMA_VERSION` on the write path; on
+    read (the ``read`` validation context set by ``parse_frontmatter``)
+    a missing ``version`` key is rejected. Each ``<Type>Frontmatter``
+    redeclares this field with its own ``SCHEMA_VERSION`` as default.
 classification:
     Free-text classification label for the document -- e.g. a security
     classification, a business-confidentiality level, or a
@@ -494,4 +500,25 @@ classification:
 - `update_forward_refs(**localns: 'Any') -> 'None'`
 
 - `validate(value: 'Any') -> 'Self'`
+
+
+### `_AbsentVersion`
+
+The private marker that stands for a ``version`` key missing from a frontmatter read from a document.
+
+``MarkdownFrontmatter._mark_missing_version_on_read`` puts it under ``version`` (read context
+only) and ``MarkdownFrontmatter._validate_version`` always rejects it, so it never reaches a
+model, ``model_dump`` or a JSON schema. Its ``repr`` is what pydantic's ``input_value`` echo
+shows.
+
+
+## Functions
+
+### `_add_version_to_required(schema: 'dict[str, Any]') -> 'None'`
+
+Append ``version`` to the generated JSON Schema's ``required`` list (feat-307 REQ-007).
+
+A callable, not a dict: pydantic applies a dict ``json_schema_extra`` with
+``schema.update(extra)``, which would replace the generated ``required`` list (and drop, e.g.,
+``SvgFrontmatter``'s ``id``) instead of extending it.
 

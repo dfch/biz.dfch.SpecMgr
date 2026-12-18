@@ -330,7 +330,7 @@ class TestFindFeatParseFailure(unittest.TestCase):
             folder = base / "feat-1-broken"
             folder.mkdir(parents=True)
             path = folder / README_FILENAME
-            path.write_text("not a valid document, no headings at all\n", encoding="utf-8")
+            path.write_text("---\nversion: 1.0.0\n---\n\nnot a valid document, no headings at all\n", encoding="utf-8")
 
             result = find_feat_parse_failure(base, "feat-1-broken")
 

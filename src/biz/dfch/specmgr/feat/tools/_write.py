@@ -65,7 +65,10 @@ def write_feat_file(path: Path, frontmatter_: FeatFrontmatter, content: str) -> 
 
     path.parent.mkdir(parents=True, exist_ok=True)
 
-    post = frontmatter.Post(content=content, **frontmatter_.model_dump())
+    # The type's schema version is always written, whatever the object holds (feat-307, DEC c9bd618f).
+    post = frontmatter.Post(
+        content=content, **(frontmatter_.model_dump() | {"version": type(frontmatter_).SCHEMA_VERSION})
+    )
     text = frontmatter.dumps(post)
     if not text.endswith("\n"):
         text += "\n"

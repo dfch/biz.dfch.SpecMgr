@@ -273,7 +273,7 @@ class TestFrontmatterValidationErrorBaseline(unittest.TestCase):
     frontmatter value (`status`)."""
 
     def test_out_of_vocabulary_status_raises_validation_error(self) -> None:
-        text = "---\nid: tsk-1\nstatus: not-a-real-status\n---\n" + _TSK_BODY
+        text = "---\nid: tsk-1\nstatus: not-a-real-status\nversion: 1.0.0\n---\n" + _TSK_BODY
 
         with self.assertRaises(ValidationError) as ctx:
             parse_tsk(text)
