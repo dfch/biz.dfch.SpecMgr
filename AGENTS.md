@@ -1851,7 +1851,8 @@ documentation in `docs/`:
 
 ```bash
 uv sync --all-extras                                                   # install deps
-uv run --frozen pre-commit install                                     # one-time (from the main checkout): enable the pre-commit + pre-push hooks
+uv run --frozen pre-commit install                                     # one-time (from the main checkout): enable the pre-commit + pre-push + commit-msg hooks
+scripts/check-commit-messages.sh origin/dev..HEAD                     # check commit messages of a range for a Co-authored-by Claude trailer (same check as CI, feat-297)
 uv run --frozen ruff format --check && uv run --frozen ruff check      # lint (enforced)
 uv run --frozen pylint $(git ls-files '*.py')                          # lint (advisory only; CI runs it with `|| true`)
 uv run --frozen vulture src/ whitelist.py --min-confidence 60          # dead-code check (enforced)
@@ -1881,9 +1882,10 @@ Without `--all-extras` on `uv run`, only base dependencies are installed, causin
 `git add`ed before it will lint them, both locally and in CI.
 
 `pre-commit install` is one-time per clone (see `.pre-commit-config.yaml`) and
-installs two hook types with no extra flag (`default_install_hook_types:
-[pre-commit, pre-push]`, feat-240-full-corpus-lint). At the pre-commit stage
-(every hook except the last one, via `default_stages: [pre-commit]`) it
+installs three hook types with no extra flag (`default_install_hook_types:
+[pre-commit, pre-push, commit-msg]`, feat-240-full-corpus-lint and
+feat-297-no-claude-co-author). At the pre-commit stage (every hook except the
+first and the last one, via `default_stages: [pre-commit]`) it
 runs `ruff format`/`ruff check`, `vulture`, a local `specmgr docs` hook
 (scoped to `src/**/*.py` changes), a local `specmgr-docs-test-count` hook
 (runs on every commit, since pre-commit never passes deleted files to a hook:
@@ -1935,7 +1937,34 @@ within a worktree; ask the user to re-run `uv run --frozen pre-commit install`
 in the main repo (`~/src/biz.dfch.SpecMgr`, the `dev` branch) to restore the
 canonical pointer. The same holds for `.git/hooks/pre-push`, which carries the
 same pointer: a stale one breaks every push, to any branch, until the reinstall
-from the main checkout; `git push --no-verify` is the emergency bypass.
+from the main checkout; `git push --no-verify` is the emergency bypass. The same
+holds for `.git/hooks/commit-msg` (a stale pointer breaks every commit).
+
+At the commit-msg stage exactly one hook runs, the first hook of the local
+repo block, `no-claude-co-author` (feat-297-no-claude-co-author, GitHub issue
+#297; `language: pygrep`, entry `^\s*co-authored-by:\s*claude`, `args:
+[--ignore-case]`, `stages: [commit-msg]`): it rejects a commit message with a
+`Co-authored-by: Claude ...` trailer line in any spelling or case (Git and
+GitHub read trailer keys case-insensitively), and passes every other
+co-author and every other mention of the word (`CLAUDE.md`, prose). Do not
+add such a trailer to a commit message, and do not try to bypass the hook;
+the per-user Claude Code setting `attribution.commit = ""` keeps the trailer
+out in the first place. The same check runs server-side:
+`scripts/check-commit-messages.sh <revision range>` runs the commit-msg hooks
+of `.pre-commit-config.yaml` over the message of every commit in the range
+(via `uv run --frozen pre-commit`; prints `::error::` with short SHA, subject
+and hook output per failing commit, then `checked: N, failed: M`; exit 1 on
+any failure, an invalid range fails too), and the workflow
+`.github/workflows/commit-messages.yml` ("Commit messages") calls it on every
+pull request (`base..head`) and on every push to `dev`/`main`
+(`before..after`, or only the pushed commit for a new branch). The push check
+covers the message of a squash-merge commit, which copies the branch commits'
+messages and which the pull request check never sees. The existing history
+on `dev` (e.g. `c93ac0ce`, `9365f156`, which carry such trailers) is never in
+a checked range and is not rewritten. Existing clones get the commit-msg hook
+only by running `uv run --frozen pre-commit install` once again, from the
+main checkout (`~/src/biz.dfch.SpecMgr`, `dev`), since `.git/hooks/` is
+shared by every worktree.
 
 The in-tree spec artifacts are checked for parseability at change scope and
 at full-corpus scope (closing the former gap of no validate-equivalent check

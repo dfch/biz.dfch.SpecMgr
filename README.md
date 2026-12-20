@@ -834,8 +834,11 @@ uv run --frozen pre-commit install
 
 `uv sync` only installs Python dependencies into the venv — it never
 registers the hooks from `.pre-commit-config.yaml` with git, so run
-this once per clone before your first commit. It installs two hooks:
-`.git/hooks/pre-commit` (every check of the file except the last) and
+this once per clone before your first commit. It installs three hooks:
+`.git/hooks/pre-commit` (every file check), `.git/hooks/commit-msg`
+(one check, `no-claude-co-author`, which rejects a commit message with a
+`Co-authored-by: Claude ...` trailer line, in any case; other co-authors
+and other mentions of the word pass), and
 `.git/hooks/pre-push`, which runs one check only, the full-corpus
 `specmgr lint --all` sweep (`specmgr-corpus-sweep`, a few minutes), and
 only for a push of the checked-out `HEAD` to `dev`: a push to any other
@@ -848,8 +851,8 @@ cannot be resolved, the working tree is swept as it is. The CI job
 `lint-corpus` runs the same sweep on every push to `dev` and is the
 authoritative gate.
 
-Existing clones installed before the pre-push hook existed run
-`uv run --frozen pre-commit install` once again to get it. The hooks
+Existing clones installed before the pre-push or commit-msg hook existed
+run `uv run --frozen pre-commit install` once again to get them. The hooks
 directory is shared by every git worktree of a clone, so run it from the
 main checkout, not from a worktree (a hook pointing at a deleted worktree's
 venv breaks every commit and push). Known limitations of the local
@@ -863,6 +866,16 @@ changes in the working tree are swept too (pre-commit stashes only unstaged
 changes); and every push fails while `.pre-commit-config.yaml` has
 unstaged changes or the index has unmerged paths. `git push --no-verify`
 bypasses the local check in an emergency.
+
+The commit-message check also runs in CI (workflow "Commit messages",
+`.github/workflows/commit-messages.yml`) on every pull request and on every
+push to `dev` and `main`, so it also covers commits made without the hook
+and the message of a squash-merge commit. Run the same check locally over a
+range of commits:
+
+```bash
+scripts/check-commit-messages.sh origin/dev..HEAD
+```
 
 ### Run linters
 

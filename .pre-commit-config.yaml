@@ -1,11 +1,24 @@
-# pre-commit 3.2 or later: the stage names pre-commit/pre-push below.
+# pre-commit configuration (https://pre-commit.com).
+#
+# Set up once per clone (see AGENTS.md):
+#   uv run --frozen pre-commit install
+#
+# pre-commit 3.2 or later: the stage names pre-commit/pre-push/commit-msg below.
 minimum_pre_commit_version: '3.2.0'
-# `pre-commit install` installs both the pre-commit and the pre-push hook
-# (feat-240-full-corpus-lint, REQ-010).
-default_install_hook_types: [pre-commit, pre-push]
-# A hook without `stages` runs at the pre-commit stage only; without this,
-# every hook below would also run on every push (REQ-009). Only
-# specmgr-corpus-sweep (the last hook) runs at the pre-push stage.
+# `pre-commit install` installs the hook types in
+# `default_install_hook_types`: `pre-commit` for the file hooks, `pre-push`
+# for the full-corpus sweep (feat-240-full-corpus-lint, REQ-010) and
+# `commit-msg` for the commit-message hook (feat-297). A clone (or the main
+# repository whose .git/hooks the worktrees share) installed before
+# feat-240/feat-297 must re-run the install once to get the new hook types.
+default_install_hook_types: [pre-commit, pre-push, commit-msg]
+
+# Hooks without their own `stages` run at the `pre-commit` stage only
+# (feat-240 REQ-009, feat-297). Without this, pre-commit would also consider
+# every file hook at the pre-push and commit-msg stages, and the
+# `always_run` hook `specmgr-docs-test-count` would run a second time on
+# every commit. Only specmgr-corpus-sweep runs at the pre-push stage and only
+# the commit-msg hook runs at the commit-msg stage.
 default_stages: [pre-commit]
 
 repos:
@@ -23,6 +36,21 @@ repos:
 
   - repo: local
     hooks:
+      # Block a Co-authored-by trailer for Claude in the commit message
+      # (feat-297). Git and GitHub read trailer names without regard to case
+      # ("Co-Authored-By", "Co-authored-by"), so the check ignores case.
+      # It checks only trailer lines: a line that starts with
+      # "co-authored-by:" followed by "claude". Other co-authors and other
+      # mentions (for example CLAUDE.md) are not blocked. pygrep fails the
+      # hook on any matching line. `stages: [commit-msg]` keeps it out of
+      # the file-hook run (`pre-commit run --all-files`).
+      - id: no-claude-co-author
+        name: no Co-authored-by trailer for Claude
+        language: pygrep
+        entry: '^\s*co-authored-by:\s*claude'
+        args: [--ignore-case]
+        stages: [commit-msg]
+
       - id: vulture
         name: vulture
         description: >-

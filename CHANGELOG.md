@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Commit messages must not carry a `Co-authored-by: Claude` trailer**
+  (feat-297-no-claude-co-author, GitHub issue #297).
+  - Local: a `commit-msg` pre-commit hook, `no-claude-co-author`, rejects
+    a commit message with a line matching `^\s*co-authored-by:\s*claude`
+    (case-insensitive); other co-authors and other mentions of the word
+    (`CLAUDE.md`, prose) pass. `.pre-commit-config.yaml` now declares
+    `default_install_hook_types: [pre-commit, pre-push, commit-msg]`;
+    existing clones re-run `uv run --frozen pre-commit install` once (from
+    the main checkout, since worktrees share `.git/hooks/`).
+  - `scripts/check-commit-messages.sh <revision range>` runs the
+    commit-msg hooks over the message of every commit in a range, names
+    each failing commit, prints a `checked: N, failed: M` summary and
+    exits 1 on any failure.
+  - CI: the new workflow "Commit messages"
+    (`.github/workflows/commit-messages.yml`) runs the script on every pull
+    request and on every push to `dev` and `main`, so the message of a
+    squash-merge commit is checked too. Existing history is not re-checked
+    or rewritten.
 - **Full-corpus `specmgr lint` on every push to `dev`**
   (feat-240-full-corpus-lint, GitHub issue #240): a schema or parser
   change that breaks a document nobody touched is now caught on the push
