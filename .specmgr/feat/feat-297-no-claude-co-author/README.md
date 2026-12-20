@@ -3,7 +3,7 @@ created: '2026-12-10T06:47:33.405Z'
 id: feat-297-no-claude-co-author
 status: progress
 type: feat
-updated: '2026-12-14T14:12:35.863Z'
+updated: '2026-12-20T14:02:27.231Z'
 version: 1.0.0
 ---
 
@@ -107,7 +107,7 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 
 #### Phase 130: Verification and rollout
 
-- [ ] Task 130.100: Run the full quality gate (ruff, vulture, pytest, pre-commit on all files).
+- [x] Task 130.100: Run the full quality gate (ruff, vulture, pytest, pre-commit on all files).
 - [ ] Task 130.110: Open the PR; confirm the new workflow passes on it (ACC-004) and that the squash-merge commit message holds no Claude trailer.
 - [ ] Task 130.120: Owner step after merge: re-run `uv run --frozen pre-commit install` in the main repository; verify ACC-002; optionally add the check to the `dev`/`main` ruleset as a required status.
 
@@ -120,6 +120,11 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20T14:02:27.231Z - Task 130.100 done: full gate; PR #257 trailers removed
+
+- Merged `origin/dev` again (`c2068c88`, feat-307 schema version; the plan still lints). Full gate green: `pre-commit run --all-files` (incl. `specmgr lint`, pytest), ruff, vulture; `scripts/check-commit-messages.sh origin/dev..HEAD` checked 6, failed 0.
+- PR #257 (`feat-250-c4-structurizr-skills`): the seven commits with a Claude trailer were rebuilt with `git commit-tree` (same trees, authors, committers and dates; only the trailer line and its blank separator removed), verified (tip tree identical, per-commit tree/identity equal, the check script 45 checked / 0 failed vs 7 failed before) and pushed with `--force-with-lease` (`c2309270` -> `a62d4577`). The local and the sys1 copies of the branch were fast-forwarded; no ref holds the old commits. The open question of the Phase 110 entry is closed without a `KNOWN` list.
 
 #### 2026-12-14T14:12:35.863Z - Phase 120 done: documentation; dev merged in
 
