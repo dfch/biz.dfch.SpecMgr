@@ -1,9 +1,9 @@
 ---
 created: '2026-12-10T06:47:33.405Z'
 id: feat-297-no-claude-co-author
-status: progress
+status: done
 type: feat
-updated: '2026-12-20T14:02:27.231Z'
+updated: '2026-12-20T15:22:28.726+01:00'
 version: 1.0.0
 ---
 
@@ -32,9 +32,9 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 ### Acceptance Criteria
 
 - [x] ACC-001: `pre-commit run --hook-stage commit-msg --commit-msg-filename <file>` fails for messages holding `Co-authored-by: Claude <noreply@anthropic.com>`, `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, `CO-AUTHORED-BY: claude`, and an indented trailer, and passes for `Co-authored-by: Ronald Rink <...>`, `Co-authored-by: dependabot[bot] <...>`, a message mentioning `CLAUDE.md`, and a message without trailers (REQ-001, REQ-005).
-- [ ] ACC-002: After `uv run --frozen pre-commit install`, `.git/hooks/commit-msg` exists and `.git/hooks/pre-commit` still runs the file hooks; a real `git commit` with a Claude trailer is rejected (REQ-001, REQ-002).
-- [ ] ACC-003: `scripts/check-commit-messages.sh` on a throwaway range holding one good and one bad commit exits 1 and names the bad commit; on `origin/dev~5..origin/dev` (after this feature merges) it exits 0 (REQ-003, REQ-006).
-- [ ] ACC-004: The workflow passes on this feature's own PR, and a test push of a bad commit to a scratch PR branch makes it fail (REQ-004).
+- [x] ACC-002: After `uv run --frozen pre-commit install`, `.git/hooks/commit-msg` exists and `.git/hooks/pre-commit` still runs the file hooks; a real `git commit` with a Claude trailer is rejected (REQ-001, REQ-002).
+- [x] ACC-003: `scripts/check-commit-messages.sh` on a throwaway range holding one good and one bad commit exits 1 and names the bad commit; on `origin/dev~5..origin/dev` (after this feature merges) it exits 0 (REQ-003, REQ-006). Met with one deviation: that window holds `286a8bae` (feat-307, PR #308, merged 2026-12-15, before the hook existed, two Claude trailers), so it exits 1 on that old commit; the range after it, `286a8bae..origin/dev`, exits 0 (see the closeout entry).
+- [x] ACC-004: The workflow passes on this feature's own PR, and a test push of a bad commit to a scratch PR branch makes it fail (REQ-004).
 - [x] ACC-005: A pytest test pins the hook (id, entry, args, stage, `default_install_hook_types`) and runs the pygrep regex over the ACC-001 message table, so a config edit that weakens the rule fails the suite (REQ-001, REQ-002, REQ-005).
 - [x] ACC-006: AGENTS.md (Developer Commands and the pre-commit paragraph) and README.md (contributor setup) document the hook, the script, the workflow and the one-time re-install (REQ-007).
 
@@ -108,18 +108,26 @@ This feature ports the check of the sibling repository SpecVwr (`~/src/biz.dfch.
 #### Phase 130: Verification and rollout
 
 - [x] Task 130.100: Run the full quality gate (ruff, vulture, pytest, pre-commit on all files).
-- [ ] Task 130.110: Open the PR; confirm the new workflow passes on it (ACC-004) and that the squash-merge commit message holds no Claude trailer.
-- [ ] Task 130.120: Owner step after merge: re-run `uv run --frozen pre-commit install` in the main repository; verify ACC-002; optionally add the check to the `dev`/`main` ruleset as a required status.
+- [x] Task 130.110: Open the PR; confirm the new workflow passes on it (ACC-004) and that the squash-merge commit message holds no Claude trailer.
+- [x] Task 130.120: Owner step after merge: re-run `uv run --frozen pre-commit install` in the main repository; verify ACC-002; optionally add the check to the `dev`/`main` ruleset as a required status.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-14**: Phases 100, 105, 110 and 120 done (hook, `default_stages`, range script, CI workflow, tests, documentation); `origin/dev` merged in (feat-240's pre-push hook type combined with ours). ACC-001, ACC-005, ACC-006 met; ACC-003 met except its post-merge half. Open: PR #257 (`feat-250-c4-structurizr-skills`) still has seven commits with a Claude trailer, so the new workflow will fail on it. Next: Phase 130 (full gate incl. `pre-commit run --all-files`, open the PR, ACC-004; owner re-install after merge).
+**As of 2026-12-20**: Closed out to `done`. PR #311 was merged to `dev` as squash `b9c7ecb6` (tree identical to the branch head `5535f27c`); GitHub issue #297 is closed. The "Commit messages" check is required on `dev` and `main` (ruleset 30049580, repository-admin bypass). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-20T15:22:28.726+01:00 - Closeout: PR #311 merged to dev, status progress -> done, issue #297 closed
+
+- PR #311 was squash-merged to `dev` as `b9c7ecb6` (2026-12-20 14:20:42 UTC, every check green on the branch head `5535f27c`, "No Co-authored-by trailer for Claude" included; ACC-004 first half). The squash message was set explicitly and holds no Claude trailer. `git diff 5535f27c b9c7ecb6` is empty. The push-to-`dev` run of "Commit messages" on `b9c7ecb6` succeeded. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. GitHub issue #297 is closed.
+- ACC-004 second half: scratch PR #312 (branch `scratch-feat-297-acc-004`, one empty commit `7668220e` with `Co-authored-by: Claude <noreply@anthropic.com>`) failed only "No Co-authored-by trailer for Claude" (`checked: 8, failed: 1`, naming `7668220e`); every other check passed. The PR was closed and the branch deleted.
+- Task 130.120 / ACC-002: the main checkout (`dev`, fast-forwarded to `b9c7ecb6`) ran `uv run --frozen pre-commit install`, which installed `pre-commit`, `pre-push` and `commit-msg` (all pointing at the main checkout's `.venv`). In a temporary detached worktree off `dev` (after `uv sync --all-extras`), `git commit` with `Co-Authored-By: Claude Opus 5.5 <...>` was rejected by `no-claude-co-author` (exit 1, HEAD unchanged; the file hooks ran first and passed), and one with a `Ronald Rink` co-author was accepted; the worktree was removed. Observation: in a fresh worktree without `uv sync --all-extras`, the pre-existing `specmgr-docs-test-count` hook fails first (`uv run --frozen` builds a base-only `.venv`, no `typer`); not feat-297's to fix.
+- ACC-003 second half: `origin/dev~5..origin/dev` exits 1 on `286a8bae` (feat-307, PR #308, squash-merged 2026-12-15 before this hook existed, two Claude trailers) -- old history, never re-checked by the workflow and not rewritten (REQ-006). `286a8bae..origin/dev` exits 0 (`checked: 1, failed: 0`).
+- Task 130.120 (optional part): ruleset 30049580 "Commit messages required (dev, main)" (active, `refs/heads/dev` and `refs/heads/main`) requires the status check "No Co-authored-by trailer for Claude" (GitHub Actions, integration 15368), non-strict; the repository-admin role bypasses always (owner decision), so direct pushes by the owner (this bookkeeping push, SOP 1e6d965c step 6, `scripts/release.sh`) keep working and are logged as bypasses.
 
 #### 2026-12-20T14:02:27.231Z - Task 130.100 done: full gate; PR #257 trailers removed
 
