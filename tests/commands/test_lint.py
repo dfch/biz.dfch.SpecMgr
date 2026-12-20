@@ -1800,7 +1800,7 @@ class TestCorpusSweepPlacementPins(unittest.TestCase):
         config = self._pre_commit()
 
         self.assertEqual(config["minimum_pre_commit_version"], "3.2.0")
-        self.assertEqual(config["default_install_hook_types"], ["pre-commit", "pre-push"])
+        self.assertEqual(config["default_install_hook_types"], ["pre-commit", "pre-push", "commit-msg"])
         self.assertEqual(config["default_stages"], ["pre-commit"])
 
     def test_corpus_sweep_hook_is_the_last_hook_with_its_shape(self):
@@ -1815,12 +1815,19 @@ class TestCorpusSweepPlacementPins(unittest.TestCase):
         self.assertTrue((_REPO_ROOT / "scripts" / "pre_push_dev_only.sh").is_file())
 
     def test_no_other_hook_declares_stages(self):
-        """REQ-009: every other hook runs at the ``default_stages`` (pre-commit) only."""
+        """REQ-009: every other hook runs at the ``default_stages`` (pre-commit) only.
+
+        The one other exception is feat-297's ``no-claude-co-author`` hook, which runs at
+        the ``commit-msg`` stage (pinned in ``tests/test_commit_msg_hook.py``).
+        """
         hooks = self._hooks()
         ids = [hook["id"] for hook in hooks]
 
         self.assertEqual(ids.count(_CORPUS_SWEEP_HOOK_ID), 1)
-        self.assertEqual([hook["id"] for hook in hooks if "stages" in hook], [_CORPUS_SWEEP_HOOK_ID])
+        self.assertEqual(
+            [hook["id"] for hook in hooks if "stages" in hook],
+            ["no-claude-co-author", _CORPUS_SWEEP_HOOK_ID],
+        )
 
 
 class TestLintSweepAllLanguages(_LintTestBase):

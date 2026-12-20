@@ -1,0 +1,60 @@
+# Server-side check of the commit messages (feat-297): the same commit-msg
+# hooks as the local hook (.pre-commit-config.yaml, `no-claude-co-author`),
+# run by scripts/check-commit-messages.sh on every commit of a pull request
+# and of each push to dev and main. The push check also covers the message
+# of a squash-merge commit, which the pull request check never sees.
+name: Commit messages
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-messages:
+    name: No Co-authored-by trailer for Claude
+    runs-on: ubuntu-latest
+    env:
+      # Opt-in to Node 24 to avoid Node 20 deprecation warnings (effective June 2026).
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+    - name: Checkout
+      # uses: actions/checkout@v5
+      uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+      with:
+        # The revision range needs the history of both ends.
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Install uv
+      # uses: astral-sh/setup-uv@v5 v5.2.1
+      uses: astral-sh/setup-uv@b5f58b2abc5763ade55e4e9d0fe52cd1ff7979ca
+      with:
+        enable-cache: true
+        python-version: "3.13.13"
+
+    - name: Install dependencies
+      # pre-commit is part of the locked `dev` extra (pyproject.toml); the
+      # script runs it with `uv run --frozen`.
+      run: uv sync --frozen --python 3.13.13 --extra dev
+
+    - name: Check the commit messages
+      # Event values go through env, never inline into the script.
+      env:
+        EVENT: ${{ github.event_name }}
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        BEFORE: ${{ github.event.before }}
+        AFTER: ${{ github.event.after }}
+      run: |
+        if [ "$EVENT" = "pull_request" ]; then
+          scripts/check-commit-messages.sh "$PR_BASE..$PR_HEAD"
+        elif [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+          # A new branch: check only the pushed commit.
+          scripts/check-commit-messages.sh "$AFTER^!"
+        else
+          scripts/check-commit-messages.sh "$BEFORE..$AFTER"
+        fi
