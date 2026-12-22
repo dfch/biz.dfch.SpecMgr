@@ -24,6 +24,7 @@ from pathlib import Path
 from unittest import mock
 
 from biz.dfch.specmgr.general.tools import _packaged_data
+from biz.dfch.specmgr.prb.prompts.update_prb import update_prb
 from biz.dfch.specmgr.req.prompts.update_req import update_req
 
 
@@ -187,6 +188,55 @@ class TestUpdateReqPrompt(unittest.TestCase):
             flat.index("Confirm the repair with a real `get_req(id)` call"),
             flat.index("returns any other `ParseFailureResult`"),
         )
+
+    def test_recovery_block_stop_rule(self):
+        """Inside the recovery-block slice (from the bold lead-in to the
+        "returns any other `ParseFailureResult`" paragraph), sub-step 4 ends
+        with the stop rule: a frontmatter defect other than one that names the
+        field `version`, or three `validate` calls returning `valid: false`,
+        ends the loop; nothing is written, and the document goes to the
+        `repair` prompt with the wording of the route for other parse
+        failures. The stop rule follows the sentence that sets or adds the
+        `version:` line and the `version`-hidden body-defect sentence
+        (feat-306-update-recovery-exit, REQ-001, ACC-001)."""
+        result = update_req("abc-123")
+        start = result.index("**Legacy `## Level` value recovery.**")
+        end = result.index("\nIf `get_req(id)` returns any other `ParseFailureResult`")
+        self.assertLess(start, end)
+        flat = " ".join(result[start:end].split())
+        stop_rule = (
+            "Stop the loop when `validate` reports a frontmatter defect other than one that names the field "
+            "`version` -- an `errors[].message` that names another frontmatter field, a YAML or "
+            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls "
+            "have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
+            "report the last error and its proposed fix to the user, and repair the document first with the "
+            '`repair` prompt (`type="req"`, `id=abc-123`), then start again with step 1.'
+        )
+        self.assertEqual(1, flat.count(stop_rule))
+        stop = flat.index(stop_rule)
+        self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
+        self.assertLess(flat.index("If `validate` then names the"), stop)
+        self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
+
+    def test_stop_rule_reads_the_same_in_update_req_and_update_prb(self):
+        """The stop-rule sentences of the two recovery blocks use the same
+        wording, adapted only for the domain name and the recovered field:
+        extracted from both rendered prompts, with those replaced by
+        placeholders and whitespace normalized, they are equal
+        (feat-306-update-recovery-exit, REQ-003, ACC-007)."""
+
+        def stop_rule(text: str, domain: str, field: str) -> str:
+            flat = " ".join(text.split())
+            start = flat.index("Stop the loop when `validate` reports")
+            end = flat.index("then start again with step 1.", start) + len("then start again with step 1.")
+            result = flat[start:end].replace(field, "<field>")
+            result = result.replace(f"get_{domain}", "get_<domain>").replace(f'type="{domain}"', 'type="<domain>"')
+            return result
+
+        req_rule = stop_rule(update_req("abc-123"), "req", "`## Level` value")
+        prb_rule = stop_rule(update_prb("abc-123"), "prb", "`problem_statement` field")
+        self.assertIn('type="<domain>"', req_rule)
+        self.assertEqual(req_rule, prb_rule)
 
     def test_no_change_history_wording_in_recovery_and_preamble(self):
         """The preamble and the recovery block state the present behavior

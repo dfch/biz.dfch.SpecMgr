@@ -25,6 +25,7 @@ confirming every required step from the feature README's Design Notes is
 actually present, in the right order.
 """
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -177,6 +178,46 @@ class TestUpdatePrbPrompt(unittest.TestCase):
             flat.index("Confirm the repair with a real `get_prb(id)` call"),
             flat.index("returns any other `ParseFailureResult`"),
         )
+
+    def test_recovery_block_stop_rule(self):
+        """Inside the recovery-block slice (from the bold lead-in to the
+        "returns any other `ParseFailureResult`" paragraph), sub-step 4 ends
+        with the stop rule: a frontmatter defect other than one that names the
+        field `version`, or three `validate` calls returning `valid: false`,
+        ends the loop; nothing is written, and the document goes to the
+        `repair` prompt with the wording of the route for other parse
+        failures. The stop rule follows the sentence that sets or adds the
+        `version:` line and the `version`-hidden body-defect sentence
+        (feat-306-update-recovery-exit, REQ-001, ACC-001)."""
+        result = update_prb("abc-123")
+        start = result.index("**Old-shape recovery.**")
+        end = result.index("\nIf `get_prb(id)` returns any other `ParseFailureResult`")
+        self.assertLess(start, end)
+        flat = " ".join(result[start:end].split())
+        stop_rule = (
+            "Stop the loop when `validate` reports a frontmatter defect other than one that names the field "
+            "`version` -- an `errors[].message` that names another frontmatter field, a YAML or "
+            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls "
+            "have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
+            "report the last error and its proposed fix to the user, and repair the document first with the "
+            '`repair` prompt (`type="prb"`, `id=abc-123`), then start again with step 1.'
+        )
+        self.assertEqual(1, flat.count(stop_rule))
+        stop = flat.index(stop_rule)
+        self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
+        self.assertLess(flat.index("If `validate` then names the"), stop)
+        self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
+
+    def test_no_change_history_wording_in_recovery_and_preamble(self):
+        """The preamble and step 1 (the recovery block included) state the
+        present behavior only: no `previously`, `now`, `instead of`,
+        `formerly`, or `used to be` (feat-306-update-recovery-exit,
+        ACC-003)."""
+        result = update_prb("abc-123")
+        text = result[: result.index("\n## 2. If no change was specified")].lower()
+        for pattern in (r"\bpreviously\b", r"\bnow\b", r"\binstead of\b", r"\bformerly\b", r"\bused to be\b"):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, text))
 
     def test_mentions_deriving_or_eliciting_lead_sentence_blanks(self):
         """The recovery flow must instruct deriving/confirming (or eliciting)

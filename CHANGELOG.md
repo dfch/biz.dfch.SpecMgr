@@ -180,6 +180,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   then a confirming `get_req(id)` (feat-273-req-update-prompt-preamble,
   GitHub issue #273).
 
+- The recovery blocks of the `update_req` and `update_prb` prompts have an
+  exit from their `validate(full=True)` dry-run loop: the agent stops when
+  `validate` reports a frontmatter defect other than one that names the
+  field `version`, or when three `validate` calls have returned
+  `valid: false`, writes nothing, reports the last error and its proposed
+  fix, and repairs the document first with the `repair` prompt, then starts
+  again with step 1 (feat-306-update-recovery-exit, GitHub issue #306).
+
 ## [0.40.0] - 2026-12-12
 
 ### Added

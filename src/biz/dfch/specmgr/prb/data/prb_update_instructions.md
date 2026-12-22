@@ -82,6 +82,14 @@ of sub-step 3):
    cut-off message. If `validate` then names the `problem_statement`
    field (the body defect the `version` error hid), do sub-steps 2 and 3
    for it in the same raw text before you call `validate` again.
+   Stop the loop when `validate` reports a frontmatter defect other than one
+   that names the field `version` -- an `errors[].message` that names another
+   frontmatter field, a YAML or frontmatter-delimiter error, or a line inside
+   the frontmatter block -- or when three `validate` calls have returned
+   `valid: false`, the calls spent on a `version` error included. Then write
+   nothing, report the last error and its proposed fix to the user, and repair
+   the document first with the `repair` prompt (`type="prb"`, `id=$id`), then
+   start again with step 1.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the
    existing document before writing and cannot repair one.

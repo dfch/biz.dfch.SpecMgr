@@ -33,14 +33,14 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test with the `version` exclusion, the limit of three `validate` calls returning `valid: false`, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
-- [ ] ACC-002: The existing `test_any_other_parse_failure_goes_to_the_repair_prompt` of both prompt tests passes unchanged (REQ-002).
-- [ ] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line of both instruction files wraps at 78 columns.
-- [ ] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests (`test_legacy_level_recovery_is_entered_on_a_version_error`, `test_old_shape_recovery_is_entered_on_a_version_error`) pass unchanged.
-- [ ] ACC-005: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #306 (REQ-005).
-- [ ] ACC-006: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks.
-- [ ] ACC-007: The stop-rule sentences added under REQ-001 read the same in both prompts (REQ-003): a test extracts them from both rendered prompts, replaces the domain name and the recovered field with placeholders, normalizes whitespace, and asserts the results are equal.
-- [ ] ACC-008: The module docstrings of `update_req.py`/`update_prb.py`, and their `@mcp.prompt` descriptions where they describe the recovery loop, name the stop rule instead of "until it is valid", and `docs/api/` is regenerated with `specmgr docs`.
+- [x] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test with the `version` exclusion, the limit of three `validate` calls returning `valid: false`, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
+- [x] ACC-002: The existing `test_any_other_parse_failure_goes_to_the_repair_prompt` of both prompt tests passes unchanged (REQ-002).
+- [x] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line of both instruction files wraps at 78 columns.
+- [x] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests (`test_legacy_level_recovery_is_entered_on_a_version_error`, `test_old_shape_recovery_is_entered_on_a_version_error`) pass unchanged.
+- [x] ACC-005: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #306 (REQ-005).
+- [x] ACC-006: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks.
+- [x] ACC-007: The stop-rule sentences added under REQ-001 read the same in both prompts (REQ-003): a test extracts them from both rendered prompts, replaces the domain name and the recovered field with placeholders, normalizes whitespace, and asserts the results are equal.
+- [x] ACC-008: The module docstrings of `update_req.py`/`update_prb.py`, and their `@mcp.prompt` descriptions where they describe the recovery loop, name the stop rule instead of "until it is valid", and `docs/api/` is regenerated with `specmgr docs`.
 
 ### Scope
 
@@ -81,22 +81,26 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 
 #### Phase 100: Recovery exit, parse-failure route, and tests
 
-- [ ] Task 100.100: Add the stop rule (REQ-001) to both recovery blocks.
+- [x] Task 100.100: Add the stop rule (REQ-001) to both recovery blocks.
 - [x] Task 100.110: Add the parse-failure route (REQ-002) to step 1 of both prompts. Done by FEAT feat-307-per-type-schema-version (PR #308); no change here.
-- [ ] Task 100.115: Update the module docstrings and, where they describe the loop, the `@mcp.prompt` descriptions of `update_req.py`/`update_prb.py`; regenerate `docs/api/` with `specmgr docs` (ACC-008).
-- [ ] Task 100.120: Extend both prompt tests (REQ-004, ACC-001..ACC-004, ACC-007): the stop rule in the recovery-block slice, a new change-history-word test in `tests/prb/prompts/test_update_prb.py`, and the same-wording test.
-- [ ] Task 100.130: Add the `CHANGELOG.md` entry (REQ-005, ACC-005).
-- [ ] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-006).
+- [x] Task 100.115: Update the module docstrings and, where they describe the loop, the `@mcp.prompt` descriptions of `update_req.py`/`update_prb.py`; regenerate `docs/api/` with `specmgr docs` (ACC-008).
+- [x] Task 100.120: Extend both prompt tests (REQ-004, ACC-001..ACC-004, ACC-007): the stop rule in the recovery-block slice, a new change-history-word test in `tests/prb/prompts/test_update_prb.py`, and the same-wording test.
+- [x] Task 100.130: Add the `CHANGELOG.md` entry (REQ-005, ACC-005).
+- [x] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-006).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Planned from the feat-273 review findings G1 and I3, refined, and revised after FEAT feat-307-per-type-schema-version, which closed I3; only G1 (the stop rule) remains. Implementation not started.
+**As of 2026-12-22**: Phase 100 implemented (uncommitted): the stop rule ends sub-step 4 of both recovery blocks, the module docstrings name it, both prompt tests pin it, the prb test gains the change-history-word test, a same-wording test compares both prompts, and `CHANGELOG.md` has the `Fixed` entry. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22T14:38:07.328Z - Phase 100 implemented
+
+Tasks 100.100, 100.115, 100.120, 100.130 and 100.140 done (100.110 was done by feat-307). The stop rule is the last paragraph of sub-step 4 in `req_update_instructions.md` and `prb_update_instructions.md` (identical except `type="req"`/`type="prb"`, wrapped at 78 columns). The module docstrings of `update_req.py`/`update_prb.py` name the stop rule in place of "until it is valid"; `docs/api/` regenerated. New tests: `test_recovery_block_stop_rule` in both prompt tests (ACC-001), `test_no_change_history_wording_in_recovery_and_preamble` in the prb test (ACC-003), `test_stop_rule_reads_the_same_in_update_req_and_update_prb` in the req test (ACC-007); no existing test changed (ACC-002, ACC-004). Gate: `ruff format --check` (2688 files already formatted), `ruff check` (All checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0), `pytest -n auto --cov=src --cov-report=` (8121 passed, 18 skipped), `specmgr docs` (only the two `update_req`/`update_prb` API pages changed), `specmgr mcp-docs` and `specmgr harness-bundle` (no diff), `specmgr lint` on this README (linted=1 failed=0).
 
 #### 2026-12-22T14:30:52.870Z - Plan revised after feat-307
 
@@ -113,6 +117,10 @@ Feature plan created for GitHub issue #306 from findings G1 and I3 of the FEAT f
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22T14:38:07.328Z - Phase 100 implementation details
+
+The `@mcp.prompt` descriptions of `update_req`/`update_prb` stay unchanged: they say "validating" but do not describe the recovery loop, so ACC-008 asks for no change there. The stop rule names no recovered field (it applies to any frontmatter defect and to any three failed calls), so the two prompts differ only in `type="req"`/`type="prb"`; the same-wording test still substitutes the recovered field for robustness. The 78-column rule of ACC-003 is applied to the added lines; lines that were longer before this feature (the `update_prb` derive-mapping and template lines in sub-step 2, and two lines in step 3 of both files) are left as they are.
 
 #### 2026-12-22T14:30:52.870Z - One repair route, the feat-307 wording
 

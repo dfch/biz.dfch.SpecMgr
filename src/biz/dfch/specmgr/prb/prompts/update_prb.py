@@ -50,9 +50,14 @@ answers and any existing non-template first paragraph (mirroring
 directly under the H1 when the lead paragraph is missing or replace the
 non-template first paragraph with it, with the frontmatter left
 byte-unchanged, dry-run the full raw text with the generic ``validate`` tool
-(``full=True``) until it is valid, write the file back with the host's own
-file-write tool (the generic ``update``/``edit`` tools cannot repair a
-document that fails to parse), confirm with ``get_prb(id)``, and only then
+(``full=True``), fixing the reported errors, and stop -- write nothing, report
+the last error with its proposed fix, and hand the document to the ``repair``
+prompt -- when ``validate`` reports a frontmatter defect other than one that
+names the field ``version`` or when three ``validate`` calls have returned
+``valid: false`` (feat-306-update-recovery-exit, GitHub issue #306); once it
+is valid, write the file back with the host's own file-write tool (the
+generic ``update``/``edit`` tools cannot repair a document that fails to
+parse), confirm with ``get_prb(id)``, and only then
 proceed with whatever change was originally requested.
 
 This prompt only ever *narrates* a 9-step revision flow (reading current
