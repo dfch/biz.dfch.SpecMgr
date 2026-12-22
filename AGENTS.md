@@ -1856,6 +1856,8 @@ scripts/check-commit-messages.sh origin/dev..HEAD                     # check co
 uv run --frozen ruff format --check && uv run --frozen ruff check      # lint (enforced)
 uv run --frozen pylint $(git ls-files '*.py')                          # lint (advisory only; CI runs it with `|| true`)
 uv run --frozen vulture src/ whitelist.py --min-confidence 60          # dead-code check (enforced)
+uv run --frozen reuse lint                                             # license and copyright of every file, REUSE.toml (enforced, feat-318)
+uv run --frozen --all-extras python scripts/check_notice.py            # NOTICE lists the direct runtime dependencies (enforced, feat-318)
 uv run --frozen pytest -n auto --cov=src --cov-report=                # tests (parallel, pytest-xdist)
 scripts/release.sh help                                            # staged release automation (SOP 98537416; README "Make a Release")
 uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <host>   # pre-release agent acceptance test in a container (repository-only, manual; evals/agent-test/README.md, feat-277)
@@ -1939,6 +1941,36 @@ canonical pointer. The same holds for `.git/hooks/pre-push`, which carries the
 same pointer: a stale one breaks every push, to any branch, until the reinstall
 from the main checkout; `git push --no-verify` is the emergency bypass. The same
 holds for `.git/hooks/commit-msg` (a stale pointer breaks every commit).
+
+Three pre-commit-stage hooks directly after `no-claude-co-author` keep the
+license information complete (feat-318-reuse, GitHub issue #318, DEC
+c7fd27ef-9d7c-4416-a3b8-08718c507a3c): `reuse-lint-file` runs `reuse
+lint-file` over the staged files (`pass_filenames: true`), so every staged
+file needs license and copyright information, from its own SPDX header or
+from an annotation in the hand-written `REUSE.toml`, and an untracked
+scratch file never blocks a commit; `reuse-lint` runs the full `reuse lint`
+when `REUSE.toml` or `LICENSES/` change, and it reads the working tree, so an
+untracked file without license information fails it (remove or ignore that
+file, or annotate it); `check-notice` runs `scripts/check_notice.py` (with
+`--all-extras`) when `pyproject.toml`, `uv.lock`, `NOTICE` or the script
+change: `NOTICE` must have exactly one entry per direct runtime dependency
+(the package's own entry in `uv.lock`: the base dependencies plus the
+`cli`/`mcp`/`similarity` extras, direct only) whose `License:` equals the
+license the installed package declares (`License-Expression`, else a plain
+SPDX `License`, else one mapped classifier). `reuse` is pinned in the `test`
+extra. pre-commit never passes deleted files to a hook, so a commit that
+only deletes a license text or `NOTICE` runs neither `reuse-lint` nor
+`check-notice` (and `always_run` is no option for `reuse-lint`: untracked
+files would then block every commit); CI's full checks are the authority
+there. `REUSE.toml` annotates the project's own files with `precedence =
+"override"` (many of them quote tags or copyright lines that are not theirs:
+session transcripts, eval results, `NOTICE`, the ISO/IEC 25010 paraphrase),
+the Python sources with `aggregate`, and the third-party content last (the
+Code of Conduct CC-BY-4.0, the adapted Structurizr text MIT, the harness
+bundle `AGPL-3.0-or-later AND MIT`); a new top-level file or directory needs
+an annotation. **Never run `reuse annotate` on `docs/` or `.specmgr/`**: it
+writes a comment into the file, before the frontmatter or the H1, and the
+specmgr document no longer parses.
 
 At the commit-msg stage exactly one hook runs, the first hook of the local
 repo block, `no-claude-co-author` (feat-297-no-claude-co-author, GitHub issue
@@ -2317,9 +2349,24 @@ extras onto every consumer of the base library.
   the generated-documentation drift checks (`specmgr docs`, `specmgr
   mcp-docs`, `specmgr schema`, `specmgr harness-bundle`) run **only on Python
   3.13** (pinned, since different Python versions generate different
-  docstring formatting in the API docs).
+  docstring formatting in the API docs). Also before the tests (feat-318):
+  on Python 3.13 the full `reuse lint` over the clean checkout and the
+  `scripts/check_notice.py` check, and on Python 3.11 and 3.13 the `reuse
+  spdx` command of `publish.yml` (whose release job runs 3.11) as a smoke
+  step writing to a temporary file (keep the two commands identical).
+  `reuse` needs the system `libmagic` (through `python-magic`), present on
+  the Ubuntu runners.
 - `.github/workflows/publish.yml` exists and has shipped `v0.1.0`, `v0.2.0`,
   `v0.2.1` to PyPI/the MCP Registry, triggered on `v*` tags.
+- The `create-github-release` job of `publish.yml` generates the SPDX listing
+  `dist/biz-dfch-specmgr-<version>.spdx` with `reuse spdx` after `uv build`, so
+  the release upload attaches it next to the sdist and the wheel (never
+  committed: `*.spdx` is in `.gitignore`). `scripts/release.sh` runs `reuse
+  lint` and `scripts/check_notice.py` in `precheck` (SOP 98537416 Step 2
+  (e1)/(e2); `reuse lint` reads the working tree, so an untracked file
+  without license information stops `precheck` too, with the end of the
+  `reuse` output shown), and `release-notes`/`status` require the `.spdx` asset.
+  `NOTICE` ships in the wheel and the sdist (`license-files`).
 - Version bumps: update `version` in `pyproject.toml` (single source) and
   move `CHANGELOG.md`'s `[Unreleased]` into a dated section, same commit.
 - Don't block on `gh pr checks --watch` for CI results -- duration is

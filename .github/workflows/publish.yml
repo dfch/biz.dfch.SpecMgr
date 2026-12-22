@@ -127,6 +127,16 @@ jobs:
     - name: Build sdist and wheel
       run: uv build
 
+    - name: Generate the SPDX listing (feat-318)
+      # Written next to the sdist and the wheel, so the upload below attaches
+      # it to the release; never committed (it changes on every run). The
+      # PyPI jobs build their own dist/ on their own runners and never see
+      # it. Keep the command identical to the smoke step in ci.yml.
+      # scripts/release.sh (release-notes, status) requires this asset.
+      run: |
+        VERSION=${{ github.ref_name }}
+        uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "dist/biz-dfch-specmgr-${VERSION#v}.spdx"
+
     - name: Create GitHub Release
       run: |
         VERSION=${{ github.ref_name }}
