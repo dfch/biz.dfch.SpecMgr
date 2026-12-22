@@ -15,22 +15,41 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-"""ACC-007: the stop rule and sub-step 4 of the req/prb recovery blocks read the same in both prompts (feat-306, REQ-003).
+"""ACC-007 and G2: the req/prb recovery blocks read the same, and their stop categories fit the real errors (feat-306).
 
-The test compares two domains' prompts, so it lives next to the other cross-domain workflow-text test
-(``test_schema_version_workflow_texts.py``) and not in one domain's prompt test.
+The same-wording tests compare two domains' prompts, so they live next to the other cross-domain workflow-text test
+(``test_schema_version_workflow_texts.py``) and not in one domain's prompt test. The real-error tests (Phase 130, in
+the style of feat-307's ``TestReqPrbRecoveryOnRealErrors``) break copies of the packaged examples and check that the
+conditions the prompts name match the errors ``get_<d>(id)`` and ``validate(full=True)`` really return.
 """
 
 from __future__ import annotations
 
+import importlib
+import re
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
+from biz.dfch.specmgr.general.models import ParseFailureResult
+from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
+from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.prb.prompts.update_prb import update_prb
 from biz.dfch.specmgr.req.prompts.update_req import update_req
 
 #: The first and the last words of the stop rule in sub-step 4 of both recovery blocks.
 _STOP_RULE_START = "Stop the loop when `validate` reports"
 _STOP_RULE_END = "then start again with step 1."
+
+#: The first and the last words of the entry-time stop, before sub-step 1 of both recovery blocks (Phase 130).
+_ENTRY_STOP_START = "error that enters this block also names"
+_ENTRY_STOP_END = "hand off as the end of sub-step 4 says."
+
+#: The first and the last words of the damaged-block guard in the sub-step 3 frontmatter rule (Phase 130).
+_DAMAGED_BLOCK_START = "Add that block only to a text without one:"
+_DAMAGED_BLOCK_END = "hand off as the end of sub-step 4 says."
 
 #: The first words of sub-step 4 and of sub-step 5 of both recovery blocks.
 _SUB_STEP_4_START = "4. Dry-run the repaired text with"
@@ -41,14 +60,39 @@ _SUB_STEP_5_START = "5. Write the `validate`-green text back"
 _BODY_DEFECT_START = "If `validate` then names the"
 _BODY_DEFECT_END = "before you call `validate` again."
 
+#: The signatures the prompts name, as they appear in the rendered prompts (Phase 130).
+_OTHER_FIELD_SIGNATURE = "`frontmatter block, field '<name>'`"
+_YAML_SIGNATURE = '`in "the frontmatter block"`'
+
+#: The same signatures as patterns over a real error text: a frontmatter field other than ``version``, the field
+#: ``version``, a YAML error, and the "missing or empty" ``version`` error.
+_OTHER_FIELD = re.compile(r"frontmatter block, field '(?!version')\w+'")
+_VERSION_FIELD = re.compile(r"frontmatter block, field 'version'")
+_YAML_ERROR = 'in "the frontmatter block"'
+_MISSING_OR_EMPTY = "version is mandatory and the frontmatter is missing or empty"
+
+_PROMPTS = {"req": update_req, "prb": update_prb}
+
+
+def _normalize(text: str, domain: str, field: str) -> str:
+    """``text`` with the domain name and the recovered field as placeholders."""
+    result = text.replace(field, "<field>")
+    result = result.replace(f"get_{domain}", "get_<domain>").replace(f'type="{domain}"', 'type="<domain>"')
+    return result
+
+
+def _sentence(text: str, first: str, last: str, domain: str, field: str) -> str:
+    """The whitespace-normalized text of ``text`` from ``first`` through ``last``, with placeholders."""
+    flat = " ".join(text.split())
+    start = flat.index(first)
+    end = flat.index(last, start) + len(last)
+    result = _normalize(flat[start:end], domain, field)
+    return result
+
 
 def _stop_rule(text: str, domain: str, field: str) -> str:
     """The whitespace-normalized stop rule of ``text``, with the domain name and the recovered field as placeholders."""
-    flat = " ".join(text.split())
-    start = flat.index(_STOP_RULE_START)
-    end = flat.index(_STOP_RULE_END, start) + len(_STOP_RULE_END)
-    result = flat[start:end].replace(field, "<field>")
-    result = result.replace(f"get_{domain}", "get_<domain>").replace(f'type="{domain}"', 'type="<domain>"')
+    result = _sentence(text, _STOP_RULE_START, _STOP_RULE_END, domain, field)
     return result
 
 
@@ -61,8 +105,7 @@ def _sub_step_4(text: str, domain: str, field: str) -> str:
     defect_start = result.index(_BODY_DEFECT_START)
     defect_end = result.index(_BODY_DEFECT_END, defect_start) + len(_BODY_DEFECT_END)
     result = result[:defect_start] + "<body-defect sentence>" + result[defect_end:]
-    result = result.replace(field, "<field>")
-    result = result.replace(f"get_{domain}", "get_<domain>").replace(f'type="{domain}"', 'type="<domain>"')
+    result = _normalize(result, domain, field)
     return result
 
 
@@ -75,29 +118,193 @@ class TestUpdateRecoveryStopRule(unittest.TestCase):
         extracted from both rendered prompts, with those replaced by
         placeholders and whitespace normalized, they are equal
         (feat-306-update-recovery-exit, REQ-003, ACC-007). The rule names
-        neither the recovered field nor `get_<domain>` today, so those two
+        neither the recovered field nor `get_<domain>`, so those two
         substitutions only guard against future drift; the `type="<domain>"`
-        and `get_<domain>` substitutions are the ones the rule needs (the
-        rule names the entering `get_<domain>(id)` error, Phase 120)."""
+        substitution is the one the rule needs."""
         req_rule = _stop_rule(update_req("abc-123"), "req", "`## Level` value")
         prb_rule = _stop_rule(update_prb("abc-123"), "prb", "`problem_statement` field")
         self.assertIn('type="<domain>"', req_rule)
-        self.assertIn("`get_<domain>(id)`", req_rule)
         self.assertEqual(req_rule, prb_rule)
+
+    def test_entry_stop_and_damaged_block_guard_read_the_same(self):
+        """The entry-time stop before sub-step 1 and the damaged-block guard
+        in the sub-step 3 frontmatter rule, which both sit outside sub-step 4,
+        read the same in both recovery blocks once the domain name is a
+        placeholder (feat-306-update-recovery-exit, REQ-003, Phase 130)."""
+        for first, last in ((_ENTRY_STOP_START, _ENTRY_STOP_END), (_DAMAGED_BLOCK_START, _DAMAGED_BLOCK_END)):
+            with self.subTest(first=first):
+                req_text = _sentence(update_req("abc-123"), first, last, "req", "`## Level` value")
+                prb_text = _sentence(update_prb("abc-123"), first, last, "prb", "`problem_statement` field")
+                self.assertEqual(req_text, prb_text)
+        req_entry = _sentence(
+            update_req("abc-123"),
+            "If the `get_req(id)` " + _ENTRY_STOP_START,
+            _ENTRY_STOP_END,
+            "req",
+            "`## Level` value",
+        )
+        self.assertIn("`get_<domain>(id)`", req_entry)
 
     def test_sub_step_4_reads_the_same_in_update_req_and_update_prb(self):
         """The whole of sub-step 4 -- the loop sentences, which name the stop
-        rule and apply to a `version` error or a body error only, and the
-        stop rule -- reads the same in both recovery blocks, once the domain
-        name and the recovered field are placeholders and the one sentence
-        that differs by design (what to do for the body defect the `version`
-        error hid) is normalized (feat-306-update-recovery-exit, REQ-003,
-        Phase 120)."""
+        rule and apply to a `version` error or a body error only, the guard
+        against deleting or moving lines above the H1, and the stop rule --
+        reads the same in both recovery blocks, once the domain name and the
+        recovered field are placeholders and the one sentence that differs
+        by design (what to do for the body defect the `version` error hid)
+        is normalized (feat-306-update-recovery-exit, REQ-003, Phase 120 and
+        Phase 130)."""
         req_step = _sub_step_4(update_req("abc-123"), "req", "`## Level` value")
         prb_step = _sub_step_4(update_prb("abc-123"), "prb", "`problem_statement` field")
         self.assertEqual(1, req_step.count("<body-defect sentence>"))
         self.assertIn("for a `version` error or a body error, apply the smallest fix", req_step)
+        self.assertIn("Never fix a body error by deleting or moving lines above the H1.", req_step)
         self.assertEqual(req_step, prb_step)
+
+
+def _example(doc_type: str) -> str:
+    """The packaged example of ``doc_type``, a valid document."""
+    result = read_packaged_text(doc_type, "example", "md")
+    assert "\nversion: 1.0.0\n" in result
+    return result
+
+
+def _frontmatter_end(text: str) -> int:
+    """The index just after the closing ``---`` line of the frontmatter block of ``text``."""
+    result = text.index("\n---\n", 4) + len("\n---\n")
+    return result
+
+
+def _with_status(text: str, status: str) -> str:
+    """``text`` with its frontmatter ``status`` value replaced by ``status`` (not quoted)."""
+    result = re.sub(r"^status: .*$", f"status: {status}", text, count=1, flags=re.M)
+    return result
+
+
+def _get_error(doc_type: str, text: str) -> str:
+    """The ``ParseFailureResult.error`` of ``get_<type>(id)`` for ``text`` stored under a temporary docs root."""
+    id_ = re.search(r"^id: (\S+)$", _example(doc_type), re.M).group(1)  # type: ignore[union-attr]
+    module = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools.get_{doc_type}")
+    cache = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools._cache")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / doc_type / "en" / id_[:2] / f"{id_}-stop-rule.md"
+        path.parent.mkdir(parents=True)
+        path.write_text(text, encoding="utf-8")
+        with mock.patch.dict("os.environ", {DOCS_DIR_ENV_VAR: tmp}):
+            getattr(cache, f"reset_{doc_type}_cache")()
+            try:
+                seen = getattr(module, f"get_{doc_type}")(id_)
+            finally:
+                getattr(cache, f"reset_{doc_type}_cache")()
+    assert isinstance(seen, ParseFailureResult), seen
+    result = seen.error
+    return result
+
+
+def _validate_message(doc_type: str, text: str) -> str:
+    """The first, capped ``errors[].message`` of ``validate(type=<type>, content=text, full=True)``."""
+    checked = validate(type=doc_type, content=text, full=True)
+    assert not checked.valid
+    result = checked.errors[0].message
+    return result
+
+
+class TestStopCategoriesOnRealErrors(unittest.TestCase):
+    """G2 (Phase 130): the conditions the recovery blocks name, checked against the errors the tools return.
+
+    Every frontmatter field error reads ``<d> frontmatter block, field '<f>' ...``; a YAML error reads ``... in "the
+    frontmatter block", line N`` and names no field; a missing or empty frontmatter, and one without its closing
+    ``---``, give the ``version is mandatory and the frontmatter is missing or empty`` error of the field ``version``.
+    """
+
+    def test_prompts_name_the_real_signatures(self):
+        for doc_type, prompt in _PROMPTS.items():
+            with self.subTest(doc_type=doc_type):
+                flat = " ".join(prompt("abc-123").split())
+                self.assertIn(_OTHER_FIELD_SIGNATURE, flat)
+                self.assertIn(_YAML_SIGNATURE, flat)
+                self.assertIn('the "missing or empty" one included, does not stop the loop', flat)
+
+    def test_version_only_error_does_not_stop_the_loop(self):
+        """A wrong ``version`` names only the field ``version``: no stop category applies."""
+        for doc_type in _PROMPTS:
+            with self.subTest(doc_type=doc_type):
+                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
+                    self.assertRegex(message, _VERSION_FIELD)
+                    self.assertNotRegex(message, _OTHER_FIELD)
+                    self.assertNotIn(_YAML_ERROR, message)
+
+    def test_version_plus_other_field_stops_at_entry(self):
+        """A wrong ``version`` and a wrong ``status``: the ``get_<d>(id)`` error names both fields, so it enters the
+        block and the entry-time stop applies; the capped ``validate`` message shows ``status`` first, so the
+        sub-step 4 stop category applies to it too."""
+        for doc_type in _PROMPTS:
+            with self.subTest(doc_type=doc_type):
+                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                text = _with_status(text, "bogus")
+                seen = _get_error(doc_type, text)
+                self.assertRegex(seen, _VERSION_FIELD)
+                self.assertRegex(seen, _OTHER_FIELD)
+                checked = _validate_message(doc_type, text)
+                self.assertRegex(checked, _OTHER_FIELD)
+                match = _OTHER_FIELD.search(checked)
+                version = _VERSION_FIELD.search(checked)
+                self.assertTrue(version is None or match.start() < version.start(), checked)  # type: ignore[union-attr]
+
+    def test_missing_closing_delimiter_meets_the_damaged_block_guard(self):
+        """A frontmatter without its closing ``---`` gives the "missing or empty" ``version`` error, while the raw text
+        starts with a ``---`` line and holds ``id:`` above the H1: the damaged-block guard applies. A new block added
+        on top leaves the old one in the body, and the body error that follows names no frontmatter field (the guard
+        against deleting or moving lines above the H1 in sub-step 4)."""
+        for doc_type in _PROMPTS:
+            with self.subTest(doc_type=doc_type):
+                text = _example(doc_type)
+                end = _frontmatter_end(text)
+                broken = text[: end - len("---\n")] + text[end:]
+                seen = _get_error(doc_type, broken)
+                self.assertRegex(seen, _VERSION_FIELD)
+                self.assertIn(_MISSING_OR_EMPTY, seen)
+                self.assertNotRegex(seen, _OTHER_FIELD)
+                above_h1 = broken[: broken.index("\n# ")]
+                self.assertTrue(broken.startswith("---\n"))
+                self.assertRegex(above_h1, re.compile(r"^id: ", re.M))
+                stacked = _validate_message(doc_type, "---\nversion: '1.0.0'\n---\n" + broken)
+                self.assertNotRegex(stacked, _OTHER_FIELD)
+                self.assertNotRegex(stacked, _VERSION_FIELD)
+                self.assertNotIn(_YAML_ERROR, stacked)
+
+    def test_missing_frontmatter_continues_with_a_new_block(self):
+        """A text without a frontmatter block gives the same "missing or empty" error, but neither starts with a
+        ``---`` line nor holds frontmatter keys above the H1: the guard does not apply, and the added block is
+        valid."""
+        for doc_type in _PROMPTS:
+            with self.subTest(doc_type=doc_type):
+                text = _example(doc_type)
+                body = text[_frontmatter_end(text) :].lstrip("\n")
+                seen = _get_error(doc_type, body)
+                self.assertIn(_MISSING_OR_EMPTY, seen)
+                self.assertNotRegex(seen, _OTHER_FIELD)
+                above_h1 = body[: body.index("# ")]
+                self.assertFalse(body.startswith("---"))
+                self.assertNotRegex(above_h1, re.compile(r"^(id|created|status): ", re.M))
+                self.assertTrue(validate(type=doc_type, content="---\nversion: '1.0.0'\n---\n" + body, full=True).valid)
+
+    def test_yaml_error_names_no_field(self):
+        """A YAML error never names the field ``version``, so ``get_<d>(id)`` sends it to the route for other parse
+        failures; one the agent makes in the ``version:`` line reaches ``validate`` during the loop, so the YAML
+        stop category is needed."""
+        for doc_type in _PROMPTS:
+            with self.subTest(doc_type=doc_type):
+                text = _with_status(_example(doc_type), "[unclosed")
+                for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
+                    self.assertIn(_YAML_ERROR, message)
+                    self.assertNotRegex(message, _VERSION_FIELD)
+                    self.assertNotRegex(message, _OTHER_FIELD)
+                own_edit = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: '1.0.0\n", 1)
+                message = _validate_message(doc_type, own_edit)
+                self.assertIn(_YAML_ERROR, message)
+                self.assertNotRegex(message, _VERSION_FIELD)
 
 
 if __name__ == "__main__":

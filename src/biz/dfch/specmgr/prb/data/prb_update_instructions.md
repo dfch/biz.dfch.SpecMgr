@@ -24,6 +24,10 @@ paragraph does not match the template) or names the field `version`
 is parsed before the body, so a document with both a wrong or missing
 `version` and an old-shape body reports only the `version` error first;
 the `problem_statement` error follows once the `version:` line is fixed.
+If the `get_prb(id)` error that enters this block also names a
+frontmatter field other than `version`
+(`frontmatter block, field '<name>'`), stop at once, without editing or
+calling `validate`, and hand off as the end of sub-step 4 says.
 For a `version` error, skip the lead-sentence work of sub-steps 2 and 3
 and set or add only the `version:` line (the frontmatter rule at the end
 of sub-step 3):
@@ -69,14 +73,20 @@ of sub-step 3):
    `version is mandatory` for a missing key), set the `version:` line to
    the expected value the error names, or add `version: '<expected>'` when
    the key is missing (when the error says the frontmatter is missing or
-   empty, add a `---` delimited frontmatter block that holds it).
+   empty, add a `---` delimited frontmatter block that holds it). Add that
+   block only to a text without one: if the raw text already starts with a
+   `---` line or holds frontmatter keys such as `id:`, `created:` or
+   `status:` above the H1, the frontmatter block is damaged, not missing --
+   stop at once, before any edit or `validate` call, and hand off as the
+   end of sub-step 4 says.
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
    just the body. While it returns `valid: false`, read the
    `errors[].message`; for a `version` error or a body error, apply the
    smallest fix and call `validate` again, until it returns
-   `valid: true` or the stop rule below applies.
+   `valid: true` or the stop rule below applies. Never fix a body error
+   by deleting or moving lines above the H1.
    The capped message can cut off later frontmatter errors (the `version`
    error and its expected value included): for a `version` error or a
    body error, fix the first reported error, call `validate` again, and
@@ -85,18 +95,19 @@ of sub-step 3):
    `problem_statement` field (the body defect the `version` error hid), do
    sub-steps 2 and 3 for it in the same raw text before you call `validate`
    again.
-   Stop the loop when `validate` reports a frontmatter defect that is not
-   a `version` error alone -- an `errors[].message` that names another
-   frontmatter field (with or without `version`), a YAML or
-   frontmatter-delimiter error, or a line inside the frontmatter block --
-   or when three `validate` calls in total have returned `valid: false`,
-   the calls spent on a `version` error included. The count starts again
-   with each pass through this block, for example after the restart at
-   step 1. If the `get_prb(id)` error that enters this block already
-   names another frontmatter field, or is a YAML or frontmatter-delimiter
-   error, stop at once, without a `validate` call. In each case, write
-   nothing, report the last error and its proposed fix to the user, and
-   repair the document first with the `repair` prompt
+   Stop the loop when `validate` reports an error that names a
+   frontmatter field other than `version`
+   (`frontmatter block, field '<name>'`), with or without `version`; a
+   YAML error (`in "the frontmatter block"`); or a body error whose fix
+   would delete or move lines above the H1. A `version` error alone, the
+   "missing or empty" one included, does not stop the loop. Stop it too
+   when three `validate` calls in total have returned `valid: false`, the
+   calls spent on a `version` error included. The count belongs to one
+   pass, one entry into this block from step 1: it starts again only when
+   step 1 enters this block again after the restart, and going back to an
+   earlier sub-step inside the loop does not start a new pass. In each
+   case, write nothing, report the last error and its proposed fix to the
+   user, and repair the document first with the `repair` prompt
    (`type="prb"`, `id=$id`), then start again with step 1.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the

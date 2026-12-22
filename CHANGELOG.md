@@ -181,14 +181,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub issue #273).
 
 - The recovery blocks of the `update_req` and `update_prb` prompts have an
-  exit from their `validate(full=True)` dry-run loop: the agent stops when
-  `validate` reports a frontmatter defect that is not a `version` error
-  alone, or when three `validate` calls in one pass through the block have
-  returned `valid: false` (at once, without a `validate` call, when the
-  error that enters the block already names another frontmatter field),
-  writes nothing, reports the last error and its proposed fix, and repairs
-  the document first with the `repair` prompt, then starts again with
-  step 1 (feat-306-update-recovery-exit, GitHub issue #306).
+  exit from their `validate(full=True)` dry-run loop. The agent stops at
+  once, before any edit, when the error that enters the block also names a
+  frontmatter field other than `version`, or when a "missing or empty"
+  frontmatter error comes with a raw text that already holds a damaged
+  frontmatter block. In the loop it stops when `validate` reports an error
+  that names a frontmatter field other than `version`, a YAML error, or a
+  body error whose fix would delete or move lines above the H1, or when
+  three `validate` calls in one pass through the block have returned
+  `valid: false`. On a stop it writes nothing, reports the last error and
+  its proposed fix, and repairs the document first with the `repair`
+  prompt, then starts again with step 1 (feat-306-update-recovery-exit,
+  GitHub issue #306).
 
 ## [0.40.0] - 2026-12-12
 
