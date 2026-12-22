@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **REUSE compliance, an SPDX listing on every release, and a checked
+  `NOTICE`** (feat-318-reuse, GitHub issue #318; DEC
+  c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
+  - `REUSE.toml` declares the license and copyright of every file without
+    a header of its own; no header is written into any document. `LICENSES/`
+    holds the AGPL-3.0-or-later, MIT and CC-BY-4.0 texts; the Code of Conduct
+    (CC-BY-4.0), the adapted Structurizr skill text (MIT) and the harness
+    bundle that contains it (AGPL-3.0-or-later AND MIT) carry their own
+    annotations. `reuse` 6.3.0 is in the `test` extra.
+  - Local: the pre-commit hooks `reuse-lint-file` (staged files),
+    `reuse-lint` (the full check when `REUSE.toml` or `LICENSES/` change)
+    and `check-notice`. CI ("Lint and Test"): the full `reuse lint`, the
+    `NOTICE` check, and the release's `reuse spdx` command as a smoke step.
+  - Release: the publication workflow attaches
+    `biz-dfch-specmgr-<version>.spdx` to the GitHub release;
+    `scripts/release.sh` runs `reuse lint` and `scripts/check_notice.py` in
+    `precheck`, and `release-notes`/`status` require the `.spdx` asset.
+  - `NOTICE` lists every direct runtime dependency, now including
+    `fastembed` (Apache-2.0, with its NOTICE text), and the third-party text
+    bundled in the package; it ships in the wheel and the sdist
+    (`license-files`). `scripts/check_notice.py` fails on a missing,
+    left-over or license-mismatched entry.
 - **Commit messages must not carry a `Co-authored-by: Claude` trailer**
   (feat-297-no-claude-co-author, GitHub issue #297).
   - Local: a `commit-msg` pre-commit hook, `no-claude-co-author`, rejects

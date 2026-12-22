@@ -491,9 +491,10 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
     the release-name behaviour: the notes are PATCHed only, the release name
     is never sent or compared)."""
 
-    def _notes_repo(self, body: str, name: str = "v0.9.9") -> Path:
+    def _notes_repo(self, body: str, name: str = "v0.9.9", spdx: bool = True) -> Path:
         """A fixture repo whose CHANGELOG.md carries a dated 0.9.9 section;
-        seed the fake release with `body`/`name` and two assets."""
+        seed the fake release with `body`/`name` and the sdist and wheel
+        assets, plus the SPDX listing unless `spdx` is False (feat-318)."""
         repo, _ = self.make_repo()
         (repo / "CHANGELOG.md").write_text(
             "# Changelog\n"
@@ -520,7 +521,8 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
                     "html_url": "https://example.com/release",
                     "name": name,
                     "body": body,
-                    "assets": [{"name": "pkg.tar.gz"}, {"name": "pkg.whl"}],
+                    "assets": [{"name": "pkg.tar.gz"}, {"name": "pkg.whl"}]
+                    + ([{"name": "pkg-0.9.9.spdx"}] if spdx else []),
                 }
             ),
         )
@@ -555,6 +557,43 @@ class ReleaseShReleaseNotesTestCase(ReleaseShGateTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("already set — nothing to do", result.stdout)
         self.assertEqual(self._patch_calls(), [])
+
+    def test_release_notes_dies_without_spdx_asset(self) -> None:
+        """feat-318 (REQ-011): a release with the sdist and the wheel but no
+        SPDX listing is incomplete; the stage dies before any PATCH."""
+        repo = self._notes_repo(body="", spdx=False)
+        result = self.run_release("stage_release_notes 0.9.9", git_repo=repo)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected sdist + wheel + SPDX listing (.spdx)", result.stderr)
+        self.assertEqual(self._patch_calls(), [])
+
+    def test_status_reports_missing_spdx_asset(self) -> None:
+        """feat-318 (REQ-011): `status` flags a release without the SPDX
+        listing, and does not flag one with it."""
+        repo = self._notes_repo(body="", spdx=False)
+        (repo / "pyproject.toml").write_text('[project]\nname = "pkg"\nversion = "0.9.9"\n')
+        _git(["add", "."], repo)
+        _git(["-c", "user.email=test@test", "-c", "user.name=test", "commit", "-m", "c3"], repo)
+        result = self.run_release("stage_status 0.9.9", git_repo=repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("SPDX listing (.spdx) MISSING", result.stdout)
+
+        self.write_state(
+            "release.json",
+            json.dumps(
+                {
+                    "id": 123,
+                    "html_url": "https://example.com/release",
+                    "name": "v0.9.9",
+                    "body": "",
+                    "assets": [{"name": "pkg.tar.gz"}, {"name": "pkg.whl"}, {"name": "pkg-0.9.9.spdx"}],
+                }
+            ),
+        )
+        result = self.run_release("stage_status 0.9.9", git_repo=repo)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("MISSING", result.stdout)
 
     def test_release_notes_rejects_second_positional(self) -> None:
         """A name-text positional is no longer accepted: the generic
@@ -689,6 +728,45 @@ class ReleaseShCloseoutGateTestCase(ReleaseShGateTestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("precheck: all checks passed for v0.9.9", result.stdout)
+
+    def test_precheck_dies_when_reuse_lint_fails(self) -> None:
+        """feat-318 (REQ-011): a tree that is not REUSE compliant stops the
+        precheck (the fake `uv` fails `uv run --frozen reuse lint` only)."""
+        uv = self.shim_dir / "uv"
+        uv.write_text(
+            "#!/usr/bin/env bash\n"
+            'if [ "$*" = "run --frozen reuse lint" ]; then echo "zz-marker: no license identifier"; exit 1; fi\n'
+            "exit 0\n"
+        )
+        os.chmod(uv, 0o755)
+        repo, shas = self.make_release_repo([])
+        self.write_pulls_closed()
+        self.write_green_ci(shas["head"])
+
+        result = self.run_release("stage_precheck 0.9.9", git_repo=repo)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("reuse lint failed", result.stderr)
+        # The end of the reuse output is shown (second review, I2).
+        self.assertIn("zz-marker: no license identifier", result.stderr)
+        self.assertNotIn("precheck: all checks passed", result.stdout)
+
+    def test_precheck_dies_when_notice_check_fails(self) -> None:
+        """feat-318 (ACC-009): a NOTICE that does not match the direct runtime
+        dependencies stops the precheck (the fake `uv` fails the
+        `scripts/check_notice.py` run only)."""
+        uv = self.shim_dir / "uv"
+        uv.write_text('#!/usr/bin/env bash\ncase "$*" in *scripts/check_notice.py*) exit 1 ;; esac\nexit 0\n')
+        os.chmod(uv, 0o755)
+        repo, shas = self.make_release_repo([])
+        self.write_pulls_closed()
+        self.write_green_ci(shas["head"])
+
+        result = self.run_release("stage_precheck 0.9.9", git_repo=repo)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("NOTICE does not match the direct runtime dependencies", result.stderr)
+        self.assertNotIn("precheck: all checks passed", result.stdout)
 
     def test_precheck_gate_passes_for_plan_only_feat(self) -> None:
         """ACC-002 (I5, review finding): a plan-only feat (no merged PR for

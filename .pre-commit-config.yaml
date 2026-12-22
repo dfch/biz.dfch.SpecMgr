@@ -51,6 +51,47 @@ repos:
         args: [--ignore-case]
         stages: [commit-msg]
 
+      # REUSE compliance of the staged files (feat-318): every staged file
+      # needs license and copyright information, from its own SPDX header or
+      # from REUSE.toml. `lint-file` checks only the files pre-commit passes,
+      # so an untracked scratch file never blocks a commit; the full
+      # `reuse lint` over the whole checkout is CI's ("Lint and Test").
+      # Never run `reuse annotate` on docs/ or .specmgr/: a header breaks a
+      # specmgr document.
+      - id: reuse-lint-file
+        name: reuse lint-file (staged files)
+        entry: uv run --frozen reuse lint-file
+        language: system
+        pass_filenames: true
+        require_serial: true
+
+      # The full `reuse lint` when the rules or the license texts change
+      # (an unused or missing license text, a malformed REUSE.toml). It reads
+      # the working tree, so an untracked file without license information
+      # fails it too: remove or ignore that file, or annotate it. pre-commit
+      # never passes deleted files to a hook, so a commit that only deletes a
+      # license text runs neither reuse hook; CI's full `reuse lint` catches it.
+      - id: reuse-lint
+        name: reuse lint (REUSE.toml or LICENSES/ changed)
+        entry: uv run --frozen reuse lint
+        language: system
+        pass_filenames: false
+        files: ^(REUSE\.toml|LICENSES/.*)$
+
+      # NOTICE matches the direct runtime dependencies (feat-318): every
+      # dependency of the package and its cli/mcp/similarity extras in uv.lock
+      # has one NOTICE entry with the license the installed package declares,
+      # and no entry is left over. --all-extras: the metadata of every
+      # package in scope must be installed. A commit that only deletes NOTICE
+      # does not run this hook (pre-commit never passes deleted files); CI's
+      # NOTICE check catches it.
+      - id: check-notice
+        name: NOTICE lists the direct runtime dependencies
+        entry: uv run --frozen --all-extras python scripts/check_notice.py
+        language: system
+        pass_filenames: false
+        files: ^(pyproject\.toml|uv\.lock|NOTICE|scripts/check_notice\.py)$
+
       - id: vulture
         name: vulture
         description: >-

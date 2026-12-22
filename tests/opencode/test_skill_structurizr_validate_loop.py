@@ -201,7 +201,9 @@ _GOTCHAS_PHRASES: tuple[str, ...] = (
 _NOTICE_PHRASES: tuple[str, ...] = (
     "passionsplay/structurizr-skill",
     "5e45154e1c266e0517d456855b415ba770412f16",
+    # REUSE-IgnoreStart -- quoted copyright text, not this file's (feat-318)
     "Copyright (c) 2026 Benjamin Turner",
+    # REUSE-IgnoreEnd
     "MIT License",
     "Permission is hereby granted, free of charge, to any person obtaining a copy",
     'THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,',
@@ -441,7 +443,9 @@ class TestNoticeAndSourceMap(unittest.TestCase):
 
         for phrase in _NOTICE_PHRASES:
             self.assertIn(phrase, notice, phrase)
+        # REUSE-IgnoreStart -- quoted copyright text, not this file's (feat-318)
         self.assertEqual(notice.count("Copyright (c) 2026 Benjamin Turner"), 2)
+        # REUSE-IgnoreEnd
 
     def test_notice_maps_exactly_the_two_adapted_files(self):
         notice = _read_text(_NOTICE_PATH)
