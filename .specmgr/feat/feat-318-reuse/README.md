@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T18:53:33.214+01:00'
+updated: '2026-12-22T18:55:19.067+01:00'
 version: 1.0.0
 ---
 
@@ -34,7 +34,7 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 
 - [x] ACC-001: `uv run --frozen reuse lint` exits 0 in a clean checkout of the feature branch, and `REUSE.toml`, `LICENSES/AGPL-3.0-or-later.txt`, `LICENSES/MIT.txt` and `LICENSES/CC-BY-4.0.txt` exist.
 - [x] ACC-002: `reuse` is listed in the `test` extra, `uv.lock` pins it, `pyproject.toml` has no `[dependency-groups]` table, and `uv run --frozen reuse --version` reports the pinned version.
-- [ ] ACC-003: A commit that stages a file outside every annotation and without an SPDX header is rejected by the pre-commit hook, and covering the file makes it pass; an untracked, uncovered file in the working tree does not block a commit of other files.
+- [x] ACC-003: A commit that stages a file outside every annotation and without an SPDX header is rejected by the pre-commit hook, and covering the file makes it pass; an untracked, uncovered file in the working tree does not block a commit of other files.
 - [ ] ACC-004: The CI `reuse lint` step fails on a throwaway draft pull request that adds an uncovered file, and passes on the feature PR and on the push to `dev` after the merge.
 - [ ] ACC-005: The CI smoke step runs the exact `reuse spdx` command of `publish.yml` and succeeds on the feature PR, and its output lists every tracked file with its license; `git status` shows no `.spdx` file after it, and neither the wheel nor the sdist from `uv build` contains one.
 - [ ] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
@@ -80,7 +80,7 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 
 `override` on the project's own files is needed because many of them quote tags or copyright lines that are not their own: the session transcripts (`.specmgr/feat/*/session-*.md`) quote the Python headers, two of them in a JSON-escaped form that `reuse` reads as an invalid expression; prose that names the SPDX tag followed by a colon (this plan's own Design Notes were read as an invalid expression); `NOTICE` holds the dependencies' copyright lines; the ISO/IEC 25010 paraphrase holds an ISO/IEC copyright line; the eval results quote the MIT upstream skills. With `override`, `reuse` ignores what is inside these files and applies the annotation; no file is edited (REQ-006).
 
-Pre-commit runs on the staged files only, like the `specmgr lint` hook: the hook uses `reuse lint-file` with `pass_filenames: true` when the pinned `reuse` version has it, so an untracked scratch file (session transcripts, handoff notes) never blocks a commit; a change to `REUSE.toml` or `LICENSES/` additionally runs the full `reuse lint` (a second hook scoped to those paths). If the pinned version has no `lint-file`, the hook runs the full `reuse lint` and the untracked-file behaviour is documented in AGENTS.md (Task 110.100 decides and records it). The full check over the whole tree is CI's, which runs in a clean checkout and is authoritative. The hook is a local hook (`uv run --frozen ...`) rather than the upstream `fsfe/reuse-tool` hook, so the version comes from `uv.lock` (REQ-002); it is placed after `no-claude-co-author` (the first hook of the local block) and before the `pytest` hook. No test pins the hook order or list (`tests/test_commit_msg_hook.py` looks hooks up by id; `TestLintNoSweepOnCommitPath` only bans `specmgr lint --all` outside its two places). Task 110.100 measures the run time of both forms and records it here.
+Pre-commit runs on the staged files only, like the `specmgr lint` hook: the hook `reuse-lint-file` runs `reuse lint-file` (present in 6.3.0) with `pass_filenames: true`, so an untracked scratch file (session transcripts, handoff notes) never blocks a commit; a change to `REUSE.toml` or `LICENSES/` additionally runs the full `reuse lint` (hook `reuse-lint`, scoped to those paths), which reads the working tree, so an untracked uncovered file fails it (documented in the hook comment and in AGENTS.md). Measured on 2026-12-22: the full `reuse lint` over the tree takes about 1 s, `lint-file` over 200 files under 1 s. The full check over the whole tree is CI's, which runs in a clean checkout and is authoritative. The hook is a local hook (`uv run --frozen ...`) rather than the upstream `fsfe/reuse-tool` hook, so the version comes from `uv.lock` (REQ-002); it is placed after `no-claude-co-author` (the first hook of the local block) and before the `pytest` hook. No test pins the hook order or list (`tests/test_commit_msg_hook.py` looks hooks up by id; `TestLintNoSweepOnCommitPath` only bans `specmgr lint --all` outside its two places).
 
 The SPDX listing command, used in `publish.yml` and in the CI smoke step: `uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o dist/biz-dfch-specmgr-${VERSION}.spdx` (the smoke step writes to a temporary file). Its output holds a creation timestamp, a fresh document namespace and a checksum per file, so it changes on every run and is never committed. The `create-github-release` job already has the checkout, Python, `uv` and `uv sync --frozen --all-extras` it needs; only the command is added, before `gh release create`, so the existing `gh release upload ${VERSION} dist/* --clobber` uploads it. The PyPI and TestPyPI jobs build their own `dist/` on their own runners, so the `.spdx` file can never reach PyPI. The release job runs after the PyPI upload, which cannot be undone: a failure of the command fails the job, which is re-run after the fix (`gh release create ... || true` and `--clobber` make it repeatable); `reuse lint` in the `release.sh` pre-release checks (REQ-011) and the CI smoke step make such a failure unlikely.
 
@@ -106,9 +106,9 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 #### Phase 110: Pre-commit hook
 
-- [ ] Task 110.100: Check whether the pinned `reuse` has `lint-file`; add the local hook(s) to `.pre-commit-config.yaml` after `no-claude-co-author` and before `pytest` as Design Notes describe; measure both forms on the tree and record the decision and the times in Design Notes and Decisions Made.
-- [ ] Task 110.110: No test pins the hook order or list (verified during planning); confirm the suite still passes.
-- [ ] Task 110.120: Verify ACC-003 with a throwaway commit of an uncovered file and with an untracked uncovered file, then remove both.
+- [x] Task 110.100: Check whether the pinned `reuse` has `lint-file`; add the local hook(s) to `.pre-commit-config.yaml` after `no-claude-co-author` and before `pytest` as Design Notes describe; measure both forms on the tree and record the decision and the times in Design Notes and Decisions Made.
+- [x] Task 110.110: No test pins the hook order or list (verified during planning); confirm the suite still passes.
+- [x] Task 110.120: Verify ACC-003 with a throwaway commit of an uncovered file and with an untracked uncovered file, then remove both.
 
 #### Phase 120: CI steps
 
@@ -140,11 +140,15 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Next: Phase 110 (pre-commit hook).
+**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phase 110 done: the `reuse-lint-file` and `reuse-lint` pre-commit hooks. Next: Phase 120 (CI steps).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 18:55:14.254+01:00 - Phase 110 done
+
+Two local hooks directly after `no-claude-co-author`: `reuse-lint-file` (`uv run --frozen reuse lint-file` over the staged files, `require_serial`) and `reuse-lint` (the full `reuse lint`, only when `REUSE.toml` or `LICENSES/` change). ACC-003 verified with `pre-commit run`: a staged uncovered file fails `reuse-lint-file` and passes once annotated; an untracked uncovered file does not affect it, but fails the full `reuse-lint` (documented). The 213 tests of the five test files that read `.pre-commit-config.yaml` pass unchanged.
 
 #### 2026-12-22 18:55:00.000+01:00 - Phase 100 done
 

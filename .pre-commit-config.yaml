@@ -51,6 +51,31 @@ repos:
         args: [--ignore-case]
         stages: [commit-msg]
 
+      # REUSE compliance of the staged files (feat-318): every staged file
+      # needs license and copyright information, from its own SPDX header or
+      # from REUSE.toml. `lint-file` checks only the files pre-commit passes,
+      # so an untracked scratch file never blocks a commit; the full
+      # `reuse lint` over the whole checkout is CI's ("Lint and Test").
+      # Never run `reuse annotate` on docs/ or .specmgr/: a header breaks a
+      # specmgr document.
+      - id: reuse-lint-file
+        name: reuse lint-file (staged files)
+        entry: uv run --frozen reuse lint-file
+        language: system
+        pass_filenames: true
+        require_serial: true
+
+      # The full `reuse lint` when the rules or the license texts change
+      # (an unused or missing license text, a malformed REUSE.toml). It reads
+      # the working tree, so an untracked file without license information
+      # fails it too: remove or ignore that file, or annotate it.
+      - id: reuse-lint
+        name: reuse lint (REUSE.toml or LICENSES/ changed)
+        entry: uv run --frozen reuse lint
+        language: system
+        pass_filenames: false
+        files: ^(REUSE\.toml|LICENSES/.*)$
+
       - id: vulture
         name: vulture
         description: >-
