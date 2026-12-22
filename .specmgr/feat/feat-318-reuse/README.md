@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T18:55:19.067+01:00'
+updated: '2026-12-22T18:55:52.295+01:00'
 version: 1.0.0
 ---
 
@@ -112,7 +112,7 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 #### Phase 120: CI steps
 
-- [ ] Task 120.100: Add a `reuse lint` step to "Lint and Test" in `.github/workflows/ci.yml`, one Python version, before the test step, and the `reuse spdx` smoke step with the command of Design Notes writing to a temporary file.
+- [x] Task 120.100: Add a `reuse lint` step to "Lint and Test" in `.github/workflows/ci.yml`, one Python version, before the test step, and the `reuse spdx` smoke step with the command of Design Notes writing to a temporary file.
 - [ ] Task 120.110: Verify ACC-004: open a throwaway draft PR from a scratch branch that adds an uncovered file, see the step fail, close the PR and delete the branch; see the step pass on the feature PR.
 
 #### Phase 130: SPDX listing in the release workflow

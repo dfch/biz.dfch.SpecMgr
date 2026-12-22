@@ -70,6 +70,30 @@ jobs:
       run: |
         uv run --frozen vulture src/ whitelist.py --min-confidence 60
 
+    - name: Check REUSE compliance (feat-318)
+      # The full check over the clean checkout, before any step writes a file;
+      # the authoritative half of the pre-commit hooks reuse-lint-file and
+      # reuse-lint (REUSE.toml, DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
+      if: matrix.python-version == '3.13'
+      run: |
+        uv run --frozen reuse lint || {
+          echo "::error::A file has no license or copyright information -- add it to REUSE.toml (never 'reuse annotate' on docs/ or .specmgr/; see AGENTS.md)."
+          exit 1
+        }
+
+    - name: Generate the SPDX listing as publish.yml does (feat-318)
+      # The command of the create-github-release job in publish.yml, written
+      # to a temporary file and discarded, so it cannot break unnoticed
+      # between releases. Keep the two commands identical.
+      if: matrix.python-version == '3.13'
+      run: |
+        out="$RUNNER_TEMP/biz-dfch-specmgr.spdx"
+        uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "$out"
+        grep -q '^FileName: ./README.md$' "$out" || {
+          echo "::error::The SPDX listing does not list ./README.md -- check the reuse spdx command."
+          exit 1
+        }
+
     - name: Run unit tests with coverage
       run: |
         uv run --frozen pytest -n auto --cov=src --cov-report=
