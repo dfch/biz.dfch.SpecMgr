@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T15:32:16.744+01:00'
 id: feat-306-update-recovery-exit
-status: planning
+status: review
 type: feat
-updated: '2026-12-22T15:30:52.864+01:00'
+updated: '2026-12-22T15:44:44.035+01:00'
 version: 1.0.0
 ---
 
