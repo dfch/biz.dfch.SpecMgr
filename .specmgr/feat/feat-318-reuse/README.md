@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T21:46:11.803+01:00'
+updated: '2026-12-22T22:23:47.682+01:00'
 version: 1.0.0
 ---
 
@@ -36,7 +36,7 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 - [x] ACC-002: `reuse` is listed in the `test` extra, `uv.lock` pins it, `pyproject.toml` has no `[dependency-groups]` table, and `uv run --frozen reuse --version` reports the pinned version.
 - [x] ACC-003: A commit that stages a file outside every annotation and without an SPDX header is rejected by the pre-commit hook, and covering the file makes it pass; an untracked, uncovered file in the working tree does not block a commit of other files.
 - [ ] ACC-004: The CI `reuse lint` step fails on a throwaway draft pull request that adds an uncovered file, and passes on the feature PR and on the push to `dev` after the merge.
-- [ ] ACC-005: The CI smoke step runs the exact `reuse spdx` command of `publish.yml` and succeeds on the feature PR, and its output lists every tracked file with its license; `git status` shows no `.spdx` file after it, and neither the wheel nor the sdist from `uv build` contains one.
+- [x] ACC-005: The CI smoke step runs the exact `reuse spdx` command of `publish.yml` and succeeds on the feature PR, and its output lists every tracked file with its license; `git status` shows no `.spdx` file after it, and neither the wheel nor the sdist from `uv build` contains one.
 - [x] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
 - [x] ACC-007: The documentation of REQ-007 describes the setup, including the `reuse` and `check-notice` hooks, the CI steps, the `.spdx` release asset, the `check_notice.py` and `reuse lint` pre-release checks, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`; the harness bundle is regenerated after the change to `.opencode/command/release.md`.
 - [x] ACC-008: The SPDX listing shows `AGPL-3.0-or-later` and the project copyright of REQ-001 for `AGENTS.md`, `README.md`, `CHANGELOG.md`, the coverage badge `docs/coverage.svg`, the packaged `src/biz/dfch/specmgr/svg/data/svg_example.svg` and the feature images under `.specmgr/feat/*/img/*.svg`, and none of these files contains an SPDX line.
@@ -113,12 +113,12 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 #### Phase 120: CI steps
 
 - [x] Task 120.100: Add a `reuse lint` step to "Lint and Test" in `.github/workflows/ci.yml`, one Python version, before the test step, and the `reuse spdx` smoke step with the command of Design Notes writing to a temporary file.
-- [ ] Task 120.110: Verify ACC-004: open a throwaway draft PR from a scratch branch that adds an uncovered file, see the step fail, close the PR and delete the branch; see the step pass on the feature PR.
+- [x] Task 120.110: Verify ACC-004: open a throwaway draft PR from a scratch branch that adds an uncovered file, see the step fail, close the PR and delete the branch; see the step pass on the feature PR.
 
 #### Phase 130: SPDX listing in the release workflow
 
 - [x] Task 130.100: In the `create-github-release` job of `publish.yml`, add the `reuse spdx` command of Design Notes before `gh release create`.
-- [ ] Task 130.110: Add `*.spdx` to `.gitignore`; verify ACC-005 (smoke step, `git status`, `uv build` contents).
+- [x] Task 130.110: Add `*.spdx` to `.gitignore`; verify ACC-005 (smoke step, `git status`, `uv build` contents).
 - [x] Task 130.120: In `scripts/release.sh`, add `reuse lint` to the pre-release checks and require the `.spdx` asset in `release-notes` (today `assets >= 2`, "expected sdist + wheel") and `status`; add tests to `tests/test_release_sh.py` (ACC-012).
 
 #### Phase 135: NOTICE and third-party licenses
@@ -140,11 +140,15 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 ### Current Status
 
-**As of 2026-12-22**: Every phase implemented on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`), reviewed by `feat-reviewer` and every finding fixed; `reuse lint` reports the project compliant (every file); nothing pushed yet. Open: Task 120.110 (ACC-004, the throwaway draft PR and the feature PR) and Task 130.110 (the CI half of ACC-005), which need the branch pushed, and Task 140.130 (close to `done` after the merge).
+**As of 2026-12-22**: Every phase implemented on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`), reviewed by `feat-reviewer` (two passes) and every finding fixed; `reuse lint` reports the project compliant (every file). PR #319 is open against `dev`, with every check green. ACC-004's negative case was verified with the throwaway draft PR #320 (closed). Open: the last part of ACC-004 (the step passes on the push to `dev` after the merge) and Task 140.130 (close to `done` after the merge).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 22:23:32.496+01:00 - PR #319 green; ACC-004 negative case and ACC-005 verified in CI
+
+PR #319 (`feat-318-reuse` into `dev`): every check passes. In "Lint and Test", `build (3.13)` ran "Check REUSE compliance", the `NOTICE` check and the SPDX smoke step, all successful; `build (3.11)` ran the SPDX smoke step successfully (the other two steps skipped by design); `build (3.12)` skipped all three by design. The throwaway draft PR #320 (base `feat-318-reuse`, one file `zz-acc004/uncovered.txt`, committed with only `reuse-lint-file` skipped) made "Check REUSE compliance" fail on `build (3.13)`, naming the file (job 158036999783); `build (3.11)`/`(3.12)` were cancelled by the matrix fail-fast. #320 is closed and its branch deleted on both sides. Tasks 120.110 and 130.110 and ACC-005 done; ACC-004 waits for the push to `dev` after the merge.
 
 #### 2026-12-22 21:45:55.646+01:00 - Second review findings fixed
 
