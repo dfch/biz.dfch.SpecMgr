@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T19:05:53.055+01:00'
+updated: '2026-12-22T19:13:00.934+01:00'
 version: 1.0.0
 ---
 
@@ -37,8 +37,8 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 - [x] ACC-003: A commit that stages a file outside every annotation and without an SPDX header is rejected by the pre-commit hook, and covering the file makes it pass; an untracked, uncovered file in the working tree does not block a commit of other files.
 - [ ] ACC-004: The CI `reuse lint` step fails on a throwaway draft pull request that adds an uncovered file, and passes on the feature PR and on the push to `dev` after the merge.
 - [ ] ACC-005: The CI smoke step runs the exact `reuse spdx` command of `publish.yml` and succeeds on the feature PR, and its output lists every tracked file with its license; `git status` shows no `.spdx` file after it, and neither the wheel nor the sdist from `uv build` contains one.
-- [ ] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
-- [ ] ACC-007: The documentation of REQ-007 describes the setup, including the `reuse` and `check-notice` hooks, the CI steps, the `.spdx` release asset, the `check_notice.py` and `reuse lint` pre-release checks, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`; the harness bundle is regenerated after the change to `.opencode/command/release.md`.
+- [x] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
+- [x] ACC-007: The documentation of REQ-007 describes the setup, including the `reuse` and `check-notice` hooks, the CI steps, the `.spdx` release asset, the `check_notice.py` and `reuse lint` pre-release checks, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`; the harness bundle is regenerated after the change to `.opencode/command/release.md`.
 - [x] ACC-008: The SPDX listing shows `AGPL-3.0-or-later` and the project copyright of REQ-001 for `AGENTS.md`, `README.md`, `CHANGELOG.md`, the coverage badge `docs/coverage.svg`, the packaged `src/biz/dfch/specmgr/svg/data/svg_example.svg` and the feature images under `.specmgr/feat/*/img/*.svg`, and none of these files contains an SPDX line.
 - [x] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; its tests show that a dependency without a `NOTICE` entry, an entry without a dependency in scope, an entry whose license differs from the declared one, and a dependency whose license cannot be determined each make it exit 1 with the package named; the pre-commit hook and the CI step run it; a test of `scripts/release.sh` with a `uv` stub that fails the check shows the pre-release checks stop.
 - [x] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, one entry per distribution in the format of Design Notes, plus the bundled third-party content section; the wheel and the sdist from `uv build` contain `NOTICE`.
@@ -131,20 +131,24 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 #### Phase 140: Documentation and closeout
 
-- [ ] Task 140.100: Update AGENTS.md: the `reuse` and `check_notice.py` commands in Developer Commands; the hooks in the pre-commit section (including the hook-position wording "every hook except the first and the last one", and the untracked-file behaviour if the full-lint form was chosen); the CI steps and the `.spdx` release asset in CI / Release; the rule never to run `reuse annotate` on `docs/` or `.specmgr/`.
-- [ ] Task 140.110: Update README (contributor setup, "Make a Release") and the CHANGELOG `[Unreleased]` section.
-- [ ] Task 140.120: Update the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a: Step 2 (the `check_notice.py` and `reuse lint` checks as new sub-items), Step 8 (the job attaches the `.spdx` file), Step 9 (the `.spdx` asset), Informed (the artifacts), plus an Updates entry; update `.opencode/command/release.md` ("six standing checks") to match and regenerate the harness bundle (`uv run --frozen specmgr harness-bundle`).
+- [x] Task 140.100: Update AGENTS.md: the `reuse` and `check_notice.py` commands in Developer Commands; the hooks in the pre-commit section (including the hook-position wording "every hook except the first and the last one", and the untracked-file behaviour if the full-lint form was chosen); the CI steps and the `.spdx` release asset in CI / Release; the rule never to run `reuse annotate` on `docs/` or `.specmgr/`.
+- [x] Task 140.110: Update README (contributor setup, "Make a Release") and the CHANGELOG `[Unreleased]` section.
+- [x] Task 140.120: Update the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a: Step 2 (the `check_notice.py` and `reuse lint` checks as new sub-items), Step 8 (the job attaches the `.spdx` file), Step 9 (the `.spdx` asset), Informed (the artifacts), plus an Updates entry; update `.opencode/command/release.md` ("six standing checks") to match and regenerate the harness bundle (`uv run --frozen specmgr harness-bundle`).
 - [ ] Task 140.130: Verify ACC-006 and ACC-007; after the merge, close the plan to `done` per the post-merge SOP 1e6d965c. The first release after the merge is checked by `release.sh` itself (REQ-011), so this plan does not stay open for it.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phases 100, 110, 130 and 135 done, Phase 120 implemented (its verification, Task 120.110, and the CI half of ACC-005 need the branch pushed). Next: Phase 140 (documentation).
+**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Every phase implemented and committed locally. Open: Task 120.110 (ACC-004, the throwaway draft PR and the feature PR) and Task 130.110 (the CI half of ACC-005), which need the branch pushed, and Task 140.130 (close to `done` after the merge).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 19:12:47.360+01:00 - Phase 140 documentation done
+
+AGENTS.md: the `reuse lint` and `check_notice.py` commands, a paragraph on the three hooks and `REUSE.toml` (including the untracked-file behaviour of `reuse-lint` and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`), the CI steps, and the release asset and pre-release checks under CI / Release. README: the hooks under "Install pre-commit hooks", the two commands under "Run linters", the release checks and the `.spdx` asset under "Make a Release", and the REUSE/`NOTICE` paragraph under "License". CHANGELOG `[Unreleased]` entry. Release SOP: Step 2 sub-items (e1) `reuse lint` and (e2) `check_notice.py` (lettered so the cited (f)–(h) stay unchanged) with their manual fallback, Step 8 and Step 9 (the `.spdx` asset), Informed, and an Updates entry. `.opencode/command/release.md` updated and the harness bundle regenerated. ACC-006 and ACC-007 verified; `reuse lint` still compliant.
 
 #### 2026-12-22 19:05:36.432+01:00 - Phase 135 done
 
