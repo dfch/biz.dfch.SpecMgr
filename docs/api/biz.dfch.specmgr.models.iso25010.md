@@ -851,7 +851,7 @@ Parameters
 names:
     The 9-item list of main characteristic names (in order).
 comment:
-    Copyright notice.
+    The copyright notice.
 characteristics:
     The 9 main characteristics.
 

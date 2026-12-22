@@ -95,7 +95,15 @@ def _metadata(**fields: str | list[str]) -> Message:
 
 def _notice(*entries: str, bundled: str = "") -> str:
     """Build a NOTICE text: a header block, then one block per entry, then the bundled section."""
-    result = "Project\n" + _SAMPLE_COPYRIGHT + "\n\n" + _SEP + "\nTHIRD-PARTY NOTICES\n" + _SEP + "\n\nIntro.\n"
+    result = (
+        "Project\n"
+        + _SAMPLE_COPYRIGHT
+        + "\n\n"
+        + _SEP
+        + "\nTHIRD-PARTY NOTICES\n"
+        + _SEP
+        + "\n\nThis project depends on the following libraries.\n"
+    )
     for entry in entries:
         result += "\n" + _SEP + "\n" + entry + "\n"
     if bundled:
@@ -169,6 +177,39 @@ class TestParseNotice(unittest.TestCase):
 
         self.assertEqual([(e.name, e.license) for e in entries], [("pydantic", "MIT")])
 
+    def test_three_copyright_lines_keep_the_license_line(self) -> None:
+        """I1 (second review): the header ends at the first blank line, so
+        any number of copyright lines keeps `License:` inside it."""
+        entry = (
+            "python-dotenv\n"
+            + "\n".join([_SAMPLE_COPYRIGHT] * 3)
+            + "\nLicense: BSD-3-Clause\nhttps://example.com\n\nLicense text.\n"
+        )
+
+        entries, errors = self.sut.parse_notice(_notice(entry))
+
+        self.assertEqual(errors, [])
+        self.assertEqual([(e.name, e.license) for e in entries], [("python-dotenv", "BSD-3-Clause")])
+
+    def test_name_line_without_license_line_is_reported(self) -> None:
+        """I1 (second review): an entry without a header `License:` line is
+        reported, not silently skipped."""
+        entry = "pydantic\n" + _SAMPLE_COPYRIGHT + "\nhttps://example.com\n\nLicense text.\n"
+
+        entries, errors = self.sut.parse_notice(_notice(entry))
+
+        self.assertEqual(entries, [])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("pydantic: the entry has no 'License: <SPDX expression>' line", errors[0])
+
+    def test_project_header_block_is_never_an_entry(self) -> None:
+        text = "biz.dfch.SpecMgr\n" + _SAMPLE_COPYRIGHT + "\n\n" + _SEP + "\n" + _entry("pydantic", "MIT")
+
+        entries, errors = self.sut.parse_notice(text)
+
+        self.assertEqual(errors, [])
+        self.assertEqual([e.name for e in entries], ["pydantic"])
+
     def test_combined_entry_is_reported(self) -> None:
         text = _notice(_entry('mcp / mcp-types (optional "mcp" extra)', "MIT"))
 
@@ -219,7 +260,21 @@ class TestDeclaredLicense(unittest.TestCase):
         self.assertIsNone(result)
 
     def test_bare_words_are_not_spdx_identifiers(self) -> None:
-        for value in ("BSD", "GPL", "Apache", "mit", "UNKNOWN", ""):
+        for value in (
+            "BSD",
+            "GPL",
+            "Apache",
+            "mit",
+            "UNKNOWN",
+            "",
+            "AND MIT",
+            "MIT MIT",
+            "MIT AND",
+            "(MIT",
+            "MIT)",
+            "MIT WITH",
+            "WITH MIT",
+        ):
             with self.subTest(value=value):
                 self.assertFalse(self.sut.is_known_spdx_expression(value))
 

@@ -74,6 +74,7 @@ jobs:
       # The full check over the clean checkout, before any step writes a file;
       # the authoritative half of the pre-commit hooks reuse-lint-file and
       # reuse-lint (REUSE.toml, DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
+      # The result does not depend on the Python version, so 3.13 is enough.
       if: matrix.python-version == '3.13'
       run: |
         uv run --frozen reuse lint || {
@@ -82,6 +83,8 @@ jobs:
         }
 
     - name: Check that NOTICE lists the direct runtime dependencies (feat-318)
+      # uv.lock and the declared licenses do not depend on the Python
+      # version, so 3.13 is enough.
       if: matrix.python-version == '3.13'
       run: |
         uv run --frozen --all-extras python scripts/check_notice.py || {

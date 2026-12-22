@@ -40,8 +40,11 @@ as `UNKNOWN`, `BSD` or `Apache` is not); else its single
 `_CLASSIFIER_TO_SPDX`. A package whose license cannot be determined is
 reported; add its identifier or classifier to the tables. A package in scope
 that is not installed is reported as such (run with `--all-extras`). The
-`License:` line is read from the entry's header (the lines right after the
-name line), never from the license text below it.
+`License:` line is read from the entry's header (the lines after the name
+line up to the first blank line), never from the license text below it; a
+block whose first line is a valid name line but whose header has no
+`License:` line is reported. The block before the first line of dashes is
+the project's own header and is never an entry.
 Everything after the block headed `BUNDLED THIRD-PARTY CONTENT` (third-party
 text shipped inside the package) is not checked.
 
@@ -82,10 +85,6 @@ _NAME_LINE = re.compile(r'^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?: \(optional "(
 #: The license line of an entry's header.
 _LICENSE_LINE = re.compile(r"^License: (?P<license>.+?)\s*$")
 
-#: How many lines after the name line belong to an entry's header (copyright
-#: line(s), `License:`, URL); the license text follows after a blank line.
-_HEADER_LINES = 4
-
 #: The SPDX identifiers (licenses and exceptions) accepted in a package's
 #: `License` metadata field. A value with any other word is not trusted.
 _KNOWN_SPDX_IDS = frozenset(
@@ -118,8 +117,6 @@ _KNOWN_SPDX_IDS = frozenset(
     }
 )
 
-#: The operators of an SPDX expression.
-_SPDX_OPERATORS = frozenset({"AND", "OR", "WITH"})
 
 #: Trove license classifiers and their SPDX identifiers.
 _CLASSIFIER_TO_SPDX = {
@@ -190,28 +187,35 @@ def parse_notice(notice_text: str) -> tuple[list[NoticeEntry], list[str]]:
         notice_text: The content of `NOTICE`.
 
     Returns:
-        The entries in file order, and one message per block whose header
-        holds a `License:` line but whose first line is no valid name line.
-        Blocks without a `License:` line in their header (the project header,
-        section headings, license text after a dash line) are not entries; parsing
-        stops at the `BUNDLED THIRD-PARTY CONTENT` heading.
+        The entries in file order, and one message per block that is not a
+        readable entry although it looks like one: a header (the lines after
+        the first line, up to the first blank line) with a `License:` line
+        but an invalid first line, or a valid name line without a header
+        `License:` line. Other blocks (section headings, license text after a
+        line of dashes) are not entries; the block before the first line of
+        dashes is the project's own header; parsing stops at the
+        `BUNDLED THIRD-PARTY CONTENT` heading.
     """
     assert isinstance(notice_text, str), type(notice_text)
 
     entries: list[NoticeEntry] = []
     errors: list[str] = []
-    for block in _SEPARATOR.split(notice_text):
+    for block in _SEPARATOR.split(notice_text)[1:]:
         lines = [line.rstrip() for line in block.strip().splitlines()]
         if not lines:
             continue
         if lines[0] == _BUNDLED_HEADING:
             break
-        license_match = next(
-            (m for m in (_LICENSE_LINE.match(line) for line in lines[1 : 1 + _HEADER_LINES]) if m), None
-        )
-        if license_match is None:
-            continue
+        header = lines[1 : lines.index("")] if "" in lines else lines[1:]
+        license_match = next((m for m in (_LICENSE_LINE.match(line) for line in header) if m), None)
         name_match = _NAME_LINE.match(lines[0])
+        if license_match is None:
+            if name_match is not None:
+                errors.append(
+                    f"NOTICE: {lines[0]}: the entry has no 'License: <SPDX expression>' line in its header "
+                    "(fix: put it after the copyright line(s), before the first blank line)"
+                )
+            continue
         if name_match is None:
             errors.append(
                 f"NOTICE: cannot read the entry starting with {lines[0]!r} "
@@ -223,21 +227,51 @@ def parse_notice(notice_text: str) -> tuple[list[NoticeEntry], list[str]]:
     return result
 
 
+def _parse_spdx_terms(tokens: list[str], position: int) -> int | None:
+    """Parse `term ((AND|OR) term)*` from `tokens[position:]`; return the next position, or None.
+
+    A term is a known identifier, optionally followed by `WITH` and a known
+    exception identifier, or a parenthesized expression.
+    """
+    while True:
+        if position < len(tokens) and tokens[position] == "(":
+            inner = _parse_spdx_terms(tokens, position + 1)
+            if inner is None or inner >= len(tokens) or tokens[inner] != ")":
+                return None
+            position = inner + 1
+        elif position < len(tokens) and tokens[position] in _KNOWN_SPDX_IDS:
+            position += 1
+            if position < len(tokens) and tokens[position] == "WITH":
+                if position + 1 >= len(tokens) or tokens[position + 1] not in _KNOWN_SPDX_IDS:
+                    return None
+                position += 2
+        else:
+            return None
+        if position < len(tokens) and tokens[position] in ("AND", "OR"):
+            position += 1
+            continue
+        return position
+
+
 def is_known_spdx_expression(text: str) -> bool:
-    """Return whether `text` is an SPDX expression of known identifiers only.
+    """Return whether `text` is a well-formed SPDX expression of known identifiers only.
 
     Args:
         text: A `License` metadata value.
 
     Returns:
-        True when every word of `text`, apart from `AND`/`OR`/`WITH` and
-        parentheses, is in `_KNOWN_SPDX_IDS`; False otherwise (also for an
-        empty value or a pasted license text).
+        True when `text` is a well-formed expression (identifiers and
+        parenthesized expressions joined by `AND`/`OR`, an identifier
+        optionally followed by `WITH` and an exception) whose identifiers
+        are all in `_KNOWN_SPDX_IDS`; False otherwise (also for an empty
+        value, a pasted license text, `AND MIT`, `MIT MIT` or unbalanced
+        parentheses).
     """
     assert isinstance(text, str), type(text)
 
-    words = text.replace("(", " ").replace(")", " ").split()
-    result = bool(words) and all(word in _SPDX_OPERATORS or word in _KNOWN_SPDX_IDS for word in words)
+    tokens = text.replace("(", " ( ").replace(")", " ) ").split()
+    end = _parse_spdx_terms(tokens, 0) if tokens else None
+    result = end == len(tokens)
     return result
 
 
