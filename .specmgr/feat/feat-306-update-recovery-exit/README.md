@@ -4,7 +4,7 @@ created: '2026-12-13T15:32:16.744+01:00'
 id: feat-306-update-recovery-exit
 status: planning
 type: feat
-updated: '2026-12-16T11:27:44.580+01:00'
+updated: '2026-12-22T15:30:52.864+01:00'
 version: 1.0.0
 ---
 
@@ -16,35 +16,37 @@ version: 1.0.0
 
 The `update_req` and `update_prb` MCP prompts each carry a recovery block in step 1 that repairs one known legacy defect with the host's own file-read/file-write tools: `update_req`'s "Legacy `## Level` value recovery." and `update_prb`'s "Old-shape recovery." (the `problem_statement` lead sentence). The review of FEAT feat-273-req-update-prompt-preamble (GitHub issue #273, PR #300) found two gaps that both blocks share, deferred here as GitHub issue #306:
 
-- G1 -- no exit from the dry-run loop. The block tells the agent to call `validate(type=..., content=<the full raw file text>, full=True)` and, while it returns `valid: false`, "apply the smallest fix" until it returns `valid: true`. The same block and the preamble forbid any change to the frontmatter block. When `validate` reports a frontmatter defect, the two instructions conflict; when the fixes do not converge, nothing tells the agent to stop.
-- I3 -- no route for other parse failures. Step 1 enters the block only when the `get_<d>(id)` parse failure names the recovered field (`## Level` / `problem_statement`). The parser stops at the first defect, so the parse-failure `error` names only that one, and a document whose first reported defect is another one never enters the block, and step 1 gives no instruction for that case.
+- G1 -- no exit from the dry-run loop. The block tells the agent to call `validate(type=..., content=<the full raw file text>, full=True)` and, while it returns `valid: false`, "apply the smallest fix" until it returns `valid: true`. The same block and the preamble forbid any change to the frontmatter block except its `version:` line. When `validate` reports any other frontmatter defect, the two instructions conflict; when the fixes do not converge, nothing tells the agent to stop.
+- I3 -- no route for other parse failures. Step 1 enters the block only when the `get_<d>(id)` parse failure names the recovered field (`## Level` / `problem_statement`). The parser stops at the first defect, so the parse-failure `error` names only that one, and a document whose first reported defect is another one never enters the block.
+
+FEAT feat-307-per-type-schema-version (PR #308, merged after this plan was first written) changed both recovery blocks: they are also entered on an error that names the field `version`, the one frontmatter line they may set or add, and the loop is told to fix the first reported error and call `validate` again. It also closed I3: after the recovery block, both prompts (like 12 sibling update prompts) say "If `get_<d>(id)` returns any other `ParseFailureResult` ... repair the document first with the `repair` prompt (`type=...`, `id=$id`), then start again with step 1.", pinned by `test_any_other_parse_failure_goes_to_the_repair_prompt` in both prompt tests. G1 stays open: the loop still has no limit, and a frontmatter defect other than `version` still has no exit.
 
 Nothing is written until `validate` passes, so neither gap can corrupt a document; the risk is wasted effort or an unguided report.
 
 ### Requirements
 
-- REQ-001: In both recovery blocks, the agent stops when `validate` reports a frontmatter defect -- an `errors[].message` that names a frontmatter field or a YAML/frontmatter-delimiter error, or that cites a line inside the frontmatter block -- or when three `validate` calls have returned `valid: false`. It then reports the last error and its proposed fix to the user, writes nothing, and ends the update. It points the user to the generic `repair` MCP prompt with `type="req"`/`"prb"` and the `id` (on OpenCode, for example, `/repair req <id>`), and to re-running the update once `get_<d>(id)` parses.
-- REQ-002: In both prompts, step 1 tells the agent that a `get_<d>(id)` parse failure that does not name the recovered field (`## Level` / `problem_statement`) is not handled by the recovery block: the agent reports the `error` and `path` to the user, writes nothing, ends the update, and points to the generic `repair` MCP prompt and to re-running the update afterwards, in the same terms as REQ-001. The agent does not run the repair itself (an agent cannot invoke an MCP prompt; the user runs it), so the preamble's "with one exception" statement stays true unchanged.
+- REQ-001: In both recovery blocks, the agent stops the dry-run loop when `validate` reports a frontmatter defect other than one that names the field `version` -- an `errors[].message` that names another frontmatter field, a YAML or frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls have returned `valid: false`. It then writes nothing, reports the last error and its proposed fix to the user, and hands the document to the `repair` prompt (`type="req"`/`"prb"`, `id=$id`) with the same "repair the document first ..., then start again with step 1" wording as the existing route for other parse failures.
+- REQ-002: The route for other parse failures stays as FEAT feat-307-per-type-schema-version wrote it (after the recovery block, the wording shared with the sibling update prompts); this feature does not change it. The REQ-001 stop rule refers to it rather than repeating it.
 - REQ-003: The two prompts keep reading the same: the added sentences use the same wording in both, adapted only for the domain name (`req`/`prb`, `get_req`/`get_prb`) and the recovered field (`## Level` / `problem_statement`).
-- REQ-004: `tests/req/prompts/test_update_req.py` and `tests/prb/prompts/test_update_prb.py` pin the new sentences: the stop rule inside the existing recovery-block slice (bold lead-in to `\n## 2. If no change was specified`), and the parse-failure route inside a new step-1 slice that ends at the recovery block's bold lead-in.
+- REQ-004: `tests/req/prompts/test_update_req.py` and `tests/prb/prompts/test_update_prb.py` pin the stop rule inside the recovery-block slice (the bold lead-in to the "returns any other `ParseFailureResult`" paragraph).
 - REQ-005: `CHANGELOG.md` `[Unreleased]` has a `Fixed` entry naming issue #306.
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test, the limit of three `validate` calls returning `valid: false`, "writes nothing", and the pointer to the `repair` prompt and to re-running the update. A test per prompt asserts it inside the recovery-block slice.
-- [ ] ACC-002: Both rendered prompts route a parse failure that does not name the recovered field to the `repair` prompt in step 1, before the recovery block's bold lead-in and after the first `get_<d>(id)` mention (REQ-002). A test per prompt asserts it inside the step-1 slice that ends at the lead-in, and the existing prb assertion that `get_prb(id)` comes before the recovery block still holds.
-- [ ] ACC-003: Inside the slice from `## 1.` to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be` (a regex check per prompt test, as feat-273's ACC-006; the prb test gains this as a new test), and every line of both instruction files wraps at 78 columns.
-- [ ] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` passes unchanged.
+- [ ] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test with the `version` exclusion, the limit of three `validate` calls returning `valid: false`, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
+- [ ] ACC-002: The existing `test_any_other_parse_failure_goes_to_the_repair_prompt` of both prompt tests passes unchanged (REQ-002).
+- [ ] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line of both instruction files wraps at 78 columns.
+- [ ] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests (`test_legacy_level_recovery_is_entered_on_a_version_error`, `test_old_shape_recovery_is_entered_on_a_version_error`) pass unchanged.
 - [ ] ACC-005: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #306 (REQ-005).
 - [ ] ACC-006: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks.
-- [ ] ACC-007: The sentences added under REQ-001 and REQ-002 read the same in both prompts (REQ-003): a test extracts them from both rendered prompts, replaces the domain name and the recovered field with placeholders, normalizes whitespace, and asserts the results are equal.
+- [ ] ACC-007: The stop-rule sentences added under REQ-001 read the same in both prompts (REQ-003): a test extracts them from both rendered prompts, replaces the domain name and the recovered field with placeholders, normalizes whitespace, and asserts the results are equal.
 - [ ] ACC-008: The module docstrings of `update_req.py`/`update_prb.py`, and their `@mcp.prompt` descriptions where they describe the recovery loop, name the stop rule instead of "until it is valid", and `docs/api/` is regenerated with `specmgr docs`.
 
 ### Scope
 
 #### Included
 
-- Step 1 of `src/biz/dfch/specmgr/req/data/req_update_instructions.md` and `src/biz/dfch/specmgr/prb/data/prb_update_instructions.md`: the recovery block and the text before its bold lead-in.
+- The step 1 recovery blocks of `src/biz/dfch/specmgr/req/data/req_update_instructions.md` and `src/biz/dfch/specmgr/prb/data/prb_update_instructions.md` (sub-step 4, the dry-run loop).
 - The tests of both prompts.
 - The module docstrings of `update_req.py`/`update_prb.py` (both say the loop runs "until it is valid"), their `@mcp.prompt` descriptions where they describe the loop, and the regenerated `docs/api/`.
 - A `CHANGELOG.md` `[Unreleased]` entry.
@@ -53,6 +55,8 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 - The generic `repair` prompt and the `doc-repairer` agent (used as they are; the unbounded loop in `repair` is a known limitation, see Decisions Made).
 - The `prb/` bullet of `AGENTS.md`, which describes the recovery flow ("until valid") in one clause (see Decisions Made).
+- The route for other parse failures after the recovery block and its wording, which FEAT feat-307-per-type-schema-version shares with the sibling update prompts.
+- The preamble of both prompts (its "with one exception ... except its `version:` line" statement stays true).
 - Every other domain's update prompt (none has a recovery block).
 - Any change to tools or models.
 
@@ -62,10 +66,11 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 - FEAT feat-273-req-update-prompt-preamble (PR #300): the `update_req` recovery block this feature extends.
 - FEAT feat-248-249-stale-docs: last reworked the `update_prb` "Old-shape recovery." block (introduced by FEAT feat-132-prb-update, REQ-008) this feature extends.
+- FEAT feat-307-per-type-schema-version (PR #308): the `version` exception in both recovery blocks and the route for other parse failures that this feature builds on.
 
 ### Design Notes
 
-The attempt limit is three `validate` calls that return `valid: false`, the same in both prompts; a plain count, so a test can pin it. Keep each addition to about one sentence per place. The REQ-002 route goes in step 1 between the "Never assume prior state" paragraph and the recovery block's bold lead-in (`**Legacy ...` / `**Old-shape recovery.**`), so it stays outside the recovery-block slice and after the first `get_<d>(id)` mention. Every hand-off to `repair` ends the update: the agent reports and writes nothing, and the user runs the `repair` prompt and re-runs the update (see Decisions Made).
+The attempt limit is three `validate` calls that return `valid: false`, the same in both prompts; a plain count, so a test can pin it. The count includes the calls spent on a `version` error; three calls cover the case feat-307 describes (a `version` fix revealing the hidden body defect, then the body fix). Add the stop rule as the last sentence of sub-step 4, after feat-307's "If `validate` then names ..." sentence, so the `version` handling reads first. Keep it to about two sentences. The hand-off reuses the existing route's wording ("repair the document first with the `repair` prompt (...), then start again with step 1"), so the prompts name one repair route, not two (see Decisions Made).
 
 ### Related Decisions
 
@@ -77,9 +82,9 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 #### Phase 100: Recovery exit, parse-failure route, and tests
 
 - [ ] Task 100.100: Add the stop rule (REQ-001) to both recovery blocks.
-- [ ] Task 100.110: Add the parse-failure route (REQ-002) to step 1 of both prompts, at the position the Design Notes name.
+- [x] Task 100.110: Add the parse-failure route (REQ-002) to step 1 of both prompts. Done by FEAT feat-307-per-type-schema-version (PR #308); no change here.
 - [ ] Task 100.115: Update the module docstrings and, where they describe the loop, the `@mcp.prompt` descriptions of `update_req.py`/`update_prb.py`; regenerate `docs/api/` with `specmgr docs` (ACC-008).
-- [ ] Task 100.120: Extend both prompt tests (REQ-004, ACC-001..ACC-004, ACC-007): the stop rule in the recovery-block slice, the route in a new step-1 slice, a new change-history-word test in `tests/prb/prompts/test_update_prb.py`, and the same-wording test.
+- [ ] Task 100.120: Extend both prompt tests (REQ-004, ACC-001..ACC-004, ACC-007): the stop rule in the recovery-block slice, a new change-history-word test in `tests/prb/prompts/test_update_prb.py`, and the same-wording test.
 - [ ] Task 100.130: Add the `CHANGELOG.md` entry (REQ-005, ACC-005).
 - [ ] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-006).
 
@@ -87,11 +92,15 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 
 ### Current Status
 
-**As of 2026-12-16**: Planned from the feat-273 review findings G1 and I3 and refined; implementation not started.
+**As of 2026-12-22**: Planned from the feat-273 review findings G1 and I3, refined, and revised after FEAT feat-307-per-type-schema-version, which closed I3; only G1 (the stop rule) remains. Implementation not started.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22T14:30:52.870Z - Plan revised after feat-307
+
+Rebased onto `dev` after FEAT feat-307-per-type-schema-version (PR #308), which changed both recovery blocks: a `version` error enters the block and may set or add the `version:` line, and a route after the block sends any other parse failure to the `repair` prompt ("then start again with step 1"), the same wording as 12 sibling update prompts. REQ-001 now excludes `version` errors from the frontmatter stop rule and reuses that route's wording; REQ-002 is satisfied by feat-307 (Task 100.110 checked, no change); ACC-002 pins the existing route test; ACC-004 names the `version`-error tests; the Design Notes place the stop rule at the end of sub-step 4; feat-307 added to Depends On; the decision "The agent does not run the repair" is superseded.
 
 #### 2026-12-16T10:27:44.583Z - Plan refined
 
@@ -105,13 +114,17 @@ Feature plan created for GitHub issue #306 from findings G1 and I3 of the FEAT f
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-22T14:30:52.870Z - One repair route, the feat-307 wording
+
+Supersedes "The agent does not run the repair" (2026-12-16). FEAT feat-307-per-type-schema-version gave 14 of the 15 update prompts the same route for a document that fails to parse: "repair the document first with the `repair` prompt (...), then start again with step 1". A different "report and end the update" wording in two prompts would give the agent two repair routes and break that shared wording. So the REQ-001 stop hands off with the same wording. How a host carries out that sentence (the user runs `repair`, or a `doc-repairer` subagent does) is a property of the shared wording across all update prompts, not of this feature. The preamble stays true: the recovery block remains the only host-file-tool path in these prompts, since the `repair` prompt is a separate flow.
+
 #### 2026-12-16T10:27:44.583Z - Known limitations: repair loop and AGENTS.md
 
 The generic `repair` prompt has the same unbounded dry-run loop ("Repeat until it returns `valid: true`", `general_repair_instructions.md` section 4). It stays out of scope here, since it is a different prompt with its own tests and agent; it is to be filed as a follow-up GitHub issue. The `prb/` bullet of `AGENTS.md` describes the recovery flow in one summary clause ("until valid"); it stays unchanged, since it summarizes the happy path and the prompt text is the authority for the stop rule.
 
 #### 2026-12-16T10:27:44.583Z - The agent does not run the repair
 
-An agent cannot invoke an MCP prompt (OpenCode exposes no prompt surface to the agent), and delegating to a subagent or following the repair procedure inline would add a second host-file-tool path, which makes the preamble's "with one exception" statement false. So every hand-off to `repair` -- the REQ-001 stop and the REQ-002 route -- ends the update: the agent reports the error, the `path` and the proposed fix, writes nothing, and points the user to the `repair` prompt and to re-running the update. The preamble and its test stay unchanged.
+Superseded on 2026-12-22 by "One repair route, the feat-307 wording". An agent cannot invoke an MCP prompt (OpenCode exposes no prompt surface to the agent), and delegating to a subagent or following the repair procedure inline would add a second host-file-tool path, which makes the preamble's "with one exception" statement false. So every hand-off to `repair` -- the REQ-001 stop and the REQ-002 route -- ends the update: the agent reports the error, the `path` and the proposed fix, writes nothing, and points the user to the `repair` prompt and to re-running the update. The preamble and its test stay unchanged.
 
 #### 2026-12-13T14:32:16.744Z - Fix both prompts together
 
@@ -120,6 +133,7 @@ Both gaps exist in `update_req` and `update_prb`; fixing them in one feature kee
 ### Related PRs / Commits
 
 - PR #300 -- FEAT feat-273-req-update-prompt-preamble, whose review found G1 and I3.
+- PR #308 -- FEAT feat-307-per-type-schema-version, which closed I3 and added the `version` exception to both recovery blocks.
 
 ### More Information
 
