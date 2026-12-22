@@ -81,6 +81,14 @@ jobs:
           exit 1
         }
 
+    - name: Check that NOTICE lists the direct runtime dependencies (feat-318)
+      if: matrix.python-version == '3.13'
+      run: |
+        uv run --frozen python scripts/check_notice.py || {
+          echo "::error::NOTICE does not match the direct runtime dependencies in uv.lock -- fix NOTICE as the messages above say (see AGENTS.md)."
+          exit 1
+        }
+
     - name: Generate the SPDX listing as publish.yml does (feat-318)
       # The command of the create-github-release job in publish.yml, written
       # to a temporary file and discarded, so it cannot break unnoticed

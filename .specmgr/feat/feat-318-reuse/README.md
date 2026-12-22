@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T18:57:47.466+01:00'
+updated: '2026-12-22T19:05:53.055+01:00'
 version: 1.0.0
 ---
 
@@ -40,8 +40,8 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 - [ ] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
 - [ ] ACC-007: The documentation of REQ-007 describes the setup, including the `reuse` and `check-notice` hooks, the CI steps, the `.spdx` release asset, the `check_notice.py` and `reuse lint` pre-release checks, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`; the harness bundle is regenerated after the change to `.opencode/command/release.md`.
 - [x] ACC-008: The SPDX listing shows `AGPL-3.0-or-later` and the project copyright of REQ-001 for `AGENTS.md`, `README.md`, `CHANGELOG.md`, the coverage badge `docs/coverage.svg`, the packaged `src/biz/dfch/specmgr/svg/data/svg_example.svg` and the feature images under `.specmgr/feat/*/img/*.svg`, and none of these files contains an SPDX line.
-- [ ] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; its tests show that a dependency without a `NOTICE` entry, an entry without a dependency in scope, an entry whose license differs from the declared one, and a dependency whose license cannot be determined each make it exit 1 with the package named; the pre-commit hook and the CI step run it; a test of `scripts/release.sh` with a `uv` stub that fails the check shows the pre-release checks stop.
-- [ ] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, one entry per distribution in the format of Design Notes, plus the bundled third-party content section; the wheel and the sdist from `uv build` contain `NOTICE`.
+- [x] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; its tests show that a dependency without a `NOTICE` entry, an entry without a dependency in scope, an entry whose license differs from the declared one, and a dependency whose license cannot be determined each make it exit 1 with the package named; the pre-commit hook and the CI step run it; a test of `scripts/release.sh` with a `uv` stub that fails the check shows the pre-release checks stop.
+- [x] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, one entry per distribution in the format of Design Notes, plus the bundled third-party content section; the wheel and the sdist from `uv build` contain `NOTICE`.
 - [x] ACC-011: The SPDX listing shows `MIT` and the upstream copyright for the adapted files under `.opencode/skill/structurizr-validate-loop/`, `AGPL-3.0-or-later AND MIT` for the harness bundle, and the license and copyright decided in Task 100.120 for every other third-party group.
 - [x] ACC-012: Tests of `scripts/release.sh` show that the pre-release checks stop when `reuse lint` fails, and that `release-notes` and `status` report a GitHub release without a `.spdx` asset as incomplete.
 
@@ -124,10 +124,10 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 #### Phase 135: NOTICE and third-party licenses
 
 - [x] Task 135.100: Decide the scope of `NOTICE` and record it in Decisions Made: direct runtime dependencies of the base and the `cli`/`mcp`/`similarity` extras (today's scope, recommended), or the transitive runtime set from `uv.lock` (cost: `fastembed` alone brings `onnxruntime`, `numpy`, `tokenizers`, `huggingface-hub` and more, each with its own notice duties, and every lock update can add entries).
-- [ ] Task 135.110: Write `scripts/check_notice.py` (REQ-008) with the `NOTICE` format and the license lookup of Design Notes; exclude the package's own self-references (`biz-dfch-specmgr[...]`); report every missing, surplus, mismatched or undeterminable entry; exit 1 on any finding. Add its tests; add it to `whitelist.py` only if vulture reports it.
-- [ ] Task 135.120: Bring `NOTICE` up to date in that format (at least `fastembed`, with the NOTICE text Apache-2.0 requires to be passed on; the `mcp / mcp-types` entry split or reduced; the bundled third-party content section with the MIT text and copyright of the Structurizr skill); add `NOTICE` to `license-files` in `pyproject.toml` (ACC-010).
-- [ ] Task 135.130: Add the `check-notice` pre-commit hook (`uv run --frozen --all-extras python scripts/check_notice.py`, scoped to `pyproject.toml`, `uv.lock`, `NOTICE` and `scripts/check_notice.py`), the CI step, and the call in the pre-release checks of `scripts/release.sh`, with a `release.sh` test whose `uv` stub fails the check (ACC-009). Regenerate `docs/GENERATED.md` (`uv run --frozen specmgr docs`) for the new test files.
-- [ ] Task 135.140: Annotate the third-party content of REQ-010 in `REUSE.toml` (ACC-011).
+- [x] Task 135.110: Write `scripts/check_notice.py` (REQ-008) with the `NOTICE` format and the license lookup of Design Notes; exclude the package's own self-references (`biz-dfch-specmgr[...]`); report every missing, surplus, mismatched or undeterminable entry; exit 1 on any finding. Add its tests; add it to `whitelist.py` only if vulture reports it.
+- [x] Task 135.120: Bring `NOTICE` up to date in that format (at least `fastembed`, with the NOTICE text Apache-2.0 requires to be passed on; the `mcp / mcp-types` entry split or reduced; the bundled third-party content section with the MIT text and copyright of the Structurizr skill); add `NOTICE` to `license-files` in `pyproject.toml` (ACC-010).
+- [x] Task 135.130: Add the `check-notice` pre-commit hook (`uv run --frozen --all-extras python scripts/check_notice.py`, scoped to `pyproject.toml`, `uv.lock`, `NOTICE` and `scripts/check_notice.py`), the CI step, and the call in the pre-release checks of `scripts/release.sh`, with a `release.sh` test whose `uv` stub fails the check (ACC-009). Regenerate `docs/GENERATED.md` (`uv run --frozen specmgr docs`) for the new test files.
+- [x] Task 135.140: Annotate the third-party content of REQ-010 in `REUSE.toml` (ACC-011).
 
 #### Phase 140: Documentation and closeout
 
@@ -140,11 +140,15 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phases 110 and 130 done, Phase 120 implemented (its verification, Task 120.110, and the CI half of ACC-005 need the branch pushed). Next: Phase 135 (NOTICE).
+**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phases 100, 110, 130 and 135 done, Phase 120 implemented (its verification, Task 120.110, and the CI half of ACC-005 need the branch pushed). Next: Phase 140 (documentation).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 19:05:36.432+01:00 - Phase 135 done
+
+`scripts/check_notice.py` (stdlib only) reads the direct runtime dependencies from the package's own entry in `uv.lock` (10 packages: the six base dependencies plus `rich`, `typer`, `mcp`, `fastembed`), parses `NOTICE` up to the `BUNDLED THIRD-PARTY CONTENT` heading, and compares each entry's `License:` with the installed package's declared license (`License-Expression`, else a plain-SPDX `License`, else one mapped classifier). The `BSD License` classifier is deliberately not mapped (BSD-2 or BSD-3), so such a package is reported rather than guessed. Its first run found the combined `mcp / mcp-types` entry and the missing `fastembed`. `NOTICE` now has a `mcp` entry, a `fastembed` entry (its own NOTICE file, as Apache-2.0 section 4(d) asks, and the Apache-2.0 text) and the bundled-content section for the adapted Structurizr text (MIT); `license-files` is `["LICENSE", "NOTICE"]`, and the wheel and sdist from `uv build` contain both. Hook `check-notice`, a CI step, and the call in the `release.sh` pre-release checks; 16 tests in `tests/test_check_notice.py`, one more in `tests/test_release_sh.py`; a wrong license in `NOTICE` was shown to fail the hook. `docs/GENERATED.md` regenerated (577 test files). The fastembed NOTICE names optional models under non-commercial or Gemma terms; they are downloaded at runtime and out of scope.
 
 #### 2026-12-22 18:57:38.156+01:00 - Phase 120 implemented, Phase 130 done
 

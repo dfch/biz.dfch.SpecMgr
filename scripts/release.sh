@@ -655,6 +655,11 @@ stage_precheck() {
   uv run --frozen reuse lint >/dev/null 2>&1 || die "reuse lint failed — a file has no license or copyright information; run 'uv run --frozen reuse lint' and fix REUSE.toml before releasing"
   info "REUSE compliant"
 
+  # NOTICE matches the direct runtime dependencies (feat-318); NOTICE ships
+  # in the wheel and the sdist.
+  uv run --frozen --all-extras python scripts/check_notice.py >/dev/null 2>&1 || die "NOTICE does not match the direct runtime dependencies — run 'uv run --frozen --all-extras python scripts/check_notice.py' and fix NOTICE before releasing"
+  info "NOTICE is current"
+
   # --- feat closeout gate (feat-233, SOP step 2 sub-item) ---
   # Every feat folder whose implementation merged into this release window
   # (vPrev..HEAD, or HEAD when no tag is reachable) must already be closed

@@ -745,6 +745,23 @@ class ReleaseShCloseoutGateTestCase(ReleaseShGateTestCase):
         self.assertIn("reuse lint failed", result.stderr)
         self.assertNotIn("precheck: all checks passed", result.stdout)
 
+    def test_precheck_dies_when_notice_check_fails(self) -> None:
+        """feat-318 (ACC-009): a NOTICE that does not match the direct runtime
+        dependencies stops the precheck (the fake `uv` fails the
+        `scripts/check_notice.py` run only)."""
+        uv = self.shim_dir / "uv"
+        uv.write_text('#!/usr/bin/env bash\ncase "$*" in *scripts/check_notice.py*) exit 1 ;; esac\nexit 0\n')
+        os.chmod(uv, 0o755)
+        repo, shas = self.make_release_repo([])
+        self.write_pulls_closed()
+        self.write_green_ci(shas["head"])
+
+        result = self.run_release("stage_precheck 0.9.9", git_repo=repo)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("NOTICE does not match the direct runtime dependencies", result.stderr)
+        self.assertNotIn("precheck: all checks passed", result.stdout)
+
     def test_precheck_gate_passes_for_plan_only_feat(self) -> None:
         """ACC-002 (I5, review finding): a plan-only feat (no merged PR for
         its head ref) passes at any non-done status (REQ-002) even when the

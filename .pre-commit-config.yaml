@@ -76,6 +76,18 @@ repos:
         pass_filenames: false
         files: ^(REUSE\.toml|LICENSES/.*)$
 
+      # NOTICE matches the direct runtime dependencies (feat-318): every
+      # dependency of the package and its cli/mcp/similarity extras in uv.lock
+      # has one NOTICE entry with the license the installed package declares,
+      # and no entry is left over. --all-extras: the metadata of every
+      # package in scope must be installed.
+      - id: check-notice
+        name: NOTICE lists the direct runtime dependencies
+        entry: uv run --frozen --all-extras python scripts/check_notice.py
+        language: system
+        pass_filenames: false
+        files: ^(pyproject\.toml|uv\.lock|NOTICE|scripts/check_notice\.py)$
+
       - id: vulture
         name: vulture
         description: >-
