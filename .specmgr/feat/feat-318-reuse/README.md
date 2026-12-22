@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: progress
 type: feat
-updated: '2026-12-22T18:55:52.295+01:00'
+updated: '2026-12-22T18:57:47.466+01:00'
 version: 1.0.0
 ---
 
@@ -43,7 +43,7 @@ Make the repository REUSE compliant (https://reuse.software/) without writing a 
 - [ ] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; its tests show that a dependency without a `NOTICE` entry, an entry without a dependency in scope, an entry whose license differs from the declared one, and a dependency whose license cannot be determined each make it exit 1 with the package named; the pre-commit hook and the CI step run it; a test of `scripts/release.sh` with a `uv` stub that fails the check shows the pre-release checks stop.
 - [ ] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, one entry per distribution in the format of Design Notes, plus the bundled third-party content section; the wheel and the sdist from `uv build` contain `NOTICE`.
 - [x] ACC-011: The SPDX listing shows `MIT` and the upstream copyright for the adapted files under `.opencode/skill/structurizr-validate-loop/`, `AGPL-3.0-or-later AND MIT` for the harness bundle, and the license and copyright decided in Task 100.120 for every other third-party group.
-- [ ] ACC-012: Tests of `scripts/release.sh` show that the pre-release checks stop when `reuse lint` fails, and that `release-notes` and `status` report a GitHub release without a `.spdx` asset as incomplete.
+- [x] ACC-012: Tests of `scripts/release.sh` show that the pre-release checks stop when `reuse lint` fails, and that `release-notes` and `status` report a GitHub release without a `.spdx` asset as incomplete.
 
 ### Scope
 
@@ -117,9 +117,9 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 #### Phase 130: SPDX listing in the release workflow
 
-- [ ] Task 130.100: In the `create-github-release` job of `publish.yml`, add the `reuse spdx` command of Design Notes before `gh release create`.
+- [x] Task 130.100: In the `create-github-release` job of `publish.yml`, add the `reuse spdx` command of Design Notes before `gh release create`.
 - [ ] Task 130.110: Add `*.spdx` to `.gitignore`; verify ACC-005 (smoke step, `git status`, `uv build` contents).
-- [ ] Task 130.120: In `scripts/release.sh`, add `reuse lint` to the pre-release checks and require the `.spdx` asset in `release-notes` (today `assets >= 2`, "expected sdist + wheel") and `status`; add tests to `tests/test_release_sh.py` (ACC-012).
+- [x] Task 130.120: In `scripts/release.sh`, add `reuse lint` to the pre-release checks and require the `.spdx` asset in `release-notes` (today `assets >= 2`, "expected sdist + wheel") and `status`; add tests to `tests/test_release_sh.py` (ACC-012).
 
 #### Phase 135: NOTICE and third-party licenses
 
@@ -140,11 +140,15 @@ Declared license, read by `check_notice.py` from the installed package metadata 
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phase 110 done: the `reuse-lint-file` and `reuse-lint` pre-commit hooks. Next: Phase 120 (CI steps).
+**As of 2026-12-22**: Phase 100 done on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`): `reuse` 6.3.0 in the `test` extra, `LICENSES/`, `REUSE.toml`; `reuse lint` reports the project compliant (3,520 of 3,520 files). Phases 110 and 130 done, Phase 120 implemented (its verification, Task 120.110, and the CI half of ACC-005 need the branch pushed). Next: Phase 135 (NOTICE).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 18:57:38.156+01:00 - Phase 120 implemented, Phase 130 done
+
+`ci.yml` ("Lint and Test", Python 3.13, before the tests): the full `reuse lint` and the `reuse spdx` smoke step, writing to `$RUNNER_TEMP` and checking that `./README.md` is listed; run locally with the same command. `publish.yml` (`create-github-release`): `reuse spdx` writes `dist/biz-dfch-specmgr-<version>.spdx` (the tag without its `v`) after `uv build`, so the existing `gh release upload ... dist/*` attaches it. `*.spdx` in `.gitignore`; `uv build` puts no `.spdx` file into the wheel or the sdist. `scripts/release.sh`: `reuse lint` in the pre-release checks after `uv lock --check`; `release-notes` requires three assets, one of them a `.spdx` file; `status` marks a release without one. Three new tests in `tests/test_release_sh.py` (ACC-012); the release-notes fixture now carries the `.spdx` asset.
 
 #### 2026-12-22 18:55:14.254+01:00 - Phase 110 done
 

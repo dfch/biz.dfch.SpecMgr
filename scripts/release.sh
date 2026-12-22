@@ -649,6 +649,12 @@ stage_precheck() {
   uv lock --check >/dev/null 2>&1 || die "uv.lock is out of sync with pyproject.toml — run 'uv lock' and commit the result before releasing"
   info "uv.lock is in sync"
 
+  # REUSE compliance (feat-318): the tree being released has license and
+  # copyright information for every file, so the release workflow's
+  # `reuse spdx` step (publish.yml) runs over a compliant tree.
+  uv run --frozen reuse lint >/dev/null 2>&1 || die "reuse lint failed — a file has no license or copyright information; run 'uv run --frozen reuse lint' and fix REUSE.toml before releasing"
+  info "REUSE compliant"
+
   # --- feat closeout gate (feat-233, SOP step 2 sub-item) ---
   # Every feat folder whose implementation merged into this release window
   # (vPrev..HEAD, or HEAD when no tag is reachable) must already be closed
@@ -1117,12 +1123,14 @@ stage_release_notes() {
   #
   # `gh release view --json` and `gh release edit` do not exist in old `gh`;
   # read and update the release through `gh api` instead.
-  local rel url assets
+  local rel url assets spdx
   rel=$(gh api repos/{owner}/{repo}/releases/tags/v$v 2>/dev/null) || die "GitHub Release v$v not found — the publish run's 'Make GitHub Release' job may have failed; check it before proceeding"
   url=$(jq -r '.html_url // empty' <<<"$rel" 2>/dev/null || true)
   [ -n "$url" ] || die "cannot read the GitHub Release v$v URL from the API response"
   assets=$(jq '.assets | length' <<<"$rel" 2>/dev/null || echo 0)
-  [ "$assets" -ge 2 ] || die "GitHub Release v$v has only $assets asset(s); expected sdist + wheel"
+  # The SPDX listing (feat-318) is generated and attached by the same job.
+  spdx=$(jq '[.assets[]? | select(.name | endswith(".spdx"))] | length' <<<"$rel" 2>/dev/null || echo 0)
+  { [ "$assets" -ge 3 ] && [ "$spdx" -ge 1 ]; } || die "GitHub Release v$v has $assets asset(s), $spdx of them an SPDX listing; expected sdist + wheel + SPDX listing (.spdx) — re-run the publish run's 'Make GitHub Release' job"
 
   local section
   section=$(extract_changelog_section "$v")
@@ -1236,12 +1244,14 @@ stage_status() {
   printf '  [%s] publish       %s\n' "$mark" "$detail"
 
   # 7. release notes (via `gh api`; old `gh` has no `gh release view --json`)
-  local rel assets notes_ok
+  local rel assets spdx notes_ok
   rel=$(gh api repos/{owner}/{repo}/releases/tags/v$v 2>/dev/null) || rel=""
   if [ -n "$rel" ]; then
     assets=$(jq '.assets | length' <<<"$rel" 2>/dev/null || echo 0)
+    spdx=$(jq '[.assets[]? | select(.name | endswith(".spdx"))] | length' <<<"$rel" 2>/dev/null || echo 0)
     notes_ok=$(jq -r '.body // ""' <<<"$rel" 2>/dev/null || true)
     if [ "$notes_ok" = "$(extract_changelog_section "$v")" ]; then mark="x"; detail="release exists ($assets assets), notes set"; else mark="!"; detail="release exists ($assets assets), notes NOT yet set"; fi
+    if [ "$spdx" -lt 1 ]; then mark="!"; detail="$detail, SPDX listing (.spdx) MISSING"; fi
   else
     mark=" "; detail="no GitHub Release yet"
   fi
