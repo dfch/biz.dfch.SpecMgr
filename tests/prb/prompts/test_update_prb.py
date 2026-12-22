@@ -197,8 +197,8 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         stop_rule = (
             "Stop the loop when `validate` reports a frontmatter defect other than one that names the field "
             "`version` -- an `errors[].message` that names another frontmatter field, a YAML or "
-            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls "
-            "have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
+            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls in "
+            "total have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
             "report the last error and its proposed fix to the user, and repair the document first with the "
             '`repair` prompt (`type="prb"`, `id=abc-123`), then start again with step 1.'
         )
@@ -207,6 +207,19 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
         self.assertLess(flat.index("If `validate` then names the"), stop)
         self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
+
+    def test_recovery_sub_step_4_wraps_at_78_columns(self):
+        """Every line of sub-step 4 of the recovery block in the packaged
+        instruction file -- the dry-run loop and its stop rule -- is at most
+        78 columns wide (feat-306-update-recovery-exit, ACC-003)."""
+        text = _packaged_data.read_packaged_text("prb", "update_instructions", "md")
+        start = text.index("\n4. Dry-run the repaired text with") + 1
+        end = text.index("\n5. Write the `validate`-green text back", start)
+        lines = text[start:end].splitlines()
+        self.assertIn("   Stop the loop when `validate` reports a frontmatter defect other than one", lines)
+        for number, line in enumerate(lines, start=1):
+            with self.subTest(line=number):
+                self.assertLessEqual(len(line), 78, line)
 
     def test_no_change_history_wording_in_recovery_and_preamble(self):
         """The preamble and step 1 (the recovery block included) state the

@@ -4,7 +4,7 @@ created: '2026-12-13T15:32:16.744+01:00'
 id: feat-306-update-recovery-exit
 status: review
 type: feat
-updated: '2026-12-22T15:44:44.035+01:00'
+updated: '2026-12-22T15:59:35.680+01:00'
 version: 1.0.0
 ---
 
@@ -35,7 +35,7 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 - [x] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test with the `version` exclusion, the limit of three `validate` calls returning `valid: false`, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
 - [x] ACC-002: The existing `test_any_other_parse_failure_goes_to_the_repair_prompt` of both prompt tests passes unchanged (REQ-002).
-- [x] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line of both instruction files wraps at 78 columns.
+- [x] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line this feature adds to both instruction files wraps at 78 columns (the lines that were already longer than 78 columns and the headings are out of scope); a test per prompt checks that every line of sub-step 4 of the recovery block, the stop rule included, is at most 78 columns wide.
 - [x] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests (`test_legacy_level_recovery_is_entered_on_a_version_error`, `test_old_shape_recovery_is_entered_on_a_version_error`) pass unchanged.
 - [x] ACC-005: `CHANGELOG.md` `[Unreleased]` `Fixed` names issue #306 (REQ-005).
 - [x] ACC-006: The phase-end gate is green: `ruff format --check`, `ruff check`, `vulture`, the full `pytest -n auto` suite, and the `specmgr docs`/`specmgr mcp-docs`/`specmgr harness-bundle` drift checks.
@@ -88,15 +88,30 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 - [x] Task 100.130: Add the `CHANGELOG.md` entry (REQ-005, ACC-005).
 - [x] Task 100.140: Run the phase-end gate and record the results in `### Updates` (ACC-006).
 
+#### Phase 110: Review fixes
+
+- [x] Task 110.100: In sub-step 4 of both recovery blocks, qualify the loop sentences by the stop rule: "until it returns `valid: true` or the stop rule below applies", and "for a `version` error or a body error, fix the first reported error, call `validate` again, and repeat until it passes or the stop rule below applies" (D3, REQ-003).
+- [x] Task 110.110: In the stop rule of both blocks, make the count unambiguous: "three `validate` calls in total" (I3).
+- [x] Task 110.120: In the module docstrings of `update_req.py`/`update_prb.py`, name the feat-307 `version:` line exception and "then starts again with step 1", reflow the recovery paragraphs at about 78 columns, and regenerate `docs/api/` with `specmgr docs` (I1, S1).
+- [x] Task 110.130: Reword the 78-column sentence of ACC-003 to the lines this feature adds, and add a sub-step 4 line-width test to both prompt tests (D1, G1).
+- [x] Task 110.140: State in the docstring of the same-wording test that the field and `get_<domain>` substitutions only guard against future drift, and move the test to the shared module `tests/general/test_update_recovery_stop_rule.py` (I2, S2).
+- [x] Task 110.150: Correct the Decisions Made entry on the long lines (step 4 of `update_req`, step 9 of `update_prb`) (D2).
+- [x] Task 110.160: Update Current Status, add commit 8a2b91da and PR #317 to Related PRs / Commits (D4).
+- [x] Task 110.170: Run the phase-end gate and record the results in `### Updates`.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 implemented (uncommitted): the stop rule ends sub-step 4 of both recovery blocks, the module docstrings name it, both prompt tests pin it, the prb test gains the change-history-word test, a same-wording test compares both prompts, and `CHANGELOG.md` has the `Fixed` entry. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
+**As of 2026-12-22**: Phase 100 is committed (8a2b91da, PR #317). Phase 110 (review fixes) is implemented and not yet committed: the loop sentences of sub-step 4 name the stop rule, the stop rule counts the `validate` calls "in total", the module docstrings name the feat-307 `version:` line exception and "then starts again with step 1", both prompt tests check the 78-column width of sub-step 4, and the same-wording test is in its own shared module. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22T14:59:35.680Z - Phase 110 implemented
+
+Tasks 110.100 to 110.170 done. Sub-step 4 of `req_update_instructions.md` and `prb_update_instructions.md` reads the same in both files (except `type="req"`/`type="prb"` and the recovered field): "until it returns `valid: true` or the stop rule below applies", "for a `version` error or a body error, fix the first reported error, call `validate` again, and repeat until it passes or the stop rule below applies", and "three `validate` calls in total". The module docstrings of `update_req.py`/`update_prb.py` are reworded and reflowed; `docs/api/` regenerated. Tests: `test_recovery_sub_step_4_wraps_at_78_columns` added to both prompt tests; `test_recovery_block_stop_rule` (both) and `test_legacy_level_recovery_block_rules_order_and_absences` (req) updated to the reworded text; `test_stop_rule_reads_the_same_in_update_req_and_update_prb` moved to `tests/general/test_update_recovery_stop_rule.py`. `test_any_other_parse_failure_goes_to_the_repair_prompt`, `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests pass unchanged. Gate: `ruff format --check` (2689 files already formatted), `ruff check` (All checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0), `pytest -n auto --cov=src --cov-report=` (8123 passed, 18 skipped), `specmgr docs` (the two `update_req`/`update_prb` API pages and the test-file count in `docs/GENERATED.md`, 576 to 577, changed), `specmgr mcp-docs` and `specmgr harness-bundle` (no diff), `specmgr lint` on this README (linted=1 failed=0).
 
 #### 2026-12-22T14:38:07.328Z - Phase 100 implemented
 
@@ -118,9 +133,13 @@ Feature plan created for GitHub issue #306 from findings G1 and I3 of the FEAT f
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-22T14:59:35.680Z - Phase 110 review-fix details
+
+The phrase "fix the first reported error, call `validate` again, and repeat until it passes" stays whole in sub-step 4: `TestCappedValidateLoop` in `tests/general/test_schema_version_workflow_texts.py` (feat-307) pins it in the req/prb prompts, the `repair` prompt and the svg texts. So the limit to a `version` error or a body error is a leading "for a `version` error or a body error," and the stop rule is added as "or the stop rule below applies" after the phrase. The same-wording test compares two domains' prompts, so it moved to the shared module `tests/general/test_update_recovery_stop_rule.py`, next to the other cross-domain workflow-text test; the line-width tests stay in each prompt test, since each checks one file.
+
 #### 2026-12-22T14:38:07.328Z - Phase 100 implementation details
 
-The `@mcp.prompt` descriptions of `update_req`/`update_prb` stay unchanged: they say "validating" but do not describe the recovery loop, so ACC-008 asks for no change there. The stop rule names no recovered field (it applies to any frontmatter defect and to any three failed calls), so the two prompts differ only in `type="req"`/`type="prb"`; the same-wording test still substitutes the recovered field for robustness. The 78-column rule of ACC-003 is applied to the added lines; lines that were longer before this feature (the `update_prb` derive-mapping and template lines in sub-step 2, and two lines in step 3 of both files) are left as they are.
+The `@mcp.prompt` descriptions of `update_req`/`update_prb` stay unchanged: they say "validating" but do not describe the recovery loop, so ACC-008 asks for no change there. The stop rule names no recovered field (it applies to any frontmatter defect and to any three failed calls), so the two prompts differ only in `type="req"`/`type="prb"`; the same-wording test still substitutes the recovered field for robustness. The 78-column rule of ACC-003 is applied to the added lines; lines that were longer before this feature (the `update_prb` derive-mapping and template lines in sub-step 2, and two lines of each file's "Check the schema only for structural changes" step -- its heading and its `validate(..., full=False)` line: step 4 of `update_req`, lines 130 and 138, and step 9 of `update_prb`, lines 197 and 206, as of Phase 110) are left as they are. Corrected in Phase 110: this entry first named step 3.
 
 #### 2026-12-22T14:30:52.870Z - One repair route, the feat-307 wording
 
@@ -142,6 +161,8 @@ Both gaps exist in `update_req` and `update_prb`; fixing them in one feature kee
 
 - PR #300 -- FEAT feat-273-req-update-prompt-preamble, whose review found G1 and I3.
 - PR #308 -- FEAT feat-307-per-type-schema-version, which closed I3 and added the `version` exception to both recovery blocks.
+- Commit 8a2b91da -- Phase 100: the stop rule in both recovery blocks.
+- PR #317 -- this feature.
 
 ### More Information
 

@@ -24,24 +24,27 @@ this domain: PRB's lifecycle surface is deliberately small
 before it became mandatory fails to parse: ``get_prb(id)`` returns the
 non-raising ``ParseFailureResult`` for it (DEC
 9080b37c-82b3-4f63-81f1-79641d0bf14c). This prompt instructs the LLM to
-recognize that specific parse failure, read the raw file with the host's own
-file-read tool at the ``path`` the parse-failure result carries (no specmgr
-read returns the body of a document that fails to parse), elicit/confirm or
-derive the lead sentence's 4 blanks from the document's own What/Who/Why
-answers and any existing non-template first paragraph (mirroring
-``create_prb``'s own derive-then-confirm flow), insert the composed sentence
-directly under the H1 when the lead paragraph is missing or replace the
-non-template first paragraph with it, with the frontmatter left
-byte-unchanged, dry-run the full raw text with the generic ``validate`` tool
-(``full=True``), fixing the reported errors, and stop -- write nothing, report
-the last error with its proposed fix, and hand the document to the ``repair``
-prompt -- when ``validate`` reports a frontmatter defect other than one that
-names the field ``version`` or when three ``validate`` calls have returned
-``valid: false`` (feat-306-update-recovery-exit, GitHub issue #306); once it
-is valid, write the file back with the host's own file-write tool (the
-generic ``update``/``edit`` tools cannot repair a document that fails to
-parse), confirm with ``get_prb(id)``, and only then
-proceed with whatever change was originally requested.
+recognize that specific parse failure, read the raw file with the host's
+own file-read tool at the ``path`` the parse-failure result carries (no
+specmgr read returns the body of a document that fails to parse),
+elicit/confirm or derive the lead sentence's 4 blanks from the document's
+own What/Who/Why answers and any existing non-template first paragraph
+(mirroring ``create_prb``'s own derive-then-confirm flow), and insert the
+composed sentence directly under the H1 when the lead paragraph is missing
+or replace the non-template first paragraph with it. The frontmatter stays
+byte-unchanged except the ``version:`` line, which is set to the expected
+value or added when an error names the field ``version``
+(feat-307-per-type-schema-version). The LLM dry-runs the full raw text with
+the generic ``validate`` tool (``full=True``), fixing the reported errors,
+and stops when ``validate`` reports a frontmatter defect other than one that
+names the field ``version`` or when three ``validate`` calls in total have
+returned ``valid: false``: it writes nothing, reports the last error with
+its proposed fix, hands the document to the ``repair`` prompt, and then
+starts again with step 1 (feat-306-update-recovery-exit, GitHub issue
+#306). Once the text is valid, it writes the file back with the host's own
+file-write tool (the generic ``update``/``edit`` tools cannot repair a
+document that fails to parse), confirms with ``get_prb(id)``, and only then
+proceeds with whatever change was originally requested.
 
 This prompt only ever *narrates* a 9-step revision flow (reading current
 state via `get_prb` -- with a nested recovery sub-flow for an old-shape

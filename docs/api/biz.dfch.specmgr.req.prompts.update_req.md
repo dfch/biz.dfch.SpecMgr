@@ -22,20 +22,23 @@ non-raising ``ParseFailureResult`` for it (DEC
 recognize that parse failure, choose the kind from ``specmgr://iso29148``,
 read the raw file with the host's own file-read tool at the ``path`` the
 parse-failure result carries (no specmgr read returns the body of a
-document that fails to parse), replace the ``## Level`` value with the
-frontmatter left byte-unchanged, dry-run the full raw text with the generic
-``validate`` tool (``full=True``), fixing the reported errors, and stop --
-write nothing, report the last error with its proposed fix, and hand the
-document to the ``repair`` prompt -- when ``validate`` reports a frontmatter
-defect other than one that names the field ``version`` or when three
-``validate`` calls have returned ``valid: false``
-(feat-306-update-recovery-exit, GitHub issue #306); once it is valid, write
-the file back with the host's own file-write tool (the generic
-``update``/``edit`` tools cannot repair a document that fails to parse), confirm with
-``get_req(id)``, and only then proceed with the originally requested
-change. The instructions' preamble names this recovery block as the one
-exception to both of its clauses: no raw markdown beyond the body content
-passed to ``update``, and every change through the specmgr MCP tools.
+document that fails to parse), and replace the ``## Level`` value. The
+frontmatter stays byte-unchanged except the ``version:`` line, which is set
+to the expected value or added when an error names the field ``version``
+(feat-307-per-type-schema-version). The LLM dry-runs the full raw text with
+the generic ``validate`` tool (``full=True``), fixing the reported errors,
+and stops when ``validate`` reports a frontmatter defect other than one that
+names the field ``version`` or when three ``validate`` calls in total have
+returned ``valid: false``: it writes nothing, reports the last error with
+its proposed fix, hands the document to the ``repair`` prompt, and then
+starts again with step 1 (feat-306-update-recovery-exit, GitHub issue
+#306). Once the text is valid, it writes the file back with the host's own
+file-write tool (the generic ``update``/``edit`` tools cannot repair a
+document that fails to parse), confirms with ``get_req(id)``, and only then
+proceeds with the originally requested change. The instructions' preamble
+names this recovery block as the one exception to both of its clauses: no
+raw markdown beyond the body content passed to ``update``, and every change
+through the specmgr MCP tools.
 
 There are no fine-grained frontmatter/section mutation tools for
 this domain: REQ's lifecycle surface (Task 3.9's design) is

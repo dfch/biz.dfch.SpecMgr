@@ -24,7 +24,6 @@ from pathlib import Path
 from unittest import mock
 
 from biz.dfch.specmgr.general.tools import _packaged_data
-from biz.dfch.specmgr.prb.prompts.update_prb import update_prb
 from biz.dfch.specmgr.req.prompts.update_req import update_req
 
 
@@ -125,7 +124,7 @@ class TestUpdateReqPrompt(unittest.TestCase):
         self.assertIn(validate_call, block)
         self.assertIn(
             "While it returns `valid: false`, read the `errors[].message`, apply the smallest fix, and call "
-            "`validate` again, until it returns `valid: true`.",
+            "`validate` again, until it returns `valid: true` or the stop rule below applies.",
             flat,
         )
         self.assertIn(
@@ -207,8 +206,8 @@ class TestUpdateReqPrompt(unittest.TestCase):
         stop_rule = (
             "Stop the loop when `validate` reports a frontmatter defect other than one that names the field "
             "`version` -- an `errors[].message` that names another frontmatter field, a YAML or "
-            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls "
-            "have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
+            "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls in "
+            "total have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
             "report the last error and its proposed fix to the user, and repair the document first with the "
             '`repair` prompt (`type="req"`, `id=abc-123`), then start again with step 1.'
         )
@@ -218,25 +217,18 @@ class TestUpdateReqPrompt(unittest.TestCase):
         self.assertLess(flat.index("If `validate` then names the"), stop)
         self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
 
-    def test_stop_rule_reads_the_same_in_update_req_and_update_prb(self):
-        """The stop-rule sentences of the two recovery blocks use the same
-        wording, adapted only for the domain name and the recovered field:
-        extracted from both rendered prompts, with those replaced by
-        placeholders and whitespace normalized, they are equal
-        (feat-306-update-recovery-exit, REQ-003, ACC-007)."""
-
-        def stop_rule(text: str, domain: str, field: str) -> str:
-            flat = " ".join(text.split())
-            start = flat.index("Stop the loop when `validate` reports")
-            end = flat.index("then start again with step 1.", start) + len("then start again with step 1.")
-            result = flat[start:end].replace(field, "<field>")
-            result = result.replace(f"get_{domain}", "get_<domain>").replace(f'type="{domain}"', 'type="<domain>"')
-            return result
-
-        req_rule = stop_rule(update_req("abc-123"), "req", "`## Level` value")
-        prb_rule = stop_rule(update_prb("abc-123"), "prb", "`problem_statement` field")
-        self.assertIn('type="<domain>"', req_rule)
-        self.assertEqual(req_rule, prb_rule)
+    def test_recovery_sub_step_4_wraps_at_78_columns(self):
+        """Every line of sub-step 4 of the recovery block in the packaged
+        instruction file -- the dry-run loop and its stop rule -- is at most
+        78 columns wide (feat-306-update-recovery-exit, ACC-003)."""
+        text = _packaged_data.read_packaged_text("req", "update_instructions", "md")
+        start = text.index("\n4. Dry-run the repaired text with") + 1
+        end = text.index("\n5. Write the `validate`-green text back", start)
+        lines = text[start:end].splitlines()
+        self.assertIn("   Stop the loop when `validate` reports a frontmatter defect other than one", lines)
+        for number, line in enumerate(lines, start=1):
+            with self.subTest(line=number):
+                self.assertLessEqual(len(line), 78, line)
 
     def test_no_change_history_wording_in_recovery_and_preamble(self):
         """The preamble and the recovery block state the present behavior
