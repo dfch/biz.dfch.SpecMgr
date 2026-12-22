@@ -43,13 +43,16 @@ document that fails to parse), and replace the ``## Level`` value. The
 frontmatter stays byte-unchanged except the ``version:`` line, which is set
 to the expected value or added when an error names the field ``version``
 (feat-307-per-type-schema-version). The LLM dry-runs the full raw text with
-the generic ``validate`` tool (``full=True``), fixing the reported errors,
-and stops when ``validate`` reports a frontmatter defect other than one that
-names the field ``version`` or when three ``validate`` calls in total have
-returned ``valid: false``: it writes nothing, reports the last error with
-its proposed fix, hands the document to the ``repair`` prompt, and then
-starts again with step 1 (feat-306-update-recovery-exit, GitHub issue
-#306). Once the text is valid, it writes the file back with the host's own
+the generic ``validate`` tool (``full=True``), fixing a ``version`` error
+or a body error, and stops when ``validate`` reports a frontmatter defect
+that is not a ``version`` error alone or when three ``validate`` calls in
+total have returned ``valid: false`` (the count starts again with each pass
+through the block); it stops at once, without a ``validate`` call, when
+the ``get_req(id)`` error that enters the block already names another
+frontmatter field or is a YAML or frontmatter-delimiter error. On a stop it
+writes nothing, reports the last error with its proposed fix, hands the
+document to the ``repair`` prompt, and then starts again with step 1
+(feat-306-update-recovery-exit, GitHub issue #306). Once the text is valid, it writes the file back with the host's own
 file-write tool (the generic ``update``/``edit`` tools cannot repair a
 document that fails to parse), confirms with ``get_req(id)``, and only then
 proceeds with the originally requested change. The instructions' preamble

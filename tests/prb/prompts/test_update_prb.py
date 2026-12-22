@@ -188,22 +188,45 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         `repair` prompt with the wording of the route for other parse
         failures. The stop rule follows the sentence that sets or adds the
         `version:` line and the `version`-hidden body-defect sentence
-        (feat-306-update-recovery-exit, REQ-001, ACC-001)."""
+        (feat-306-update-recovery-exit, REQ-001, ACC-001). A message that
+        names another frontmatter field stops the loop even if it names
+        `version` too, the count starts again with each pass through the
+        block, and an entering `get_<d>(id)` error that already names
+        another frontmatter field stops at once; both loop sentences before
+        the stop rule are limited to a `version` error or a body error and
+        name the stop rule (Phase 110 and Phase 120)."""
         result = update_prb("abc-123")
         start = result.index("**Old-shape recovery.**")
         end = result.index("\nIf `get_prb(id)` returns any other `ParseFailureResult`")
         self.assertLess(start, end)
         flat = " ".join(result[start:end].split())
         stop_rule = (
-            "Stop the loop when `validate` reports a frontmatter defect other than one that names the field "
-            "`version` -- an `errors[].message` that names another frontmatter field, a YAML or "
+            "Stop the loop when `validate` reports a frontmatter defect that is not a `version` error alone -- an "
+            "`errors[].message` that names another frontmatter field (with or without `version`), a YAML or "
             "frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls in "
-            "total have returned `valid: false`, the calls spent on a `version` error included. Then write nothing, "
+            "total have returned `valid: false`, the calls spent on a `version` error included. The count starts "
+            "again with each pass through this block, for example after the restart at step 1. If the "
+            "`get_prb(id)` error that enters this block already names another frontmatter field, or is a YAML or "
+            "frontmatter-delimiter error, stop at once, without a `validate` call. In each case, write nothing, "
             "report the last error and its proposed fix to the user, and repair the document first with the "
             '`repair` prompt (`type="prb"`, `id=abc-123`), then start again with step 1.'
         )
         self.assertEqual(1, flat.count(stop_rule))
         stop = flat.index(stop_rule)
+        # Phase 110/120: both loop sentences name the stop rule, and the first one, like the second, applies to a
+        # `version` error or a body error only, so an agent reading in order fixes no other frontmatter line.
+        loop_sentences = (
+            "While it returns `valid: false`, read the `errors[].message`; for a `version` error or a body error, "
+            "apply the smallest fix and call `validate` again, until it returns `valid: true` or the stop rule "
+            "below applies.",
+            "for a `version` error or a body error, fix the first reported error, call `validate` again, and "
+            "repeat until it passes or the stop rule below applies;",
+        )
+        for sentence in loop_sentences:
+            with self.subTest(sentence=sentence):
+                self.assertEqual(1, flat.count(sentence))
+                self.assertLess(flat.index(sentence), stop)
+        self.assertNotIn("`errors[].message`, apply the smallest fix", flat)
         self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
         self.assertLess(flat.index("If `validate` then names the"), stop)
         self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
@@ -216,7 +239,7 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         start = text.index("\n4. Dry-run the repaired text with") + 1
         end = text.index("\n5. Write the `validate`-green text back", start)
         lines = text[start:end].splitlines()
-        self.assertIn("   Stop the loop when `validate` reports a frontmatter defect other than one", lines)
+        self.assertIn("   Stop the loop when `validate` reports a frontmatter defect that is not", lines)
         for number, line in enumerate(lines, start=1):
             with self.subTest(line=number):
                 self.assertLessEqual(len(line), 78, line)

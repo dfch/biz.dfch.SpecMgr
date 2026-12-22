@@ -4,7 +4,7 @@ created: '2026-12-13T15:32:16.744+01:00'
 id: feat-306-update-recovery-exit
 status: review
 type: feat
-updated: '2026-12-22T15:59:35.680+01:00'
+updated: '2026-12-22T18:30:20.332+01:00'
 version: 1.0.0
 ---
 
@@ -25,7 +25,7 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 ### Requirements
 
-- REQ-001: In both recovery blocks, the agent stops the dry-run loop when `validate` reports a frontmatter defect other than one that names the field `version` -- an `errors[].message` that names another frontmatter field, a YAML or frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls have returned `valid: false`. It then writes nothing, reports the last error and its proposed fix to the user, and hands the document to the `repair` prompt (`type="req"`/`"prb"`, `id=$id`) with the same "repair the document first ..., then start again with step 1" wording as the existing route for other parse failures.
+- REQ-001: In both recovery blocks, the agent stops the dry-run loop when `validate` reports a frontmatter defect that is not a `version` error alone -- an `errors[].message` that names another frontmatter field (with or without `version`), a YAML or frontmatter-delimiter error, or a line inside the frontmatter block -- or when three `validate` calls in total have returned `valid: false`; the count starts again with each pass through the recovery block. When the `get_<d>(id)` error that enters the block already names another frontmatter field, or is a YAML or frontmatter-delimiter error, the agent stops at once, without a `validate` call. In each case it writes nothing, reports the last error and its proposed fix to the user, and hands the document to the `repair` prompt (`type="req"`/`"prb"`, `id=$id`) with the same "repair the document first ..., then start again with step 1" wording as the existing route for other parse failures.
 - REQ-002: The route for other parse failures stays as FEAT feat-307-per-type-schema-version wrote it (after the recovery block, the wording shared with the sibling update prompts); this feature does not change it. The REQ-001 stop rule refers to it rather than repeating it.
 - REQ-003: The two prompts keep reading the same: the added sentences use the same wording in both, adapted only for the domain name (`req`/`prb`, `get_req`/`get_prb`) and the recovered field (`## Level` / `problem_statement`).
 - REQ-004: `tests/req/prompts/test_update_req.py` and `tests/prb/prompts/test_update_prb.py` pin the stop rule inside the recovery-block slice (the bold lead-in to the "returns any other `ParseFailureResult`" paragraph).
@@ -33,7 +33,7 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 ### Acceptance Criteria
 
-- [x] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test with the `version` exclusion, the limit of three `validate` calls returning `valid: false`, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
+- [x] ACC-001: Both rendered recovery blocks contain the stop rule of REQ-001: the frontmatter-defect test ("not a `version` error alone", another frontmatter field with or without `version`), the limit of three `validate` calls in total returning `valid: false` with the count starting again with each pass through the block, the stop at once without a `validate` call on an entering `get_<d>(id)` error that already names another frontmatter field or is a YAML or frontmatter-delimiter error, "write nothing", and the hand-off to the `repair` prompt followed by "then start again with step 1". A test per prompt asserts it inside the recovery-block slice, and asserts that the stop rule comes after the sentence that sets or adds the `version:` line.
 - [x] ACC-002: The existing `test_any_other_parse_failure_goes_to_the_repair_prompt` of both prompt tests passes unchanged (REQ-002).
 - [x] ACC-003: From the start of the prompt to `\n## 2.`, neither prompt contains `previously`, `now`, `instead of`, `formerly` or `used to be`: the req test's existing `test_no_change_history_wording_in_recovery_and_preamble` passes, and the prb test gains the same test. Every line this feature adds to both instruction files wraps at 78 columns (the lines that were already longer than 78 columns and the headings are out of scope); a test per prompt checks that every line of sub-step 4 of the recovery block, the stop rule included, is at most 78 columns wide.
 - [x] ACC-004: Every existing test of both prompts still passes, updated only where an asserted phrase is intentionally reworded; the preamble test `test_preamble_names_legacy_level_recovery_as_the_one_exception` and both `version`-error tests (`test_legacy_level_recovery_is_entered_on_a_version_error`, `test_old_shape_recovery_is_entered_on_a_version_error`) pass unchanged.
@@ -70,7 +70,7 @@ Nothing is written until `validate` passes, so neither gap can corrupt a documen
 
 ### Design Notes
 
-The attempt limit is three `validate` calls that return `valid: false`, the same in both prompts; a plain count, so a test can pin it. The count includes the calls spent on a `version` error; three calls cover the case feat-307 describes (a `version` fix revealing the hidden body defect, then the body fix). Add the stop rule as the last sentence of sub-step 4, after feat-307's "If `validate` then names ..." sentence, so the `version` handling reads first. Keep it to about two sentences. The hand-off reuses the existing route's wording ("repair the document first with the `repair` prompt (...), then start again with step 1"), so the prompts name one repair route, not two (see Decisions Made).
+The attempt limit is three `validate` calls that return `valid: false`, the same in both prompts; a plain count, so a test can pin it. The count includes the calls spent on a `version` error; three calls cover the case feat-307 describes (a `version` fix revealing the hidden body defect, then the body fix). Add the stop rule as the last sentence of sub-step 4, after feat-307's "If `validate` then names ..." sentence, so the `version` handling reads first. Keep it to about two sentences. The hand-off reuses the existing route's wording ("repair the document first with the `repair` prompt (...), then start again with step 1"), so the prompts name one repair route, not two (see Decisions Made). The budget of three calls is tight for prb: when a `version` fix reveals the `problem_statement` defect, one retry remains after the question-tool work of sub-steps 2 and 3, so a sentence that misses the template once ends the update. That is safe, since nothing is written, and the restart at step 1 after the `repair` prompt gives a fresh count, since the count starts again with each pass through the recovery block.
 
 ### Related Decisions
 
@@ -99,15 +99,30 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 - [x] Task 110.160: Update Current Status, add commit 8a2b91da and PR #317 to Related PRs / Commits (D4).
 - [x] Task 110.170: Run the phase-end gate and record the results in `### Updates`.
 
+#### Phase 120: Second review fixes
+
+- [x] Task 120.100: In sub-step 4 of both recovery blocks, limit the first loop sentence ("apply the smallest fix") to a `version` error or a body error, as the second one is, so an agent reading in order edits no other frontmatter line before it reaches the stop rule (I1, REQ-003).
+- [x] Task 120.110: In the stop rule of both blocks, state that the three-call count starts again with each pass through the recovery block, for example after the restart at step 1 (I2).
+- [x] Task 120.120: In the stop rule of both blocks, stop on a message that names another frontmatter field also when it names `version` too, and stop at once, without a `validate` call, when the `get_<d>(id)` error that enters the block already names another frontmatter field or is a YAML or frontmatter-delimiter error (I3, REQ-003, at most 78 columns per line).
+- [x] Task 120.130: Pin both Phase 110 loop qualifiers and the I1/I2/I3 wording in `test_recovery_block_stop_rule` of both prompt tests, update the exact stop-rule strings, and add a whole-sub-step-4 same-wording test to `tests/general/test_update_recovery_stop_rule.py` (G1).
+- [x] Task 120.140: Add a sentence on the three-call budget to the Design Notes (I4).
+- [x] Task 120.150: Correct Current Status and Related PRs / Commits, and record the issue #316 follow-up under the known-limitations decision (D1, D2); reword REQ-001 and ACC-001 to the stop rule as implemented in Phase 120.
+- [x] Task 120.160: Update the module docstrings of `update_req.py`/`update_prb.py` and the `CHANGELOG.md` #306 entry where the stop-rule summary became inaccurate; regenerate `docs/api/` with `specmgr docs`.
+- [x] Task 120.170: Run the phase-end gate and record the results in `### Updates`.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Phase 100 is committed (8a2b91da, PR #317). Phase 110 (review fixes) is implemented and not yet committed: the loop sentences of sub-step 4 name the stop rule, the stop rule counts the `validate` calls "in total", the module docstrings name the feat-307 `version:` line exception and "then starts again with step 1", both prompt tests check the 78-column width of sub-step 4, and the same-wording test is in its own shared module. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
+**As of 2026-12-22**: Phase 100 (8a2b91da), the status change to `review` (8ecb1402) and Phase 110 (37fc9239) are committed on PR #317. Phase 120 (second review fixes) is implemented and not yet committed: the first loop sentence of sub-step 4 applies to a `version` error or a body error only, the stop rule restarts its count with each pass through the recovery block, stops on a message that names another frontmatter field next to `version`, and stops at once on an entering `get_<d>(id)` error that already names another frontmatter field; both prompt tests pin the loop qualifiers and the new wording, and a shared test compares the whole of sub-step 4. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22T17:30:20.332Z - Phase 120 implemented
+
+Tasks 120.100 to 120.170 done. Sub-step 4 of `req_update_instructions.md` and `prb_update_instructions.md` reads the same in both files (except `type="req"`/`type="prb"`, `get_req`/`get_prb` and the body-defect sentence): "read the `errors[].message`; for a `version` error or a body error, apply the smallest fix and call `validate` again, until it returns `valid: true` or the stop rule below applies"; the stop rule stops on "a frontmatter defect that is not a `version` error alone -- an `errors[].message` that names another frontmatter field (with or without `version`) ...", says "The count starts again with each pass through this block, for example after the restart at step 1.", and "If the `get_<d>(id)` error that enters this block already names another frontmatter field, or is a YAML or frontmatter-delimiter error, stop at once, without a `validate` call. In each case, write nothing, ...". The entry condition is unchanged. REQ-001 and ACC-001 are reworded to this stop rule. The module docstrings of `update_req.py`/`update_prb.py` and the `CHANGELOG.md` #306 entry are reworded; `docs/api/` regenerated. Tests: `test_recovery_block_stop_rule` (both) pins the new stop rule, both loop qualifiers and the absence of the unqualified "apply the smallest fix"; `test_recovery_sub_step_4_wraps_at_78_columns` (both) and `test_legacy_level_recovery_block_rules_order_and_absences` (req) updated to the reworded text; `test_sub_step_4_reads_the_same_in_update_req_and_update_prb` added to `tests/general/test_update_recovery_stop_rule.py`. `test_any_other_parse_failure_goes_to_the_repair_prompt` (both), `test_preamble_names_legacy_level_recovery_as_the_one_exception`, both `version`-error tests and `TestCappedValidateLoop` pass unchanged. Gate: `ruff format --check` (2689 files already formatted), `ruff check` (All checks passed), `vulture src/ whitelist.py --min-confidence 60` (exit 0), `pytest -n auto --cov=src --cov-report=` (8124 passed, 18 skipped), `specmgr docs` (only the two `update_req`/`update_prb` API pages changed), `specmgr mcp-docs` and `specmgr harness-bundle` (no diff), `specmgr lint` on this README (linted=1 failed=0).
 
 #### 2026-12-22T14:59:35.680Z - Phase 110 implemented
 
@@ -133,6 +148,10 @@ Feature plan created for GitHub issue #306 from findings G1 and I3 of the FEAT f
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-22T17:30:20.332Z - Phase 120: the entry-time stop is in the stop rule
+
+The stop for an entering `get_<d>(id)` error that already names another frontmatter field is a sentence of the stop rule in sub-step 4, not a change of the entry condition. The entry condition ("names the field `version`") and the route for other parse failures ("names neither ... nor the field `version`") split every parse failure in two and are pinned unchanged; narrowing the entry condition would leave an error that names `version` and another field in neither branch. In the stop rule, the entry-time stop shares the hand-off sentence ("In each case, write nothing, ...") and the same-wording test. An agent reading in order may read the raw file and fix the `version:` line in memory before it reaches the stop rule; nothing is written before sub-step 5, so this costs one file read. The "line inside the frontmatter block" case is read under "a frontmatter defect that is not a `version` error alone", so a `version` error that names its document line does not stop the loop. The whole-sub-step-4 same-wording test replaces the one sentence that differs by design (the body defect the `version` error hid) with a placeholder, so the two loop sentences are compared too.
+
 #### 2026-12-22T14:59:35.680Z - Phase 110 review-fix details
 
 The phrase "fix the first reported error, call `validate` again, and repeat until it passes" stays whole in sub-step 4: `TestCappedValidateLoop` in `tests/general/test_schema_version_workflow_texts.py` (feat-307) pins it in the req/prb prompts, the `repair` prompt and the svg texts. So the limit to a `version` error or a body error is a leading "for a `version` error or a body error," and the stop rule is added as "or the stop rule below applies" after the phrase. The same-wording test compares two domains' prompts, so it moved to the shared module `tests/general/test_update_recovery_stop_rule.py`, next to the other cross-domain workflow-text test; the line-width tests stay in each prompt test, since each checks one file.
@@ -147,7 +166,7 @@ Supersedes "The agent does not run the repair" (2026-12-16). FEAT feat-307-per-t
 
 #### 2026-12-16T10:27:44.583Z - Known limitations: repair loop and AGENTS.md
 
-The generic `repair` prompt has the same unbounded dry-run loop ("Repeat until it returns `valid: true`", `general_repair_instructions.md` section 4). It stays out of scope here, since it is a different prompt with its own tests and agent; it is to be filed as a follow-up GitHub issue. The `prb/` bullet of `AGENTS.md` describes the recovery flow in one summary clause ("until valid"); it stays unchanged, since it summarizes the happy path and the prompt text is the authority for the stop rule.
+The generic `repair` prompt has the same unbounded dry-run loop ("Repeat until it returns `valid: true`", `general_repair_instructions.md` section 4). It stays out of scope here, since it is a different prompt with its own tests and agent; it is to be filed as a follow-up GitHub issue. The `prb/` bullet of `AGENTS.md` describes the recovery flow in one summary clause ("until valid"); it stays unchanged, since it summarizes the happy path and the prompt text is the authority for the stop rule. Follow-up (2026-12-22): the `repair`-loop limitation is filed as GitHub issue #316, and the `AGENTS.md` `prb/` "until valid" clause was added to #316 by a comment.
 
 #### 2026-12-16T10:27:44.583Z - The agent does not run the repair
 
@@ -162,7 +181,10 @@ Both gaps exist in `update_req` and `update_prb`; fixing them in one feature kee
 - PR #300 -- FEAT feat-273-req-update-prompt-preamble, whose review found G1 and I3.
 - PR #308 -- FEAT feat-307-per-type-schema-version, which closed I3 and added the `version` exception to both recovery blocks.
 - Commit 8a2b91da -- Phase 100: the stop rule in both recovery blocks.
+- Commit 8ecb1402 -- status change to `review`.
+- Commit 37fc9239 -- Phase 110: review fixes for the stop rule.
 - PR #317 -- this feature.
+- GitHub issue #316 -- follow-up: the unbounded loop of the `repair` prompt and the `AGENTS.md` `prb/` "until valid" clause.
 
 ### More Information
 

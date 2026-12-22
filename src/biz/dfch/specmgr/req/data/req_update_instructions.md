@@ -48,8 +48,9 @@ first; the `## Level` error follows once the `version:` line is fixed:
    `validate(type="req", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
    just the body. While it returns `valid: false`, read the
-   `errors[].message`, apply the smallest fix, and call `validate`
-   again, until it returns `valid: true` or the stop rule below applies.
+   `errors[].message`; for a `version` error or a body error, apply the
+   smallest fix and call `validate` again, until it returns
+   `valid: true` or the stop rule below applies.
    The capped message can cut off later frontmatter errors (the `version`
    error and its expected value included): for a `version` error or a
    body error, fix the first reported error, call `validate` again, and
@@ -58,13 +59,18 @@ first; the `## Level` error follows once the `version:` line is fixed:
    `## Level` value (the body defect the `version` error hid), choose the
    kind as in sub-step 1 and fix it in the same raw text before you call
    `validate` again.
-   Stop the loop when `validate` reports a frontmatter defect other than one
-   that names the field `version` -- an `errors[].message` that names another
-   frontmatter field, a YAML or frontmatter-delimiter error, or a line inside
-   the frontmatter block -- or when three `validate` calls in total have
-   returned `valid: false`, the calls spent on a `version` error included.
-   Then write nothing, report the last error and its proposed fix to the
-   user, and repair the document first with the `repair` prompt
+   Stop the loop when `validate` reports a frontmatter defect that is not
+   a `version` error alone -- an `errors[].message` that names another
+   frontmatter field (with or without `version`), a YAML or
+   frontmatter-delimiter error, or a line inside the frontmatter block --
+   or when three `validate` calls in total have returned `valid: false`,
+   the calls spent on a `version` error included. The count starts again
+   with each pass through this block, for example after the restart at
+   step 1. If the `get_req(id)` error that enters this block already
+   names another frontmatter field, or is a YAML or frontmatter-delimiter
+   error, stop at once, without a `validate` call. In each case, write
+   nothing, report the last error and its proposed fix to the user, and
+   repair the document first with the `repair` prompt
    (`type="req"`, `id=$id`), then start again with step 1.
 5. Write the `validate`-green text back to the same `path` with
    the host's own file-write tool -- the generic `update`/`edit` tools
