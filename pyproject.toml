@@ -75,6 +75,7 @@ test = [
     "pytest>=8.0",
     "pytest-xdist>=3.6",
     "pytest-cov>=6.0",
+    "reuse>=6.3.0",
 ]
 
 similarity = [
