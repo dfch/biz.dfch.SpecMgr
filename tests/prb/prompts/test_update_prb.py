@@ -86,10 +86,10 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         self.assertIn("No specmgr read returns the body of a document that fails to parse", block)
         self.assertIn("read the raw file with the host's own file-read tool at", block)
         self.assertIn("the `path` the parse-failure result carries", block)
-        self.assertIn("In both cases, leave the frontmatter block byte-for-byte unchanged", block)
+        self.assertIn("For either case above and for a `version` error, leave the frontmatter", block)
         # A blank line, then a 3-space indent: a paragraph of sub-step 3, outside both nested case bullets.
         self.assertIn(
-            "before the sub-step 4 `validate` dry-run.\n\n   In both cases, leave the frontmatter block byte-for-byte",
+            "before the sub-step 4 `validate` dry-run.\n\n   For either case above and for a `version` error, leave the",
             block,
         )
         self.assertIn("`updated` included: a repair is", block)
@@ -183,22 +183,24 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         """Inside the recovery-block slice (from the bold lead-in to the
         "returns any other `ParseFailureResult`" paragraph), sub-step 4 ends
         with the stop rule, whose categories follow the real error shapes
-        (feat-306-update-recovery-exit, REQ-001, ACC-001, Phase 130): an
-        error that names a frontmatter field other than `version`
-        (`frontmatter block, field '<name>'`), with or without `version`, a
-        YAML error (`in "the frontmatter block"`), or a body error whose fix
-        would delete or move lines above the H1 stops the loop, a `version`
-        error alone does not, and three `validate` calls in total returning
-        `valid: false` stop it too; the count belongs to one pass, one entry
-        into the block from step 1. Nothing is written, and the document
-        goes to the `repair` prompt with the wording of the route for other
-        parse failures. The entry-time stop comes before sub-step 1, the
-        guard against a damaged frontmatter block sits in the sub-step 3
-        frontmatter rule right after the sentence that adds a missing block,
-        and the guard against deleting or moving lines above the H1 follows
-        the first loop sentence; both loop sentences are limited to a
-        `version` error or a body error and name the stop rule (Phase 110
-        and Phase 120)."""
+        (feat-306-update-recovery-exit, REQ-001, ACC-001, Phase 130 and
+        Phase 140): an error that names a frontmatter field other than
+        `version` (`frontmatter block, field '<name>'`), with or without
+        `version`, a YAML error (`in "the frontmatter block"`), a body error
+        whose fix would delete or move lines above the H1, or a `validate`
+        call that fails with "no frontmatter block was found" stops the
+        loop; a `version` error alone does not, and three `validate` calls
+        in total returning `valid: false` stop it too; the count belongs to
+        one pass, one entry into the block from step 1. Nothing is written,
+        and the document goes to the `repair` prompt with the wording of the
+        route for other parse failures. The entry-time stop comes before
+        sub-step 1; the guard against a damaged frontmatter block begins
+        with its condition (the "missing or empty" error) and sits in the
+        sub-step 3 frontmatter rule right after the sentence that adds a
+        missing block; both summarize the hand-off. The guard against
+        deleting or moving lines above the H1 follows the first loop
+        sentence; both loop sentences are limited to a `version` error or a
+        body error and name the stop rule (Phase 110 and Phase 120)."""
         result = update_prb("abc-123")
         start = result.index("**Old-shape recovery.**")
         end = result.index("\nIf `get_prb(id)` returns any other `ParseFailureResult`")
@@ -207,22 +209,26 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         entry_stop = (
             "If the `get_prb(id)` error that enters this block also names a frontmatter field other than `version` "
             "(`frontmatter block, field '<name>'`), stop at once, without editing or calling `validate`, and hand "
-            "off as the end of sub-step 4 says."
+            "off as the end of sub-step 4 says (write nothing, report the error and the proposed fix, then the "
+            "`repair` prompt and step 1)."
         )
         damaged_block = (
-            "Add that block only to a text without one: if the raw text already starts with a `---` line or holds "
-            "frontmatter keys such as `id:`, `created:` or `status:` above the H1, the frontmatter block is "
-            "damaged, not missing -- stop at once, before any edit or `validate` call, and hand off as the end of "
-            "sub-step 4 says."
+            "When the error says the frontmatter is missing or empty and the raw text already starts with a `---` "
+            "line or holds frontmatter keys such as `id:`, `created:` or `status:` above the H1, the frontmatter "
+            "block is damaged, not missing: stop at once, before any edit or `validate` call, and hand off as the "
+            "end of sub-step 4 says (write nothing, report the error and the proposed fix, then the `repair` prompt "
+            "and step 1). The proposed fix names the most likely defect, a missing closing `---` line."
         )
         above_h1 = "Never fix a body error by deleting or moving lines above the H1."
         stop_rule = (
             "Stop the loop when `validate` reports an error that names a frontmatter field other than `version` "
             "(`frontmatter block, field '<name>'`), with or without `version`; a YAML error "
-            '(`in "the frontmatter block"`); or a body error whose fix would delete or move lines above the H1. A '
-            '`version` error alone, the "missing or empty" one included, does not stop the loop. Stop it too when '
-            "three `validate` calls in total have returned `valid: false`, the calls spent on a `version` error "
-            "included. The count belongs to one pass, one entry into this block from step 1: it starts again only "
+            '(`in "the frontmatter block"`); or a body error whose fix would delete or move lines above the H1. Stop '
+            'it as well when the `validate` call fails with "no frontmatter block was found" -- the call raises or '
+            "returns a tool error, not `valid: false`, since your edit removed or broke a `---` line. A `version` "
+            'error alone does not stop the loop; the "missing or empty" one is handled at entry only, by the '
+            "sub-step 3 rule that adds a block or stops for a damaged one. Stop it too when three `validate` calls "
+            "in total have returned `valid: false`, the calls spent on a `version` error included. The count belongs to one pass, one entry into this block from step 1: it starts again only "
             "when step 1 enters this block again after the restart, and going back to an earlier sub-step inside "
             "the loop does not start a new pass. In each case, write nothing, report the last error and its "
             'proposed fix to the user, and repair the document first with the `repair` prompt (`type="prb"`, '
@@ -233,7 +239,7 @@ class TestUpdatePrbPrompt(unittest.TestCase):
                 self.assertEqual(1, flat.count(sentence))
         stop = flat.index(stop_rule)
         # The entry-time stop comes before the first sub-step, so the agent meets it before it edits anything.
-        self.assertLess(flat.index(entry_stop), flat.index("1. "))
+        self.assertLess(flat.index(entry_stop), flat.index("1. No specmgr read returns"))
         # Guard (a) follows the sentence that adds a missing block and comes before the dry run.
         self.assertLess(
             flat.index("add a `---` delimited frontmatter block that holds it)."), flat.index(damaged_block)
@@ -254,7 +260,15 @@ class TestUpdatePrbPrompt(unittest.TestCase):
                 self.assertLess(flat.index(sentence), stop)
         self.assertNotIn("`errors[].message`, apply the smallest fix", flat)
         # Phase 130: the categories that matched no real error, or every `version` error, are gone.
-        for removed in ("frontmatter-delimiter", "a line inside the frontmatter block", "not a `version` error alone"):
+        # Phase 140: the "missing or empty" error never reaches the loop (`validate(full=True)` raises for it).
+        removed_phrases = (
+            "frontmatter-delimiter",
+            "a line inside the frontmatter block",
+            "not a `version` error alone",
+            'the "missing or empty" one included',
+            "Add that block only to a text without one",
+        )
+        for removed in removed_phrases:
             with self.subTest(removed=removed):
                 self.assertNotIn(removed, flat)
         self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
@@ -274,7 +288,7 @@ class TestUpdatePrbPrompt(unittest.TestCase):
                 "\nFor a `version` error, skip the lead-sentence work",
             ),
             "frontmatter rule": (
-                "\n\n   In both cases, leave the frontmatter block",
+                "\n\n   For either case above and for a `version` error",
                 "\n4. Dry-run the repaired text with",
             ),
             "sub-step 4": ("\n4. Dry-run the repaired text with", "\n5. Write the `validate`-green text back"),

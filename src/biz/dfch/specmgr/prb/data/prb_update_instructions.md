@@ -27,7 +27,9 @@ the `problem_statement` error follows once the `version:` line is fixed.
 If the `get_prb(id)` error that enters this block also names a
 frontmatter field other than `version`
 (`frontmatter block, field '<name>'`), stop at once, without editing or
-calling `validate`, and hand off as the end of sub-step 4 says.
+calling `validate`, and hand off as the end of sub-step 4 says (write
+nothing, report the error and the proposed fix, then the `repair` prompt
+and step 1).
 For a `version` error, skip the lead-sentence work of sub-steps 2 and 3
 and set or add only the `version:` line (the frontmatter rule at the end
 of sub-step 3):
@@ -65,20 +67,23 @@ of sub-step 3):
      the last section of the body (after `## References`) if the PRB has none,
      in the same raw-file edit and before the sub-step 4 `validate` dry-run.
 
-   In both cases, leave the frontmatter block byte-for-byte unchanged --
-   `id`, `created`, `status`, `version`, and `updated` included: a repair is
-   not an edit. The one exception is `version`, the schema version of the
-   document type (not a revision): when an error names the field `version`
-   (`field 'version'`: a wrong, blank or non-string value, or
-   `version is mandatory` for a missing key), set the `version:` line to
-   the expected value the error names, or add `version: '<expected>'` when
-   the key is missing (when the error says the frontmatter is missing or
-   empty, add a `---` delimited frontmatter block that holds it). Add that
-   block only to a text without one: if the raw text already starts with a
-   `---` line or holds frontmatter keys such as `id:`, `created:` or
-   `status:` above the H1, the frontmatter block is damaged, not missing --
-   stop at once, before any edit or `validate` call, and hand off as the
-   end of sub-step 4 says.
+   For either case above and for a `version` error, leave the frontmatter
+   block byte-for-byte unchanged -- `id`, `created`, `status`, `version`,
+   and `updated` included: a repair is not an edit. The one exception is
+   `version`, the schema version of the document type (not a revision):
+   when an error names the field `version` (`field 'version'`: a wrong,
+   blank or non-string value, or `version is mandatory` for a missing
+   key), set the `version:` line to the expected value the error names,
+   or add `version: '<expected>'` when the key is missing (when the error
+   says the frontmatter is missing or empty, add a `---` delimited
+   frontmatter block that holds it). When the error says the frontmatter
+   is missing or empty and the raw text already starts with a `---` line
+   or holds frontmatter keys such as `id:`, `created:` or `status:` above
+   the H1, the frontmatter block is damaged, not missing: stop at once,
+   before any edit or `validate` call, and hand off as the end of
+   sub-step 4 says (write nothing, report the error and the proposed fix,
+   then the `repair` prompt and step 1). The proposed fix names the most
+   likely defect, a missing closing `---` line.
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
@@ -99,16 +104,21 @@ of sub-step 3):
    frontmatter field other than `version`
    (`frontmatter block, field '<name>'`), with or without `version`; a
    YAML error (`in "the frontmatter block"`); or a body error whose fix
-   would delete or move lines above the H1. A `version` error alone, the
-   "missing or empty" one included, does not stop the loop. Stop it too
-   when three `validate` calls in total have returned `valid: false`, the
-   calls spent on a `version` error included. The count belongs to one
-   pass, one entry into this block from step 1: it starts again only when
-   step 1 enters this block again after the restart, and going back to an
-   earlier sub-step inside the loop does not start a new pass. In each
-   case, write nothing, report the last error and its proposed fix to the
-   user, and repair the document first with the `repair` prompt
-   (`type="prb"`, `id=$id`), then start again with step 1.
+   would delete or move lines above the H1. Stop it as well when the
+   `validate` call fails with "no frontmatter block was found" -- the
+   call raises or returns a tool error, not `valid: false`, since your
+   edit removed or broke a `---` line. A `version` error alone does not
+   stop the loop; the "missing or empty" one is handled at entry only, by
+   the sub-step 3 rule that adds a block or stops for a damaged one. Stop
+   it too when three `validate` calls in total have returned
+   `valid: false`, the calls spent on a `version` error included. The
+   count belongs to one pass, one entry into this block from step 1: it
+   starts again only when step 1 enters this block again after the
+   restart, and going back to an earlier sub-step inside the loop does not
+   start a new pass. In each case, write nothing, report the last error
+   and its proposed fix to the user, and repair the document first with
+   the `repair` prompt (`type="prb"`, `id=$id`), then start again with
+   step 1.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the
    existing document before writing and cannot repair one.

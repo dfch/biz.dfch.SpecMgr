@@ -43,13 +43,15 @@ from biz.dfch.specmgr.req.prompts.update_req import update_req
 _STOP_RULE_START = "Stop the loop when `validate` reports"
 _STOP_RULE_END = "then start again with step 1."
 
-#: The first and the last words of the entry-time stop, before sub-step 1 of both recovery blocks (Phase 130).
+#: The first and the last words of the entry-time stop, before sub-step 1 of both recovery blocks (Phase 130), with
+#: its summary of the hand-off (Phase 140).
 _ENTRY_STOP_START = "error that enters this block also names"
-_ENTRY_STOP_END = "hand off as the end of sub-step 4 says."
+_ENTRY_STOP_END = "then the `repair` prompt and step 1)."
 
-#: The first and the last words of the damaged-block guard in the sub-step 3 frontmatter rule (Phase 130).
-_DAMAGED_BLOCK_START = "Add that block only to a text without one:"
-_DAMAGED_BLOCK_END = "hand off as the end of sub-step 4 says."
+#: The first and the last words of the damaged-block guard in the sub-step 3 frontmatter rule (Phase 130); it begins
+#: with its condition and ends with the proposed fix (Phase 140).
+_DAMAGED_BLOCK_START = "When the error says the frontmatter is missing or empty and"
+_DAMAGED_BLOCK_END = "a missing closing `---` line."
 
 #: The first words of sub-step 4 and of sub-step 5 of both recovery blocks.
 _SUB_STEP_4_START = "4. Dry-run the repaired text with"
@@ -70,6 +72,17 @@ _OTHER_FIELD = re.compile(r"frontmatter block, field '(?!version')\w+'")
 _VERSION_FIELD = re.compile(r"frontmatter block, field 'version'")
 _YAML_ERROR = 'in "the frontmatter block"'
 _MISSING_OR_EMPTY = "version is mandatory and the frontmatter is missing or empty"
+
+#: ``validate(full=True)`` raises a ``ValueError`` with this wording for a text without a usable frontmatter block
+#: (Phase 140); ``_validate_message`` returns the raised text after this prefix.
+_NO_BLOCK_FOUND = "no frontmatter block was found"
+_RAISED = "ValueError: "
+
+#: The damaged-block guard conditions the prompts name (Phase 140).
+_GUARD_CONDITIONS = (
+    "When the error says the frontmatter is missing or empty and the raw text already starts with a `---` line",
+    "or holds frontmatter keys such as `id:`, `created:` or `status:` above the H1",
+)
 
 _PROMPTS = {"req": update_req, "prb": update_prb}
 
@@ -202,10 +215,22 @@ def _get_error(doc_type: str, text: str) -> str:
 
 
 def _validate_message(doc_type: str, text: str) -> str:
-    """The first, capped ``errors[].message`` of ``validate(type=<type>, content=text, full=True)``."""
-    checked = validate(type=doc_type, content=text, full=True)
-    assert not checked.valid
-    result = checked.errors[0].message
+    """The first, capped ``errors[].message`` of ``validate(type=<type>, content=text, full=True)``, or, when the call
+    raises a ``ValueError`` (the tool error an MCP client sees), its text after the ``_RAISED`` prefix."""
+    try:
+        checked = validate(type=doc_type, content=text, full=True)
+    except ValueError as ex:
+        checked = None
+        result = f"{_RAISED}{ex}"
+    if checked is not None:
+        assert not checked.valid
+        result = checked.errors[0].message
+    return result
+
+
+def _body(text: str) -> str:
+    """``text`` without its frontmatter block and the blank lines after it."""
+    result = text[_frontmatter_end(text) :].lstrip("\n")
     return result
 
 
@@ -214,7 +239,8 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
 
     Every frontmatter field error reads ``<d> frontmatter block, field '<f>' ...``; a YAML error reads ``... in "the
     frontmatter block", line N`` and names no field; a missing or empty frontmatter, and one without its closing
-    ``---``, give the ``version is mandatory and the frontmatter is missing or empty`` error of the field ``version``.
+    ``---``, give the ``version is mandatory and the frontmatter is missing or empty`` error of the field ``version``
+    from ``get_<d>(id)``, while ``validate(full=True)`` raises ``no frontmatter block was found`` for them (Phase 140).
     """
 
     def test_prompts_name_the_real_signatures(self):
@@ -223,7 +249,13 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 flat = " ".join(prompt("abc-123").split())
                 self.assertIn(_OTHER_FIELD_SIGNATURE, flat)
                 self.assertIn(_YAML_SIGNATURE, flat)
-                self.assertIn('the "missing or empty" one included, does not stop the loop', flat)
+                self.assertIn(f'fails with "{_NO_BLOCK_FOUND}"', flat)
+                self.assertIn("raises or returns a tool error, not `valid: false`", flat)
+                self.assertIn('the "missing or empty" one is handled at entry only', flat)
+                # The "missing or empty" error never reaches the loop: `validate(full=True)` raises for it.
+                self.assertNotIn('the "missing or empty" one included', flat)
+                for condition in _GUARD_CONDITIONS:
+                    self.assertIn(condition, flat)
 
     def test_version_only_error_does_not_stop_the_loop(self):
         """A wrong ``version`` names only the field ``version``: no stop category applies."""
@@ -281,7 +313,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
                 text = _example(doc_type)
-                body = text[_frontmatter_end(text) :].lstrip("\n")
+                body = _body(text)
                 seen = _get_error(doc_type, body)
                 self.assertIn(_MISSING_OR_EMPTY, seen)
                 self.assertNotRegex(seen, _OTHER_FIELD)
@@ -289,6 +321,76 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 self.assertFalse(body.startswith("---"))
                 self.assertNotRegex(above_h1, re.compile(r"^(id|created|status): ", re.M))
                 self.assertTrue(validate(type=doc_type, content="---\nversion: '1.0.0'\n---\n" + body, full=True).valid)
+
+    def test_no_usable_block_raises_in_validate(self):
+        """E1 (Phase 140): every text without a usable frontmatter block gives the "missing or empty" error from
+        ``get_<d>(id)``, but ``validate(full=True)`` raises ``no frontmatter block was found`` for it, so that error
+        never reaches the loop as ``valid: false``. An edit in the loop that removes or breaks a ``---`` line meets
+        the same raised error, which the prompts name as a stop category."""
+        for doc_type in _PROMPTS:
+            text = _example(doc_type)
+            end = _frontmatter_end(text)
+            body = _body(text)
+            shapes = {
+                "no block": body,
+                "empty block": "---\n---\n" + body,
+                "no closing": text[: end - len("---\n")] + text[end:],
+                "no opening": text[len("---\n") :],
+                "comment only": "---\n# note\n---\n" + body,
+                "null": "---\nnull\n---\n" + body,
+                "tilde": "---\n~\n---\n" + body,
+                "empty mapping": "---\n{}\n---\n" + body,
+            }
+            for name, shape in shapes.items():
+                with self.subTest(doc_type=doc_type, shape=name):
+                    self.assertIn(_MISSING_OR_EMPTY, _get_error(doc_type, shape))
+                    message = _validate_message(doc_type, shape)
+                    self.assertTrue(message.startswith(_RAISED), message)
+                    self.assertIn(_NO_BLOCK_FOUND, message)
+
+    def test_delimiter_breaking_edit_raises_and_the_prompts_name_it(self):
+        """E1 (Phase 140): an edit of the ``version:`` line that also drops the closing ``---`` makes the
+        ``validate(full=True)`` call raise ``no frontmatter block was found``, not return ``valid: false``; the
+        prompts name that wording as a stop category of the loop."""
+        for doc_type, prompt in _PROMPTS.items():
+            with self.subTest(doc_type=doc_type):
+                text = _example(doc_type)
+                edited = text.replace("\nversion: 1.0.0\n---\n", "\nversion: '1.0.0'\n", 1)
+                self.assertNotEqual(text, edited)
+                message = _validate_message(doc_type, edited)
+                self.assertTrue(message.startswith(_RAISED), message)
+                self.assertIn(_NO_BLOCK_FOUND, message)
+                flat = " ".join(prompt("abc-123").split())
+                stop = flat.index("Stop the loop when `validate` reports")
+                self.assertGreater(flat.index(f'fails with "{_NO_BLOCK_FOUND}"'), stop)
+
+    def test_missing_opening_delimiter_meets_the_guard_through_id(self):
+        """G2 (Phase 140): a frontmatter without its opening ``---`` gives the "missing or empty" error; the raw text
+        does not start with a ``---`` line, but holds ``id:`` above the H1, so the guard applies through its keys."""
+        for doc_type, prompt in _PROMPTS.items():
+            with self.subTest(doc_type=doc_type):
+                broken = _example(doc_type)[len("---\n") :]
+                seen = _get_error(doc_type, broken)
+                self.assertIn(_MISSING_OR_EMPTY, seen)
+                self.assertNotRegex(seen, _OTHER_FIELD)
+                self.assertFalse(broken.startswith("---"))
+                self.assertRegex(broken[: broken.index("\n# ")], re.compile(r"^id: ", re.M))
+                flat = " ".join(prompt("abc-123").split())
+                self.assertIn(_GUARD_CONDITIONS[1], flat)
+
+    def test_empty_block_meets_the_guard_through_the_first_line(self):
+        """G2 (Phase 140): an empty ``---``/``---`` block gives the "missing or empty" error and holds no frontmatter
+        key, but the raw text starts with a ``---`` line, so the guard applies through its first line."""
+        for doc_type, prompt in _PROMPTS.items():
+            with self.subTest(doc_type=doc_type):
+                broken = "---\n---\n" + _body(_example(doc_type))
+                seen = _get_error(doc_type, broken)
+                self.assertIn(_MISSING_OR_EMPTY, seen)
+                self.assertNotRegex(seen, _OTHER_FIELD)
+                self.assertTrue(broken.startswith("---\n"))
+                self.assertNotRegex(broken[: broken.index("# ")], re.compile(r"^(id|created|status): ", re.M))
+                flat = " ".join(prompt("abc-123").split())
+                self.assertIn(_GUARD_CONDITIONS[0], flat)
 
     def test_yaml_error_names_no_field(self):
         """A YAML error never names the field ``version``, so ``get_<d>(id)`` sends it to the route for other parse

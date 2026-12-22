@@ -33,13 +33,14 @@ other than ``version``, or when an error says the frontmatter is missing
 or empty but the raw text already holds a damaged frontmatter block. In
 the loop it stops when ``validate`` reports an error that names a
 frontmatter field other than ``version`` (with or without ``version``), a
-YAML error, or a body error whose fix would delete or move lines above
-the H1, or when three ``validate`` calls in total have returned
-``valid: false`` in one pass (one entry into the block from step 1). On a
-stop it writes nothing, reports the last error with its proposed fix,
-hands the document to the ``repair`` prompt, and then starts again with
-step 1 (feat-306-update-recovery-exit, GitHub issue #306). Once the text
-is valid, it writes the file back with the host's own file-write tool
+YAML error or a body error whose fix would delete or move lines above the
+H1, when the ``validate`` call itself fails with "no frontmatter block was
+found" (an edit broke a ``---`` line), or when three ``validate`` calls in
+total have returned ``valid: false`` in one pass (one entry into the block
+from step 1). On a stop it writes nothing, reports the last error with its
+proposed fix, hands the document to the ``repair`` prompt, and then starts
+again with step 1 (feat-306-update-recovery-exit, GitHub issue #306). Once
+the text is valid, it writes the file back with the host's own file-write tool
 (the generic ``update``/``edit`` tools cannot repair a document that
 fails to parse), confirms with ``get_req(id)``, and only then
 proceeds with the originally requested change. The instructions' preamble

@@ -187,8 +187,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   frontmatter error comes with a raw text that already holds a damaged
   frontmatter block. In the loop it stops when `validate` reports an error
   that names a frontmatter field other than `version`, a YAML error, or a
-  body error whose fix would delete or move lines above the H1, or when
-  three `validate` calls in one pass through the block have returned
+  body error whose fix would delete or move lines above the H1, when the
+  `validate` call itself fails with "no frontmatter block was found", or
+  when three `validate` calls in one pass through the block have returned
   `valid: false`. On a stop it writes nothing, reports the last error and
   its proposed fix, and repairs the document first with the `repair`
   prompt, then starts again with step 1 (feat-306-update-recovery-exit,
