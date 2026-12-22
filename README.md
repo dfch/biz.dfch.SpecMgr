@@ -880,15 +880,17 @@ scripts/check-commit-messages.sh origin/dev..HEAD
 Three file checks keep the license information complete
 ([REUSE](https://reuse.software/), see [License](#license)): `reuse-lint-file`
 checks that every staged file has license and copyright information, from its
-own SPDX header or from `REUSE.toml` (a new kind of file needs an annotation in
-`REUSE.toml`); `reuse-lint` runs the full `reuse lint` when `REUSE.toml` or
+own SPDX header or from `REUSE.toml` (a file under an annotated directory is
+covered; a new top-level file or directory needs an annotation in `REUSE.toml`); `reuse-lint` runs the full `reuse lint` when `REUSE.toml` or
 `LICENSES/` change, and reads the working tree, so an untracked file without
 license information fails it too; `check-notice` checks, when `pyproject.toml`,
-`uv.lock` or `NOTICE` change, that `NOTICE` has one entry per direct runtime
+`uv.lock`, `NOTICE` or `scripts/check_notice.py` change, that `NOTICE` has one entry per direct runtime
 dependency with the license the package declares. Never run `reuse annotate`
 on `docs/` or `.specmgr/`: a header before the frontmatter breaks a specmgr
 document. CI ("Lint and Test") runs the full `reuse lint`, the `NOTICE` check
-and the release's `reuse spdx` command on every run.
+and the release's `reuse spdx` command on every run. `reuse` needs the system
+library `libmagic` (via `python-magic`): it is present on most Linux systems;
+on macOS install it with `brew install libmagic`.
 
 ### Run linters
 
@@ -1084,4 +1086,5 @@ header of its own (all documents, the generated files, the images), and
 Conduct (CC-BY-4.0) and the text adapted from the Structurizr skill (MIT).
 [`NOTICE`](NOTICE), shipped in the wheel and the sdist, lists the direct
 runtime dependencies with their licenses and the third-party text bundled in
-the package. Every GitHub release carries an SPDX listing of all files.
+the package. From the release after v0.40.0 on, every GitHub release carries an
+SPDX listing of all files.

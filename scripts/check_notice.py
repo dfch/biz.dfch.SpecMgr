@@ -26,17 +26,22 @@ Every package in scope needs exactly one `NOTICE` entry, and every entry a
 package in scope. An entry is a block between two lines of dashes:
 
     <distribution name>[ (optional "<extra>" extra)]
-    Copyright ...
+    <copyright line of the package>
     License: <SPDX expression>
     <URL>
 
     <license text>
 
 The entry's `License:` must equal the license the installed package
-declares: its `License-Expression`; else its `License` field when that is a
-plain SPDX expression; else its single `License :: OSI Approved :: ...`
-classifier, mapped through `_CLASSIFIER_TO_SPDX`. A package whose license
-cannot be determined is reported; add its classifier to the table.
+declares: its `License-Expression`; else its `License` field when every
+identifier in it is a known SPDX identifier (`_KNOWN_SPDX_IDS`; a value such
+as `UNKNOWN`, `BSD` or `Apache` is not); else its single
+`License :: OSI Approved :: ...` classifier, mapped through
+`_CLASSIFIER_TO_SPDX`. A package whose license cannot be determined is
+reported; add its identifier or classifier to the tables. A package in scope
+that is not installed is reported as such (run with `--all-extras`). The
+`License:` line is read from the entry's header (the lines right after the
+name line), never from the license text below it.
 Everything after the block headed `BUNDLED THIRD-PARTY CONTENT` (third-party
 text shipped inside the package) is not checked.
 
@@ -74,12 +79,47 @@ _SEPARATOR = re.compile(r"^-{20,}\s*$", re.MULTILINE)
 #: The first line of an entry: the distribution name, optionally its extra.
 _NAME_LINE = re.compile(r'^(?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)(?: \(optional "(?P<extra>[a-z0-9-]+)" extra\))?$')
 
-#: The license line of an entry.
-_LICENSE_LINE = re.compile(r"^License: (?P<license>.+?)\s*$", re.MULTILINE)
+#: The license line of an entry's header.
+_LICENSE_LINE = re.compile(r"^License: (?P<license>.+?)\s*$")
 
-#: A plain SPDX expression (identifiers joined by AND/OR/WITH), short enough
-#: not to be a license text pasted into the `License` metadata field.
-_SPDX_EXPRESSION = re.compile(r"^[A-Za-z0-9.+-]+(?: (?:AND|OR|WITH) [A-Za-z0-9.+-]+)*$")
+#: How many lines after the name line belong to an entry's header (copyright
+#: line(s), `License:`, URL); the license text follows after a blank line.
+_HEADER_LINES = 4
+
+#: The SPDX identifiers (licenses and exceptions) accepted in a package's
+#: `License` metadata field. A value with any other word is not trusted.
+_KNOWN_SPDX_IDS = frozenset(
+    {
+        "0BSD",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+        "Apache-2.0",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "BSL-1.0",
+        "CC0-1.0",
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "HPND",
+        "ISC",
+        "LGPL-2.1-only",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "LLVM-exception",
+        "MIT",
+        "MPL-2.0",
+        "PSF-2.0",
+        "Python-2.0",
+        "Unlicense",
+        "Zlib",
+    }
+)
+
+#: The operators of an SPDX expression.
+_SPDX_OPERATORS = frozenset({"AND", "OR", "WITH"})
 
 #: Trove license classifiers and their SPDX identifiers.
 _CLASSIFIER_TO_SPDX = {
@@ -150,9 +190,10 @@ def parse_notice(notice_text: str) -> tuple[list[NoticeEntry], list[str]]:
         notice_text: The content of `NOTICE`.
 
     Returns:
-        The entries in file order, and one message per block that holds a
-        `License:` line but no valid first line. Blocks without a `License:`
-        line (the project header, section headings) are not entries; parsing
+        The entries in file order, and one message per block whose header
+        holds a `License:` line but whose first line is no valid name line.
+        Blocks without a `License:` line in their header (the project header,
+        section headings, license text after a dash line) are not entries; parsing
         stops at the `BUNDLED THIRD-PARTY CONTENT` heading.
     """
     assert isinstance(notice_text, str), type(notice_text)
@@ -165,7 +206,9 @@ def parse_notice(notice_text: str) -> tuple[list[NoticeEntry], list[str]]:
             continue
         if lines[0] == _BUNDLED_HEADING:
             break
-        license_match = _LICENSE_LINE.search(block)
+        license_match = next(
+            (m for m in (_LICENSE_LINE.match(line) for line in lines[1 : 1 + _HEADER_LINES]) if m), None
+        )
         if license_match is None:
             continue
         name_match = _NAME_LINE.match(lines[0])
@@ -180,6 +223,24 @@ def parse_notice(notice_text: str) -> tuple[list[NoticeEntry], list[str]]:
     return result
 
 
+def is_known_spdx_expression(text: str) -> bool:
+    """Return whether `text` is an SPDX expression of known identifiers only.
+
+    Args:
+        text: A `License` metadata value.
+
+    Returns:
+        True when every word of `text`, apart from `AND`/`OR`/`WITH` and
+        parentheses, is in `_KNOWN_SPDX_IDS`; False otherwise (also for an
+        empty value or a pasted license text).
+    """
+    assert isinstance(text, str), type(text)
+
+    words = text.replace("(", " ").replace(")", " ").split()
+    result = bool(words) and all(word in _SPDX_OPERATORS or word in _KNOWN_SPDX_IDS for word in words)
+    return result
+
+
 def declared_license(package_metadata: PackageMetadata) -> str | None:
     """Return the SPDX expression a package declares, or None when it cannot be determined.
 
@@ -187,8 +248,8 @@ def declared_license(package_metadata: PackageMetadata) -> str | None:
         package_metadata: The package's core metadata (`importlib.metadata.metadata`).
 
     Returns:
-        `License-Expression`; else `License` when it is a plain SPDX
-        expression; else the single mapped `License :: OSI Approved :: ...`
+        `License-Expression`; else `License` when it is an SPDX expression
+        of known identifiers (`is_known_spdx_expression`); else the single mapped `License :: OSI Approved :: ...`
         classifier; else None.
     """
     assert package_metadata is not None
@@ -197,7 +258,7 @@ def declared_license(package_metadata: PackageMetadata) -> str | None:
     if expression:
         return str(expression).strip()
     license_field = str(package_metadata.get("License") or "").strip()
-    if license_field and _SPDX_EXPRESSION.match(license_field):
+    if is_known_spdx_expression(license_field):
         return license_field
     classifiers = package_metadata.get_all("Classifier") or []
     mapped = {_CLASSIFIER_TO_SPDX[c] for c in classifiers if c in _CLASSIFIER_TO_SPDX}
@@ -205,13 +266,19 @@ def declared_license(package_metadata: PackageMetadata) -> str | None:
     return result
 
 
-def find_problems(scope: list[str], entries: list[NoticeEntry], licenses: Mapping[str, str | None]) -> list[str]:
+def find_problems(
+    scope: list[str],
+    entries: list[NoticeEntry],
+    licenses: Mapping[str, str | None],
+    not_installed: frozenset[str] = frozenset(),
+) -> list[str]:
     """Return one message per mismatch between the scope and the `NOTICE` entries.
 
     Args:
         scope: The normalized names of the packages in scope.
         entries: The `NOTICE` entries.
         licenses: The declared license of each package in scope (None when undetermined).
+        not_installed: The packages in scope that are not installed; their license is unknown.
 
     Returns:
         The findings, each naming the package and the fix; empty when `NOTICE` matches.
@@ -227,6 +294,12 @@ def find_problems(scope: list[str], entries: list[NoticeEntry], licenses: Mappin
         by_name[entry.name] = entry
     for name in scope:
         declared = licenses.get(name)
+        if name in not_installed:
+            result.append(
+                f"NOTICE: {name}: not installed, so its declared license cannot be read "
+                "(fix: run with every extra: uv run --frozen --all-extras python scripts/check_notice.py)"
+            )
+            continue
         if name not in by_name:
             result.append(
                 f"NOTICE: {name}: a direct dependency without an entry "
@@ -236,7 +309,8 @@ def find_problems(scope: list[str], entries: list[NoticeEntry], licenses: Mappin
         if declared is None:
             result.append(
                 f"NOTICE: {name}: its declared license cannot be determined "
-                "(fix: add its license classifier to _CLASSIFIER_TO_SPDX in scripts/check_notice.py)"
+                "(fix: add its SPDX identifier to _KNOWN_SPDX_IDS or its license classifier to "
+                "_CLASSIFIER_TO_SPDX in scripts/check_notice.py)"
             )
             continue
         if by_name[name].license != declared:
@@ -249,26 +323,27 @@ def find_problems(scope: list[str], entries: list[NoticeEntry], licenses: Mappin
     return result
 
 
-def _installed_license(name: str) -> str | None:
-    """Return the declared license of the installed package `name`, or None when it is not installed."""
-    try:
-        package_metadata = metadata(name)
-    except PackageNotFoundError:
-        return None
-    result = declared_license(package_metadata)
-    return result
-
-
-def main() -> int:
+def main(repo_root: Path = _REPO_ROOT) -> int:
     """Check `NOTICE` against `uv.lock` and the installed packages; print every finding.
+
+    Args:
+        repo_root: The directory holding `uv.lock` and `NOTICE` (the repository root).
 
     Returns:
         The process exit code: 0 when `NOTICE` matches, 1 otherwise.
     """
-    scope = scope_from_lock((_REPO_ROOT / "uv.lock").read_text(encoding="utf-8"))
-    entries, problems = parse_notice((_REPO_ROOT / "NOTICE").read_text(encoding="utf-8"))
-    licenses = {name: _installed_license(name) for name in scope}
-    problems += find_problems(scope, entries, licenses)
+    assert isinstance(repo_root, Path), type(repo_root)
+
+    scope = scope_from_lock((repo_root / "uv.lock").read_text(encoding="utf-8"))
+    entries, problems = parse_notice((repo_root / "NOTICE").read_text(encoding="utf-8"))
+    licenses: dict[str, str | None] = {}
+    not_installed: set[str] = set()
+    for name in scope:
+        try:
+            licenses[name] = declared_license(metadata(name))
+        except PackageNotFoundError:
+            not_installed.add(name)
+    problems += find_problems(scope, entries, licenses, frozenset(not_installed))
     if not problems:
         print(f"NOTICE: {len(scope)} direct runtime dependencies, all listed with their declared license")
         return 0

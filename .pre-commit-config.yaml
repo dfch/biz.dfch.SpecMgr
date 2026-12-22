@@ -68,7 +68,9 @@ repos:
       # The full `reuse lint` when the rules or the license texts change
       # (an unused or missing license text, a malformed REUSE.toml). It reads
       # the working tree, so an untracked file without license information
-      # fails it too: remove or ignore that file, or annotate it.
+      # fails it too: remove or ignore that file, or annotate it. pre-commit
+      # never passes deleted files to a hook, so a commit that only deletes a
+      # license text runs neither reuse hook; CI's full `reuse lint` catches it.
       - id: reuse-lint
         name: reuse lint (REUSE.toml or LICENSES/ changed)
         entry: uv run --frozen reuse lint
@@ -80,7 +82,9 @@ repos:
       # dependency of the package and its cli/mcp/similarity extras in uv.lock
       # has one NOTICE entry with the license the installed package declares,
       # and no entry is left over. --all-extras: the metadata of every
-      # package in scope must be installed.
+      # package in scope must be installed. A commit that only deletes NOTICE
+      # does not run this hook (pre-commit never passes deleted files); CI's
+      # NOTICE check catches it.
       - id: check-notice
         name: NOTICE lists the direct runtime dependencies
         entry: uv run --frozen --all-extras python scripts/check_notice.py

@@ -19,9 +19,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import subprocess
 import sys
+import tempfile
 import unittest
 from email.message import Message
 from pathlib import Path
@@ -30,6 +33,11 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 _SCRIPT = _REPO_ROOT / "scripts" / "check_notice.py"
 
 _SEP = "-" * 79
+
+# REUSE-IgnoreStart -- a sample NOTICE copyright line, not this file's (feat-318)
+#: The copyright line of the sample NOTICE entries.
+_SAMPLE_COPYRIGHT = "Copyright (c) 2026 Someone"
+# REUSE-IgnoreEnd
 
 _LOCK = """
 version = 1
@@ -87,7 +95,7 @@ def _metadata(**fields: str | list[str]) -> Message:
 
 def _notice(*entries: str, bundled: str = "") -> str:
     """Build a NOTICE text: a header block, then one block per entry, then the bundled section."""
-    result = "Project\nCopyright (C) 2026 Someone\n\n" + _SEP + "\nTHIRD-PARTY NOTICES\n" + _SEP + "\n\nIntro.\n"
+    result = "Project\n" + _SAMPLE_COPYRIGHT + "\n\n" + _SEP + "\nTHIRD-PARTY NOTICES\n" + _SEP + "\n\nIntro.\n"
     for entry in entries:
         result += "\n" + _SEP + "\n" + entry + "\n"
     if bundled:
@@ -97,7 +105,7 @@ def _notice(*entries: str, bundled: str = "") -> str:
 
 def _entry(name: str, license_: str) -> str:
     """One NOTICE entry for `name` with the license line `license_`."""
-    return f"{name}\nCopyright (c) 2026 Someone\nLicense: {license_}\nhttps://example.com\n\nLicense text.\n"
+    return f"{name}\n{_SAMPLE_COPYRIGHT}\nLicense: {license_}\nhttps://example.com\n\nLicense text.\n"
 
 
 class TestScopeFromLock(unittest.TestCase):
@@ -140,6 +148,27 @@ class TestParseNotice(unittest.TestCase):
 
         self.assertEqual([e.name for e in entries], ["pydantic"])
 
+    def test_dash_line_inside_license_text_is_not_an_entry(self) -> None:
+        """G3: a separator-like line inside a license text splits it, but the
+        rest has no `License:` header line, so it is neither an entry nor an error."""
+        entry = _entry("pydantic", "MIT") + "\n" + _SEP + "\nSome license text after a rule.\nMore text.\n"
+        text = _notice(entry)
+
+        entries, errors = self.sut.parse_notice(text)
+
+        self.assertEqual(errors, [])
+        self.assertEqual([e.name for e in entries], ["pydantic"])
+
+    def test_license_line_in_license_body_is_ignored(self) -> None:
+        """S1/G3: a `License:` line at column 0 below the header (inside the
+        license text) is never read as the entry's license."""
+        entry = "pydantic\n" + _SAMPLE_COPYRIGHT + "\nLicense: MIT\nhttps://example.com\n\nLicense: GPL-3.0-only\n"
+        text = _notice(entry)
+
+        entries, _ = self.sut.parse_notice(text)
+
+        self.assertEqual([(e.name, e.license) for e in entries], [("pydantic", "MIT")])
+
     def test_combined_entry_is_reported(self) -> None:
         text = _notice(_entry('mcp / mcp-types (optional "mcp" extra)', "MIT"))
 
@@ -175,6 +204,34 @@ class TestDeclaredLicense(unittest.TestCase):
         result = self.sut.declared_license(meta)
 
         self.assertEqual(result, "MIT")
+
+    def test_unknown_license_field_falls_back_to_classifier(self) -> None:
+        """E1: `UNKNOWN` (the old setuptools default) is no SPDX identifier."""
+        meta = _metadata(License="UNKNOWN", Classifier=["License :: OSI Approved :: MIT License"])
+
+        result = self.sut.declared_license(meta)
+
+        self.assertEqual(result, "MIT")
+
+    def test_unknown_license_field_alone_is_undetermined(self) -> None:
+        result = self.sut.declared_license(_metadata(License="UNKNOWN"))
+
+        self.assertIsNone(result)
+
+    def test_bare_words_are_not_spdx_identifiers(self) -> None:
+        for value in ("BSD", "GPL", "Apache", "mit", "UNKNOWN", ""):
+            with self.subTest(value=value):
+                self.assertFalse(self.sut.is_known_spdx_expression(value))
+
+    def test_known_spdx_expressions(self) -> None:
+        for value in (
+            "MIT",
+            "Apache-2.0 OR MIT",
+            "(MIT OR Apache-2.0) AND BSD-3-Clause",
+            "Apache-2.0 WITH LLVM-exception",
+        ):
+            with self.subTest(value=value):
+                self.assertTrue(self.sut.is_known_spdx_expression(value))
 
     def test_undetermined_without_any_source(self) -> None:
         result = self.sut.declared_license(_metadata(Classifier=["License :: OSI Approved :: BSD License"]))
@@ -219,6 +276,16 @@ class TestFindProblems(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertIn("oddpkg: its declared license cannot be determined", result[0])
 
+    def test_not_installed_package(self) -> None:
+        """S2: a package in scope that is not installed is reported as such."""
+        result = self.sut.find_problems(
+            ["fastembed"], [self.entry("fastembed", "Apache-2.0")], {}, frozenset({"fastembed"})
+        )
+
+        self.assertEqual(len(result), 1)
+        self.assertIn("fastembed: not installed", result[0])
+        self.assertIn("--all-extras", result[0])
+
     def test_duplicate_entry(self) -> None:
         entries = [self.entry("pydantic", "MIT"), self.entry("pydantic", "MIT")]
 
@@ -226,6 +293,53 @@ class TestFindProblems(unittest.TestCase):
 
         self.assertEqual(len(result), 1)
         self.assertIn("pydantic: listed more than once", result[0])
+
+
+class TestMain(unittest.TestCase):
+    """G1: `main()` exits 1 and names the package on stderr, or exits 0 (ACC-009)."""
+
+    _LOCK = """
+version = 1
+
+[[package]]
+name = "biz-dfch-specmgr"
+version = "1.0.0"
+source = { editable = "." }
+dependencies = [
+    { name = "pydantic" },
+]
+"""
+
+    def setUp(self) -> None:
+        self.sut = _load_script()
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / "uv.lock").write_text(self._LOCK, encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _run(self) -> tuple[int, str, str]:
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = self.sut.main(self.root)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_missing_entry_exits_one_and_names_the_package(self) -> None:
+        (self.root / "NOTICE").write_text(_notice(), encoding="utf-8")
+
+        code, _, err = self._run()
+
+        self.assertEqual(code, 1)
+        self.assertIn("pydantic: a direct dependency without an entry", err)
+
+    def test_matching_notice_exits_zero(self) -> None:
+        (self.root / "NOTICE").write_text(_notice(_entry("pydantic", "MIT")), encoding="utf-8")
+
+        code, out, err = self._run()
+
+        self.assertEqual(code, 0, err)
+        self.assertIn("1 direct runtime dependencies", out)
 
 
 class TestScriptOnRepository(unittest.TestCase):

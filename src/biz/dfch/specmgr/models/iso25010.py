@@ -59,6 +59,7 @@ class Characteristic(MarkdownSection2):
     )
 
 
+# REUSE-IgnoreStart -- quoted copyright text, not this file's (feat-318)
 @alias(value=".+", type=AliasType.REGEX)
 class Iso25010(MarkdownSection1):
     """The ISO/IEC 25010:2023 product quality model.
@@ -79,6 +80,7 @@ class Iso25010(MarkdownSection1):
         description="The exact names of the nine main characteristics.",
     )
     comment: MarkdownComment | None = Field(default=None, description="Copyright notice.")
+    # REUSE-IgnoreEnd
     characteristics: list[Characteristic] = Field(
         min_length=9,
         max_length=9,

@@ -79,7 +79,9 @@ class TestParseIso25010(unittest.TestCase):
         result = parse_iso25010(self.text)
         comment = result.comment
         assert comment is not None
+        # REUSE-IgnoreStart -- quoted copyright text, not this file's (feat-318)
         self.assertIn("Copyright ISO/IEC 2023", comment.text)
+        # REUSE-IgnoreEnd
 
     def test_functional_suitability_characteristic(self):
         """Spot-check the first characteristic's name, description, and sub-characteristics."""

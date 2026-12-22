@@ -652,7 +652,15 @@ stage_precheck() {
   # REUSE compliance (feat-318): the tree being released has license and
   # copyright information for every file, so the release workflow's
   # `reuse spdx` step (publish.yml) runs over a compliant tree.
-  uv run --frozen reuse lint >/dev/null 2>&1 || die "reuse lint failed — a file has no license or copyright information; run 'uv run --frozen reuse lint' and fix REUSE.toml before releasing"
+  # `reuse lint` reads the working tree: an untracked file without license
+  # information fails it too, although precheck otherwise ignores untracked
+  # files. On failure, show the end of its output (the cause may also be a
+  # missing `reuse`, i.e. the `test` extra not synced).
+  local reuse_out
+  if ! reuse_out=$(uv run --frozen reuse lint 2>&1); then
+    tail -n 20 <<<"$reuse_out" >&2
+    die "reuse lint failed (output above) — a tracked file without license or copyright information needs an annotation in REUSE.toml; an untracked one must be removed, ignored or annotated; then re-run precheck"
+  fi
   info "REUSE compliant"
 
   # NOTICE matches the direct runtime dependencies (feat-318); NOTICE ships

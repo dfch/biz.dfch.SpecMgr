@@ -1958,7 +1958,11 @@ change: `NOTICE` must have exactly one entry per direct runtime dependency
 `cli`/`mcp`/`similarity` extras, direct only) whose `License:` equals the
 license the installed package declares (`License-Expression`, else a plain
 SPDX `License`, else one mapped classifier). `reuse` is pinned in the `test`
-extra. `REUSE.toml` annotates the project's own files with `precedence =
+extra. pre-commit never passes deleted files to a hook, so a commit that
+only deletes a license text or `NOTICE` runs neither `reuse-lint` nor
+`check-notice` (and `always_run` is no option for `reuse-lint`: untracked
+files would then block every commit); CI's full checks are the authority
+there. `REUSE.toml` annotates the project's own files with `precedence =
 "override"` (many of them quote tags or copyright lines that are not theirs:
 session transcripts, eval results, `NOTICE`, the ISO/IEC 25010 paraphrase),
 the Python sources with `aggregate`, and the third-party content last (the
@@ -2345,11 +2349,13 @@ extras onto every consumer of the base library.
   the generated-documentation drift checks (`specmgr docs`, `specmgr
   mcp-docs`, `specmgr schema`, `specmgr harness-bundle`) run **only on Python
   3.13** (pinned, since different Python versions generate different
-  docstring formatting in the API docs). Also on Python 3.13 only, before the
-  tests (feat-318): the full `reuse lint` over the clean checkout, the
-  `scripts/check_notice.py` check, and the `reuse spdx` command of
-  `publish.yml` as a smoke step writing to a temporary file (keep the two
-  commands identical).
+  docstring formatting in the API docs). Also before the tests (feat-318):
+  on Python 3.13 the full `reuse lint` over the clean checkout and the
+  `scripts/check_notice.py` check, and on Python 3.11 and 3.13 the `reuse
+  spdx` command of `publish.yml` (whose release job runs 3.11) as a smoke
+  step writing to a temporary file (keep the two commands identical).
+  `reuse` needs the system `libmagic` (through `python-magic`), present on
+  the Ubuntu runners.
 - `.github/workflows/publish.yml` exists and has shipped `v0.1.0`, `v0.2.0`,
   `v0.2.1` to PyPI/the MCP Registry, triggered on `v*` tags.
 - The `create-github-release` job of `publish.yml` generates the SPDX listing
@@ -2357,7 +2363,9 @@ extras onto every consumer of the base library.
   the release upload attaches it next to the sdist and the wheel (never
   committed: `*.spdx` is in `.gitignore`). `scripts/release.sh` runs `reuse
   lint` and `scripts/check_notice.py` in `precheck` (SOP 98537416 Step 2
-  (e1)/(e2)), and `release-notes`/`status` require the `.spdx` asset.
+  (e1)/(e2); `reuse lint` reads the working tree, so an untracked file
+  without license information stops `precheck` too, with the end of the
+  `reuse` output shown), and `release-notes`/`status` require the `.spdx` asset.
   `NOTICE` ships in the wheel and the sdist (`license-files`).
 - Version bumps: update `version` in `pyproject.toml` (single source) and
   move `CHANGELOG.md`'s `[Unreleased]` into a dated section, same commit.

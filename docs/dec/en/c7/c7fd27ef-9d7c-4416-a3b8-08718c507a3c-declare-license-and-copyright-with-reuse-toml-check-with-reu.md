@@ -4,7 +4,7 @@ created: '2026-12-22T17:12:52.541+01:00'
 id: c7fd27ef-9d7c-4416-a3b8-08718c507a3c
 status: accepted
 type: dec
-updated: '2026-12-22T17:26:49.113+01:00'
+updated: '2026-12-22T20:58:27.162+01:00'
 version: 1.0.0
 ---
 
@@ -106,6 +106,10 @@ Third-party content in the repository (for example the MIT-licensed text adapted
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-22T20:58:07.491+01:00 - As implemented by FEAT feat-318-reuse
+
+The decision is implemented with these refinements, none of which changes it: `LICENSES/` holds `MIT` and `CC-BY-4.0` besides `AGPL-3.0-or-later`, for the third-party content (the adapted Structurizr text, the Code of Conduct); `REUSE.toml` annotates the project's own files with `precedence = "override"` and the Python sources with `aggregate`; the pre-commit side is `reuse lint-file` over the staged files plus the full `reuse lint` only when `REUSE.toml` or `LICENSES/` change, so untracked files do not block commits, and the full check over the whole tree is CI's; `reuse` is pinned in the `test` extra; `scripts/release.sh` runs `reuse lint` and the `NOTICE` check in `precheck` and requires the `.spdx` asset on the release.
 
 ### 2026-12-22T17:26:40.000+01:00 - Accepted
 
