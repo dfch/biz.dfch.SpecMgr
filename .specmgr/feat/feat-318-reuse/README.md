@@ -4,7 +4,7 @@ created: '2026-12-22T17:13:32.710+01:00'
 id: feat-318-reuse
 status: planning
 type: feat
-updated: '2026-12-22T17:26:49.790+01:00'
+updated: '2026-12-22T18:36:30.491+01:00'
 version: 1.0.0
 ---
 
@@ -14,43 +14,49 @@ version: 1.0.0
 
 ### Overview
 
-Make the repository REUSE compliant (https://reuse.software/) without changing any specmgr document: a hand-written `REUSE.toml` declares license and copyright by glob, `reuse lint` checks every file on pre-commit and in CI and fails on any gap, and `reuse spdx` writes the SPDX listing in the release workflow and attaches it to every GitHub release. GitHub issue #318; decision DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c.
+Make the repository REUSE compliant (https://reuse.software/) without writing a license header into any specmgr document: a hand-written `REUSE.toml` declares license and copyright by glob, `reuse lint` checks the files on pre-commit and every file in CI and fails on any gap, and `reuse spdx` writes the SPDX listing in the release workflow and attaches it to every GitHub release. `NOTICE` is brought up to date, shipped in the package and kept current by a check script. GitHub issue #318; decision DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c.
 
 ### Requirements
 
-- REQ-001: The repository root holds a hand-written `REUSE.toml` (`version = 1`, `precedence = "aggregate"`) and `LICENSES/AGPL-3.0-or-later.txt`, and every tracked file is covered by its own SPDX header or a `REUSE.toml` glob. Explicitly covered by globs, with no header written into the file: `AGENTS.md`, `README.md`, `CHANGELOG.md` and every other markdown or text file, every specmgr document, and every `.svg` file (the `docs/svg/` documents and the non-document images such as the coverage badge). Files with a different license or copyright (third-party or vendored content) get their own annotation, never a catch-all glob.
-- REQ-002: `reuse` is a dev dependency pinned in `uv.lock`, so the pre-commit hook, CI and the release workflow run the same version via `uv run --frozen reuse`.
-- REQ-003: A pre-commit hook runs `reuse lint` and fails the commit on any finding (missing license or copyright, invalid SPDX identifier, missing or unused license text, malformed `REUSE.toml`).
-- REQ-004: The "Lint and Test" CI workflow runs `reuse lint` on every pull request and every push to `dev`/`main` and fails on any finding.
-- REQ-005: The `create-github-release` job of `publish.yml` generates the SPDX listing with `reuse spdx` and uploads it to the GitHub release; the listing is never committed.
-- REQ-006: No specmgr document is modified, and `reuse annotate` is never run on `docs/` or `.specmgr/`.
-- REQ-007: AGENTS.md, README, CHANGELOG and the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a describe the setup.
-- REQ-008: A check script (`scripts/check_notice.py`) compares the third-party dependencies in scope (the base dependencies and the `cli`/`mcp`/`similarity` extras, resolved from `uv.lock`; direct only or transitive too, decided in Phase 135) with the entries of `NOTICE`, and fails, naming each package, when a package is missing from `NOTICE`, when `NOTICE` lists a package that is no longer a dependency, or when an entry's license differs from the license the installed package declares. It runs as a pre-commit hook (scoped to `pyproject.toml`, `uv.lock` and `NOTICE`), as a CI step, and in the pre-release checks of `scripts/release.sh`.
-- REQ-009: `NOTICE` is complete for the scope of REQ-008 (including `fastembed`, Apache-2.0, with any NOTICE text its license requires to be passed on) and ships in the wheel and the sdist (`license-files = ["LICENSE", "NOTICE"]`).
-- REQ-010: Third-party content in the repository (for example the MIT-licensed text adapted under `.opencode/skill/structurizr-validate-loop/`) carries its own license and copyright in `REUSE.toml`, never the project's AGPL annotation, and its license text is in `LICENSES/`.
+- REQ-001: The repository root holds a hand-written `REUSE.toml` (`version = 1`) and the license texts in `LICENSES/` (`AGPL-3.0-or-later.txt`, `MIT.txt`), and every file `reuse lint` checks (every file git does not ignore) is covered by its own SPDX header or a `REUSE.toml` annotation. Covered by annotations, with no header written into the file: `AGENTS.md`, `README.md`, `CHANGELOG.md` and every other markdown or text file, every specmgr document, and every `.svg` file (the `docs/svg/` documents and the non-document images such as the coverage badge). The project copyright is `SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch"` (the text of `NOTICE` and the Python headers; the year of first publication, never bumped). Files with a different license or copyright get their own annotation (REQ-010).
+- REQ-002: `reuse` is added to the `test` extra in `pyproject.toml` (`uv add --optional test reuse`) and pinned in `uv.lock`, so the pre-commit hook, CI and the release workflow (all of which sync with `--all-extras`) run the same version via `uv run --frozen reuse`.
+- REQ-003: A pre-commit hook runs `reuse` and fails the commit on any finding (missing license or copyright, invalid SPDX expression, missing or unused license text, malformed `REUSE.toml`); an untracked file in the working tree never blocks a commit by itself (see Design Notes).
+- REQ-004: The "Lint and Test" CI workflow runs `reuse lint` over the whole checkout on every pull request and every push to `dev`/`main` and fails on any finding.
+- REQ-005: The `create-github-release` job of `publish.yml` generates the SPDX listing with the command of Design Notes and uploads it to the GitHub release as `biz-dfch-specmgr-<version>.spdx`, before `gh release create`; the listing is never committed (`*.spdx` in `.gitignore`), and CI runs the same command on every run so it cannot break unnoticed between releases.
+- REQ-006: No specmgr document gets an SPDX line or a license comment, and `reuse annotate` is never run on `docs/` or `.specmgr/`. Content changes to documents made by this feature (the release SOP, this plan, `docs/GENERATED.md`) are allowed.
+- REQ-007: AGENTS.md, README (contributor setup, "Make a Release"), CHANGELOG, `.opencode/command/release.md` and the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a (Steps 2, 8, 9, Informed) describe the setup.
+- REQ-008: A check script (`scripts/check_notice.py`) compares the third-party dependencies in scope (the scope decided in Task 135.100 over the base dependencies and the `cli`/`mcp`/`similarity` extras, resolved from `uv.lock`, excluding the package itself) with the entries of `NOTICE`, and fails, naming each package, when a package is missing from `NOTICE`, when `NOTICE` lists a package that is not in scope, or when an entry's license differs from the license the installed package declares, or when that license cannot be determined. It runs as a pre-commit hook, as a CI step, and in the pre-release checks of `scripts/release.sh`.
+- REQ-009: `NOTICE` is complete for the scope of REQ-008 (including `fastembed`, Apache-2.0, with any NOTICE text its license requires to be passed on), has a section for the third-party content bundled in the package (the MIT-licensed Structurizr skill text inside the harness bundle), and ships in the wheel and the sdist (`license-files = ["LICENSE", "NOTICE"]`).
+- REQ-010: Third-party content in the repository carries its own license and copyright in `REUSE.toml`, never the project's AGPL annotation alone: the MIT-licensed text adapted under `.opencode/skill/structurizr-validate-loop/` (MIT, Benjamin Turner), the harness bundle `src/biz/dfch/specmgr/general/data/general_harness_bundle.json` that contains it (`AGPL-3.0-or-later AND MIT`), and every further group the inventory of Task 100.120 classifies as third-party.
+- REQ-011: `scripts/release.sh` runs `reuse lint` in its pre-release checks, and its `release-notes` and `status` stages require the `.spdx` asset on the GitHub release (in addition to the sdist and the wheel).
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `uv run --frozen reuse lint` exits 0 on the feature branch, and the `LICENSES/` and `REUSE.toml` files exist as REQ-001 states.
-- [ ] ACC-002: `uv run --frozen reuse --version` reports the version pinned in `uv.lock`.
-- [ ] ACC-003: A commit that adds a file outside every `REUSE.toml` glob and without an SPDX header is rejected by the pre-commit hook; covering the file makes it pass.
-- [ ] ACC-004: The CI `reuse lint` step fails on a pull request that adds such a file, and passes on the feature PR and on the push to `dev` after the merge.
-- [ ] ACC-005: The next release has a `.spdx` file attached to its GitHub release that lists every tracked file with its license; no `.spdx` file is tracked in git, and neither the PyPI upload nor the wheel or sdist contains it. Before the merge, the exact `reuse spdx` command of `publish.yml` runs successfully on the feature branch.
-- [ ] ACC-006: `git diff dev -- docs/ .specmgr/feat/` shows no change other than this feature's README and the DEC, and `specmgr lint --all` passes.
-- [ ] ACC-007: AGENTS.md (Developer Commands, pre-commit section, CI / Release), README contributor setup, CHANGELOG `[Unreleased]` and the release SOP (the `check_notice.py` check in Step 2, the attached `.spdx` check in Step 9, plus an Updates entry) describe the setup, including the `reuse lint` and `check-notice` hooks and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`.
-- [ ] ACC-008: The SPDX listing from `uv run --frozen reuse spdx` shows `AGPL-3.0-or-later` and the project copyright for `AGENTS.md`, `README.md`, `CHANGELOG.md`, the coverage badge `docs/coverage.svg`, the packaged `src/biz/dfch/specmgr/svg/data/svg_example.svg` and the feature images under `.specmgr/feat/*/img/*.svg` (a `docs/svg/` document too, once one exists; the `**/*.svg` glob covers it in advance), and none of these files contains an SPDX line.
-- [ ] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; adding a dependency to `pyproject.toml` without a `NOTICE` entry, removing one while keeping its entry, or changing an entry's license so it differs from the installed package's declared license, makes it, the pre-commit hook, CI and the `release.sh` pre-release checks fail with the package named.
-- [ ] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, and the built wheel and sdist (`uv build`) contain `NOTICE`.
-- [ ] ACC-011: The `reuse spdx` listing shows `MIT` and the upstream copyright for the adapted third-party files, such as those under `.opencode/skill/structurizr-validate-loop/`, and `LICENSES/MIT.txt` exists.
+- [ ] ACC-001: `uv run --frozen reuse lint` exits 0 in a clean checkout of the feature branch, and `REUSE.toml`, `LICENSES/AGPL-3.0-or-later.txt` and `LICENSES/MIT.txt` exist.
+- [ ] ACC-002: `reuse` is listed in the `test` extra, `uv.lock` pins it, `pyproject.toml` has no `[dependency-groups]` table, and `uv run --frozen reuse --version` reports the pinned version.
+- [ ] ACC-003: A commit that stages a file outside every annotation and without an SPDX header is rejected by the pre-commit hook, and covering the file makes it pass; an untracked, uncovered file in the working tree does not block a commit of other files.
+- [ ] ACC-004: The CI `reuse lint` step fails on a throwaway draft pull request that adds an uncovered file, and passes on the feature PR and on the push to `dev` after the merge.
+- [ ] ACC-005: The CI smoke step runs the exact `reuse spdx` command of `publish.yml` and succeeds on the feature PR, and its output lists every tracked file with its license; `git status` shows no `.spdx` file after it, and neither the wheel nor the sdist from `uv build` contains one.
+- [ ] ACC-006: No file under `docs/` or `.specmgr/` contains an SPDX line added by this feature; `git diff dev --stat -- docs/ .specmgr/` lists only this plan, the DEC, the release SOP and `docs/GENERATED.md`; `specmgr lint --all` passes.
+- [ ] ACC-007: The documentation of REQ-007 describes the setup, including the `reuse` and `check-notice` hooks, the CI steps, the `.spdx` release asset, the `check_notice.py` and `reuse lint` pre-release checks, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`; the harness bundle is regenerated after the change to `.opencode/command/release.md`.
+- [ ] ACC-008: The SPDX listing shows `AGPL-3.0-or-later` and the project copyright of REQ-001 for `AGENTS.md`, `README.md`, `CHANGELOG.md`, the coverage badge `docs/coverage.svg`, the packaged `src/biz/dfch/specmgr/svg/data/svg_example.svg` and the feature images under `.specmgr/feat/*/img/*.svg`, and none of these files contains an SPDX line.
+- [ ] ACC-009: `scripts/check_notice.py` exits 0 on the feature branch; its tests show that a dependency without a `NOTICE` entry, an entry without a dependency in scope, an entry whose license differs from the declared one, and a dependency whose license cannot be determined each make it exit 1 with the package named; the pre-commit hook and the CI step run it; a test of `scripts/release.sh` with a `uv` stub that fails the check shows the pre-release checks stop.
+- [ ] ACC-010: `NOTICE` lists `fastembed` and every other package in scope, one entry per distribution in the format of Design Notes, plus the bundled third-party content section; the wheel and the sdist from `uv build` contain `NOTICE`.
+- [ ] ACC-011: The SPDX listing shows `MIT` and the upstream copyright for the adapted files under `.opencode/skill/structurizr-validate-loop/`, `AGPL-3.0-or-later AND MIT` for the harness bundle, and the license and copyright decided in Task 100.120 for every other third-party group.
+- [ ] ACC-012: Tests of `scripts/release.sh` show that the pre-release checks stop when `reuse lint` fails, and that `release-notes` and `status` report a GitHub release without a `.spdx` asset as incomplete.
 
 ### Scope
 
 #### Included
 
-- `REUSE.toml`, `LICENSES/`, the `reuse` dev dependency.
-- The `reuse lint` pre-commit hook and CI step.
-- The `reuse spdx` step in `publish.yml`.
-- Documentation: AGENTS.md, README, CHANGELOG, the release SOP, the DEC.
+- `REUSE.toml`, `LICENSES/` (`AGPL-3.0-or-later`, `MIT`), `reuse` in the `test` extra.
+- The `reuse` pre-commit hook, the CI `reuse lint` step and the CI `reuse spdx` smoke step.
+- The `reuse spdx` step in `publish.yml` and `*.spdx` in `.gitignore`.
+- `NOTICE` brought up to date (dependencies and bundled third-party content) and added to `license-files`.
+- `scripts/check_notice.py` with its tests, its pre-commit hook and CI step.
+- `scripts/release.sh`: `check_notice.py` and `reuse lint` in the pre-release checks, the `.spdx` asset in `release-notes`/`status`, with tests.
+- The annotations of third-party content in `REUSE.toml`.
+- Documentation: AGENTS.md, README, CHANGELOG, `.opencode/command/release.md` (and the regenerated harness bundle), the release SOP, `docs/GENERATED.md`, the DEC.
 
 #### Explicitly Out Of Scope
 
@@ -59,7 +65,7 @@ Make the repository REUSE compliant (https://reuse.software/) without changing a
 - Committing the SPDX listing or a drift check on it.
 - Changes to the existing AGPL headers of the Python sources.
 - A legal review of the license compatibility of the dependencies; the check only keeps `NOTICE` consistent with what is declared.
-- The licenses of the test-only and dev-only dependencies (`test`/`dev` groups), which are not distributed.
+- The licenses of the packages that are only in the `test` extra or only in the build and tooling part of the `dev` extra (twine, build, uv, types-PyYAML, pre-commit): they are not distributed.
 - The embedding model `fastembed` downloads at runtime (not distributed by this package).
 
 ### Dependencies
@@ -70,15 +76,17 @@ Make the repository REUSE compliant (https://reuse.software/) without changing a
 
 ### Design Notes
 
-`REUSE.toml` is a rule file, not a listing: each `[[annotations]]` entry maps globs to `SPDX-FileCopyrightText` and `SPDX-License-Identifier`, so a new document under `docs/` is covered without regeneration. `precedence = "aggregate"` combines a file's own header (the Python sources) with the annotation.
+`REUSE.toml` is a rule file, not a listing: each `[[annotations]]` entry maps globs to `SPDX-FileCopyrightText` and `SPDX-License-Identifier`, so a new document under `docs/` is covered without regeneration. Default `precedence = "aggregate"` combines a file's own header (the Python sources) with the annotation. When several annotations match a file, the last one in `REUSE.toml` wins: the broad per-tree annotations (`*.md`, `docs/**`, `.specmgr/**`, `src/**`, `tests/**`, `**/*.svg`, ...) come first, the third-party annotations (REQ-010) after them, so the specific ones win. Broad per-tree globs are acceptable only because the inventory of Task 100.120 classifies every group inside them and the third-party ones get their own annotation after them.
 
-The first `reuse lint` run gives the inventory of uncovered files; expected groups: `docs/**` and `.specmgr/**` documents (including `.svg`), generated files (`docs/api/`, `docs/MCP.md`, `docs/GENERATED.md`, the harness bundle JSON, the coverage badge), test fixtures, `.opencode/`, `evals/`, configuration files (`pyproject.toml`, `uv.lock`, workflows, `.pre-commit-config.yaml`), binary files. Check whether `reuse lint` reports the root `LICENSE`; it stays for GitHub's license detection.
+The feature-folder session transcripts (`.specmgr/feat/*/session-*.md`, about 25 files) quote Python sources, so they contain `SPDX-License-Identifier:` lines, two of them in a JSON-escaped form `reuse` may read as an invalid expression. These files must not be edited (REQ-006), so their annotation uses `precedence = "override"`: `reuse` then ignores the tags inside them. Task 100.120 checks whether other files need the same.
 
-Globs rather than in-file headers for `AGENTS.md`, `README.md`, `CHANGELOG.md` and the other markdown/text files: a header there would be noise in every agent's context (`AGENTS.md`) and in the PyPI page (`README.md` is the long description), while the package metadata already carries the license. For `.svg`: the specmgr metadata block must stay the only specmgr-managed content and an XML comment falls under the security allowlist's comment rules, so a glob is the only option that does not touch the file. Prefer explicit globs per group (`*.md`, `docs/**`, `.specmgr/**`, `**/*.svg`, ...) over a catch-all `**`, so a third-party file the first `reuse lint` run finds is not claimed as AGPL by accident.
+Pre-commit runs on the staged files only, like the `specmgr lint` hook: the hook uses `reuse lint-file` with `pass_filenames: true` when the pinned `reuse` version has it, so an untracked scratch file (session transcripts, handoff notes) never blocks a commit; a change to `REUSE.toml` or `LICENSES/` additionally runs the full `reuse lint` (a second hook scoped to those paths). If the pinned version has no `lint-file`, the hook runs the full `reuse lint` and the untracked-file behaviour is documented in AGENTS.md (Task 110.100 decides and records it). The full check over the whole tree is CI's, which runs in a clean checkout and is authoritative. The hook is a local hook (`uv run --frozen ...`) rather than the upstream `fsfe/reuse-tool` hook, so the version comes from `uv.lock` (REQ-002); it is placed after `no-claude-co-author` (the first hook of the local block) and before the `pytest` hook. No test pins the hook order or list (`tests/test_commit_msg_hook.py` looks hooks up by id; `TestLintNoSweepOnCommitPath` only bans `specmgr lint --all` outside its two places). Task 110.100 measures the run time of both forms and records it here.
 
-The pre-commit hook is a local hook (`entry: uv run --frozen reuse lint`, `pass_filenames: false`, `always_run: true`) rather than the upstream `fsfe/reuse-tool` hook, so the version comes from `uv.lock` (REQ-002) and is not pinned twice. Place it before the `pytest` hook so it fails early. If the repo has tests that pin the hook list or order of `.pre-commit-config.yaml`, extend them.
+The SPDX listing command, used in `publish.yml` and in the CI smoke step: `uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o dist/biz-dfch-specmgr-${VERSION}.spdx` (the smoke step writes to a temporary file). Its output holds a creation timestamp, a fresh document namespace and a checksum per file, so it changes on every run and is never committed. The `create-github-release` job already has the checkout, Python, `uv` and `uv sync --frozen --all-extras` it needs; only the command is added, before `gh release create`, so the existing `gh release upload ${VERSION} dist/* --clobber` uploads it. The PyPI and TestPyPI jobs build their own `dist/` on their own runners, so the `.spdx` file can never reach PyPI. The release job runs after the PyPI upload, which cannot be undone: a failure of the command fails the job, which is re-run after the fix (`gh release create ... || true` and `--clobber` make it repeatable); `reuse lint` in the `release.sh` pre-release checks (REQ-011) and the CI smoke step make such a failure unlikely.
 
-`reuse spdx` output holds a creation timestamp, a fresh document namespace and a checksum per file, so it changes on every run: it is generated in `publish.yml` only. In the `create-github-release` job, write it next to the downloaded `dist/*` before the existing `gh release upload ${VERSION} dist/* --clobber`, named `biz-dfch-specmgr-${VERSION}.spdx`; make sure no PyPI publish job picks it up. The job needs the repository checkout and `uv sync --frozen` (or `uv run --frozen` with the dev group) to run `reuse`.
+`NOTICE` format, which `check_notice.py` parses: entries separated by a line of dashes; an entry's first line is one distribution name as in `uv.lock`, optionally followed by ` (optional "<extra>" extra)`; then `Copyright ...`, `License: <SPDX expression>`, the URL and the license text. One distribution per entry (the current combined `mcp / mcp-types` entry is split or reduced to the scope of Task 135.100). A final section, headed `BUNDLED THIRD-PARTY CONTENT`, lists third-party content inside the package (REQ-009); the script does not check it.
+
+Declared license, read by `check_notice.py` from the installed package metadata (`importlib.metadata`, run with `uv run --frozen --all-extras`): `License-Expression` first; else `License` when it is a valid SPDX expression; else the `License :: OSI Approved :: ...` classifiers through a small mapping table in the script (MIT, BSD-3-Clause, Apache-2.0, ...); else a finding "license cannot be determined" with the fix (add the package to the script's mapping table with its SPDX identifier). Current sources: `License-Expression` for pydantic, fastembed, typer, mdformat, python-frontmatter; only `License` for python-dotenv, rich, mcp, mcp-types; only a classifier for markdown-it-py, mdformat-simple-breaks.
 
 ### Related Decisions
 
@@ -89,54 +97,58 @@ The pre-commit hook is a local hook (`entry: uv run --frozen reuse lint`, `pass_
 
 #### Phase 100: Baseline and REUSE.toml
 
-- [ ] Task 100.100: Add `reuse` as a dev dependency (`uv add --dev reuse`), commit `pyproject.toml` and `uv.lock`.
-- [ ] Task 100.110: Run `uv run --frozen reuse download AGPL-3.0-or-later` to create `LICENSES/AGPL-3.0-or-later.txt`.
-- [ ] Task 100.120: Run `uv run --frozen reuse lint` and record the inventory of uncovered files in this plan's More Information.
-- [ ] Task 100.130: Write `REUSE.toml` with globs for every group of the inventory; run `reuse lint` until it exits 0.
-- [ ] Task 100.135: Verify ACC-008 with `uv run --frozen reuse spdx` for `AGENTS.md`, `README.md`, `CHANGELOG.md` and the `.svg` files ACC-008 names.
-- [ ] Task 100.140: Confirm no document changed and `uv run --frozen specmgr lint --all` passes (ACC-006).
+- [ ] Task 100.100: Add `reuse` to the `test` extra (`uv add --optional test reuse`), commit `pyproject.toml` and `uv.lock` (ACC-002).
+- [ ] Task 100.110: Run `uv run --frozen reuse download AGPL-3.0-or-later MIT` to create the two files in `LICENSES/`.
+- [ ] Task 100.120: Run `uv run --frozen reuse lint` and record the inventory of uncovered files in this plan's More Information, each group classified as own, third-party or unclear; candidates to check: the session transcripts, `.specmgr/feat/feat-32-sysrs/iso-29148-*-example.md`, the `tsk_reference.md`/`qa_reference.md` reference copies, `evals/c4-skills/results/**`, `tests/fixtures/plantuml/*.svg` (embedded PlantUML logos), `tests/fixtures/svg/**`. Ask the owner about each unclear group and record the answer in Decisions Made.
+- [ ] Task 100.130: Write `REUSE.toml` (broad annotations first, the override for the session transcripts, the third-party annotations last); run `reuse lint` until it exits 0 (ACC-001).
+- [ ] Task 100.135: Verify ACC-008 and ACC-011 with `uv run --frozen reuse spdx`.
+- [ ] Task 100.140: Verify ACC-006: no SPDX line added under `docs/` or `.specmgr/`, `uv run --frozen specmgr lint --all` passes.
 
 #### Phase 110: Pre-commit hook
 
-- [ ] Task 110.100: Add the local `reuse-lint` hook to `.pre-commit-config.yaml` before the `pytest` hook.
-- [ ] Task 110.110: Extend any test that pins the hook list or order of `.pre-commit-config.yaml`.
-- [ ] Task 110.120: Verify ACC-003 with a throwaway commit of an uncovered file, then remove it.
+- [ ] Task 110.100: Check whether the pinned `reuse` has `lint-file`; add the local hook(s) to `.pre-commit-config.yaml` after `no-claude-co-author` and before `pytest` as Design Notes describe; measure both forms on the tree and record the decision and the times in Design Notes and Decisions Made.
+- [ ] Task 110.110: No test pins the hook order or list (verified during planning); confirm the suite still passes.
+- [ ] Task 110.120: Verify ACC-003 with a throwaway commit of an uncovered file and with an untracked uncovered file, then remove both.
 
-#### Phase 120: CI step
+#### Phase 120: CI steps
 
-- [ ] Task 120.100: Add a `reuse lint` step to "Lint and Test" in `.github/workflows/ci.yml` (one Python version is enough).
-- [ ] Task 120.110: Verify ACC-004 on the feature PR.
+- [ ] Task 120.100: Add a `reuse lint` step to "Lint and Test" in `.github/workflows/ci.yml`, one Python version, before the test step, and the `reuse spdx` smoke step with the command of Design Notes writing to a temporary file.
+- [ ] Task 120.110: Verify ACC-004: open a throwaway draft PR from a scratch branch that adds an uncovered file, see the step fail, close the PR and delete the branch; see the step pass on the feature PR.
 
 #### Phase 130: SPDX listing in the release workflow
 
-- [ ] Task 130.100: In the `create-github-release` job of `publish.yml`, generate `biz-dfch-specmgr-${VERSION}.spdx` with `reuse spdx` before the `gh release upload` step, with the checkout and `uv` setup it needs.
-- [ ] Task 130.110: Confirm no PyPI or MCP Registry job uploads the `.spdx` file, and add `*.spdx` to `.gitignore`.
+- [ ] Task 130.100: In the `create-github-release` job of `publish.yml`, add the `reuse spdx` command of Design Notes before `gh release create`.
+- [ ] Task 130.110: Add `*.spdx` to `.gitignore`; verify ACC-005 (smoke step, `git status`, `uv build` contents).
+- [ ] Task 130.120: In `scripts/release.sh`, add `reuse lint` to the pre-release checks and require the `.spdx` asset in `release-notes` (today `assets >= 2`, "expected sdist + wheel") and `status`; add tests to `tests/test_release_sh.py` (ACC-012).
 
 #### Phase 135: NOTICE and third-party licenses
 
-- [ ] Task 135.100: Decide the scope of `NOTICE`: direct runtime dependencies only (today's scope) or the full transitive runtime set from `uv.lock`; record it in Decisions Made.
-- [ ] Task 135.110: Write `scripts/check_notice.py` (REQ-008): read the packages in scope from `uv.lock`, the declared license from the installed package metadata, and the entries from `NOTICE`; report every missing, surplus or mismatched entry; exit 1 on any finding.
-- [ ] Task 135.120: Bring `NOTICE` up to date (at least `fastembed`, with the NOTICE text Apache-2.0 requires to be passed on), and add `NOTICE` to `license-files` in `pyproject.toml`.
-- [ ] Task 135.130: Add the `check-notice` pre-commit hook (scoped to `pyproject.toml`, `uv.lock`, `NOTICE`), the CI step, and the call in the pre-release checks of `scripts/release.sh`; add tests for the script.
-- [ ] Task 135.140: Annotate the third-party content (REQ-010) in `REUSE.toml` and add `LICENSES/MIT.txt` (`reuse download MIT`).
-- [ ] Task 135.150: Add a step to the pre-release checks (Step 2) of the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a: `check_notice.py` passes and `NOTICE` is current; verify ACC-009 to ACC-011.
+- [ ] Task 135.100: Decide the scope of `NOTICE` and record it in Decisions Made: direct runtime dependencies of the base and the `cli`/`mcp`/`similarity` extras (today's scope, recommended), or the transitive runtime set from `uv.lock` (cost: `fastembed` alone brings `onnxruntime`, `numpy`, `tokenizers`, `huggingface-hub` and more, each with its own notice duties, and every lock update can add entries).
+- [ ] Task 135.110: Write `scripts/check_notice.py` (REQ-008) with the `NOTICE` format and the license lookup of Design Notes; exclude the package's own self-references (`biz-dfch-specmgr[...]`); report every missing, surplus, mismatched or undeterminable entry; exit 1 on any finding. Add its tests; add it to `whitelist.py` only if vulture reports it.
+- [ ] Task 135.120: Bring `NOTICE` up to date in that format (at least `fastembed`, with the NOTICE text Apache-2.0 requires to be passed on; the `mcp / mcp-types` entry split or reduced; the bundled third-party content section with the MIT text and copyright of the Structurizr skill); add `NOTICE` to `license-files` in `pyproject.toml` (ACC-010).
+- [ ] Task 135.130: Add the `check-notice` pre-commit hook (`uv run --frozen --all-extras python scripts/check_notice.py`, scoped to `pyproject.toml`, `uv.lock`, `NOTICE` and `scripts/check_notice.py`), the CI step, and the call in the pre-release checks of `scripts/release.sh`, with a `release.sh` test whose `uv` stub fails the check (ACC-009). Regenerate `docs/GENERATED.md` (`uv run --frozen specmgr docs`) for the new test files.
+- [ ] Task 135.140: Annotate the third-party content of REQ-010 in `REUSE.toml` (ACC-011).
 
 #### Phase 140: Documentation and closeout
 
-- [ ] Task 140.100: Update AGENTS.md: the `reuse lint` command in Developer Commands, the hook in the pre-commit section, the CI step and the release asset in CI / Release, and the rule never to run `reuse annotate` on `docs/` or `.specmgr/`.
-- [ ] Task 140.110: Update the README contributor setup and the CHANGELOG `[Unreleased]` section.
-- [ ] Task 140.120: Add a check of the attached `.spdx` file to Step 9 of the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a, with an Updates entry.
-- [ ] Task 140.130: Verify ACC-005 at the next release (the DEC was accepted at planning time).
+- [ ] Task 140.100: Update AGENTS.md: the `reuse` and `check_notice.py` commands in Developer Commands; the hooks in the pre-commit section (including the hook-position wording "every hook except the first and the last one", and the untracked-file behaviour if the full-lint form was chosen); the CI steps and the `.spdx` release asset in CI / Release; the rule never to run `reuse annotate` on `docs/` or `.specmgr/`.
+- [ ] Task 140.110: Update README (contributor setup, "Make a Release") and the CHANGELOG `[Unreleased]` section.
+- [ ] Task 140.120: Update the release SOP 98537416-0e6e-4a02-925f-974a17bfa10a: Step 2 (the `check_notice.py` and `reuse lint` checks as new sub-items), Step 8 (the job attaches the `.spdx` file), Step 9 (the `.spdx` asset), Informed (the artifacts), plus an Updates entry; update `.opencode/command/release.md` ("six standing checks") to match and regenerate the harness bundle (`uv run --frozen specmgr harness-bundle`).
+- [ ] Task 140.130: Verify ACC-006 and ACC-007; after the merge, close the plan to `done` per the post-merge SOP 1e6d965c. The first release after the merge is checked by `release.sh` itself (REQ-011), so this plan does not stay open for it.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-22**: Planned on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`). GitHub issue #318 created; DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c accepted; no implementation yet.
+**As of 2026-12-22**: Planned and refined on branch `feat-318-reuse` (worktree `biz.dfch.SpecMgr.tree/feat-318-reuse`). GitHub issue #318 created; DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c accepted; no implementation yet.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-22 18:35:14.450+01:00 - Plan refined
+
+Applied every finding of the `feat-refiner` review (4 errors, 11 gaps, 6 discrepancies, 8 improvements): `reuse` in the `test` extra instead of a new dependency group; REQ-006 and ACC-006 limited to license headers, so the SOP and `docs/GENERATED.md` changes are allowed; the release-time check moved into `release.sh` (REQ-011, ACC-012), so the plan closes at the merge; staged-files pre-commit hook so untracked files do not block commits; the override annotation for the session transcripts; the harness bundle as `AGPL-3.0-or-later AND MIT` and a bundled-content section in `NOTICE`; the classification of third-party candidates; the `NOTICE` format and the license lookup order of `check_notice.py`; the knock-on edits in the SOP, `.opencode/command/release.md`, the README and `docs/GENERATED.md`; the exact `reuse spdx` command and a CI smoke step; the project copyright text; the scope list.
 
 #### 2026-12-22 17:26:45.000+01:00 - NOTICE phase added, acceptance criteria completed, DEC accepted
 
@@ -150,6 +162,18 @@ Created from the discussion of an SPDX header for specmgr documents, which settl
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-22 18:35:14.450+01:00 - Bundled third-party content attributed in NOTICE, not through LICENSES in the package
+
+The wheel ships MIT-licensed text inside the harness bundle. Its attribution and license text go into the bundled third-party content section of `NOTICE`, which ships through `license-files`; `LICENSES/*.txt` stays a repository-only REUSE directory, so `license-files` is `["LICENSE", "NOTICE"]`.
+
+#### 2026-12-22 18:35:14.450+01:00 - Release-time check in release.sh, plan closes at the merge
+
+The `.spdx` asset is required by `release.sh` `release-notes`/`status` (REQ-011) instead of being a manual check at the next release, so the plan is closed to `done` after the merge and does not block the next release through the closeout check of the pre-release checks.
+
+#### 2026-12-22 18:35:14.450+01:00 - reuse in the test extra, not a dependency group
+
+`pyproject.toml` declares `dev` and `test` as extras and has no `[dependency-groups]`; `uv add --dev` would add a second, separate `dev` group that `pip install -e ".[dev]"` does not install. `reuse` goes into the `test` extra, which CI, the release job and the `dev` extra already install.
+
 #### 2026-12-22 17:12:32.875+01:00 - SPDX listing generated in publish.yml, not committed
 
 The `reuse spdx` output changes on every run (timestamp, namespace, per-file checksums), so it is attached to the GitHub release by the `create-github-release` job instead of being committed with a drift check; the release SOP only checks that it is attached.
@@ -157,3 +181,7 @@ The `reuse spdx` output changes on every run (timestamp, namespace, per-file che
 #### 2026-12-22 17:12:32.875+01:00 - Local pre-commit hook on the uv.lock version
 
 The `reuse lint` hook runs `uv run --frozen reuse lint` rather than the upstream `fsfe/reuse-tool` hook, so pre-commit, CI and the release workflow use the one version pinned in `uv.lock`.
+
+### More Information
+
+The inventory of Task 100.120 is recorded here.
