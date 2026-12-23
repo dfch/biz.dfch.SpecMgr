@@ -39,15 +39,16 @@ path = [
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch"
-SPDX-License-Identifier = "AGPL-3.0-or-later"
+SPDX-License-Identifier = "AGPL-3.0-only"
 
-# Python sources carry their own AGPL header; "aggregate" combines it with
-# this annotation, so a header with another license is never masked.
+# Python sources carry their own two-line SPDX header; with "closest" that header
+# decides and this annotation applies only to a Python file without one, so the
+# SPDX listing has one license and one copyright entry per Python file.
 [[annotations]]
 path = "**/*.py"
-precedence = "aggregate"
+precedence = "closest"
 SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch"
-SPDX-License-Identifier = "AGPL-3.0-or-later"
+SPDX-License-Identifier = "AGPL-3.0-only"
 
 # Third-party: the Contributor Covenant 2.0.
 [[annotations]]
@@ -78,4 +79,4 @@ SPDX-FileCopyrightText = [
     "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch",
     "2026 Benjamin Turner",
 ]
-SPDX-License-Identifier = "AGPL-3.0-or-later AND MIT"
+SPDX-License-Identifier = "AGPL-3.0-only AND MIT"

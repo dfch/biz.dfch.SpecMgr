@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # Throwaway MCP client for feat-128 Phase 100 (Task 100.100/100.110 harness).
 # Connects to the PUBLISHED specmgr MCP server (uvx) with a controlled CWD,
 # so the server resolves its document base dirs relative to that CWD exactly
