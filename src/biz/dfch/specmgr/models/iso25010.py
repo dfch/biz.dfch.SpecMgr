@@ -68,7 +68,7 @@ class Iso25010(MarkdownSection1):
     names:
         The 9-item list of main characteristic names (in order).
     comment:
-        Copyright notice.
+        The copyright notice.
     characteristics:
         The 9 main characteristics.
     """
@@ -78,7 +78,7 @@ class Iso25010(MarkdownSection1):
         max_length=9,
         description="The exact names of the nine main characteristics.",
     )
-    comment: MarkdownComment | None = Field(default=None, description="Copyright notice.")
+    comment: MarkdownComment | None = Field(default=None, description="The copyright notice.")
     characteristics: list[Characteristic] = Field(
         min_length=9,
         max_length=9,

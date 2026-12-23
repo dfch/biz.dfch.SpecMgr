@@ -9,7 +9,7 @@ description = "An artifact manager for system specifications."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [
     {name = "Ronald Rink"}
 ]
@@ -75,6 +75,7 @@ test = [
     "pytest>=8.0",
     "pytest-xdist>=3.6",
     "pytest-cov>=6.0",
+    "reuse>=6.3.0",
 ]
 
 similarity = [

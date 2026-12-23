@@ -1,0 +1,81 @@
+# REUSE.toml -- license and copyright of every file without its own SPDX header.
+# https://reuse.software/spec-3.3/  (feat-318-reuse, DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c)
+#
+# When several annotations match a file, the last one wins: the broad
+# per-tree annotations come first, the Python sources and the third-party
+# content after them. Check with `uv run --frozen reuse lint`; never run
+# `reuse annotate` on docs/ or .specmgr/ (a header breaks a specmgr document).
+
+version = 1
+
+# The project's own files. "override": tags quoted inside these files
+# (session transcripts, eval results, the ISO/IEC 25010 paraphrase, NOTICE,
+# prose that mentions the SPDX tags) are ignored; this annotation applies.
+[[annotations]]
+path = [
+    ".gitattributes",
+    ".gitignore",
+    ".pre-commit-config.yaml",
+    ".python-version",
+    "AGENTS.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "NOTICE",
+    "README.md",
+    "SECURITY.md",
+    "SpecMgr-An-Introduction.md",
+    "pyproject.toml",
+    "server.json",
+    "uv.lock",
+    ".github/**",
+    ".opencode/**",
+    ".specmgr/**",
+    ".vscode/**",
+    "docs/**",
+    "evals/**",
+    "scripts/**",
+    "src/**",
+    "tests/**",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Python sources carry their own AGPL header; "aggregate" combines it with
+# this annotation, so a header with another license is never masked.
+[[annotations]]
+path = "**/*.py"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+# Third-party: the Contributor Covenant 2.0.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "Contributor Covenant contributors, https://www.contributor-covenant.org"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Third-party: text adapted from passionsplay/structurizr-skill (MIT), see
+# .opencode/skill/structurizr-validate-loop/NOTICE.md.
+[[annotations]]
+path = [
+    ".opencode/skill/structurizr-validate-loop/references/validate-vs-inspect.md",
+    ".opencode/skill/structurizr-validate-loop/references/dsl-gotchas.md",
+]
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2026 Benjamin Turner",
+    "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch",
+]
+SPDX-License-Identifier = "MIT"
+
+# The harness bundle contains the adapted MIT text above verbatim.
+[[annotations]]
+path = "src/biz/dfch/specmgr/general/data/general_harness_bundle.json"
+precedence = "override"
+SPDX-FileCopyrightText = [
+    "2026 Ronald Rink, d-fens GmbH, http://d-fens.ch",
+    "2026 Benjamin Turner",
+]
+SPDX-License-Identifier = "AGPL-3.0-or-later AND MIT"
