@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T15:32:16.744+01:00'
 id: feat-306-update-recovery-exit
-status: review
+status: done
 type: feat
-updated: '2026-12-23T06:20:27.119+01:00'
+updated: '2026-12-23T07:32:13.205+01:00'
 version: 1.0.0
 ---
 
@@ -150,11 +150,15 @@ The attempt limit is three `validate` calls that return `valid: false`, the same
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 (8a2b91da), the status change to `review` (8ecb1402), Phase 110 (37fc9239), Phase 120 (228c222d), Phase 130 (8c4054be) and Phase 140 (27c7e13f) are committed on PR #317. Phase 150 (fifth review fixes, the last phase) is implemented and not yet committed: for the "missing or empty" error, the sub-step 3 rule adds a block to a text without one, fills an empty block in place, and stops for any other block as damaged, with a proposed fix that names what the raw text shows; the "no frontmatter block was found" stop says the edit left no usable frontmatter block. The phase-end gate is green. Every Task and ACC is checked; the feature awaits review.
+**As of 2026-12-23**: Closed out to `done`. PR #317 was merged to `dev` as squash `25bcdd0c` (tree identical to the branch head `4105564e`); GitHub issue #306 is closed. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature. Follow-ups: GitHub issue #323 (the non-blocking residual findings of the Phase 150 review), #316 (the `repair` loop and damaged-block guard, incl. the `AGENTS.md` "until valid" clause) and #321 (the parser's missing "frontmatter block not closed" message).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23T06:32:13.205Z - Closeout: PR #317 merged to dev, status review -> done, issue #306 closed
+
+PR #317 was merged to `dev` on 2026-12-23T06:30:18Z as squash `25bcdd0ce4d3325bba476074ffd412a72deca059`, the tip of `origin/dev`. `git diff 4105564e 25bcdd0c` is empty, so the squash tree equals the branch head (`4105564e`, the merge of `origin/dev` into the branch). GitHub issue #306 is closed. Every task of Phases 100 to 150 is checked and no phase is deferred, so this is a closeout: the frontmatter `status` changes `review` -> `done` (a legal transition of the feat table). The head ref `feat-306-update-recovery-exit` is the folder id, so the release precheck attributes the delivery to this feature; the closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. What landed: Phase 100 (`8a2b91da`, the stop rule in both recovery blocks), the status change to `review` (`8ecb1402`), Phase 110 (`37fc9239`), Phase 120 (`228c222d`), Phase 130 (`8c4054be`), Phase 140 (`27c7e13f`), Phase 150 (`e40e4758`, an empty block filled in place and the real damage named) and the merge of `dev` (`4105564e`). Follow-ups: the post-merge review of Phase 150 found only non-blocking residual findings (E1, D1, G1, G2, D2, D3, D5, S1, I1, I2), filed as GitHub issue #323; #316 (the `repair` loop and damaged-block guard, incl. the `AGENTS.md` "until valid" clause) and #321 (the parser's missing "frontmatter block not closed" message) stay open. Nothing remains in this feature.
 
 #### 2026-12-23T05:20:27.119Z - Phase 150 implemented
 
@@ -246,9 +250,13 @@ Both gaps exist in `update_req` and `update_prb`; fixing them in one feature kee
 - Commit 228c222d -- Phase 120: second review fixes for the stop rule.
 - Commit 8c4054be -- Phase 130: third review fixes, the stop rule grounded in real error texts.
 - Commit 27c7e13f -- Phase 140: fourth review fixes, the stop on a lost frontmatter block and the tightened damaged-block guard.
-- PR #317 -- this feature.
+- Commit e40e4758 -- Phase 150: fifth review fixes, an empty frontmatter block filled in place and the real damage named.
+- Commit 4105564e -- merge of `origin/dev` into the feature branch (the branch head that PR #317 squashed).
+- PR #317 -- this feature, merged to `dev` as squash 25bcdd0c.
+- Commit 25bcdd0c -- squash merge of PR #317 into `dev`.
 - GitHub issue #316 -- follow-up: the unbounded loop of the `repair` prompt, the `AGENTS.md` `prb/` "until valid" clause, the missing damaged-block guard of the `repair` flow (G1) and the unlimited "stop, then `repair`, then restart" cycle across passes (G3).
 - GitHub issue #321 -- follow-up: the parser reports a frontmatter block without its closing `---` as "missing or empty" and has no "frontmatter block not closed" message.
+- GitHub issue #323 -- follow-up: the non-blocking residual findings of the Phase 150 post-merge review (E1, D1, G1, G2, D2, D3, D5, S1, I1, I2).
 
 ### More Information
 
