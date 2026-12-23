@@ -202,6 +202,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   then a confirming `get_req(id)` (feat-273-req-update-prompt-preamble,
   GitHub issue #273).
 
+- The recovery blocks of the `update_req` and `update_prb` prompts have an
+  exit from their `validate(full=True)` dry-run loop. The agent stops at
+  once, before any edit, when the error that enters the block also names a
+  frontmatter field other than `version`, or when a "missing or empty"
+  frontmatter error comes with a damaged frontmatter block (no closing or
+  no opening `---` line, or a block that is not a YAML mapping); an empty
+  block gets the `version:` line in place, and a text without a block gets
+  a new one. In the loop it stops when `validate` reports an error
+  that names a frontmatter field other than `version`, a YAML error, or a
+  body error whose fix would delete or move lines above the H1, when the
+  `validate` call itself fails with "no frontmatter block was found", or
+  when three `validate` calls in one pass through the block have returned
+  `valid: false`. On a stop it writes nothing, reports the last error and
+  its proposed fix, and repairs the document first with the `repair`
+  prompt, then starts again with step 1 (feat-306-update-recovery-exit,
+  GitHub issue #306).
+
 ## [0.40.0] - 2026-12-12
 
 ### Added
