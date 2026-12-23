@@ -204,10 +204,11 @@ class TestUpdateReqPrompt(unittest.TestCase):
         one pass, one entry into the block from step 1. Nothing is written,
         and the document goes to the `repair` prompt with the wording of the
         route for other parse failures. The entry-time stop comes before
-        sub-step 1; the guard against a damaged frontmatter block begins
-        with its condition (the "missing or empty" error) and sits in the
-        sub-step 3 frontmatter rule right after the sentence that adds a
-        missing block; both summarize the hand-off. The guard against
+        sub-step 1. For the "missing or empty" error, the sub-step 3
+        frontmatter rule adds a block to a text without one, fills an empty
+        block in place, and otherwise stops for a damaged block, with a
+        proposed fix that names what the raw text shows (Phase 150); both
+        stops summarize the hand-off. The guard against
         deleting or moving lines above the H1 follows the first loop
         sentence; both loop sentences are limited to a `version` error or a
         body error and name the stop rule (Phase 110 and Phase 120)."""
@@ -222,12 +223,22 @@ class TestUpdateReqPrompt(unittest.TestCase):
             "off as the end of sub-step 4 says (write nothing, report the error and the proposed fix, then the "
             "`repair` prompt and step 1)."
         )
+        missing_block = (
+            "`version: '<expected>'` when the key is missing. When the error says the frontmatter is missing or "
+            "empty, look at the lines above the H1. With no `---` line and no frontmatter key there, add a `---` "
+            "delimited frontmatter block that holds it at the top."
+        )
+        empty_block = (
+            "With an empty block -- a `---` line first (after any blank lines), then only blank lines, a comment, "
+            "`null`, `~` or `{}`, then a second `---` line -- put the `version:` line between the two `---` lines, "
+            "in place of a `null`, `~` or `{}` line."
+        )
         damaged_block = (
-            "When the error says the frontmatter is missing or empty and the raw text already starts with a `---` "
-            "line or holds frontmatter keys such as `id:`, `created:` or `status:` above the H1, the frontmatter "
-            "block is damaged, not missing: stop at once, before any edit or `validate` call, and hand off as the "
-            "end of sub-step 4 says (write nothing, report the error and the proposed fix, then the `repair` prompt "
-            "and step 1). The proposed fix names the most likely defect, a missing closing `---` line."
+            "Otherwise the frontmatter block is damaged, not missing: stop at once, before any edit or `validate` "
+            "call, and hand off as the end of sub-step 4 says (write nothing, report the error and the proposed "
+            "fix, then the `repair` prompt and step 1). The proposed fix names what the raw text shows: a missing "
+            "closing `---` line, a missing opening `---` line above keys such as `id:`, `created:` or `status:`, or "
+            "a block that is not a YAML mapping."
         )
         above_h1 = "Never fix a body error by deleting or moving lines above the H1."
         stop_rule = (
@@ -235,25 +246,27 @@ class TestUpdateReqPrompt(unittest.TestCase):
             "(`frontmatter block, field '<name>'`), with or without `version`; a YAML error "
             '(`in "the frontmatter block"`); or a body error whose fix would delete or move lines above the H1. Stop '
             'it as well when the `validate` call fails with "no frontmatter block was found" -- the call raises or '
-            "returns a tool error, not `valid: false`, since your edit removed or broke a `---` line. A `version` "
-            'error alone does not stop the loop; the "missing or empty" one is handled at entry only, by the '
-            "sub-step 3 rule that adds a block or stops for a damaged one. Stop it too when three `validate` calls "
-            "in total have returned `valid: false`, the calls spent on a `version` error included. The count belongs to one pass, one entry into this block from step 1: it starts again only "
-            "when step 1 enters this block again after the restart, and going back to an earlier sub-step inside "
-            "the loop does not start a new pass. In each case, write nothing, report the last error and its "
+            "returns a tool error, not `valid: false`, since your edit left no usable frontmatter block (a `---` "
+            "line removed or broken, or a block that is not a YAML mapping). A `version` error alone does not stop "
+            'the loop; the "missing or empty" one is handled at entry only, by the sub-step 3 rule that adds or '
+            "fills a block or stops for a damaged one. Stop it too when three `validate` calls in total have "
+            "returned `valid: false`, the calls spent on a `version` error included. The count belongs to one "
+            "pass, one entry into this block from step 1: it starts again only when step 1 enters this block again "
+            "after the restart, and going back to an earlier sub-step inside the loop does not start a new pass. In "
+            "each case, write nothing, report the last error and its "
             'proposed fix to the user, and repair the document first with the `repair` prompt (`type="req"`, '
             "`id=abc-123`), then start again with step 1."
         )
-        for sentence in (entry_stop, damaged_block, above_h1, stop_rule):
+        for sentence in (entry_stop, missing_block, empty_block, damaged_block, above_h1, stop_rule):
             with self.subTest(sentence=sentence[:40]):
                 self.assertEqual(1, flat.count(sentence))
         stop = flat.index(stop_rule)
         # The entry-time stop comes before the first sub-step, so the agent meets it before it edits anything.
         self.assertLess(flat.index(entry_stop), flat.index("1. If the error names"))
-        # Guard (a) follows the sentence that adds a missing block and comes before the dry run.
-        self.assertLess(
-            flat.index("add a `---` delimited frontmatter block that holds it)."), flat.index(damaged_block)
-        )
+        # Phase 150: a missing block is added, an empty block is filled in place, and guard (a) stops for any other
+        # block; all three come before the dry run.
+        self.assertLess(flat.index(missing_block), flat.index(empty_block))
+        self.assertLess(flat.index(empty_block), flat.index(damaged_block))
         self.assertLess(flat.index(damaged_block), flat.index("4. Dry-run the repaired text with"))
         # Phase 110/120: both loop sentences name the stop rule, and the first one, like the second, applies to a
         # `version` error or a body error only, so an agent reading in order fixes no other frontmatter line.
@@ -277,6 +290,8 @@ class TestUpdateReqPrompt(unittest.TestCase):
             "not a `version` error alone",
             'the "missing or empty" one included',
             "Add that block only to a text without one",
+            "the most likely defect",
+            "already starts with a `---` line",
         )
         for removed in removed_phrases:
             with self.subTest(removed=removed):

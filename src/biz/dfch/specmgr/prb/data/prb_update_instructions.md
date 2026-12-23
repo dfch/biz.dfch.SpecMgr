@@ -74,16 +74,20 @@ of sub-step 3):
    when an error names the field `version` (`field 'version'`: a wrong,
    blank or non-string value, or `version is mandatory` for a missing
    key), set the `version:` line to the expected value the error names,
-   or add `version: '<expected>'` when the key is missing (when the error
-   says the frontmatter is missing or empty, add a `---` delimited
-   frontmatter block that holds it). When the error says the frontmatter
-   is missing or empty and the raw text already starts with a `---` line
-   or holds frontmatter keys such as `id:`, `created:` or `status:` above
-   the H1, the frontmatter block is damaged, not missing: stop at once,
-   before any edit or `validate` call, and hand off as the end of
-   sub-step 4 says (write nothing, report the error and the proposed fix,
-   then the `repair` prompt and step 1). The proposed fix names the most
-   likely defect, a missing closing `---` line.
+   or add `version: '<expected>'` when the key is missing. When the error
+   says the frontmatter is missing or empty, look at the lines above the
+   H1. With no `---` line and no frontmatter key there, add a `---`
+   delimited frontmatter block that holds it at the top. With an empty
+   block -- a `---` line first (after any blank lines), then only blank
+   lines, a comment, `null`, `~` or `{}`, then a second `---` line -- put
+   the `version:` line between the two `---` lines, in place of a `null`,
+   `~` or `{}` line. Otherwise the frontmatter block is damaged, not
+   missing: stop at once, before any edit or `validate` call, and hand off
+   as the end of sub-step 4 says (write nothing, report the error and the
+   proposed fix, then the `repair` prompt and step 1). The proposed fix
+   names what the raw text shows: a missing closing `---` line, a missing
+   opening `---` line above keys such as `id:`, `created:` or `status:`,
+   or a block that is not a YAML mapping.
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
@@ -107,18 +111,18 @@ of sub-step 3):
    would delete or move lines above the H1. Stop it as well when the
    `validate` call fails with "no frontmatter block was found" -- the
    call raises or returns a tool error, not `valid: false`, since your
-   edit removed or broke a `---` line. A `version` error alone does not
-   stop the loop; the "missing or empty" one is handled at entry only, by
-   the sub-step 3 rule that adds a block or stops for a damaged one. Stop
-   it too when three `validate` calls in total have returned
-   `valid: false`, the calls spent on a `version` error included. The
-   count belongs to one pass, one entry into this block from step 1: it
-   starts again only when step 1 enters this block again after the
-   restart, and going back to an earlier sub-step inside the loop does not
-   start a new pass. In each case, write nothing, report the last error
-   and its proposed fix to the user, and repair the document first with
-   the `repair` prompt (`type="prb"`, `id=$id`), then start again with
-   step 1.
+   edit left no usable frontmatter block (a `---` line removed or broken, or a
+   block that is not a YAML mapping). A `version` error alone does not stop
+   the loop; the "missing or empty" one is handled at entry only, by the
+   sub-step 3 rule that adds or fills a block or stops for a damaged one. Stop
+   it too when three `validate` calls in total have returned `valid: false`,
+   the calls spent on a `version` error included. The count belongs to one
+   pass, one entry into this block from step 1: it starts again only when
+   step 1 enters this block again after the restart, and going back to an
+   earlier sub-step inside the loop does not start a new pass. In each case,
+   write nothing, report the last error and its proposed fix to the user, and
+   repair the document first with the `repair` prompt (`type="prb"`,
+   `id=$id`), then start again with step 1.
 5. Write the `validate`-green text back to the same `path` with the host's own
    file-write tool -- the generic `update`/`edit` tools re-parse the
    existing document before writing and cannot repair one.

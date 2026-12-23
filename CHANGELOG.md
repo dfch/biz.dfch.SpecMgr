@@ -184,8 +184,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exit from their `validate(full=True)` dry-run loop. The agent stops at
   once, before any edit, when the error that enters the block also names a
   frontmatter field other than `version`, or when a "missing or empty"
-  frontmatter error comes with a raw text that already holds a damaged
-  frontmatter block. In the loop it stops when `validate` reports an error
+  frontmatter error comes with a damaged frontmatter block (no closing or
+  no opening `---` line, or a block that is not a YAML mapping); an empty
+  block gets the `version:` line in place, and a text without a block gets
+  a new one. In the loop it stops when `validate` reports an error
   that names a frontmatter field other than `version`, a YAML error, or a
   body error whose fix would delete or move lines above the H1, when the
   `validate` call itself fails with "no frontmatter block was found", or
