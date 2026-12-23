@@ -717,11 +717,11 @@ class ReleaseShCloseoutGateTestCase(ReleaseShGateTestCase):
 
     def test_precheck_dies_when_reuse_lint_fails(self) -> None:
         """feat-318 (REQ-011): a tree that is not REUSE compliant stops the
-        precheck (the fake `uv` fails `uv run --frozen reuse lint` only)."""
+        precheck (the fake `uv` fails `uv run --frozen --all-extras reuse lint` only)."""
         uv = self.shim_dir / "uv"
         uv.write_text(
             "#!/usr/bin/env bash\n"
-            'if [ "$*" = "run --frozen reuse lint" ]; then echo "zz-marker: no license identifier"; exit 1; fi\n'
+            'if [ "$*" = "run --frozen --all-extras reuse lint" ]; then echo "zz-marker: no license identifier"; exit 1; fi\n'
             "exit 0\n"
         )
         os.chmod(uv, 0o755)
