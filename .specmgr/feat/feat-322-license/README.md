@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T06:54:38.771+01:00'
 id: feat-322-license
-status: review
+status: done
 type: feat
-updated: '2026-12-23T07:47:35.475+01:00'
+updated: '2026-12-23T09:53:21.254+01:00'
 version: 1.0.0
 ---
 
@@ -106,9 +106,13 @@ Baseline measured on dev 63aef305 (reuse 6.3.0): 1,389 tracked `.py` files, 1,23
 
 ### Current Status
 
-Phases 100-130 implemented on branch feat-322-license, staged, not committed; status `review`, waiting for the owner's review. Owner decisions taken on 2026-12-23: correct to AGPL-3.0-only; copyright holder "Ronald Rink, d-fens GmbH, http://d-fens.ch" in every file; add the header to files without one; scope every tracked Python file.
+**As of 2026-12-23**: Closed out to `done`. PR #324 was merged to `dev` as squash `3cbbd442` (tree identical to the branch head `4eb1c542`); GitHub issue #322 is closed. The push run of "Lint and Test" on `3cbbd442` passed, including `reuse lint`, the header test and `lint-corpus`, and so did "Commit messages". The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Updates
+
+#### 2026-12-23 09:53:21.254+01:00 - Closeout: PR #324 merged to dev, status review -> done, issue #322 closed
+
+PR #324 (`feat-322-license` into `dev`) was squash-merged on 2026-12-23 as `3cbbd442`; `git diff 4eb1c542 3cbbd442` is empty, and issue #322 was closed by the merge. On the PR, every check passed after dev was merged into the branch; the CodeQL gate reported two alerts that already existed on `dev` (#3 `tests/evals/agent_test/test_opencode.py`, #2 `src/biz/dfch/specmgr/svg/tools/_content.py`), shown as new only because the shorter header moved their lines, and both were dismissed as false positives by decision of the owner. The push run of "Lint and Test" on `3cbbd442` (run 51287478644) succeeded: `build` 3.11/3.12/3.13, `plantuml-parser` and `lint-corpus`; "Commit messages" (run 51287478609) succeeded. Every task and acceptance criterion is ticked. The branch name equals the folder id, so the release precheck's closeout gate attributes the delivery to this folder.
 
 #### 2026-12-23 08:15:25.000+01:00 - dev merged into the branch for PR #324
 
