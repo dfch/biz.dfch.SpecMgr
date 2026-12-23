@@ -4,7 +4,7 @@ created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
 status: progress
 type: feat
-updated: '2026-12-23T19:59:39.504+01:00'
+updated: '2026-12-23T20:02:27.256+01:00'
 version: 1.0.0
 ---
 
@@ -129,9 +129,9 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 #### Phase 120: Harness agents
 
-- [ ] Task 120.100: `.opencode/agent/phase-implementer.md` lines 53-56: ruff and vulture with `uv run --frozen --all-extras`, the tests with `uv run --frozen --all-extras pytest -n auto`.
-- [ ] Task 120.110: `.opencode/agent/phase-orchestrator.md` lines 91-92: the same commands, and `pytest` in place of "the `unittest` suite".
-- [ ] Task 120.120: Follow SOP f772476e (add or change a harness file): regenerate the harness bundle with `uv run --frozen --all-extras specmgr harness-bundle`, then its gates; run `tests/opencode/`, `tests/commands/test_harness_bundle.py` and `tests/general/resources/test_harness_bundle.py`.
+- [x] Task 120.100: `.opencode/agent/phase-implementer.md` lines 53-56: ruff and vulture with `uv run --frozen --all-extras`, the tests with `uv run --frozen --all-extras pytest -n auto`.
+- [x] Task 120.110: `.opencode/agent/phase-orchestrator.md` lines 91-92: the same commands, and `pytest` in place of "the `unittest` suite".
+- [x] Task 120.120: Follow SOP f772476e (add or change a harness file): regenerate the harness bundle with `uv run --frozen --all-extras specmgr harness-bundle`, then its gates; run `tests/opencode/`, `tests/commands/test_harness_bundle.py` and `tests/general/resources/test_harness_bundle.py`.
 
 #### Phase 130: Source hints
 
@@ -161,11 +161,17 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG, commit 5936a960) and Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) complete; the next phase is Phase 120. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d; Phase 110 is not committed yet.
+**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG) and Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) are committed as 5936a960 and 42be28ff; Phase 120 (harness agents and the regenerated harness bundle) is complete, not committed yet; the next phase is Phase 130. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:02:27.256+01:00 - Phase 120 complete
+
+- Task 120.100: `.opencode/agent/phase-implementer.md` lines 53-56: `uv run --frozen --all-extras ruff format --check`, `uv run --frozen --all-extras ruff check`, `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` and `uv run --frozen --all-extras pytest -n auto` (in place of `python -m unittest discover ...`); list style and indentation kept.
+- Task 120.110: `.opencode/agent/phase-orchestrator.md` lines 91-94 (was 91-92): the same three commands with `--all-extras`, and `uv run --frozen --all-extras pytest -n auto` in place of "the `unittest` suite"; the parenthesis is rewrapped to one command per line so no inline code span breaks. The rest of both files holds no other `uv run --frozen ` command and no other `unittest` mention (the orchestrator's `"uv run*": allow` permission and its "`uv run` commands are allowed" prose name no command and are unchanged).
+- Task 120.120: SOP f772476e followed: `uv run --frozen --all-extras specmgr harness-bundle` wrote 34 harness files (149514 bytes), exit 0; a second run changes nothing (`git diff --stat` identical: the two agent files and `general_harness_bundle.json`, 8 lines). No harness file is added or removed, so the count pin (`test_current_tree_enumerates_exactly_34_files`) stays unchanged. Gate 2: `pytest -q -n auto tests/opencode/ tests/commands/test_harness_bundle.py tests/general/resources/test_harness_bundle.py`: 169 passed, 293 subtests passed. Gate 3: `ruff format --check` (2700 files already formatted) and `ruff check` (All checks passed). The copies of the agents outside the repository are not touched.
 
 #### 2026-12-23 19:59:39.504+01:00 - Phase 110 complete
 
