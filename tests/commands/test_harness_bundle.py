@@ -82,7 +82,11 @@ _BUNDLE_RELPATH = Path("src") / "biz" / "dfch" / "specmgr" / "general" / "data" 
 
 #: The hook's own entry line (regenerate + fail on diff, the
 #: ``specmgr-mcp-docs`` family's shape).
-_HOOK_ENTRY = "bash -c 'uv run --frozen specmgr harness-bundle && git diff --exit-code -- " + str(_BUNDLE_RELPATH) + "'"
+_HOOK_ENTRY = (
+    "bash -c 'uv run --frozen --all-extras specmgr harness-bundle && git diff --exit-code -- "
+    + str(_BUNDLE_RELPATH)
+    + "'"
+)
 
 #: The hook's anchored ``files:`` pattern (a bundled markdown file only).
 _HOOK_FILES_PATTERN = r"^\.opencode/(agent|command|skill)/.*\.md$"

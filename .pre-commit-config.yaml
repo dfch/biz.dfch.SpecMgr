@@ -34,6 +34,12 @@ repos:
       - id: ruff-check
         args: [--fix]
 
+  # Every local hook that runs a tool through uv uses
+  # `uv run --frozen --all-extras`: the tools come from the extras (reuse,
+  # vulture, pytest from `test`; specmgr from `cli`/`mcp`), and `uv run`
+  # without `--all-extras` does not install extras. With it, uv installs a
+  # tool added to an extra by itself, so a checkout synced before that change
+  # does not fail with "Failed to spawn: <tool>".
   - repo: local
     hooks:
       # Block a Co-authored-by trailer for Claude in the commit message
@@ -60,7 +66,7 @@ repos:
       # specmgr document.
       - id: reuse-lint-file
         name: reuse lint-file (staged files)
-        entry: uv run --frozen reuse lint-file
+        entry: uv run --frozen --all-extras reuse lint-file
         language: system
         pass_filenames: true
         require_serial: true
@@ -73,7 +79,7 @@ repos:
       # license text runs neither reuse hook; CI's full `reuse lint` catches it.
       - id: reuse-lint
         name: reuse lint (REUSE.toml or LICENSES/ changed)
-        entry: uv run --frozen reuse lint
+        entry: uv run --frozen --all-extras reuse lint
         language: system
         pass_filenames: false
         files: ^(REUSE\.toml|LICENSES/.*)$
@@ -100,7 +106,7 @@ repos:
           `_callback`, etc.) are suppressed via whitelist.py -- add a name
           there only after confirming it's a real false positive, not
           genuine dead code, which should be deleted instead.
-        entry: uv run --frozen vulture src/ whitelist.py --min-confidence 60
+        entry: uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60
         language: system
         pass_filenames: false
         files: ^(src/.*\.py|whitelist\.py)$
@@ -113,7 +119,7 @@ repos:
           after return/raise, ...) fail: the harness's test-only entry points
           (StubDriver, replace_stage) are used from tests/ only and show at
           60% confidence, so a lower threshold would need a whitelist.
-        entry: uv run --frozen vulture evals/agent-test/agent_test --min-confidence 100
+        entry: uv run --frozen --all-extras vulture evals/agent-test/agent_test --min-confidence 100
         language: system
         pass_filenames: false
         files: ^evals/agent-test/agent_test/.*\.py$
@@ -126,7 +132,7 @@ repos:
           `git add` the regenerated files, then commit again. The one
           tests/-derived value in docs/, the test-file count in
           docs/GENERATED.md, is checked by specmgr-docs-test-count below.
-        entry: bash -c 'uv run --frozen specmgr docs && git diff --exit-code -- docs/'
+        entry: bash -c 'uv run --frozen --all-extras specmgr docs && git diff --exit-code -- docs/'
         language: system
         pass_filenames: false
         files: ^src/.*\.py$
@@ -140,7 +146,7 @@ repos:
           files to a hook, so no files: pattern can catch a commit that only
           adds or deletes a test file. Cheap -- one directory walk, no
           regeneration.
-        entry: uv run --frozen python scripts/check_generated_test_count.py
+        entry: uv run --frozen --all-extras python scripts/check_generated_test_count.py
         language: system
         pass_filenames: false
         always_run: true
@@ -157,7 +163,7 @@ repos:
           changes every domain's schema without touching a domain's
           tools), so this mirrors the equally broad specmgr-docs hook above
           rather than risk a missed regeneration.
-        entry: bash -c 'uv run --frozen specmgr mcp-docs && git diff --exit-code -- docs/MCP.md'
+        entry: bash -c 'uv run --frozen --all-extras specmgr mcp-docs && git diff --exit-code -- docs/MCP.md'
         language: system
         pass_filenames: false
         files: ^src/.*\.py$
@@ -174,7 +180,7 @@ repos:
           markdown file (the files: pattern); the Python 3.13-pinned CI
           parity check in .github/workflows/ci.yml (alongside the
           `specmgr docs`/`mcp-docs` steps) is the backstop.
-        entry: bash -c 'uv run --frozen specmgr harness-bundle && git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_bundle.json'
+        entry: bash -c 'uv run --frozen --all-extras specmgr harness-bundle && git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_bundle.json'
         language: system
         pass_filenames: false
         files: ^\.opencode/(agent|command|skill)/.*\.md$
@@ -189,7 +195,7 @@ repos:
           regenerated content differs from what was already on disk, so no separate
           `git diff --exit-code` is needed here, unlike the other `specmgr-*` hooks
           above.
-        entry: uv run --frozen specmgr schema
+        entry: uv run --frozen --all-extras specmgr schema
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -206,7 +212,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data
+        entry: uv run --frozen --all-extras specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -223,7 +229,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data
+        entry: uv run --frozen --all-extras specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -240,7 +246,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data
+        entry: uv run --frozen --all-extras specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -257,7 +263,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data
+        entry: uv run --frozen --all-extras specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -274,7 +280,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data
+        entry: uv run --frozen --all-extras specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -291,7 +297,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data
+        entry: uv run --frozen --all-extras specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -307,7 +313,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data
+        entry: uv run --frozen --all-extras specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -324,7 +330,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data
+        entry: uv run --frozen --all-extras specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -341,7 +347,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data
+        entry: uv run --frozen --all-extras specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -358,7 +364,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data
+        entry: uv run --frozen --all-extras specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -374,7 +380,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data
+        entry: uv run --frozen --all-extras specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -391,7 +397,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data
+        entry: uv run --frozen --all-extras specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -408,7 +414,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data
+        entry: uv run --frozen --all-extras specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -425,7 +431,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type set --output-dir src/biz/dfch/specmgr/set/data
+        entry: uv run --frozen --all-extras specmgr schema --type set --output-dir src/biz/dfch/specmgr/set/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -442,7 +448,7 @@ repos:
           bespoke copy logic exists in `commands/schema.py`. Kept as an
           independent hook (not chained into `specmgr-schema`) so each artifact's
           drift check is its own clean gate.
-        entry: uv run --frozen specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data
+        entry: uv run --frozen --all-extras specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data
         language: system
         pass_filenames: false
         files: ^src/biz/dfch/specmgr/(dec/models/v1|feat/models/v1|gol/models/v1|prb/models/v1|qa/models/v2|req/models/v1|rsk/models/v1|set/models/v1|sop/models/v1|svg/models/v1|sysrs/models/v1|tsk/models/v1|txt/models/v1|uc/models/v2|vcr/models/v1|models/md)/.*\.py$
@@ -487,7 +493,7 @@ repos:
           above -- fails fast first. A change below evals/agent-test/plans/
           (any file type: the plan TOMLs and their fixtures) runs it too, so
           the harness's test_shipped_plans.py runs for a plan-only change.
-        entry: uv run --frozen pytest -n auto --cov=src --cov-report=
+        entry: uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=
         language: system
         pass_filenames: false
         files: ^((src|tests|evals)/.*\.py|evals/agent-test/plans/.*)$
@@ -510,7 +516,7 @@ repos:
           cli.py half, any in-process CLI test import re-selects the local
           .env source) -- and regenerates the badge from that run's
           .coverage data.
-        entry: bash -c 'env -u SPECMGR_PLANTUML_JAR -u SPECMGR_PLANTUML_BIN -u SPECMGR_PLANTUML_URL SPECMGR_TESTS_NO_DOTENV=1 uv run --frozen pytest -n auto --cov=src --cov-report= -q && uv run --frozen specmgr coverage-badge && git diff --exit-code -- docs/coverage.svg'
+        entry: bash -c 'env -u SPECMGR_PLANTUML_JAR -u SPECMGR_PLANTUML_BIN -u SPECMGR_PLANTUML_URL SPECMGR_TESTS_NO_DOTENV=1 uv run --frozen --all-extras pytest -n auto --cov=src --cov-report= -q && uv run --frozen --all-extras specmgr coverage-badge && git diff --exit-code -- docs/coverage.svg'
         language: system
         pass_filenames: false
         files: ^(src|tests)/.*\.py$
