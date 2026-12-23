@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Use Case (UC) domain — Cockburn-based use case specification and validation.
 
 This is a domain-first package containing models, tools, prompts, and resources

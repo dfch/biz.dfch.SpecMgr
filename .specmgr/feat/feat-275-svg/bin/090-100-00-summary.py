@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # ruff: noqa: E501
 # feat-275-svg, Task 090.100 -- collect the newest result of every spike script into one summary
 #

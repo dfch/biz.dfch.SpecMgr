@@ -1,19 +1,5 @@
-# Copyright (C) 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
-#
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU Affero General Public License as published
-# by the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU Affero General Public License for more details.
-#
-# You should have received a copy of the GNU Affero General Public License
-# along with this program.  If not, see <https://www.gnu.org/licenses/>.
-#
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
 
 """Tests for `general.models.invalid_status_transition_result.InvalidStatusTransitionResult` (feat-108-fsm
 Phase 100, REQ-004, GitHub issue #108 -- case 6 of the DEC 519d1206-4d2a-4500-9046-6db635209996

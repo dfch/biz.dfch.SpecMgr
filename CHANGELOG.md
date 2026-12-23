@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The project is licensed under AGPL-3.0-only** (feat-322-license, GitHub
+  issue #322; DEC a19d1390-b71d-41f3-99a9-3dce605f81b1). Earlier releases
+  declared AGPL-3.0-or-later. `pyproject.toml`, `REUSE.toml`, `NOTICE` and
+  the documentation declare AGPL-3.0-only; `LICENSES/` holds
+  `AGPL-3.0-only.txt`, a byte copy of the root `LICENSE`. Every Python file
+  starts with two SPDX lines (`SPDX-FileCopyrightText`,
+  `SPDX-License-Identifier`) instead of the 16-line GNU notice;
+  `scripts/check_license_headers.py` checks them, from a test and from the
+  new pre-commit hook `license-headers` over every staged Python file.
+
 ### Added
 
 - **REUSE compliance, an SPDX listing on every release, and a checked
@@ -14,9 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
   - `REUSE.toml` declares the license and copyright of every file without
     a header of its own; no header is written into any document. `LICENSES/`
-    holds the AGPL-3.0-or-later, MIT and CC-BY-4.0 texts; the Code of Conduct
+    holds the AGPL-3.0-only, MIT and CC-BY-4.0 texts; the Code of Conduct
     (CC-BY-4.0), the adapted Structurizr skill text (MIT) and the harness
-    bundle that contains it (AGPL-3.0-or-later AND MIT) carry their own
+    bundle that contains it (AGPL-3.0-only AND MIT) carry their own
     annotations. `reuse` 6.3.0 is in the `test` extra.
   - Local: the pre-commit hooks `reuse-lint-file` (staged files),
     `reuse-lint` (the full check when `REUSE.toml` or `LICENSES/` change)

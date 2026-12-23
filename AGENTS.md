@@ -1942,7 +1942,7 @@ same pointer: a stale one breaks every push, to any branch, until the reinstall
 from the main checkout; `git push --no-verify` is the emergency bypass. The same
 holds for `.git/hooks/commit-msg` (a stale pointer breaks every commit).
 
-Three pre-commit-stage hooks directly after `no-claude-co-author` keep the
+Four pre-commit-stage hooks directly after `no-claude-co-author` keep the
 license information complete (feat-318-reuse, GitHub issue #318, DEC
 c7fd27ef-9d7c-4416-a3b8-08718c507a3c): `reuse-lint-file` runs `reuse
 lint-file` over the staged files (`pass_filenames: true`), so every staged
@@ -1957,7 +1957,9 @@ change: `NOTICE` must have exactly one entry per direct runtime dependency
 (the package's own entry in `uv.lock`: the base dependencies plus the
 `cli`/`mcp`/`similarity` extras, direct only) whose `License:` equals the
 license the installed package declares (`License-Expression`, else a plain
-SPDX `License`, else one mapped classifier). `reuse` is pinned in the `test`
+SPDX `License`, else one mapped classifier); `license-headers` (feat-322,
+next paragraph) runs `scripts/check_license_headers.py` over every staged
+`.py` file. `reuse` is pinned in the `test`
 extra. pre-commit never passes deleted files to a hook, so a commit that
 only deletes a license text or `NOTICE` runs neither `reuse-lint` nor
 `check-notice` (and `always_run` is no option for `reuse-lint`: untracked
@@ -1965,12 +1967,42 @@ files would then block every commit); CI's full checks are the authority
 there. `REUSE.toml` annotates the project's own files with `precedence =
 "override"` (many of them quote tags or copyright lines that are not theirs:
 session transcripts, eval results, `NOTICE`, the ISO/IEC 25010 paraphrase),
-the Python sources with `aggregate`, and the third-party content last (the
+the Python sources with `closest` (a file's own header decides, so the
+`reuse spdx` listing has one license and one copyright entry per Python
+file), and the third-party content last (the
 Code of Conduct CC-BY-4.0, the adapted Structurizr text MIT, the harness
-bundle `AGPL-3.0-or-later AND MIT`); a new top-level file or directory needs
+bundle `AGPL-3.0-only AND MIT`); a new top-level file or directory needs
 an annotation. **Never run `reuse annotate` on `docs/` or `.specmgr/`**: it
 writes a comment into the file, before the frontmatter or the H1, and the
 specmgr document no longer parses.
+
+The project license is **AGPL-3.0-only** (feat-322-license, GitHub issue
+#322, DEC a19d1390-b71d-41f3-99a9-3dce605f81b1, amending DEC c7fd27ef), never
+`-or-later`. Every tracked `.py` file starts (after a shebang line, if any)
+with exactly these two lines, followed by a blank line whenever more
+follows:
+
+```python
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+```
+
+No further SPDX tag or copyright line may follow in the leading comment
+block, and no GNU license notice text in the leading comments or the module
+docstring. A new Python file, an empty `__init__.py` included, needs them; no
+other file type gets a header (`REUSE.toml` covers them).
+`LICENSES/AGPL-3.0-only.txt` is a byte copy of the root `LICENSE` (the FSF
+text, not the reflowed text `reuse download` writes); change both together.
+The one implementation of the header check is
+`scripts/check_license_headers.py` (paths as arguments, one `path: problem`
+line per problem, exit 1 on any; without a path it checks every tracked
+`.py` file). The pre-commit-stage hook `license-headers` (directly after
+`check-notice`, `pass_filenames: true`, `files: \.py$`) runs it over every
+staged `.py` file, since `REUSE.toml`'s `**/*.py` annotation lets `reuse
+lint-file` pass a Python file without a header and the `pytest` hook runs
+only for `src/` and `tests/`. `tests/test_license_headers.py` imports the
+same checker and pins the headers of every tracked `.py` file, the identity
+of the two license files and the `pyproject.toml` license.
 
 At the commit-msg stage exactly one hook runs, the first hook of the local
 repo block, `no-claude-co-author` (feat-297-no-claude-co-author, GitHub issue

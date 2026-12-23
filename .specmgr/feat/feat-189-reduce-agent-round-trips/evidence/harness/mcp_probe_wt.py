@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # feat-189 Phase 130 (Task 130.100): worktree-surface variant of the
 # feat-128 Phase 100 throwaway MCP client (evidence/harness/mcp_probe.py).
 # Connects to the WORKTREE specmgr MCP server (.venv/bin/specmgr) with a

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Use Case models v1 — Pydantic schema for Cockburn-based use cases."""
 
 from .characteristic_information import CharacteristicInformation
