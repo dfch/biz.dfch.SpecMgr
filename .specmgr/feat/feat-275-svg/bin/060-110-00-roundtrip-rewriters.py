@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 # ruff: noqa: E501
 # feat-275-svg, Task 060.110 -- send the embedded files through the tools that rewrite SVG without a person
 #

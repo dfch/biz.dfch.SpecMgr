@@ -4,7 +4,7 @@ created: '2026-12-22T17:12:52.541+01:00'
 id: c7fd27ef-9d7c-4416-a3b8-08718c507a3c
 status: accepted
 type: dec
-updated: '2026-12-22T20:58:27.162+01:00'
+updated: '2026-12-23T06:55:23.415+01:00'
 version: 1.0.0
 ---
 
@@ -106,6 +106,10 @@ Third-party content in the repository (for example the MIT-licensed text adapted
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23T06:55:11.582+01:00 - Amended by DEC a19d1390-b71d-41f3-99a9-3dce605f81b1
+
+The license identifier this decision names becomes `AGPL-3.0-only` (`LICENSES/AGPL-3.0-only.txt`, a byte copy of the root `LICENSE`), and the Python sources carry two SPDX lines instead of the GNU notice; the mechanism of this decision is unchanged. DEC a19d1390-b71d-41f3-99a9-3dce605f81b1, FEAT feat-322-license.
 
 ### 2026-12-22T20:58:07.491+01:00 - As implemented by FEAT feat-318-reuse
 

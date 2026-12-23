@@ -92,6 +92,17 @@ repos:
         pass_filenames: false
         files: ^(pyproject\.toml|uv\.lock|NOTICE|scripts/check_notice\.py)$
 
+      # Every staged Python file starts with the two-line SPDX header
+      # (feat-322, DEC a19d1390): the same checker as tests/test_license_headers.py.
+      # REUSE.toml covers **/*.py, so `reuse lint-file` alone passes a Python
+      # file without a header, and the pytest hook only runs for src/ and tests/.
+      - id: license-headers
+        name: license headers (staged Python files)
+        entry: uv run --frozen python scripts/check_license_headers.py
+        language: system
+        pass_filenames: true
+        files: \.py$
+
       - id: vulture
         name: vulture
         description: >-

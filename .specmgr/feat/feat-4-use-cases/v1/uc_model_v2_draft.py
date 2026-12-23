@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """DRAFT — Task 1.5 sketch: rebuild the `uc` schema/models on feat-5-md-model-parser's
 generic `models/md` engine (`MarkdownStr`/`MarkdownSection1..6`/`MarkdownListItem`/
 `MarkdownFrontmatter`).

@@ -4,7 +4,7 @@ Verified on **2026-11-01** (all SHAs re-verified against the GitHub API at
 check time; the `LICENSE` files were fetched at exactly the pinned commits).
 Every source below is confirmed **MIT**, so none of them moves to "ideas
 only" (the plan's rule for an unconfirmed license). The specmgr repository
-is AGPL-3.0-or-later; MIT text adapted into a skill keeps its MIT notice
+is AGPL-3.0-only; MIT text adapted into a skill keeps its MIT notice
 next to the skill (REQ-010), and this table is the committed provenance
 record required by the plan.
 

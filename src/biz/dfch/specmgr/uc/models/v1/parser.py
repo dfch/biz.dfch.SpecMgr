@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Parse an on-disk Use Case ``.md`` file into a :class:`UseCase` (feature plan Task 1.3A).
 
 Pipeline stage 1 of "parse -> validate". This module only does the "parse" half; "validate"

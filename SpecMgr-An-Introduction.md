@@ -8,7 +8,7 @@ Its distinguishing feature is not that it uses an AI assistant to help write and
 
 Critically for an organization handling confidential or regulated information, the entire system can run **fully on premises**, with no data ever required to leave the organisation's own infrastructure.
 
-The project itself is open source under the AGPL-3.0 license.
+The project itself is open source under the AGPL-3.0-only license.
 
 ---
 

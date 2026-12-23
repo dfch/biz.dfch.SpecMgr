@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.dfch/biz-dfch-specmgr -->
 
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)
 [![Lint and Test](https://github.com/dfch/biz.dfch.SpecMgr/actions/workflows/ci.yml/badge.svg)](https://github.com/dfch/biz.dfch.SpecMgr/actions/workflows/ci.yml)
 ![Coverage](docs/coverage.svg)
@@ -1077,7 +1077,7 @@ as of `v0.1.0`._
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE)
+[AGPL-3.0-only](LICENSE)
 
 The repository follows the [REUSE](https://reuse.software/) specification:
 `REUSE.toml` declares the license and copyright of every file that has no
