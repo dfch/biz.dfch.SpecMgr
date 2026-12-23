@@ -4,7 +4,7 @@ created: '2026-08-31 15:24:14.582Z'
 id: 98537416-0e6e-4a02-925f-974a17bfa10a
 status: active
 type: sop
-updated: '2026-12-22T19:11:56.988+01:00'
+updated: '2026-12-23T09:52:55.259+01:00'
 version: 1.0.0
 ---
 
@@ -287,7 +287,7 @@ with a diagnostic.
 `git fetch && git merge-base --is-ancestor origin/main origin/dev`;
 `gh run list --limit 30 --json databaseId,headSha,headBranch,event,name,status,conclusion --jq '[.[] | select(.headBranch == "dev" and .name == "Lint and Test" and .event == "push")] | .[0]'` (this `gh` version has no `--branch` flag; the name/event filters keep dependabot "Graph Update" runs and pull_request runs out of the gate — SOP Updates 2026-10-06); `git tag -l vX.Y.Z` and
 `git ls-remote --tags origin vX.Y.Z`; `uv lock --check`;
-`uv run --frozen reuse lint`;
+`uv run --frozen --all-extras reuse lint`;
 `uv run --frozen --all-extras python scripts/check_notice.py`;
 `gh auth status`; for (g), verify that every feat folder shipped in the
 window (`vPrev..HEAD`, or `HEAD` with no prior tag) is closed out to
@@ -456,6 +456,10 @@ directly against the local checkout.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-23 09:52:47.566+01:00 - `reuse lint` runs with `--all-extras`
+
+Step 2 (e1): `scripts/release.sh precheck` and its manual fallback run `uv run --frozen --all-extras reuse lint`, like the `check_notice.py` check of (e2). `reuse` is in the `test` extra, and `uv run` without `--all-extras` does not install extras, so a checkout synced before `reuse` was added failed with "Failed to spawn: reuse". With the flag, uv installs it by itself. No change to the procedure otherwise.
 
 ### 2026-12-22 19:11:48.654+01:00 - License checks and the SPDX listing (feat-318, issue #318)
 

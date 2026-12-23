@@ -42,7 +42,8 @@ repos:
   # synced before an extra changed failed with "Failed to spawn: <tool>" or
   # a missing module. With it, uv installs what is missing by itself (in a
   # checkout never synced with all extras, the first run installs every
-  # extra, `similarity` included) and never removes anything.
+  # extra, `similarity` and `dev` included; `dev` puts its own `uv` into
+  # .venv/bin) and never removes anything.
   - repo: local
     hooks:
       # Block a Co-authored-by trailer for Claude in the commit message

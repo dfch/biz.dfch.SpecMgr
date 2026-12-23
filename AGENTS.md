@@ -1860,7 +1860,7 @@ uv run --frozen --all-extras reuse lint                                # license
 uv run --frozen --all-extras python scripts/check_notice.py            # NOTICE lists the direct runtime dependencies (enforced, feat-318)
 uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=   # tests (parallel, pytest-xdist)
 scripts/release.sh help                                            # staged release automation (SOP 98537416; README "Make a Release")
-uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <host>   # pre-release agent acceptance test in a container (repository-only, manual; evals/agent-test/README.md, feat-277)
+uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <host>   # pre-release agent acceptance test in a container (repository-only, manual; evals/agent-test/README.md, feat-277; standard library only on the host, so no --all-extras)
 # Post-merge feature bookkeeping on dev: SOP 1e6d965c (docs/sop/, active) -- verify the squash, record it in the plan, close out or defer
 uv run --frozen --all-extras specmgr docs                              # regenerate docs/api/ + docs/GENERATED.md
 uv run --frozen --all-extras specmgr harness-bundle                    # regenerate general/data/general_harness_bundle.json from .opencode/{agent,command,skill}/
