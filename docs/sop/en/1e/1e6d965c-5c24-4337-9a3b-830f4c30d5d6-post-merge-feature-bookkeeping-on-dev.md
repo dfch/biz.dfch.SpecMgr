@@ -4,7 +4,7 @@ created: '2026-11-13T22:24:40.797+01:00'
 id: 1e6d965c-5c24-4337-9a3b-830f4c30d5d6
 status: active
 type: sop
-updated: '2026-12-23T20:00:53.562+01:00'
+updated: '2026-12-23T20:59:58.660+01:00'
 version: 1.0.0
 ---
 
@@ -102,7 +102,7 @@ Execution precedents: `3aa34af1` (feat-173 closeout), `0dd59337` (feat-247 close
 
 ### 2026-12-23 19:58:55.139+01:00 - Corrected the lint command
 
-Correction of the command in Step 5 (Validate the plan): `specmgr lint` is now run as `uv run --frozen --all-extras specmgr lint .specmgr/feat/<id>/README.md`, since `specmgr lint` needs the `mcp` extra, which `uv run` without `--all-extras` does not install in a checkout synced without that extra (feat-327-all-extras-followups, GitHub issue #327). Nothing else in the procedure changes, and the status stays `active`. The correction is approved by the accountable owner in the pull request for GitHub issue #327.
+Correction of the command in Step 5 (Validate the plan): `specmgr lint` is now run as `uv run --frozen --all-extras specmgr lint .specmgr/feat/<id>/README.md`, since `specmgr lint` needs the `mcp` extra, which `uv run` without `--all-extras` does not install in a checkout synced without that extra (feat-327-all-extras-followups, GitHub issue #327). Nothing else in the procedure changes, and the status stays `active`. The correction is approved by the accountable owner in PR #328 (GitHub issue #327).
 
 ### 2026-12-13 19:30:00.000+01:00 - Activated
 

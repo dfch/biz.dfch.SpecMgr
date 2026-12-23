@@ -4,7 +4,7 @@ created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
 status: review
 type: feat
-updated: '2026-12-23T20:59:10.699+01:00'
+updated: '2026-12-23T21:00:00.539+01:00'
 version: 1.0.0
 ---
 
@@ -153,7 +153,7 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 - [x] Task 150.100: Run the full gate: ruff, vulture, `reuse lint`, `check_notice.py`, `check_license_headers.py`, `specmgr lint` on the changed documents, the full test suite, `uv run --frozen --all-extras pre-commit run --all-files`.
 - [ ] Task 150.110: Review with `/review-feature`; fix the findings in a new phase or record why not.
 - [x] Task 150.120: Check the CHANGELOG entry of this feature against what landed.
-- [ ] Task 150.130: Merge `dev` into the branch if it moved; regenerate `docs/GENERATED.md` if the test count changed; open the PR against `dev`, with `Closes #327`.
+- [x] Task 150.130: Merge `dev` into the branch if it moved; regenerate `docs/GENERATED.md` if the test count changed; open the PR against `dev`, with `Closes #327`.
 - [ ] Task 150.135: Poll `gh pr checks <number>` (not `--watch`) until every check is final; fix a failure in a new phase (ACC-011).
 - [ ] Task 150.140: After the merge, close out this plan to `done` (SOP 1e6d965c).
 
@@ -161,11 +161,15 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-23**: Phases 100 to 140 are committed: Phase 100 (pre-commit commands, CI text and the CHANGELOG) as 5936a960, Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) as 42be28ff, Phase 120 (harness agents and the regenerated harness bundle) as 1f61104a, Phase 130 (source hints and the regenerated `docs/api/` pages) as 03474327, and Phase 140 (rule test hardening) as 22172739. In Phase 150, Task 150.100 (full gate, green) and Task 150.120 (CHANGELOG check; the feat-327 entry corrected, not committed yet) are done; next: the review (Task 150.110), the PR (Task 150.130) and the CI polling (Task 150.135). `dev` has not moved since the branch point 9d6a8d2d. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`.
+**As of 2026-12-23**: Phases 100 to 140 are committed: Phase 100 (pre-commit commands, CI text and the CHANGELOG) as 5936a960, Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) as 42be28ff, Phase 120 (harness agents and the regenerated harness bundle) as 1f61104a, Phase 130 (source hints and the regenerated `docs/api/` pages) as 03474327, and Phase 140 (rule test hardening) as 22172739. In Phase 150, Task 150.100 (full gate, green), Task 150.120 (CHANGELOG check; the feat-327 entry corrected) and Task 150.130 are done: PR #328 is open against `dev` (Closes #327); next: the CI polling (Task 150.135) and the review (Task 150.110). `dev` has not moved since the branch point 9d6a8d2d. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 21:00:00.539+01:00 - PR #328 opened
+
+- Task 150.130: PR #328 is opened against `dev`, with `Closes #327`. `dev` had not moved since the branch point 9d6a8d2d, so no merge and no regeneration of `docs/GENERATED.md` was needed. SOP 1e6d965c: the newest Updates entry ("Corrected the lint command") now names the approval "by the accountable owner in PR #328 (GitHub issue #327)", changed with the specmgr `edit` tool; status stays `active`.
 
 #### 2026-12-23 20:57:08.939+01:00 - Phase 150 gate and CHANGELOG check
 
