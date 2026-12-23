@@ -4,7 +4,7 @@ created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
 status: progress
 type: feat
-updated: '2026-12-23T19:52:54.100+01:00'
+updated: '2026-12-23T19:59:39.504+01:00'
 version: 1.0.0
 ---
 
@@ -121,11 +121,11 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 #### Phase 110: SOPs, REUSE.toml and CONTRIBUTING.md
 
-- [ ] Task 110.100: SOP 1e6d965c (`active`): add `--all-extras` to the `specmgr lint` step (line 76) with the specmgr `edit` tool; add an Updates entry that calls it a correction of the command, with the status left `active`, and that names the PR in which the accountable owner approves it (filled in at Task 150.130).
-- [ ] Task 110.110: SOP f772476e (`draft`): add `--all-extras` to the steps at lines 103, 118 and 125 and to both calls at line 131 with the specmgr `edit` tool (lines 103 and 118 hold the same text: use `replace_all=True` or a larger `old_str`); add an Updates entry.
-- [ ] Task 110.120: `REUSE.toml` line 6: "Check with `uv run --frozen --all-extras reuse lint`"; run `reuse lint`.
-- [ ] Task 110.130: `CONTRIBUTING.md` line 48: remove the `unittest` prerequisite.
-- [ ] Task 110.140: Run `specmgr lint` on both SOPs and `tests/test_parse_perf_corpus.py` (the frozen SOP copies are unchanged).
+- [x] Task 110.100: SOP 1e6d965c (`active`): add `--all-extras` to the `specmgr lint` step (line 76) with the specmgr `edit` tool; add an Updates entry that calls it a correction of the command, with the status left `active`, and that names the PR in which the accountable owner approves it (filled in at Task 150.130).
+- [x] Task 110.110: SOP f772476e (`draft`): add `--all-extras` to the steps at lines 103, 118 and 125 and to both calls at line 131 with the specmgr `edit` tool (lines 103 and 118 hold the same text: use `replace_all=True` or a larger `old_str`); add an Updates entry.
+- [x] Task 110.120: `REUSE.toml` line 6: "Check with `uv run --frozen --all-extras reuse lint`"; run `reuse lint`.
+- [x] Task 110.130: `CONTRIBUTING.md` line 48: remove the `unittest` prerequisite.
+- [x] Task 110.140: Run `specmgr lint` on both SOPs and `tests/test_parse_perf_corpus.py` (the frozen SOP copies are unchanged).
 
 #### Phase 120: Harness agents
 
@@ -161,11 +161,19 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 complete (pre-commit commands, CI text and the CHANGELOG); the next phase is Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`). The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d; nothing is committed yet.
+**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG, commit 5936a960) and Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) complete; the next phase is Phase 120. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d; Phase 110 is not committed yet.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 19:59:39.504+01:00 - Phase 110 complete
+
+- Task 110.100: SOP 1e6d965c (`active`), Step 5 (Validate the plan): the command is `uv run --frozen --all-extras specmgr lint .specmgr/feat/<id>/README.md`, changed with the specmgr `edit` tool; an Updates entry `2026-12-23 19:58:55.139+01:00 - Corrected the lint command` calls it a correction of the command, leaves the status `active` and names the approval "by the accountable owner in the pull request for GitHub issue #327" (the PR number is added at Task 150.130). `status` unchanged; `updated` bumped by the tool.
+- Task 110.110: SOP f772476e (`draft`): `--all-extras` added to Step 2 and Step 4 (`specmgr harness-bundle`, one `edit` with `replace_all=True`), Step 5 (`pytest`) and both calls of Step 6 (`ruff format --check`, `ruff check`), with the specmgr `edit` tool; an Updates entry `2026-12-23T19:58:55.139+01:00 - Commands run with --all-extras` (the `T` form of the existing entry) is added. `status` stays `draft`.
+- Task 110.120: `REUSE.toml` line 6 says "Check with `uv run --frozen --all-extras reuse lint`".
+- Task 110.130: the line `Recommended:` with `unittest` is removed from the prerequisites list of `CONTRIBUTING.md` (section 3.1); the list stays valid.
+- Task 110.140 and gate: `specmgr lint` on both SOPs: `linted=2 failed=0 skipped=0 layout=0`, exit 0; `pytest -q tests/test_parse_perf_corpus.py tests/test_repo_doc_layout.py`: 9 passed, 338 subtests passed (the frozen SOP copies under `tests/fixtures/parse-perf/` are unchanged); `reuse lint`: 3622 / 3622 files with copyright and license information, compliant; the grep for `uv run --frozen ` over both SOPs and `REUSE.toml` shows `--all-extras` on every targeted line (the one other hit is the new Updates entry of SOP 1e6d965c, which quotes the corrected command); `grep -n unittest CONTRIBUTING.md`: no hit; `git diff --stat`: only the four intended files plus this plan, `tests/fixtures/` untouched.
 
 #### 2026-12-23 19:52:54.100+01:00 - Phase 100 complete
 
