@@ -2,6 +2,25 @@
 
 This document defines the general coding requirements and conventions used throughout the SpecMgr project.
 
+## License Header
+
+Every Python file starts with exactly these two lines, followed by a blank line (feat-322-license,
+DEC a19d1390-b71d-41f3-99a9-3dce605f81b1):
+
+```python
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+```
+
+* A shebang line, if any, stays first; the two lines follow it.
+* No GNU license notice ("This program is free software ...") and no `Copyright (C)` line.
+* Empty `__init__.py` files get the two lines too.
+* The year is the year of first publication; never bump it.
+* Other files (markdown, specmgr documents, data, `.svg`, shell scripts) get no header; `REUSE.toml`
+  declares their license and copyright.
+
+`tests/test_license_headers.py` checks every tracked `.py` file.
+
 ## Python Version and Types
 
 **Requirement:** Use Python 3.11+ and modern Python type notation.
@@ -507,3 +526,5 @@ These conventions were chosen to:
   must stay on one physical line; call `MarkdownListItem.single_line_text()`)
 - **2026-10-05:** Added UC diagram authoring convention (attribution authoring style, diagram
   file layout, structure-only header) — feat-185-uc-diagrams Phase 140
+- **2026-12-23:** Added the two-line SPDX license header convention (AGPL-3.0-only) —
+  feat-322-license

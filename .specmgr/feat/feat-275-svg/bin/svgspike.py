@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """feat-275-svg spike (Phases 050 to 090) -- shared prototype code for the bin/ scripts.
 
 Spike code only: it is not part of the specmgr package, nothing in src/ or tests/ imports it, and it is

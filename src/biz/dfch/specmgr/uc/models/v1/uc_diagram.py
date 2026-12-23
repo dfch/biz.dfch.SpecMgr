@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Render a :class:`UseCase` into a PlantUML Use Case diagram (feature plan Task 2.1).
 
 A pure function, no file I/O and no multi-document resolution -- it operates

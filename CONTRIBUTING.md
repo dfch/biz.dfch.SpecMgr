@@ -3,7 +3,7 @@
 Thank you for your interest in contributing to **biz.dfch.SpecMgr**!  
 This document describes how to propose changes, report bugs, and submit patches.
 
-The project is licensed under the **Affero GNU General Public License v3.0 (AGPLv3)**.  
+The project is licensed under the **GNU Affero General Public License v3.0 only (AGPL-3.0-only)**.  
 By contributing, you agree that your contributions will be licensed under the
 same license as the project.
 
