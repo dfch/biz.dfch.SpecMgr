@@ -35,11 +35,14 @@ repos:
         args: [--fix]
 
   # Every local hook that runs a tool through uv uses
-  # `uv run --frozen --all-extras`: the tools come from the extras (reuse,
-  # vulture, pytest from `test`; specmgr from `cli`/`mcp`), and `uv run`
-  # without `--all-extras` does not install extras. With it, uv installs a
-  # tool added to an extra by itself, so a checkout synced before that change
-  # does not fail with "Failed to spawn: <tool>".
+  # `uv run --frozen --all-extras` (pinned by
+  # tests/test_pre_commit_all_extras.py): the tools come from the extras
+  # (reuse, vulture, pytest from `test`), and specmgr needs `cli`/`mcp`.
+  # `uv run` without `--all-extras` does not install extras, so a checkout
+  # synced before an extra changed failed with "Failed to spawn: <tool>" or
+  # a missing module. With it, uv installs what is missing by itself (in a
+  # checkout never synced with all extras, the first run installs every
+  # extra, `similarity` included) and never removes anything.
   - repo: local
     hooks:
       # Block a Co-authored-by trailer for Claude in the commit message

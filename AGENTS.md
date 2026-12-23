@@ -1853,20 +1853,20 @@ documentation in `docs/`:
 uv sync --all-extras                                                   # install deps
 uv run --frozen pre-commit install                                     # one-time (from the main checkout): enable the pre-commit + pre-push + commit-msg hooks
 scripts/check-commit-messages.sh origin/dev..HEAD                     # check commit messages of a range for a Co-authored-by Claude trailer (same check as CI, feat-297)
-uv run --frozen ruff format --check && uv run --frozen ruff check      # lint (enforced)
-uv run --frozen pylint $(git ls-files '*.py')                          # lint (advisory only; CI runs it with `|| true`)
-uv run --frozen vulture src/ whitelist.py --min-confidence 60          # dead-code check (enforced)
-uv run --frozen reuse lint                                             # license and copyright of every file, REUSE.toml (enforced, feat-318)
+uv run --frozen --all-extras ruff format --check && uv run --frozen --all-extras ruff check  # lint (enforced)
+uv run --frozen --all-extras pylint $(git ls-files '*.py')             # lint (advisory only; CI runs it with `|| true`)
+uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60  # dead-code check (enforced)
+uv run --frozen --all-extras reuse lint                                # license and copyright of every file, REUSE.toml (enforced, feat-318)
 uv run --frozen --all-extras python scripts/check_notice.py            # NOTICE lists the direct runtime dependencies (enforced, feat-318)
-uv run --frozen pytest -n auto --cov=src --cov-report=                # tests (parallel, pytest-xdist)
+uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=   # tests (parallel, pytest-xdist)
 scripts/release.sh help                                            # staged release automation (SOP 98537416; README "Make a Release")
 uv run --frozen python evals/agent-test/run.py --ref <commit> --oc-host <host>   # pre-release agent acceptance test in a container (repository-only, manual; evals/agent-test/README.md, feat-277)
 # Post-merge feature bookkeeping on dev: SOP 1e6d965c (docs/sop/, active) -- verify the squash, record it in the plan, close out or defer
-uv run --frozen specmgr docs                                           # regenerate docs/api/ + docs/GENERATED.md
-uv run --frozen specmgr harness-bundle                                 # regenerate general/data/general_harness_bundle.json from .opencode/{agent,command,skill}/
-uv run --frozen specmgr unused-code                                    # report unused code in src/ (same check as the vulture hook)
-uv run --frozen specmgr unused-code --test                             # report symbols only referenced from tests/, never src/
-uv run --frozen specmgr version                                        # run the CLI
+uv run --frozen --all-extras specmgr docs                              # regenerate docs/api/ + docs/GENERATED.md
+uv run --frozen --all-extras specmgr harness-bundle                    # regenerate general/data/general_harness_bundle.json from .opencode/{agent,command,skill}/
+uv run --frozen --all-extras specmgr unused-code                       # report unused code in src/ (same check as the vulture hook)
+uv run --frozen --all-extras specmgr unused-code --test                # report symbols only referenced from tests/, never src/
+uv run --frozen --all-extras specmgr version                           # run the CLI
 ```
 
 ### Using a different Python version
