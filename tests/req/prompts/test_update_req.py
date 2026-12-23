@@ -109,8 +109,9 @@ class TestUpdateReqPrompt(unittest.TestCase):
         validate_call = 'validate(type="req", content=<the full raw file text>, full=True)'
         self.assertIn(validate_call, block)
         self.assertIn(
-            "While it returns `valid: false`, read the `errors[].message`, apply the smallest fix, and call "
-            "`validate` again, until it returns `valid: true`.",
+            "While it returns `valid: false`, read the `errors[].message`; for a `version` error or a body error, "
+            "apply the smallest fix and call `validate` again, until it returns `valid: true` or the stop rule "
+            "below applies.",
             flat,
         )
         self.assertIn(
@@ -173,6 +174,143 @@ class TestUpdateReqPrompt(unittest.TestCase):
             flat.index("Confirm the repair with a real `get_req(id)` call"),
             flat.index("returns any other `ParseFailureResult`"),
         )
+
+    def test_recovery_block_stop_rule(self):
+        """Inside the recovery-block slice (from the bold lead-in to the
+        "returns any other `ParseFailureResult`" paragraph), sub-step 4 ends
+        with the stop rule, whose categories follow the real error shapes
+        (feat-306-update-recovery-exit, REQ-001, ACC-001, Phase 130 and
+        Phase 140): an error that names a frontmatter field other than
+        `version` (`frontmatter block, field '<name>'`), with or without
+        `version`, a YAML error (`in "the frontmatter block"`), a body error
+        whose fix would delete or move lines above the H1, or a `validate`
+        call that fails with "no frontmatter block was found" stops the
+        loop; a `version` error alone does not, and three `validate` calls
+        in total returning `valid: false` stop it too; the count belongs to
+        one pass, one entry into the block from step 1. Nothing is written,
+        and the document goes to the `repair` prompt with the wording of the
+        route for other parse failures. The entry-time stop comes before
+        sub-step 1. For the "missing or empty" error, the sub-step 3
+        frontmatter rule adds a block to a text without one, fills an empty
+        block in place, and otherwise stops for a damaged block, with a
+        proposed fix that names what the raw text shows (Phase 150); both
+        stops summarize the hand-off. The guard against
+        deleting or moving lines above the H1 follows the first loop
+        sentence; both loop sentences are limited to a `version` error or a
+        body error and name the stop rule (Phase 110 and Phase 120)."""
+        result = update_req("abc-123")
+        start = result.index("**Legacy `## Level` value recovery.**")
+        end = result.index("\nIf `get_req(id)` returns any other `ParseFailureResult`")
+        self.assertLess(start, end)
+        flat = " ".join(result[start:end].split())
+        entry_stop = (
+            "If the `get_req(id)` error that enters this block also names a frontmatter field other than `version` "
+            "(`frontmatter block, field '<name>'`), stop at once, without editing or calling `validate`, and hand "
+            "off as the end of sub-step 4 says (write nothing, report the error and the proposed fix, then the "
+            "`repair` prompt and step 1)."
+        )
+        missing_block = (
+            "`version: '<expected>'` when the key is missing. When the error says the frontmatter is missing or "
+            "empty, look at the lines above the H1. With no `---` line and no frontmatter key there, add a `---` "
+            "delimited frontmatter block that holds it at the top."
+        )
+        empty_block = (
+            "With an empty block -- a `---` line first (after any blank lines), then only blank lines, a comment, "
+            "`null`, `~` or `{}`, then a second `---` line -- put the `version:` line between the two `---` lines, "
+            "in place of a `null`, `~` or `{}` line."
+        )
+        damaged_block = (
+            "Otherwise the frontmatter block is damaged, not missing: stop at once, before any edit or `validate` "
+            "call, and hand off as the end of sub-step 4 says (write nothing, report the error and the proposed "
+            "fix, then the `repair` prompt and step 1). The proposed fix names what the raw text shows: a missing "
+            "closing `---` line, a missing opening `---` line above keys such as `id:`, `created:` or `status:`, or "
+            "a block that is not a YAML mapping."
+        )
+        above_h1 = "Never fix a body error by deleting or moving lines above the H1."
+        stop_rule = (
+            "Stop the loop when `validate` reports an error that names a frontmatter field other than `version` "
+            "(`frontmatter block, field '<name>'`), with or without `version`; a YAML error "
+            '(`in "the frontmatter block"`); or a body error whose fix would delete or move lines above the H1. Stop '
+            'it as well when the `validate` call fails with "no frontmatter block was found" -- the call raises or '
+            "returns a tool error, not `valid: false`, since your edit left no usable frontmatter block (a `---` "
+            "line removed or broken, or a block that is not a YAML mapping). A `version` error alone does not stop "
+            'the loop; the "missing or empty" one is handled at entry only, by the sub-step 3 rule that adds or '
+            "fills a block or stops for a damaged one. Stop it too when three `validate` calls in total have "
+            "returned `valid: false`, the calls spent on a `version` error included. The count belongs to one "
+            "pass, one entry into this block from step 1: it starts again only when step 1 enters this block again "
+            "after the restart, and going back to an earlier sub-step inside the loop does not start a new pass. In "
+            "each case, write nothing, report the last error and its "
+            'proposed fix to the user, and repair the document first with the `repair` prompt (`type="req"`, '
+            "`id=abc-123`), then start again with step 1."
+        )
+        for sentence in (entry_stop, missing_block, empty_block, damaged_block, above_h1, stop_rule):
+            with self.subTest(sentence=sentence[:40]):
+                self.assertEqual(1, flat.count(sentence))
+        stop = flat.index(stop_rule)
+        # The entry-time stop comes before the first sub-step, so the agent meets it before it edits anything.
+        self.assertLess(flat.index(entry_stop), flat.index("1. If the error names"))
+        # Phase 150: a missing block is added, an empty block is filled in place, and guard (a) stops for any other
+        # block; all three come before the dry run.
+        self.assertLess(flat.index(missing_block), flat.index(empty_block))
+        self.assertLess(flat.index(empty_block), flat.index(damaged_block))
+        self.assertLess(flat.index(damaged_block), flat.index("4. Dry-run the repaired text with"))
+        # Phase 110/120: both loop sentences name the stop rule, and the first one, like the second, applies to a
+        # `version` error or a body error only, so an agent reading in order fixes no other frontmatter line.
+        loop_sentences = (
+            "While it returns `valid: false`, read the `errors[].message`; for a `version` error or a body error, "
+            "apply the smallest fix and call `validate` again, until it returns `valid: true` or the stop rule "
+            "below applies. " + above_h1,
+            "for a `version` error or a body error, fix the first reported error, call `validate` again, and "
+            "repeat until it passes or the stop rule below applies;",
+        )
+        for sentence in loop_sentences:
+            with self.subTest(sentence=sentence):
+                self.assertEqual(1, flat.count(sentence))
+                self.assertLess(flat.index(sentence), stop)
+        self.assertNotIn("`errors[].message`, apply the smallest fix", flat)
+        # Phase 130: the categories that matched no real error, or every `version` error, are gone.
+        # Phase 140: the "missing or empty" error never reaches the loop (`validate(full=True)` raises for it).
+        removed_phrases = (
+            "frontmatter-delimiter",
+            "a line inside the frontmatter block",
+            "not a `version` error alone",
+            'the "missing or empty" one included',
+            "Add that block only to a text without one",
+            "the most likely defect",
+            "already starts with a `---` line",
+        )
+        for removed in removed_phrases:
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, flat)
+        self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
+        self.assertLess(flat.index("If `validate` then names the"), stop)
+        self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
+
+    def test_recovery_stop_rule_lines_wrap_at_78_columns(self):
+        """Every line of the entry-time stop, of the sub-step 3 frontmatter
+        rule (the damaged-block guard included), and of sub-step 4 of the
+        recovery block in the packaged instruction file -- the dry-run loop
+        and its stop rule -- is at most 78 columns wide
+        (feat-306-update-recovery-exit, ACC-003, Phase 130)."""
+        text = _packaged_data.read_packaged_text("req", "update_instructions", "md")
+        slices = {
+            "entry stop": ("\nIf the `get_req(id)` error that enters this block", "\n\n1. If the error names"),
+            "frontmatter rule": (
+                "\n3. In that raw text, fix what the error names",
+                "\n4. Dry-run the repaired text with",
+            ),
+            "sub-step 4": ("\n4. Dry-run the repaired text with", "\n5. Write the `validate`-green text back"),
+        }
+        for name, (first, last) in slices.items():
+            start = text.index(first) + 1
+            end = text.index(last, start)
+            lines = text[start:end].splitlines()
+            self.assertTrue(lines, name)
+            for number, line in enumerate(lines, start=1):
+                with self.subTest(slice=name, line=number):
+                    self.assertLessEqual(len(line), 78, line)
+        sub_step_4 = text[text.index("\n4. Dry-run the repaired text with") :]
+        self.assertIn("   Stop the loop when `validate` reports an error that names a\n", sub_step_4)
 
     def test_no_change_history_wording_in_recovery_and_preamble(self):
         """The preamble and the recovery block state the present behavior

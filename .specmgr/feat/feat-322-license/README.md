@@ -110,6 +110,10 @@ Phases 100-130 implemented on branch feat-322-license, staged, not committed; st
 
 ### Updates
 
+#### 2026-12-23 08:15:25.000+01:00 - dev merged into the branch for PR #324
+
+CI on PR #324 failed on the merge with dev: feat-306 (25bcdd0c) added `tests/general/test_update_recovery_stop_rule.py` with the old or-later header (`reuse lint`, the header test) and one test file (`docs/GENERATED.md` count). Merged origin/dev, gave that file the two-line header, regenerated `docs/GENERATED.md`, and moved the feat-322 CHANGELOG entry under the existing `[Unreleased]` Changed heading.
+
 #### 2026-12-23 07:47:20.000+01:00 - Phase 130 review fixes, status review
 
 The header check moved to `scripts/check_license_headers.py`, the one implementation that `tests/test_license_headers.py` imports and the new pre-commit hook `license-headers` (after `check-notice`, every staged `.py` file) runs; it now rejects code directly after the header without a final newline (G1), a further SPDX tag or copyright line in the leading comment block and the GNU notice text in the module docstring (G2), with a test case for each. The REUSE-Ignore regions hold only the check data (S1). `REUSE.toml` `**/*.py` uses `closest`: the `reuse spdx` listing has one license and one copyright entry for each of the 1,391 Python files (with `aggregate` it had two of each). AGENTS.md (header as a code block, the hook, `closest`), ACC-001, Design Notes, the CHANGELOG entry and the README badge are corrected. ruff, vulture, `reuse lint` (3,618 of 3,618 files), `check_notice.py`, the header check (1,391 files), `specmgr docs`/`harness-bundle` (no drift), `pre-commit run` over the changed files and the suite (8,172 passed, 18 skipped) pass.

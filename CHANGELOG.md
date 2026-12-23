@@ -7,18 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- **The project is licensed under AGPL-3.0-only** (feat-322-license, GitHub
-  issue #322; DEC a19d1390-b71d-41f3-99a9-3dce605f81b1). Earlier releases
-  declared AGPL-3.0-or-later. `pyproject.toml`, `REUSE.toml`, `NOTICE` and
-  the documentation declare AGPL-3.0-only; `LICENSES/` holds
-  `AGPL-3.0-only.txt`, a byte copy of the root `LICENSE`. Every Python file
-  starts with two SPDX lines (`SPDX-FileCopyrightText`,
-  `SPDX-License-Identifier`) instead of the 16-line GNU notice;
-  `scripts/check_license_headers.py` checks them, from a test and from the
-  new pre-commit hook `license-headers` over every staged Python file.
-
 ### Added
 
 - **REUSE compliance, an SPDX listing on every release, and a checked
@@ -132,6 +120,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The project is licensed under AGPL-3.0-only** (feat-322-license, GitHub
+  issue #322; DEC a19d1390-b71d-41f3-99a9-3dce605f81b1). Earlier releases
+  declared AGPL-3.0-or-later. `pyproject.toml`, `REUSE.toml`, `NOTICE` and
+  the documentation declare AGPL-3.0-only; `LICENSES/` holds
+  `AGPL-3.0-only.txt`, a byte copy of the root `LICENSE`. Every Python file
+  starts with two SPDX lines (`SPDX-FileCopyrightText`,
+  `SPDX-License-Identifier`) instead of the 16-line GNU notice;
+  `scripts/check_license_headers.py` checks them, from a test and from the
+  new pre-commit hook `license-headers` over every staged Python file.
+
 - **BREAKING**: the frontmatter `version` is now the schema version of
   the document type, not a revision of the document, and is checked
   exactly on read (feat-307-per-type-schema-version, GitHub issue #307,
@@ -213,6 +211,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `validate(type="req", full=True)` dry run before the host file-write,
   then a confirming `get_req(id)` (feat-273-req-update-prompt-preamble,
   GitHub issue #273).
+
+- The recovery blocks of the `update_req` and `update_prb` prompts have an
+  exit from their `validate(full=True)` dry-run loop. The agent stops at
+  once, before any edit, when the error that enters the block also names a
+  frontmatter field other than `version`, or when a "missing or empty"
+  frontmatter error comes with a damaged frontmatter block (no closing or
+  no opening `---` line, or a block that is not a YAML mapping); an empty
+  block gets the `version:` line in place, and a text without a block gets
+  a new one. In the loop it stops when `validate` reports an error
+  that names a frontmatter field other than `version`, a YAML error, or a
+  body error whose fix would delete or move lines above the H1, when the
+  `validate` call itself fails with "no frontmatter block was found", or
+  when three `validate` calls in one pass through the block have returned
+  `valid: false`. On a stop it writes nothing, reports the last error and
+  its proposed fix, and repairs the document first with the `repair`
+  prompt, then starts again with step 1 (feat-306-update-recovery-exit,
+  GitHub issue #306).
 
 ## [0.40.0] - 2026-12-12
 
