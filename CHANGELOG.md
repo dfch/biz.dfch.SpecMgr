@@ -196,6 +196,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The local pre-commit hooks, the `reuse lint` step of `scripts/release.sh
+  precheck` (and its manual fallback in the release SOP), and the developer
+  commands in `README.md`/`AGENTS.md`/`CONTRIBUTING.md` that run a tool from
+  an extra use `uv run --frozen --all-extras`, so uv installs a tool that was
+  added to an extra by itself. Before, a checkout synced before such a change
+  failed with "Failed to spawn: reuse" after feat-318 (`uv run` without
+  `--all-extras` does not install extras). `CONTRIBUTING.md` now runs the
+  tests with `pytest`, like CI. `tests/test_pre_commit_all_extras.py` checks
+  every uv call of a local hook against the rule.
+
 - The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
   indentation in the folded `description`) and of the `specmgr-set` and
   `uc-diagram` skills (an unquoted `description` containing `: `) is valid

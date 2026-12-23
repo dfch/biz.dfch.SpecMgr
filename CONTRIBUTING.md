@@ -61,10 +61,10 @@ uv sync --all-extras
 ## 4. Running Linters and Tests
 
 ```bash
-uv run --frozen ruff format --check
-uv run --frozen ruff check
-uv run --frozen pylint $(git ls-files '*.py')
-uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"
+uv run --frozen --all-extras ruff format --check
+uv run --frozen --all-extras ruff check
+uv run --frozen --all-extras pylint $(git ls-files '*.py')
+uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=
 ```
 
 `ruff` is the enforced linter/formatter; CI runs `pylint` advisory only

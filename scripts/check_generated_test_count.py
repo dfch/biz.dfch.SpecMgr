@@ -42,13 +42,13 @@ def stale_count_message(generated_text: str, actual_count: int) -> str | None:
     """
     match = _TEST_FILES_LINE.search(generated_text)
     if match is None:
-        return "docs/GENERATED.md has no '**Test files**: N' line -- run 'uv run --frozen specmgr docs'."
+        return "docs/GENERATED.md has no '**Test files**: N' line -- run 'uv run --frozen --all-extras specmgr docs'."
     recorded = int(match.group(1))
     if recorded == actual_count:
         return None
     result = (
         f"docs/GENERATED.md records {recorded} test file(s), but tests/ has {actual_count} -- "
-        "run 'uv run --frozen specmgr docs' and 'git add docs/GENERATED.md'."
+        "run 'uv run --frozen --all-extras specmgr docs' and 'git add docs/GENERATED.md'."
     )
     return result
 

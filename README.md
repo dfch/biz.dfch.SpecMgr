@@ -895,17 +895,17 @@ on macOS install it with `brew install libmagic`.
 ### Run linters
 
 ```bash
-uv run --frozen ruff format --check
-uv run --frozen ruff check
-uv run --frozen pylint $(git ls-files '*.py')
-uv run --frozen reuse lint                                    # license and copyright of every file (REUSE.toml)
+uv run --frozen --all-extras ruff format --check
+uv run --frozen --all-extras ruff check
+uv run --frozen --all-extras pylint $(git ls-files '*.py')
+uv run --frozen --all-extras reuse lint                       # license and copyright of every file (REUSE.toml)
 uv run --frozen --all-extras python scripts/check_notice.py   # NOTICE lists the direct runtime dependencies
 ```
 
 ### Run tests
 
 ```bash
-uv run --frozen pytest -n auto --cov=src --cov-report=
+uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=
 ```
 
 ## Testing

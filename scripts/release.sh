@@ -654,10 +654,10 @@ stage_precheck() {
   # `reuse spdx` step (publish.yml) runs over a compliant tree.
   # `reuse lint` reads the working tree: an untracked file without license
   # information fails it too, although precheck otherwise ignores untracked
-  # files. On failure, show the end of its output (the cause may also be a
-  # missing `reuse`, i.e. the `test` extra not synced).
+  # files. On failure, show the end of its output. `--all-extras` installs
+  # `reuse` (the `test` extra) when the checkout was synced without it.
   local reuse_out
-  if ! reuse_out=$(uv run --frozen reuse lint 2>&1); then
+  if ! reuse_out=$(uv run --frozen --all-extras reuse lint 2>&1); then
     tail -n 20 <<<"$reuse_out" >&2
     die "reuse lint failed (output above) — a tracked file without license or copyright information needs an annotation in REUSE.toml; an untracked one must be removed, ignored or annotated; then re-run precheck"
   fi
