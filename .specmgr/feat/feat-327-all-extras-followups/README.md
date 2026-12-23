@@ -4,7 +4,7 @@ created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
 status: progress
 type: feat
-updated: '2026-12-23T20:02:27.256+01:00'
+updated: '2026-12-23T20:04:29.254+01:00'
 version: 1.0.0
 ---
 
@@ -135,9 +135,9 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 #### Phase 130: Source hints
 
-- [ ] Task 130.100: `commands/coverage_badge.py`: the module docstring (lines 6, 11), the command docstring (line 143) and the hint (line 35) name the hook's `pytest` command (`uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=`) instead of `coverage run -m unittest discover`.
-- [ ] Task 130.110: The docstring in `commands/unused_code.py` (line 10) quotes `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` as "the enforced pre-commit hook", not "hook/CI step" (CI runs vulture after a full sync, without the flag); in `feat/tools/list_feat.py` (line 101) only add the flag to the quoted command, since the sentence records a past check.
-- [ ] Task 130.120: Regenerate `docs/api/` and `docs/GENERATED.md` with `uv run --frozen --all-extras specmgr docs`.
+- [x] Task 130.100: `commands/coverage_badge.py`: the module docstring (lines 6, 11), the command docstring (line 143) and the hint (line 35) name the hook's `pytest` command (`uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=`) instead of `coverage run -m unittest discover`.
+- [x] Task 130.110: The docstring in `commands/unused_code.py` (line 10) quotes `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` as "the enforced pre-commit hook", not "hook/CI step" (CI runs vulture after a full sync, without the flag); in `feat/tools/list_feat.py` (line 101) only add the flag to the quoted command, since the sentence records a past check.
+- [x] Task 130.120: Regenerate `docs/api/` and `docs/GENERATED.md` with `uv run --frozen --all-extras specmgr docs`.
 
 #### Phase 140: Rule test hardening
 
@@ -161,11 +161,18 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG) and Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) are committed as 5936a960 and 42be28ff; Phase 120 (harness agents and the regenerated harness bundle) is complete, not committed yet; the next phase is Phase 130. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d.
+**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG), Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) and Phase 120 (harness agents and the regenerated harness bundle) are committed as 5936a960, 42be28ff and 1f61104a; Phase 130 (source hints and the regenerated `docs/api/` pages) is complete, not committed yet; the next phase is Phase 140. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:04:29.254+01:00 - Phase 130 complete
+
+- Task 130.100: `commands/coverage_badge.py`: the module docstring says the `.coverage` file is the one pytest-cov writes during the test run and says to run `uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=` (the command the pre-commit hook runs); the command docstring names the same command; the missing-file hint (a runtime string) names `uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=` in place of the `coverage run -m unittest discover ...` line. No test asserts the hint text (`grep -rn "No .coverage file\|Run tests first\|coverage run" tests/`: no hit). The code that reads `.coverage` is unchanged.
+- Task 130.110: `commands/unused_code.py` quotes `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` as "the enforced pre-commit hook" ("/CI step" removed; the line is rewrapped); `feat/tools/list_feat.py` line 101 only gains `--all-extras` in the quoted command, the sentence is unchanged.
+- Task 130.120: `uv run --frozen --all-extras specmgr docs` (610 module files) run twice, the second run changes nothing; only the three pages of the touched modules change (`docs/api/biz.dfch.specmgr.commands.coverage_badge.md`, `...commands.unused_code.md`, `...feat.tools.list_feat.md`); `docs/GENERATED.md` is unchanged (no module list or test-file count changed).
+- Gate: `ruff format --check` (2700 files already formatted) and `ruff check` (All checks passed); `vulture src/ whitelist.py --min-confidence 60`: exit 0; `grep -n "unittest\|coverage run"` over `coverage_badge.py`: no hit; `pytest -q -n auto tests/commands/ tests/feat/`: 755 passed, 2 skipped, 779 subtests passed; `git diff --stat`: only the three source files, their three `docs/api/` pages and this plan.
 
 #### 2026-12-23 20:02:27.256+01:00 - Phase 120 complete
 
