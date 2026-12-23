@@ -1,0 +1,250 @@
+---
+classification: null
+created: '2026-12-23T11:56:52.876+01:00'
+id: feat-327-all-extras-followups
+status: progress
+type: feat
+updated: '2026-12-23T19:52:54.100+01:00'
+version: 1.0.0
+---
+
+# Feature: Follow-ups to the --all-extras hook rule
+
+## Plan
+
+### Overview
+
+FEAT feat-325-hooks-all-extras (PR #325) made every local pre-commit hook run `uv run --frozen --all-extras`, so uv installs a tool that was added to an extra by itself, and pinned the rule with `tests/test_pre_commit_all_extras.py`. Its third review left findings that were already there before PR #325 or that harden the new test; they were collected in GitHub issue #327. This feature works through them: the remaining repository commands that run a tool from an extra without the flag (the `pre-commit` commands, two SOPs, `REUSE.toml`, the harness agents, outdated hints in the source), the remaining mentions of the old `unittest` runner, and the loopholes and convention items of the rule test.
+
+The first item matters for the next release: the `[Unreleased]` CHANGELOG entry of PR #325 says the developer commands that run a tool from an extra use `--all-extras`, but `uv run --frozen pre-commit install` does not, and two other `[Unreleased]` entries (feat-297, feat-240) tell existing clones to run that command. `pre-commit` is in the `dev` extra, which already includes every other extra (`biz-dfch-specmgr[cli,mcp,test,similarity]`), so the flag costs nothing there.
+
+### Requirements
+
+- REQ-001: Every current instruction to run `pre-commit` through uv (the install and re-install instructions in `README.md`, `AGENTS.md`, `.pre-commit-config.yaml` and the two `[Unreleased]` CHANGELOG entries of feat-297 and feat-240, the call in `scripts/check-commit-messages.sh`, and the comment in `.github/workflows/commit-messages.yml` that names it) must use `uv run --frozen --all-extras`, so the `[Unreleased]` CHANGELOG entry of PR #325 is exact and the next release notes are consistent.
+- REQ-002: The procedure steps of SOP 1e6d965c and SOP f772476e that run a tool from an extra, and the comment in `REUSE.toml`, must use `uv run --frozen --all-extras`; each SOP edit is recorded in its Updates section, and the `active` SOP 1e6d965c stays `active` (a correction of a command, not a change of the procedure).
+- REQ-003: The harness agents `phase-implementer` and `phase-orchestrator` in the repository must name the phase-end commands with `uv run --frozen --all-extras` and run the tests with `pytest`, as the pre-commit hooks and CI do; the packaged harness bundle is regenerated.
+- REQ-004: `commands/coverage_badge.py` must name the `pytest` command the pre-commit hook runs wherever it says how to produce the `.coverage` file (the module docstring, the command docstring and the missing-file hint), and the source docstrings that quote the vulture hook command must quote it as the pre-commit hook runs it.
+- REQ-005: The rule test must reject a hook that undoes the install the rule relies on, and must not miss a uv call:
+  - It parses every hook whose `language` takes a command: every language except `pygrep` and `fail`; a hook without a `language` key counts as a command hook.
+  - In a command hook, any occurrence of the text `UV_NO_SYNC` or `UV_NO_PROJECT` in `entry` or `args` is rejected.
+  - The options `--no-sync`, `--no-extra`, `--only-dev`, `--only-group`, `--no-group`, `--no-project`, `-s`/`--script` and `--gui-script` are rejected as forbidden.
+  - The shell words that are `uv`/`uvx` (by their last path segment, in any position, in the outer split and in every `-c` script) and the raw `uv`/`uvx` words of the text are compared in both directions, so a uv word in a spelling that `shlex` resolves but the raw scan does not see (for example `u""v`) is rejected even when its call is correct, and a raw `uv` word that is no shell word of its own (for example glued as `true&&uv`) is rejected too.
+  - Spellings that neither resolves (command substitution such as `$(printf u)v`, a script that calls uv internally) are a known limit, named in the test's module docstring.
+- REQ-006: The rule test reads the options of a uv call from a closed allowlist (uv 0.13.4, the version `uv.lock` pins), and rejects the first option word that is not on it as an unknown uv option, so no option is skipped unread:
+  - Before `run`, only uv's global options are allowed; after `run`, the global options, the required flags and the `uv run` options on the list.
+  - An option that takes a value consumes the next word; the `--opt=value` form consumes none. A `--` word ends uv's options, and the next word is the command.
+  - A uv call starts only at a `uv`/`uvx` word in command position: the first word, the word after `env` with its options and assignments, after a leading assignment, after a shell script's start, or after `&&`, `||`, `;` or `|`. A `uv` word elsewhere (an argument such as `--with uv` or `python -m uv`) is not a call.
+  - Shell options of `bash`/`sh` are the words that start with `-` or `+`, up to the first other word or `--`. The value options `-o`/`+o`, `-O`/`+O`, `--rcfile`, `--init-file`, and a short-option group ending in `o` or `O` (`-euo`) consume the next word. A `-c` script exists when a short-option word (one `-` or `+`, not `--`) contains `c`; the script is then the first non-option word after the options. `--norc` and `--rcfile` are long options and never mean `-c`.
+  - Every rejection names the actual problem, and only that problem.
+- REQ-007: `tests/test_pre_commit_all_extras.py` must follow `.specmgr/conventions.md`: every helper asserts its inputs (`entry` a `str`, `args` a `list` when present, so `args: null` or a string `args` fails with a clear assertion, not a `TypeError` or a per-character scan; a missing `language` key is allowed), has one `result` and Args/Returns in its docstring, and every test uses `sut` with an arrange-act-assert structure; the known-hooks test acts on a shared helper that returns the parsed uv calls of a hook from `entry` plus `args`, and asserts at least one call per known hook.
+- REQ-008: The repository's documentation must not say the tests run with `unittest`: `CONTRIBUTING.md` lists no `unittest` prerequisite, and the CI/Release paragraph of `AGENTS.md` says CI runs the tests with `pytest`.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `grep` finds no `uv run --frozen pre-commit` without `--all-extras` in `README.md`, `AGENTS.md`, `.pre-commit-config.yaml`, `scripts/` or the `[Unreleased]` section of `CHANGELOG.md`; the released CHANGELOG sections, the DEC records and other feature plans are unchanged.
+- [ ] ACC-002: `scripts/check-commit-messages.sh` runs `uv run --frozen --all-extras pre-commit run --hook-stage commit-msg`; in `tests/test_check_commit_messages.py` the fake `uv` compares the four words `run --frozen --all-extras pre-commit` and drops four, and the static assertion names the new command; the comment in `.github/workflows/commit-messages.yml` says the script runs pre-commit with `uv run --frozen --all-extras`; the whole test file passes.
+- [ ] ACC-003: SOP 1e6d965c (the step at line 76) and SOP f772476e (the steps at lines 103, 118, 125 and both calls at line 131) name `uv run --frozen --all-extras`; each SOP has a new Updates entry, SOP 1e6d965c is still `active`, and both pass `specmgr lint`; the frozen corpus copies `tests/fixtures/parse-perf/sop-s-1.mdtxt` and `sop-m-1.mdtxt` are unchanged and `tests/test_parse_perf_corpus.py` passes; `REUSE.toml` line 6 names the flag and `reuse lint` passes.
+- [ ] ACC-004: `.opencode/agent/phase-implementer.md` and `.opencode/agent/phase-orchestrator.md` name `uv run --frozen --all-extras` for ruff and vulture and `pytest` for the tests; `specmgr harness-bundle` regenerates `general_harness_bundle.json`, the `specmgr-harness-bundle` hook passes, and `tests/opencode/`, `tests/commands/test_harness_bundle.py` and `tests/general/resources/test_harness_bundle.py` pass.
+- [ ] ACC-005: `commands/coverage_badge.py` names no `unittest` runner and no `coverage run` (module docstring, command docstring, hint), and its hint names `uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=`; the docstring in `commands/unused_code.py` quotes `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` as the pre-commit hook's command, and the docstring in `feat/tools/list_feat.py` names the same command with only the flag added (its wording, a record of a past check, is unchanged); `specmgr docs` regenerates `docs/api/` and the drift hook passes.
+- [ ] ACC-006: The rule test rejects each of these hooks, with a message that names the cause: `uv run --frozen --all-extras --no-extra test pytest`, `uv run --frozen --all-extras --only-dev pytest`, `uv run --frozen --all-extras --only-group lint pytest`, `uv run --frozen --all-extras --no-project pytest`, `uv run --frozen --all-extras --script x.py`, `uv run --frozen --all-extras --color always --no-project pytest`, `uv run --frozen --all-extras --unknown-option pytest` (unknown option), `env UV_NO_SYNC=1 uv run --frozen --all-extras pytest`, `bash -c 'export UV_NO_SYNC=1; uv run --frozen --all-extras pytest'`, `bash -c 'UV_NO_SYNC=1; uv run --frozen --all-extras pytest'`, `A=1 UV_NO_PROJECT=1 uv run --frozen --all-extras pytest`, `u""v run --frozen --all-extras pytest` (rejected only by the count comparison), and a `language: system` hook that hides `uv` from the raw scan.
+- [ ] ACC-007: The rule test accepts each of these hooks: `bash -e -c '<correct call>'`, `bash --norc -c '<correct call>'`, `bash -o pipefail -c '<correct call>'`, `bash -euo pipefail -c '<correct call>'`, `bash +e -c '<correct call>'`, `bash -c -e '<correct call>'`, `bash -c '.venv/bin/uv run --frozen --all-extras pytest'` (one call), `uv run --frozen --all-extras -- pytest`, `uv run --frozen --all-extras --with uv pytest` (one call), `bash -c 'true && uv run --frozen --all-extras pytest'`, `uv run -p 3.12 --frozen --all-extras pytest`, `uv run --python 3.12 --frozen --all-extras pytest`, `uv run --frozen --all-extras --with x pytest`, `uv run --frozen --all-extras --python=3.12 pytest`, `uv --directory . run --frozen --all-extras pytest`, `uv --color always run --frozen --all-extras pytest`, the real `specmgr-coverage-badge` hook (with `env -u NAME` and `SPECMGR_TESTS_NO_DOTENV=1`), a `language: pygrep` hook whose regex contains `uv` and `UV_NO_SYNC`, and a `language: fail` hook whose message contains `uv`. It rejects the same uv and shell spellings without `--all-extras`, each with a message that names `--all-extras` as missing and no other problem.
+- [ ] ACC-008: Every existing accepted and rejected sample of the rule test keeps its result; the test passes on the repository's config, and a subtest that removes `--all-extras` from the second call of the real `specmgr-coverage-badge` hook's `entry` (a `bash -c` script with two calls) in memory finds a violation.
+- [ ] ACC-009: `tests/test_pre_commit_all_extras.py` follows REQ-007: a hook with `args: null` and one with a string `args` fail with an assertion that names `args`; a hook without `language` is parsed; every helper has one `result` and Args/Returns; every test has `sut` and arrange-act-assert; the known-hooks test asserts at least one parsed call for each known hook, among them a `bash -c` hook (`specmgr-coverage-badge`) and the script-wrapped `specmgr-corpus-sweep`; the module docstring names the known limits of Task 140.140.
+- [ ] ACC-010: `CONTRIBUTING.md` lists no `unittest` prerequisite, and the CI/Release paragraph of `AGENTS.md` says CI runs the tests with `pytest`.
+- [ ] ACC-011: All pre-commit hooks, including the full test suite, pass on every commit; every check of the PR is final and passing on Python 3.11, 3.12 and 3.13 (polled with `gh pr checks`); the `[Unreleased]` CHANGELOG entry of PR #325 is exact, and the entry of this feature matches what landed.
+
+### Scope
+
+#### Included
+
+- The `pre-commit` commands in `README.md` (lines 832, 855), `AGENTS.md` (lines 1854, 1938, 2019, 2029, 2084), `.pre-commit-config.yaml` (lines 4, 578) and the `[Unreleased]` section of `CHANGELOG.md` (lines 41, 93: the feat-297 and feat-240 entries).
+- `scripts/check-commit-messages.sh` (line 40), `tests/test_check_commit_messages.py` (the fake `uv` at lines 52-59 and the static assertion at line 181), and the comment in `.github/workflows/commit-messages.yml` (lines 40-41).
+- SOP 1e6d965c and SOP f772476e (edited with the specmgr `edit` tool), and the comment in `REUSE.toml`.
+- The repository's harness agents `.opencode/agent/phase-implementer.md` and `phase-orchestrator.md`, and the regenerated harness bundle.
+- `commands/coverage_badge.py` (lines 6, 11, 35, 143), the docstrings in `commands/unused_code.py` (line 10) and `feat/tools/list_feat.py` (line 101), with the regenerated `docs/api/`.
+- `CONTRIBUTING.md` line 48 and the CI/Release paragraph of `AGENTS.md` (lines 2378-2380).
+- `tests/test_pre_commit_all_extras.py`: the loopholes, the option allowlist, the rejection messages and the convention items.
+- The `CHANGELOG.md` `[Unreleased]` entry of this feature.
+
+#### Explicitly Out Of Scope
+
+- Historical records that quote the plain command: released `CHANGELOG.md` sections, DEC records (`docs/dec/`, `docs/archive/`), the QA record `docs/qa/en/ae/aed61f42-*`, the TSK record `docs/tsk/en/1b/1b36c754-*`, other feature plans and session transcripts under `.specmgr/feat/`, the committed walkthrough record `tests/fixtures/uc-diagrams/buy-goods.sequence.walkthrough.md` (line 12), and the wall-time comparison in `AGENTS.md` line 1930 ("serial `coverage run -m unittest discover`"), which describes the past.
+- Open records of other work, revised when that work is picked up: the `draft` TSK records `docs/tsk/en/60/602740af-*` (line 28) and `docs/tsk/en/69/699432f5-*` (line 20, "the full `unittest` suite").
+- Mentions of the `unittest` framework, not the runner: the tests are `unittest.TestCase` classes run by `pytest`, so `.specmgr/conventions.md` (lines 354-356, "All tests must use the `unittest` framework, not `pytest`"), `tests/conftest.py` (line 95, a plain `python -m unittest` run) and SOP 98537416 (line 584, the "fake-`gh`-shim unittest suite") stay true and unchanged. REQ-008 is about the runner only.
+- Frozen test data that must not change: the parse-perf corpus copies under `tests/fixtures/parse-perf/` (among them both SOPs, `sop-s-1.mdtxt` lines 103, 118, 125, 131 and `sop-m-1.mdtxt` line 76, and `dec-l-1`, `feat-l-1`, `tsk-m-1`), pinned byte for byte by `tests/test_parse_perf_corpus.py`; the eval fixtures `tests/evals/agent_test/fixtures/plan-dec.ndjson` and `real-mixed-calls.ndjson`; and the synthetic command strings in `tests/commands/test_lint.py` (lines 1673, 1689-1690).
+- Commands that run only standard-library code: the eval runner (`evals/agent-test/run.py`, its README, and the docstrings of `agent_test/cli.py` line 6 and `agent_test/container_client.py` line 9; decided in feat-325), `evals/c4-skills/README.md` (lines 61-78; `evals/c4-skills/` imports only the standard library), and the usage line of `scripts/check_license_headers.py` (line 16); the hook runs that script with the flag for uniformity only.
+- Commands that run after a full sync: the CI workflows (`uv sync --frozen --all-extras` first), the quote of CI's `plantuml-parser` command in the packaged `general/data/general_reference_graph.md` (line 556, accurate to `ci.yml` line 473), and the agent-test plan steps that run in the container after `uv sync --frozen --all-extras` (`agent_test/environment.py` line 690): `evals/agent-test/plans/cli.toml`, the quote in `evals/agent-test/README.md` line 523, and the tests that pin them (`tests/evals/agent_test/conftest.py` lines 227, 243, `test_plans.py` lines 493, 560, `test_shipped_plans.py` line 964).
+- Usage examples for people who install the package, where the extras are chosen at install time (`biz-dfch-specmgr[cli]`): `cli.py` line 9 and `commands/mcp.py` line 14 (`uv run specmgr ...`).
+- The docstring in `commands/docs.py` line 53, which states that the hook and `uv run --frozen ruff` use the same binary; it stays true.
+- Copies of the `phase-implementer` and `phase-orchestrator` agents outside the repository (`~/.claude/agents/`, `~/docker/opencode/.config/opencode/agents/`): the owner's own host configuration.
+- Removing stale local `models/adr/` cache folders in other checkouts: every agent finds and handles that itself.
+
+### Dependencies
+
+#### Depends On
+
+- FEAT feat-325-hooks-all-extras: the rule, the rule test and the CHANGELOG entry this feature completes.
+
+### Design Notes
+
+`pre-commit install` with `--all-extras` writes the same `INSTALL_PYTHON` pointer (the checkout's `.venv` interpreter), so the hooks behave as before; in an unsynced checkout it installs every extra first. The "Commit messages" workflow syncs `--extra dev` before it runs `scripts/check-commit-messages.sh`, and `dev` already includes every other extra, so `--all-extras` installs nothing more there; the script uses `--all-extras` like every other command (decision recorded below).
+
+The rule test (Phase 140) is built around one helper that returns the parsed uv calls of a hook from `entry` plus `args`; the checks and the known-hooks test both use it.
+
+- Which hooks: every hook whose `language` is not `pygrep` or `fail` is parsed, whatever its raw text holds; a hook without `language` is parsed. A new command language is checked by default. `pygrep` and `fail` hooks hold a regex or a message, not a command, so none of the rules below applies to them.
+- Counting: the shell words that are `uv`/`uvx` (last path segment, any position) and the raw `uv`/`uvx` words of the text must be equal in number. More raw words than shell words means a spelling the split does not understand (`true&&uv`, `uv` inside a quoted argument); more shell words than raw words means a spelling that hides `uv` from the raw scan (`u""v`). Both are rejected. The calls are a separate question (next bullet): a `uv` shell word in an argument position counts here but is no call, so `--with uv pytest` has two words on both sides and one call. The script word of a `bash -c`/`sh -c` call is consumed by the shell handling and split on its own; it is never scanned again as an outer word, so `bash -c '.venv/bin/uv ...'` counts one word.
+- Undoing the install: any occurrence of `UV_NO_SYNC` or `UV_NO_PROJECT` in a command hook's `entry` or `args` is rejected, wherever it stands (assignment, `env`, `export`, glued to `;`). No hook needs these variables, so a plain text search is simpler and safer than detecting assignments; it also rejects `env -u UV_NO_SYNC uv run ...`, which would protect the install, and that false reject is accepted (no hook needs it either). Other assignments such as `SPECMGR_TESTS_NO_DOTENV=1` and `env -u NAME` play no role: detection of a uv call starts at the `uv` word.
+- Where a call starts: only a `uv`/`uvx` shell word in command position starts a call (REQ-006): the first word; the word after `env` with its options and `NAME=value` assignments; the word after leading `NAME=value` assignments; and the first word after `&&`, `||`, `;` or `|` when that operator is a shell word of its own. A `uv` word in an argument position (`--with uv`, `python -m uv`) is no call and is not checked as one.
+- uv options, a closed allowlist (uv 0.13.4, pinned in `uv.lock`; the `uv` on PATH may be newer):
+  - Global options, before and after `run`: the flags `-q`/`--quiet`, `-v`/`--verbose`, `--no-progress`, `--offline`, `--no-config`, and the value options `--color`, `--directory`, `--project`, `--config-file`, `--cache-dir`.
+  - Required flags after `run`: `--frozen`, `--all-extras`.
+  - `uv run` value options after `run`: `-p`/`--python`, `-w`/`--with`, `--with-editable`, `--with-requirements`, `--extra`, `--group`, `--package`, `--env-file`, `--index`, `-i`/`--index-url`, `--extra-index-url`, `-f`/`--find-links`.
+  - Forbidden, named as forbidden: `--no-sync`, `--no-extra` (value), `--only-dev`, `--only-group` (value), `--no-group` (value), `--no-project`, `-s`/`--script`, `--gui-script`.
+  - Reading stops at the first option word that is not on the allowlist, and only `unknown uv option <word>` is reported for that call, nothing about the flags after it. A value option consumes the next word; the `--opt=value` form consumes none (`-p=3.12` is no supported form and is reported as unknown). A `--` word ends the option region, and the next word is the command. Otherwise the option region ends at the first non-option word (the command). So no option is ever skipped unread, and `uv run --frozen --all-extras --color always --no-project pytest` is rejected for `--no-project`. Known false rejects: repeated short flags (`-qq`, `-vv`) and attached short values (`-p3.12`) are reported as unknown.
+  - Accepted risk: `--directory` and `--project` accept any value, although a value that points to another project skips this project's extras. No hook uses them today; the risk is named in the module docstring.
+- Shell options: after `bash`/`sh`, the shell options are the words that start with `-` or `+`, up to the first other word or a `--` word. The value options `-o`/`+o`, `-O`/`+O`, `--rcfile` and `--init-file`, and a short-option group ending in `o` or `O` (`-euo`, `-co`), consume the next word. A `-c` script exists when a short-option word (one `-` or `+`, never `--`) contains `c`; the script is then the first non-option word after the options (bash's own rule), so `bash -c -e 'cmd'`, `bash -o pipefail -c 'cmd'` and `bash -euo pipefail -c 'cmd'` all read `cmd`, and `--norc`/`--rcfile` never mean `-c`. After a `--` word, bash reads the next word as a script file, even `-c`; the test still treats a `-c` before `--` as a script and does not special-case `bash -- -c`, which never runs a command string (harmless over-checking, named in the module docstring). Without `-c`, the first non-option word is a script file name, and nothing is split.
+- Messages: a rejection names exactly what is wrong, only the parts that apply: `missing [...]`, `forbidden [...]`, `unknown uv option ...`, `UV_NO_SYNC/UV_NO_PROJECT ...`, or the count mismatch. A call missing only `--all-extras` reads `missing ['--all-extras']`.
+
+### Related Decisions
+
+- DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73: enforce doc generation, lint and tests locally via pre-commit hooks, not just CI.
+- DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c: REUSE compliance (feat-318), behind `REUSE.toml` and `reuse lint` (Task 110.120).
+
+### Task List
+
+#### Phase 100: pre-commit commands, CI text and the CHANGELOG
+
+- [x] Task 100.100: Add `--all-extras` to the `pre-commit` commands in `README.md` (832, 855), `AGENTS.md` (1854, 1938, 2019, 2029, 2084), `.pre-commit-config.yaml` (4, 578) and the `[Unreleased]` CHANGELOG entries of feat-297 and feat-240 (lines 41, 93); keep the column alignment of the AGENTS.md command block.
+- [x] Task 100.120: Update `scripts/check-commit-messages.sh` line 40; in `tests/test_check_commit_messages.py` the fake `uv` (line 55: compare the four words `run --frozen --all-extras pre-commit`; line 59: `shift 4`; the comment at lines 52-54) and the static assertion at line 181; and the comment in `.github/workflows/commit-messages.yml` (lines 40-41).
+- [x] Task 100.130: Check the `[Unreleased]` entry of PR #325 against the result and add a short entry for this feature.
+- [x] Task 100.140: `AGENTS.md` CI/Release paragraph (lines 2378-2380): say CI runs the tests with `pytest`, not `unittest`.
+
+#### Phase 110: SOPs, REUSE.toml and CONTRIBUTING.md
+
+- [ ] Task 110.100: SOP 1e6d965c (`active`): add `--all-extras` to the `specmgr lint` step (line 76) with the specmgr `edit` tool; add an Updates entry that calls it a correction of the command, with the status left `active`, and that names the PR in which the accountable owner approves it (filled in at Task 150.130).
+- [ ] Task 110.110: SOP f772476e (`draft`): add `--all-extras` to the steps at lines 103, 118 and 125 and to both calls at line 131 with the specmgr `edit` tool (lines 103 and 118 hold the same text: use `replace_all=True` or a larger `old_str`); add an Updates entry.
+- [ ] Task 110.120: `REUSE.toml` line 6: "Check with `uv run --frozen --all-extras reuse lint`"; run `reuse lint`.
+- [ ] Task 110.130: `CONTRIBUTING.md` line 48: remove the `unittest` prerequisite.
+- [ ] Task 110.140: Run `specmgr lint` on both SOPs and `tests/test_parse_perf_corpus.py` (the frozen SOP copies are unchanged).
+
+#### Phase 120: Harness agents
+
+- [ ] Task 120.100: `.opencode/agent/phase-implementer.md` lines 53-56: ruff and vulture with `uv run --frozen --all-extras`, the tests with `uv run --frozen --all-extras pytest -n auto`.
+- [ ] Task 120.110: `.opencode/agent/phase-orchestrator.md` lines 91-92: the same commands, and `pytest` in place of "the `unittest` suite".
+- [ ] Task 120.120: Follow SOP f772476e (add or change a harness file): regenerate the harness bundle with `uv run --frozen --all-extras specmgr harness-bundle`, then its gates; run `tests/opencode/`, `tests/commands/test_harness_bundle.py` and `tests/general/resources/test_harness_bundle.py`.
+
+#### Phase 130: Source hints
+
+- [ ] Task 130.100: `commands/coverage_badge.py`: the module docstring (lines 6, 11), the command docstring (line 143) and the hint (line 35) name the hook's `pytest` command (`uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=`) instead of `coverage run -m unittest discover`.
+- [ ] Task 130.110: The docstring in `commands/unused_code.py` (line 10) quotes `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` as "the enforced pre-commit hook", not "hook/CI step" (CI runs vulture after a full sync, without the flag); in `feat/tools/list_feat.py` (line 101) only add the flag to the quoted command, since the sentence records a past check.
+- [ ] Task 130.120: Regenerate `docs/api/` and `docs/GENERATED.md` with `uv run --frozen --all-extras specmgr docs`.
+
+#### Phase 140: Rule test hardening
+
+- [ ] Task 140.100: Add the shared helper that returns the parsed uv calls of a hook from `entry` plus `args`; parse every hook except `language: pygrep`/`fail` (a missing `language` is parsed); consume the `-c` script word; compare parsed calls and raw `uv`/`uvx` words in both directions (REQ-005).
+- [ ] Task 140.110: Reject the forbidden options and any `UV_NO_SYNC`/`UV_NO_PROJECT` text in command hooks; add the rejected samples of ACC-006 that need no allowlist (all except `--color always --no-project` and `--unknown-option`).
+- [ ] Task 140.120: Implement the closed option allowlist (global options before and after `run`, required flags, `uv run` value options, `--` as the end of the options, stop at the first unknown option, `--opt=value`), calls only in command position, and the shell option handling (`+` words, value options and groups ending in `o`/`O`, the script as the first non-option word after the options); name only the actual problem in each message; add the accepted and rejected samples of ACC-007 and the two ACC-006 samples `--color always --no-project` and `--unknown-option`.
+- [ ] Task 140.130: Conventions (REQ-007): input asserts on `entry` and `args`, one `result` per helper, Args/Returns docstrings, `sut` and arrange-act-assert in every test; the known-hooks test acts on the shared helper and asserts at least one call per known hook, with `specmgr-coverage-badge` (`bash -c`) and `specmgr-corpus-sweep` (behind a script) added to the known hooks (ACC-009).
+- [ ] Task 140.140: Name the known limits in the module docstring: spellings neither the split nor the raw scan resolves; a `uv` word inside a quoted argument (rejected by the count); the false reject of `env -u UV_NO_SYNC`; `-qq`, `-vv`, `-p3.12` and `-p=3.12` reported as unknown; `bash -- -c` over-checked; `--directory`/`--project` with another project accepted (risk); the allowlist checked against uv 0.13.4 (`uv.lock`), and options added to uv later rejected as unknown until the allowlist names them (ACC-009).
+- [ ] Task 140.150: Confirm every existing sample keeps its result, and add the subtest that removes `--all-extras` from one real hook's `entry` in memory and finds a violation (ACC-008).
+
+#### Phase 150: Review and merge
+
+- [ ] Task 150.100: Run the full gate: ruff, vulture, `reuse lint`, `check_notice.py`, `check_license_headers.py`, `specmgr lint` on the changed documents, the full test suite, `uv run --frozen --all-extras pre-commit run --all-files`.
+- [ ] Task 150.110: Review with `/review-feature`; fix the findings in a new phase or record why not.
+- [ ] Task 150.120: Check the CHANGELOG entry of this feature against what landed.
+- [ ] Task 150.130: Merge `dev` into the branch if it moved; regenerate `docs/GENERATED.md` if the test count changed; open the PR against `dev`, with `Closes #327`.
+- [ ] Task 150.135: Poll `gh pr checks <number>` (not `--watch`) until every check is final; fix a failure in a new phase (ACC-011).
+- [ ] Task 150.140: After the merge, close out this plan to `done` (SOP 1e6d965c).
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-23**: Phase 100 complete (pre-commit commands, CI text and the CHANGELOG); the next phase is Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`). The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d; nothing is committed yet.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 19:52:54.100+01:00 - Phase 100 complete
+
+- Task 100.100: `--all-extras` added to the `pre-commit install` commands in `README.md` (the install block and the re-install paragraph), `AGENTS.md` (the Developer Commands block, column alignment kept; the `INSTALL_PYTHON` paragraph; the `check-commit-messages.sh` paragraph, both places; the pre-push paragraph), the `.pre-commit-config.yaml` header and the `specmgr-corpus-sweep` comment (comments only, no `entry` changed), and the two `[Unreleased]` CHANGELOG entries of feat-297 and feat-240; edited prose rewrapped, no inline code span broken. The released section (line 3453) is unchanged.
+- Task 100.120: `scripts/check-commit-messages.sh` runs `uv run --frozen --all-extras pre-commit run --hook-stage commit-msg`; the fake `uv` in `tests/test_check_commit_messages.py` compares the four words `run --frozen --all-extras pre-commit` and drops four (comment updated), and the static assertion names the new command; the comment in `.github/workflows/commit-messages.yml` says the script runs pre-commit with `uv run --frozen --all-extras` and that `dev` already includes every other extra.
+- Task 100.130: the PR #325 entry under `[Unreleased]` → `### Fixed` is now exact (README.md, AGENTS.md and CONTRIBUTING.md hold no `uv run --frozen <tool from an extra>` without the flag); a `### Fixed` entry for this feature (feat-327, issue #327) is added directly after it, describing the whole feature as planned (re-checked in Task 150.120).
+- Task 100.140: the CI/Release paragraph of `AGENTS.md` says CI runs the tests with `pytest`/`pytest-xdist`, `-n auto`, not `unittest`.
+- Gate: `ruff format --check` (2700 files already formatted) and `ruff check` (All checks passed); `pytest -q -n auto tests/test_check_commit_messages.py tests/test_pre_commit_all_extras.py tests/test_commit_msg_hook.py tests/commands/test_lint.py`: 183 passed, 479 subtests passed (the end-to-end tests of `test_check_commit_messages.py` ran, none skipped); ACC-001 grep over `README.md`, `AGENTS.md`, `.pre-commit-config.yaml`, `scripts/`, `.github/workflows/commit-messages.yml` and the `[Unreleased]` section: no hit; `git diff --stat`: only the seven intended files.
+
+#### 2026-12-23 13:36:03.590+01:00 - Plan refined a third time
+
+The third `/refine-feature` review found one error, three gaps, five discrepancies and nine improvements; all are applied. None changes the design; they correct text and state its edge cases.
+
+- E1: the allowlist was labelled uv 0.12.1, a version this repository no longer uses; it is checked against uv 0.13.4, the version `uv.lock` pins (the options are the same).
+- The counting rule now compares raw `uv` words with the shell words that are `uv`, in any position, and a call starts only in command position, so `--with uv pytest` is one call and no false reject.
+- The shell rule is stated once, the same way in REQ-006 and the Design Notes: `+` words, `--`, groups ending in `o`/`O` (`bash -euo pipefail -c`), and `-c` only in a short-option word.
+- Reading stops at the first unknown uv option; `--` ends uv's options; the remaining false rejects and the `--directory`/`--project` risk are known limits, checked by ACC-009.
+- The out-of-scope list names the `unittest` framework mentions (`.specmgr/conventions.md`, `tests/conftest.py`, SOP 98537416), the open TSK records, the walkthrough record, all frozen corpus copies and line 125 of `sop-s-1.mdtxt`.
+- Two ACC-006 samples moved from Task 140.110 to Task 140.120, which builds the allowlist they need.
+
+#### 2026-12-23 13:16:16.972+01:00 - Plan refined a second time
+
+The second `/refine-feature` review found two errors, six gaps, five discrepancies and eight improvements; all are applied.
+
+- E1: Task 100.120 also changes the static assertion at line 181 of `tests/test_check_commit_messages.py`.
+- E2: the option handling is now a closed allowlist; an unknown option is rejected, so a forbidden option after it is never skipped.
+- D1: the task numbers of the first version are restored. Task 100.110 (measure the CI cost) was removed in the first refinement and its number stays a gap; the first refinement had wrongly renumbered 100.120 and 100.130 to 100.110 and 100.120.
+- D5: the two `[Unreleased]` CHANGELOG lines of feat-297 and feat-240 are in scope, since they go into the same release notes.
+- New: forbidden `-s`/`--script`, `--gui-script` and `--no-group`; Task 100.140 (AGENTS.md CI text); Task 150.135 (poll the PR checks); the SOP status rule; the out-of-scope places the review found, each with its reason.
+
+#### 2026-12-23 13:00:51.145+01:00 - Plan refined
+
+The first `/refine-feature` review found two errors (E1: the fake `uv` of `tests/test_check_commit_messages.py` compares three words at lines 55 and 59, not line 53; E2: the `dev` extra already includes every extra, so there was no CI cost to measure), seven gaps, six discrepancies and six improvements; all were applied. Task 100.110 (measure the CI cost) became a recorded decision. The four places the review listed for scope or out of scope (`cli.py`, `commands/mcp.py`, the usage line of `check_license_headers.py`, the quote in `general_reference_graph.md`) were checked: none needs the flag, so all are out of scope with their reasons. Issue #327 cites line numbers from before feat-322's header change (`coverage_badge.py:49`, `unused_code.py:24`, `list_feat.py:115`); this plan uses the current ones (35, 10, 101) and adds `AGENTS.md:2019`.
+
+#### 2026-12-23 11:56:52.876+01:00 - Created
+
+The plan was written from the checklist of GitHub issue #327, with every location checked against `dev` at 9d6a8d2d. The CHANGELOG item of the issue is part of Phase 100, not a separate fix.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 13:36:03.590+01:00 - A uv call starts only in command position
+
+A `uv` word in an argument position (`--with uv`, `python -m uv`) is no call, so it is not checked as one and gives no misleading message. The count of `uv` words still covers every position, so a spelling the split does not understand is rejected.
+
+#### 2026-12-23 13:36:03.590+01:00 - Reading stops at the first unknown uv option
+
+For a call with an option not on the allowlist, only `unknown uv option <word>` is reported, nothing about the options after it, so a rejection names only the actual problem.
+
+#### 2026-12-23 13:16:16.972+01:00 - Closed allowlist for uv options
+
+The rule test accepts only the uv options on its closed allowlist and rejects every other option as unknown, instead of skipping options it does not know. This replaces the closed list of value options of the first refinement, under which a value option outside the list hid every option after it (a forbidden one included). A uv option added after 0.13.4 (the version `uv.lock` pins) is rejected until the allowlist names it.
+
+#### 2026-12-23 13:16:16.972+01:00 - SOP 1e6d965c stays active
+
+Adding `--all-extras` to one command of the `active` SOP 1e6d965c is a correction, not a change of the procedure, so the SOP stays `active`; its Updates entry says so.
+
+#### 2026-12-23 13:16:16.972+01:00 - Unreleased CHANGELOG lines of other features are updated
+
+The `[Unreleased]` entries of feat-297 and feat-240 tell existing clones to run `uv run --frozen pre-commit install`. They go into the same release notes as this feature, so they get the flag too; released sections stay unchanged.
+
+#### 2026-12-23 13:00:51.145+01:00 - check-commit-messages.sh uses --all-extras
+
+The "Commit messages" workflow syncs `--extra dev`, which already includes every other extra, so `--all-extras` costs nothing there. The script uses `--all-extras` like every other command, not `--extra dev`.
+
+#### 2026-12-23 13:00:51.145+01:00 - UV_NO_SYNC and UV_NO_PROJECT rejected as text
+
+The rule test rejects any occurrence of `UV_NO_SYNC` or `UV_NO_PROJECT` in a command hook, instead of detecting assignments. No hook needs them, and a text search also covers `export`, `env` and a word glued to `;`.
+
+#### 2026-12-23 13:00:51.145+01:00 - Closed list of uv value options (superseded)
+
+The rule test was to read uv options with a value from a closed list, and an option outside it was to fail safe. Superseded on 2026-12-23 13:16 by the closed allowlist for every uv option: an unknown value option read as a flag ended the option list, and a forbidden option after it went unseen.
+
+#### 2026-12-23 11:56:52.876+01:00 - The CHANGELOG item goes with this feature
+
+The `pre-commit install` overclaim in the `[Unreleased]` entry of PR #325 is fixed in Phase 100 of this feature, not as a separate change on `dev`. It has to land before the next release.
+
+### Related PRs / Commits
+
+- PR #325: the --all-extras hook rule (FEAT feat-325-hooks-all-extras).
+- Issue #327: the checklist this plan implements.

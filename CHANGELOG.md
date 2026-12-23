@@ -38,8 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (case-insensitive); other co-authors and other mentions of the word
     (`CLAUDE.md`, prose) pass. `.pre-commit-config.yaml` now declares
     `default_install_hook_types: [pre-commit, pre-push, commit-msg]`;
-    existing clones re-run `uv run --frozen pre-commit install` once (from
-    the main checkout, since worktrees share `.git/hooks/`).
+    existing clones re-run `uv run --frozen --all-extras pre-commit install`
+    once (from the main checkout, since worktrees share `.git/hooks/`).
   - `scripts/check-commit-messages.sh <revision range>` runs the
     commit-msg hooks over the message of every commit in a range, names
     each failing commit, prints a `checked: N, failed: M` summary and
@@ -90,8 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     now also breaks `.git/hooks/pre-push`. `git push --no-verify`
     bypasses the hook.
   - **Action required for existing clones:** run
-    `uv run --frozen pre-commit install` once again, from the main
-    checkout (not a worktree), to install the pre-push hook.
+    `uv run --frozen --all-extras pre-commit install` once again, from
+    the main checkout (not a worktree), to install the pre-push hook.
 
 - The repository-only pre-release agent acceptance test `evals/agent-test/`
   (feat-277-agent-test, GitHub issue #277), started by hand with
@@ -205,6 +205,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `--all-extras` does not install extras). `CONTRIBUTING.md` now runs the
   tests with `pytest`, like CI. `tests/test_pre_commit_all_extras.py` checks
   every uv call of a local hook against the rule.
+
+- The remaining repository commands that run a tool from an extra use
+  `uv run --frozen --all-extras` too (feat-327-all-extras-followups, GitHub
+  issue #327): the `pre-commit install` instructions in `README.md`,
+  `AGENTS.md` and `.pre-commit-config.yaml`, the pre-commit call of
+  `scripts/check-commit-messages.sh`, the steps of SOP 1e6d965c and SOP
+  f772476e, the comment in `REUSE.toml`, the harness agents
+  `phase-implementer` and `phase-orchestrator` (which now run the tests with
+  `pytest`), and the hints of `specmgr coverage-badge`, which now names the
+  `pytest` command of the hook. `AGENTS.md` and `CONTRIBUTING.md` no longer
+  say the tests run with `unittest`. `tests/test_pre_commit_all_extras.py`
+  now checks every command hook, `bash -c` scripts included, reads the uv
+  options from a closed allowlist, and rejects a hook that undoes the
+  install (`--no-sync`, `--no-extra`, `--no-project`, `UV_NO_SYNC`,
+  `UV_NO_PROJECT` and similar).
 
 - The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
   indentation in the folded `description`) and of the `specmgr-set` and
