@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
-status: progress
+status: review
 type: feat
-updated: '2026-12-23T20:38:33.265+01:00'
+updated: '2026-12-23T20:59:10.699+01:00'
 version: 1.0.0
 ---
 
@@ -150,9 +150,9 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 #### Phase 150: Review and merge
 
-- [ ] Task 150.100: Run the full gate: ruff, vulture, `reuse lint`, `check_notice.py`, `check_license_headers.py`, `specmgr lint` on the changed documents, the full test suite, `uv run --frozen --all-extras pre-commit run --all-files`.
+- [x] Task 150.100: Run the full gate: ruff, vulture, `reuse lint`, `check_notice.py`, `check_license_headers.py`, `specmgr lint` on the changed documents, the full test suite, `uv run --frozen --all-extras pre-commit run --all-files`.
 - [ ] Task 150.110: Review with `/review-feature`; fix the findings in a new phase or record why not.
-- [ ] Task 150.120: Check the CHANGELOG entry of this feature against what landed.
+- [x] Task 150.120: Check the CHANGELOG entry of this feature against what landed.
 - [ ] Task 150.130: Merge `dev` into the branch if it moved; regenerate `docs/GENERATED.md` if the test count changed; open the PR against `dev`, with `Closes #327`.
 - [ ] Task 150.135: Poll `gh pr checks <number>` (not `--watch`) until every check is final; fix a failure in a new phase (ACC-011).
 - [ ] Task 150.140: After the merge, close out this plan to `done` (SOP 1e6d965c).
@@ -161,11 +161,16 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-23**: Phase 100 (pre-commit commands, CI text and the CHANGELOG), Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`), Phase 120 (harness agents and the regenerated harness bundle) and Phase 130 (source hints and the regenerated `docs/api/` pages) are committed as 5936a960, 42be28ff, 1f61104a and 03474327; Phase 140 (rule test hardening) is complete, not committed yet; the next phase is Phase 150. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`, created from `dev` at 9d6a8d2d.
+**As of 2026-12-23**: Phases 100 to 140 are committed: Phase 100 (pre-commit commands, CI text and the CHANGELOG) as 5936a960, Phase 110 (SOPs, `REUSE.toml` and `CONTRIBUTING.md`) as 42be28ff, Phase 120 (harness agents and the regenerated harness bundle) as 1f61104a, Phase 130 (source hints and the regenerated `docs/api/` pages) as 03474327, and Phase 140 (rule test hardening) as 22172739. In Phase 150, Task 150.100 (full gate, green) and Task 150.120 (CHANGELOG check; the feat-327 entry corrected, not committed yet) are done; next: the review (Task 150.110), the PR (Task 150.130) and the CI polling (Task 150.135). `dev` has not moved since the branch point 9d6a8d2d. The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-23 20:57:08.939+01:00 - Phase 150 gate and CHANGELOG check
+
+- Task 150.100, every command with `uv run --frozen --all-extras`: `ruff format --check` (2700 files already formatted) and `ruff check` (All checks passed); `vulture src/ whitelist.py --min-confidence 60`: exit 0; `reuse lint`: 3622 / 3622 files with copyright and license information, compliant; `python scripts/check_notice.py`: 10 direct runtime dependencies, all listed with their declared license; `python scripts/check_license_headers.py`: 1393 files checked, no problem; `specmgr lint` over `git diff --name-only 9d6a8d2d..HEAD -- docs .specmgr` (the two SOPs, this plan, and three `docs/api/` pages, which are skipped as non-domain files): `linted=3 failed=0 skipped=3 layout=0`, exit 0; `pytest -n auto --cov=src --cov-report= -q`: 8204 passed, 18 skipped, 20458 subtests passed, exit 0; `pre-commit run --all-files`: all 31 hooks Passed (among them `specmgr docs`, `specmgr harness-bundle`, every `specmgr schema` hook, `specmgr lint`, `pytest` and `specmgr coverage-badge`), exit 0, no file modified by a hook. ACC-001 grep (`uv run --frozen pre-commit` over `README.md`, `AGENTS.md`, `.pre-commit-config.yaml`, `scripts/`, `.github/workflows/commit-messages.yml` and the `[Unreleased]` section of `CHANGELOG.md`): no hit. `specmgr docs` (610 module files) followed by `git status --short`: no drift (only the `CHANGELOG.md` change of Task 150.120).
+- Task 150.120: the feat-327 `### Fixed` entry of `[Unreleased]` was written as planned in Phase 100 and is corrected to what landed: it now also names the vulture command quoted in the source docstrings, and describes the rule test as landed: every command hook (every `language` except `pygrep` and `fail`), every `uv`/`uvx` shell word read as a call wherever it stands (also behind a script or after `;`), except an option value and the word after `-m` (the Phase 140 owner decision, not command position), the closed allowlist of uv 0.13.4 (`uv.lock`) with an unknown option rejected, and the full forbidden set (`--no-sync`, `--no-extra`, `--only-dev`, `--only-group`, `--no-group`, `--no-project`, `--script`, `--gui-script`, and the text `UV_NO_SYNC`/`UV_NO_PROJECT`) in place of "and similar". Style and wrapping kept. The PR #325 entry is exact: `README.md`, `AGENTS.md` and `CONTRIBUTING.md` hold no `uv run --frozen <tool>` without `--all-extras` except the standard-library eval runner (`evals/agent-test/run.py`, out of scope by decision, its AGENTS.md line says so).
 
 #### 2026-12-23 20:38:33.265+01:00 - Phase 140 complete
 

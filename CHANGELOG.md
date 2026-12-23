@@ -213,13 +213,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `scripts/check-commit-messages.sh`, the steps of SOP 1e6d965c and SOP
   f772476e, the comment in `REUSE.toml`, the harness agents
   `phase-implementer` and `phase-orchestrator` (which now run the tests with
-  `pytest`), and the hints of `specmgr coverage-badge`, which now names the
-  `pytest` command of the hook. `AGENTS.md` and `CONTRIBUTING.md` no longer
-  say the tests run with `unittest`. `tests/test_pre_commit_all_extras.py`
-  now checks every command hook, `bash -c` scripts included, reads the uv
-  options from a closed allowlist, and rejects a hook that undoes the
-  install (`--no-sync`, `--no-extra`, `--no-project`, `UV_NO_SYNC`,
-  `UV_NO_PROJECT` and similar).
+  `pytest`), the hints of `specmgr coverage-badge`, which now names the
+  `pytest` command of the hook, and the vulture command quoted in the source
+  docstrings. `AGENTS.md` and `CONTRIBUTING.md` no longer say the tests run
+  with `unittest`. `tests/test_pre_commit_all_extras.py` now checks every
+  command hook (every `language` except `pygrep` and `fail`), `bash -c`
+  scripts included, and reads every `uv`/`uvx` shell word as a call, wherever
+  it stands (also behind a script or after `;`), except an option value and
+  the word after `-m`; it reads the uv options from a closed allowlist (uv
+  0.13.4, pinned in `uv.lock`), rejects an option that is not on it as
+  unknown, and rejects a hook that undoes the install (`--no-sync`,
+  `--no-extra`, `--only-dev`, `--only-group`, `--no-group`, `--no-project`,
+  `--script`, `--gui-script`, or the text `UV_NO_SYNC` or `UV_NO_PROJECT`).
 
 - The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
   indentation in the folded `description`) and of the `specmgr-set` and
