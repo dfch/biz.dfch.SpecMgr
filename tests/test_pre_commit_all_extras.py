@@ -25,15 +25,20 @@ How the check reads a hook (feat-327):
   the options the script.
 - Every shell word whose last path segment is `uv`/`uvx` starts a call,
   wherever it stands, except the value of a uv option inside a call
-  (`--with uv`) and the word after `-m` (`python -m uv`).
+  (`--with uv`). So `python -m uv run ...` is checked like `uv run ...`, and
+  `python -m uv --version` is rejected like `uv --version`.
 - A uv call reads its options from a closed allowlist (uv 0.13.4): global
-  options before and after `run`; after `run` also the required flags and the
-  `uv run` value options. A value option takes the next word, the
-  `--opt=value` form takes none, `--` ends the options. Reading stops at the
-  first option that is on no list, and only `unknown uv option <word>` is
-  reported for that call. Forbidden options (they skip the install the rule
-  relies on) are named as forbidden, before or after `run`.
-- Any `UV_NO_SYNC` or `UV_NO_PROJECT` text in a command hook is rejected.
+  options before and after `run`; after `run` also the required flags, the
+  `uv run` flag `-m`/`--module` and the `uv run` value options. A value
+  option takes the next word, the `--opt=value` form takes none, `--` ends
+  the options. Reading stops at the first option that is on no list: only
+  `unknown uv option <word>` is reported for that call, and the rest of the
+  call, up to the next shell operator word, is skipped (its `uv`/`uvx` words
+  are counted, but start no call). Forbidden options (they skip the install
+  the rule relies on, or run outside the project) are named as forbidden,
+  before or after `run`.
+- Any `UV_NO_SYNC`, `UV_NO_PROJECT` or `UV_ISOLATED` text in a command hook
+  is rejected.
 - The raw `uv`/`uvx` words of the text and the shell words that are `uv`/`uvx`
   (any position) must be equal in number, so a spelling the split does not
   see (`true&&uv`) and one the raw scan does not see (`u""v`) are rejected.
@@ -52,10 +57,11 @@ Known limits:
 - `bash -- -c 'cmd'` runs the file `-c`, not a command string; the check does
   not split `cmd`, so a `uv` word in it is rejected by the count
   (over-checking, harmless).
-- A `uv` word used as an argument other than an option value or after `-m`
-  (`echo uv`) is read as a call, and its message is misleading.
-- Accepted risk: `--directory` and `--project` accept any value, although a
-  value that points to another project skips this project's extras.
+- A `uv` argument such as `echo uv` or `pip install uv` (any position other
+  than a uv option value) is read as a call, with an imprecise message.
+- Accepted risk: `--directory` and `--project` accept any value, and the
+  text `UV_PROJECT` is not rejected, although a value that points to another
+  project skips this project's extras.
 - The allowlist is checked against uv 0.13.4, the version `uv.lock` pins; an
   option added to uv later is rejected as unknown until the allowlist names it.
 """
@@ -73,6 +79,7 @@ from typing import Any, NamedTuple
 import yaml
 
 _CONFIG_PATH: Path = Path(__file__).resolve().parents[1] / ".pre-commit-config.yaml"
+"""The repository's pre-commit config, the file the rule pins."""
 
 _LOCAL_REPO: str = "local"
 """The `repo` value of the local hook blocks."""
@@ -81,22 +88,33 @@ _EXCLUDED_LANGUAGES: frozenset[str] = frozenset({"pygrep", "fail"})
 """Hook languages whose `entry` is a regex or a message, not a command."""
 
 _UV: str = "uv"
+"""The uv program name."""
+
 _UVX: str = "uvx"
+"""The uvx program name (`uv tool run`); a call with it is always rejected."""
+
 _UV_PROGRAMS: frozenset[str] = frozenset({_UV, _UVX})
 """The program names (the last path segment of a word) the check looks at."""
 
 _RUN: str = "run"
 """The only uv subcommand a hook may use."""
 
-_MODULE_FLAG: str = "-m"
-"""A `uv` word directly after this word is a module name (`python -m uv`), not a call."""
-
 _END_OF_OPTIONS: str = "--"
-_OPTION_PREFIX: str = "-"
-_LONG_OPTION_PREFIX: str = "--"
-_INLINE_VALUE_SEPARATOR: str = "="
+"""The word that ends the options of a uv call or a shell; the next word is the command or the script."""
 
-_REQUIRED_OPTIONS: tuple[str, ...] = ("--frozen", "--all-extras")
+_OPTION_PREFIX: str = "-"
+"""The prefix of a uv option word."""
+
+_LONG_OPTION_PREFIX: str = "--"
+"""The prefix of a long option word (uv or shell)."""
+
+_INLINE_VALUE_SEPARATOR: str = "="
+"""The separator of the `--opt=value` form, which takes no next word."""
+
+_ALL_EXTRAS: str = "--all-extras"
+"""The flag the rule is about: `uv run` installs the extras only with it."""
+
+_REQUIRED_OPTIONS: tuple[str, ...] = ("--frozen", _ALL_EXTRAS)
 """The flags every `uv run` call of a hook must carry after `run`."""
 
 _GLOBAL_FLAGS: frozenset[str] = frozenset(
@@ -108,6 +126,9 @@ _GLOBAL_VALUE_OPTIONS: frozenset[str] = frozenset(
     {"--color", "--directory", "--project", "--config-file", "--cache-dir"}
 )
 """uv global options that take a value, allowed before and after `run` (uv 0.13.4)."""
+
+_RUN_FLAGS: frozenset[str] = frozenset({"-m", "--module"})
+"""`uv run` flags other than the required ones, allowed after `run` (uv 0.13.4)."""
 
 _RUN_VALUE_OPTIONS: frozenset[str] = frozenset(
     {
@@ -134,18 +155,22 @@ _RUN_VALUE_OPTIONS: frozenset[str] = frozenset(
 _FORBIDDEN_FLAGS: frozenset[str] = frozenset(
     {"--no-sync", "--only-dev", "--no-project", "-s", "--script", "--gui-script"}
 )
-"""Flags that skip the install the rule relies on, or run outside the project."""
+"""Flags that skip the install the rule relies on (`--no-sync`, `--only-dev`, `--no-project`), or run outside
+the project (`-s`/`--script`, `--gui-script`)."""
 
 _FORBIDDEN_VALUE_OPTIONS: frozenset[str] = frozenset({"--no-extra", "--only-group", "--no-group"})
 """Options with a value that skip the install the rule relies on."""
 
-_FORBIDDEN_TEXTS: tuple[str, ...] = ("UV_NO_SYNC", "UV_NO_PROJECT")
-"""Environment variable names that undo the install; rejected wherever they stand in a command hook."""
+_FORBIDDEN_TEXTS: tuple[str, ...] = ("UV_NO_SYNC", "UV_NO_PROJECT", "UV_ISOLATED")
+"""Environment variable names that undo the install or bypass the project environment; rejected wherever they
+stand in a command hook."""
 
 _SHELLS: frozenset[str] = frozenset({"bash", "sh"})
 """Shells whose `-c` script is split and checked as well."""
 
 _SHELL_OPTION_PREFIXES: tuple[str, ...] = ("-", "+")
+"""The prefixes of a shell option word (`-e`, `+e`)."""
+
 _SHELL_LONG_VALUE_OPTIONS: frozenset[str] = frozenset({"--rcfile", "--init-file"})
 """Long shell options that take the next word as their value."""
 
@@ -153,9 +178,10 @@ _SHELL_VALUE_LETTERS: tuple[str, ...] = ("o", "O")
 """A short shell option group ending in one of these takes the next word (`-o pipefail`, `-euo pipefail`)."""
 
 _SCRIPT_LETTER: str = "c"
+"""A short shell option word holding this letter makes the first non-option word the script (`-c`, `-ec`)."""
 
 _SHELL_OPERATORS: frozenset[str] = frozenset({"&&", "||", ";", "|"})
-"""Shell words that end the text of a call in a message."""
+"""Shell words that end a call: its text in a message, and the rest skipped after an unknown uv option."""
 
 _UV_WORD: re.Pattern[str] = re.compile(r"(?<![\w.-])uvx?(?![\w./-])")
 """A `uv`/`uvx` word in the raw text, also as the last segment of a path."""
@@ -173,7 +199,8 @@ _KNOWN_UV_HOOKS: tuple[str, ...] = (
 _COVERAGE_BADGE_HOOK: str = "specmgr-coverage-badge"
 """The real hook whose `bash -c` script holds two uv calls."""
 
-_ALL_EXTRAS: str = "--all-extras"
+_MISSING_ALL_EXTRAS: str = f"missing {[_ALL_EXTRAS]}"
+"""The message part of a call that lacks only `--all-extras`."""
 
 
 class _UvOption(NamedTuple):
@@ -182,7 +209,7 @@ class _UvOption(NamedTuple):
     Attributes:
         name: The option name (the part before `=` in the `--opt=value` form), or the word itself if unknown.
         known: False when the word is on no list; reading stops there.
-        forbidden: True when the option skips the install the rule relies on.
+        forbidden: True when the option skips the install the rule relies on, or runs outside the project.
         takes_value: True when the next word is the option's value.
     """
 
@@ -202,6 +229,24 @@ class _UvCall(NamedTuple):
 
     words: tuple[str, ...]
     problem: str | None
+
+
+class _OptionRegion(NamedTuple):
+    """What a uv call's option region (before or after `run`) holds.
+
+    Attributes:
+        end: The index of the first word after the region.
+        consumed_uv: The `uv`/`uvx` words consumed as option values.
+        forbidden: The forbidden option names, in order.
+        present: Every known option name.
+        unknown: The first word on no list (reading stopped there), or None.
+    """
+
+    end: int
+    consumed_uv: int
+    forbidden: tuple[str, ...]
+    present: frozenset[str]
+    unknown: str | None
 
 
 class _ParsedCommand(NamedTuple):
@@ -308,7 +353,7 @@ def _uv_option(word: str, after_run: bool) -> _UvOption:
     assert word.startswith(_OPTION_PREFIX), word
     assert isinstance(after_run, bool), type(after_run)
 
-    flags = _GLOBAL_FLAGS | frozenset(_REQUIRED_OPTIONS) if after_run else _GLOBAL_FLAGS
+    flags = _GLOBAL_FLAGS | frozenset(_REQUIRED_OPTIONS) | _RUN_FLAGS if after_run else _GLOBAL_FLAGS
     value_options = _GLOBAL_VALUE_OPTIONS | _RUN_VALUE_OPTIONS if after_run else _GLOBAL_VALUE_OPTIONS
     forbidden = _FORBIDDEN_FLAGS | _FORBIDDEN_VALUE_OPTIONS
 
@@ -345,24 +390,6 @@ def _is_uv_option_word(word: str) -> bool:
 
     result = word.startswith(_OPTION_PREFIX) and word != _END_OF_OPTIONS
     return result
-
-
-class _OptionRegion(NamedTuple):
-    """What a uv call's option region (before or after `run`) holds.
-
-    Attributes:
-        end: The index of the first word after the region.
-        consumed_uv: The `uv`/`uvx` words consumed as option values.
-        forbidden: The forbidden option names, in order.
-        present: Every known option name.
-        unknown: The first word on no list (reading stopped there), or None.
-    """
-
-    end: int
-    consumed_uv: int
-    forbidden: tuple[str, ...]
-    present: frozenset[str]
-    unknown: str | None
 
 
 def _read_uv_options(words: list[str], start: int, after_run: bool) -> _OptionRegion:
@@ -410,8 +437,12 @@ def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
         start: The index of the `uv`/`uvx` word.
 
     Returns:
-        The call, the number of `uv`/`uvx` words consumed as option values, and the index where reading goes
-        on (the command after the call's options).
+        The call, the number of `uv`/`uvx` shell words it consumed (as option values, or in the rest of a call
+        with an unknown option), and the index where reading goes on (the command after the call's options,
+        or the next shell operator word after an unknown option).
+
+    Raises:
+        ValueError: A `-c` script in the skipped rest of a call cannot be split into shell words.
     """
     assert isinstance(words, list), type(words)
     assert isinstance(start, int), type(start)
@@ -434,6 +465,8 @@ def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
         is_run = before.end < len(words) and words[before.end] == _RUN
         if before.unknown is not None:
             problem = f"{quoted}: unknown uv option {before.unknown}"
+            consumed_uv += _parse_words(words[before.end : end]).uv_words
+            next_index = end
         elif not is_run:
             problem = f"{quoted}: not a `uv run` call; use uv run --frozen --all-extras"
         else:
@@ -442,6 +475,8 @@ def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
             next_index = after.end
             if after.unknown is not None:
                 problem = f"{quoted}: unknown uv option {after.unknown}"
+                consumed_uv += _parse_words(words[after.end : end]).uv_words
+                next_index = end
             else:
                 if next_index < len(words) and words[next_index] == _END_OF_OPTIONS:
                     next_index += 1
@@ -513,9 +548,6 @@ def _parse_words(words: list[str]) -> _ParsedCommand:
         word = words[index]
         if _is_uv_word(word):
             uv_words += 1
-            if index > 0 and words[index - 1] == _MODULE_FLAG:
-                index += 1
-                continue
             call, consumed_uv, index = _read_uv_call(words, index)
             calls.append(call)
             uv_words += consumed_uv
@@ -619,7 +651,7 @@ def _without_all_extras(hook: dict[str, Any]) -> dict[str, Any]:
     entry, args = _hook_text(hook)
 
     result = copy.deepcopy(hook)
-    result["entry"] = re.sub(r" ?--all-extras", "", entry)
+    result["entry"] = entry.replace(f" {_ALL_EXTRAS}", "")
     if args:
         result["args"] = [arg for arg in args if arg != _ALL_EXTRAS]
     return result
@@ -657,11 +689,11 @@ _HOOKS_ACCEPTED: dict[str, dict[str, Any]] = {
     "global-directory": {"entry": "uv --directory . run --frozen --all-extras pytest"},
     "global-color": {"entry": "uv --color always run --frozen --all-extras pytest"},
     "env-and-assignment": {"entry": f"bash -c 'env -u NAME SPECMGR_TESTS_NO_DOTENV=1 {_CALL}'"},
-    "python-m-uv": {"entry": "python -m uv --version"},
+    "run-module": {"entry": "uv run --frozen --all-extras -m pytest"},
     "pygrep-regex": {"language": "pygrep", "entry": r"^\s*uv run UV_NO_SYNC"},
     "fail-message": {"language": "fail", "entry": "do not call uv here"},
 }
-"""Hooks the check must accept (the ACC-007 samples, the feat-325 samples and the `-m` exception)."""
+"""Hooks the check must accept (the ACC-007 samples and the feat-325 samples)."""
 
 _HOOKS_REJECTED: dict[str, dict[str, Any]] = {
     "no-all-extras": {"entry": "uv run --frozen reuse lint"},
@@ -681,6 +713,7 @@ _HOOKS_REJECTED: dict[str, dict[str, Any]] = {
 """Hooks the check must reject (the feat-325 samples)."""
 
 _COUNT_HINT: str = "write each call as plain `uv run --frozen --all-extras <tool>`"
+"""The fix the count mismatch message names."""
 
 _HOOKS_REJECTED_WITH_MESSAGES: dict[str, tuple[dict[str, Any], list[str]]] = {
     "no-extra": (
@@ -759,8 +792,29 @@ _HOOKS_REJECTED_WITH_MESSAGES: dict[str, tuple[dict[str, Any], list[str]]] = {
         {"entry": "scripts/guard.sh uv run --frozen pytest"},
         ["'uv run --frozen pytest': missing ['--all-extras']"],
     ),
+    "python-m-uv-run": (
+        {"entry": "python -m uv run --frozen pytest"},
+        ["'uv run --frozen pytest': missing ['--all-extras']"],
+    ),
+    "bash-c-python3-m-uv-no-sync": (
+        {"entry": "bash -c 'python3 -m uv run --no-sync pytest'"},
+        ["'uv run --no-sync pytest': missing ['--frozen', '--all-extras'], forbidden ['--no-sync']"],
+    ),
+    "python-m-uv-version": (
+        {"entry": "python -m uv --version"},
+        ["'uv --version': unknown uv option --version"],
+    ),
+    "env-uv-isolated": (
+        {"entry": f"env UV_ISOLATED=1 {_CALL}"},
+        ["UV_ISOLATED in the command: it skips the install the rule relies on; remove it"],
+    ),
+    "unknown-skips-the-call": (
+        {"entry": "uv run --unknown --with uv pytest"},
+        ["'uv run --unknown --with uv pytest': unknown uv option --unknown"],
+    ),
 }
-"""Hooks the check must reject, each with the exact messages (the ACC-006 samples and the owner's additions)."""
+"""Hooks the check must reject, each with the exact messages (the ACC-006 samples and the owner's additions;
+`python -m uv --version` moved here from the accepted samples when the `-m` exception was dropped)."""
 
 
 class TestHookViolations(unittest.TestCase):
@@ -805,7 +859,7 @@ class TestHookViolations(unittest.TestCase):
 
                 self.assertEqual(len(result), expected_count, result)
                 for message in result:
-                    self.assertTrue(message.endswith(": missing ['--all-extras']"), message)
+                    self.assertTrue(message.endswith(f": {_MISSING_ALL_EXTRAS}"), message)
 
     def test_hook_without_language_is_parsed(self) -> None:
         hook = {"entry": "uv run --frozen pytest"}
@@ -815,7 +869,7 @@ class TestHookViolations(unittest.TestCase):
 
         self.assertEqual(
             result,
-            (_UvCall(("uv", "run", "--frozen", "pytest"), "'uv run --frozen pytest': missing ['--all-extras']"),),
+            (_UvCall(("uv", "run", "--frozen", "pytest"), f"'uv run --frozen pytest': {_MISSING_ALL_EXTRAS}"),),
         )
 
     def test_with_uv_is_one_call(self) -> None:
@@ -866,13 +920,14 @@ class TestPreCommitAllExtras(unittest.TestCase):
         hooks = {hook["id"]: hook for hook in _local_hooks(_load_config())}
         sut = _hook_uv_calls
 
-        for hook_id in _KNOWN_UV_HOOKS:
+        result: dict[str, int | None] = {
+            hook_id: len(sut(hooks[hook_id])) if hook_id in hooks else None for hook_id in _KNOWN_UV_HOOKS
+        }
+
+        for hook_id, call_count in result.items():
             with self.subTest(hook=hook_id):
-                self.assertIn(hook_id, hooks)
-
-                result = sut(hooks[hook_id])
-
-                self.assertGreaterEqual(len(result), 1)
+                self.assertIsNotNone(call_count, f"{hook_id} is not in the config")
+                self.assertGreaterEqual(call_count, 1)
 
     def test_coverage_badge_hook_without_all_extras_in_its_second_call_has_a_violation(self) -> None:
         hook = copy.deepcopy(next(h for h in _local_hooks(_load_config()) if h["id"] == _COVERAGE_BADGE_HOOK))
@@ -883,7 +938,7 @@ class TestPreCommitAllExtras(unittest.TestCase):
 
         result = sut(hook)
 
-        self.assertEqual(result, ["'uv run --frozen specmgr coverage-badge': missing ['--all-extras']"])
+        self.assertEqual(result, [f"'uv run --frozen specmgr coverage-badge': {_MISSING_ALL_EXTRAS}"])
 
 
 if __name__ == "__main__":
