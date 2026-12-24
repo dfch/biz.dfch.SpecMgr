@@ -1,0 +1,163 @@
+# SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
+# SPDX-License-Identifier: AGPL-3.0-only
+
+"""The schema history format, loader and packaged files (feat-326 REQ-015, Task 100.105; DEC
+e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
+
+- Every packaged ``<domain>/data/<d>_schema_history.md`` of the 15 doc types parses, lists its entries newest first,
+  has an entry for the type's current ``SCHEMA_VERSION`` (the newest entry of its major) and starts every
+  ``### Conversion`` with the set-version-and-validate step; ``uc``/``qa`` describe their v1 -> v2 conversion.
+- The parser rejects every broken format: no H1, no entry, a version that breaks the grammar, entries not newest
+  first or duplicated, a missing, extra, reordered or empty sub-heading, text before the first sub-heading, a
+  conversion that does not start with the first step; headings inside a fenced code block are text.
+- The loader reads through ``importlib.resources``, caches per ``(package, file name)`` and never caches a failure.
+"""
+
+from __future__ import annotations
+
+import importlib
+import unittest
+from unittest import mock
+
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter
+from biz.dfch.specmgr.models.md import schema_history as module
+from biz.dfch.specmgr.models.md.schema_history import (
+    CONVERSION_FIRST_STEP,
+    ENTRY_SECTIONS,
+    load_schema_history,
+    parse_schema_history,
+    parse_schema_version,
+    reset_schema_history_cache,
+    schema_history_path,
+)
+
+from ._schema_history_fixtures import entry_text, history_text
+
+_V2_TYPES = frozenset({"uc", "qa"})
+
+
+def _frontmatter_cls(doc_type: str) -> type[MarkdownFrontmatter]:
+    package = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.models.{'v2' if doc_type in _V2_TYPES else 'v1'}")
+    result = getattr(package, f"{doc_type.capitalize()}Frontmatter")
+    return result
+
+
+class TestPackagedHistories(unittest.TestCase):
+    """The 15 packaged history files."""
+
+    def test_every_type_has_a_well_formed_history_with_its_current_version(self) -> None:
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                cls = _frontmatter_cls(doc_type)
+                package, file_name = cls.SCHEMA_HISTORY_FILE
+                self.assertTrue(schema_history_path(package, file_name).is_file())
+                history = load_schema_history(package, file_name)
+                self.assertIn(cls.SCHEMA_VERSION, history.versions)
+                major, _minor = parse_schema_version(cls.SCHEMA_VERSION)
+                self.assertEqual(history.versions_of_major(major)[0], cls.SCHEMA_VERSION)
+                keys = [parse_schema_version(version) for version in history.versions]
+                self.assertEqual(keys, sorted(keys, reverse=True))
+                for entry in history.entries:
+                    self.assertEqual(list(entry.sections), list(ENTRY_SECTIONS))
+                    self.assertTrue(entry.sections["Conversion"].startswith(CONVERSION_FIRST_STEP))
+
+    def test_phase_100_histories_list_exactly_the_current_version(self) -> None:
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                cls = _frontmatter_cls(doc_type)
+                self.assertEqual(cls.schema_history().versions, ("2.0.0",) if doc_type in _V2_TYPES else ("1.0.0",))
+
+    def test_uc_and_qa_describe_the_v1_to_v2_conversion(self) -> None:
+        for doc_type, marker in (("uc", "3a1."), ("qa", "> **<d>.<NNNN>**: <question>")):
+            with self.subTest(doc_type=doc_type):
+                conversion = _frontmatter_cls(doc_type).schema_history().entries[0].sections["Conversion"]
+                self.assertIn("convert the v1 body", conversion)
+                self.assertIn(marker, conversion)
+                self.assertIn(
+                    "1.0.0", _frontmatter_cls(doc_type).schema_history().entries[0].sections["Existing Documents"]
+                )
+
+
+class TestParseSchemaHistory(unittest.TestCase):
+    """The format rules of ``parse_schema_history``."""
+
+    def test_well_formed_history_parses(self) -> None:
+        history = parse_schema_history(history_text("2.1.0", "2.0.0", "1.0.0", title="X History"))
+        self.assertEqual(history.title, "X History")
+        self.assertEqual(history.versions, ("2.1.0", "2.0.0", "1.0.0"))
+        self.assertEqual(history.versions_of_major(2), ("2.1.0", "2.0.0"))
+        self.assertEqual(history.versions_of_major(3), ())
+
+    def test_minor_ordering_is_numeric(self) -> None:
+        self.assertEqual(parse_schema_history(history_text("1.10.0", "1.9.0")).versions, ("1.10.0", "1.9.0"))
+        with self.assertRaises(ValueError):
+            parse_schema_history(history_text("1.9.0", "1.10.0"))
+
+    def test_broken_formats_are_rejected(self) -> None:
+        good = entry_text("1.0.0")
+        cases = {
+            "no h1": "Intro.\n\n" + good,
+            "h2 first": good,
+            "empty title": "# \n\n" + good,
+            "no entry": "# T\n\nIntro only.\n",
+            "bad version": "# T\n\n" + entry_text("1.0.1"),
+            "bad version text": "# T\n\n" + entry_text("1.0.0").replace("## 1.0.0", "## Version 1.0.0"),
+            "not newest first": "# T\n\n" + entry_text("1.0.0") + "\n" + entry_text("1.1.0"),
+            "duplicate": "# T\n\n" + entry_text("1.0.0") + "\n" + entry_text("1.0.0"),
+            "missing section": "# T\n\n"
+            + good.replace("### Sections Introduced\n\nSections Introduced of 1.0.0.\n", ""),
+            "reordered": "# T\n\n"
+            + good.replace("### What Changed", "### TMP")
+            .replace("### Existing Documents", "### What Changed")
+            .replace("### TMP", "### Existing Documents"),
+            "extra section": "# T\n\n" + good + "\n### Notes\n\nx\n",
+            "duplicate section": "# T\n\n" + good + "\n### Conversion\n\n" + CONVERSION_FIRST_STEP + "\n",
+            "empty section": "# T\n\n" + good.replace("What Changed of 1.0.0.", ""),
+            "text before sub-heading": "# T\n\n" + good.replace("## 1.0.0\n", "## 1.0.0\n\nstray\n"),
+            "conversion without first step": "# T\n\n" + entry_text("1.0.0", conversion_first_step="1. Do it."),
+            "h1 inside": "# T\n\n" + good + "\n# Another\n",
+        }
+        for name, text in cases.items():
+            with self.subTest(case=name), self.assertRaises(ValueError):
+                parse_schema_history(text, source="case.md")
+
+    def test_the_error_names_the_source(self) -> None:
+        with self.assertRaises(ValueError) as caught:
+            parse_schema_history("no h1\n", source="req_schema_history.md")
+        self.assertIn("req_schema_history.md", str(caught.exception))
+
+    def test_headings_inside_a_fence_are_text(self) -> None:
+        fenced = "```markdown\n## 9.0.0\n### Notes\n```\n"
+        text = history_text("1.0.0").replace("What Changed of 1.0.0.", "What changed:\n\n" + fenced)
+        history = parse_schema_history(text)
+        self.assertEqual(history.versions, ("1.0.0",))
+        self.assertIn("## 9.0.0", history.entries[0].sections["What Changed"])
+
+    def test_level_four_headings_belong_to_the_section(self) -> None:
+        text = history_text("1.0.0").replace("What Changed of 1.0.0.", "Intro.\n\n#### Detail\n\nMore.")
+        self.assertIn("#### Detail", parse_schema_history(text).entries[0].sections["What Changed"])
+
+
+class TestLoader(unittest.TestCase):
+    """Lazy loading through ``importlib.resources`` and the per-file cache."""
+
+    def setUp(self) -> None:
+        reset_schema_history_cache()
+        self.addCleanup(reset_schema_history_cache)
+
+    def test_second_load_is_served_from_the_cache(self) -> None:
+        first = load_schema_history("biz.dfch.specmgr.req", "req_schema_history.md")
+        with mock.patch.object(module, "schema_history_path", side_effect=AssertionError("re-read")):
+            second = load_schema_history("biz.dfch.specmgr.req", "req_schema_history.md")
+        self.assertIs(first, second)
+
+    def test_missing_file_is_a_value_error_and_not_cached(self) -> None:
+        with self.assertRaises(ValueError) as caught:
+            load_schema_history("biz.dfch.specmgr.req", "nope_schema_history.md")
+        self.assertIn("no packaged schema history", str(caught.exception))
+        self.assertNotIn(("biz.dfch.specmgr.req", "nope_schema_history.md"), module._loaded)
+
+
+if __name__ == "__main__":
+    unittest.main()

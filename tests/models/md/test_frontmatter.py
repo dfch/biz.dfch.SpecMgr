@@ -10,6 +10,11 @@ from pydantic import ValidationError
 
 from biz.dfch.specmgr.models.md import MarkdownFrontmatter
 from biz.dfch.specmgr.models.md.frontmatter import _AbsentVersion
+from biz.dfch.specmgr.models.md._util import (
+    version_history_message,
+    version_missing_message,
+    version_no_frontmatter_message,
+)
 
 
 class _UcFrontmatter(MarkdownFrontmatter):
@@ -71,7 +76,7 @@ class TestMarkdownFrontmatter(unittest.TestCase):
         for value in (None, "", 1, 1.0):
             with self.subTest(value=value), self.assertRaises(ValidationError) as caught:
                 MarkdownFrontmatter.model_validate({"type": "uc", "version": value})
-            self.assertIn("must be '1.0.0', the type's schema version", str(caught.exception))
+            self.assertIn(version_history_message("1.0.0", "<type>", value), str(caught.exception))
             self.assertNotIn("valid string", str(caught.exception))
 
     def test_missing_version_key_rejected_only_with_read_context(self):
@@ -80,7 +85,7 @@ class TestMarkdownFrontmatter(unittest.TestCase):
         self.assertEqual(frontmatter.version, "1.0.0")
         with self.assertRaises(ValidationError) as caught:
             MarkdownFrontmatter.model_validate({"type": "uc"}, context={"read": True})
-        self.assertIn("version is mandatory: add version: '1.0.0'", str(caught.exception))
+        self.assertIn(version_missing_message("1.0.0", "<type>"), str(caught.exception))
         frontmatter = MarkdownFrontmatter.model_validate({"type": "uc", "version": "1.0.0"}, context={"read": True})
         self.assertEqual(frontmatter.version, "1.0.0")
 
@@ -92,7 +97,7 @@ class TestMarkdownFrontmatter(unittest.TestCase):
         locs = {error["loc"] for error in caught.exception.errors()}
         self.assertEqual(locs, {("version",), ("type",), ("updated",)})
         (version_error,) = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
-        self.assertIn("version is mandatory: add version: '1.0.0'", version_error["msg"])
+        self.assertIn(version_missing_message("1.0.0", "<type>"), version_error["msg"])
         self.assertEqual(repr(version_error["input"]), "<no version key>")
 
     def test_empty_frontmatter_on_read_names_the_missing_block(self):
@@ -101,11 +106,7 @@ class TestMarkdownFrontmatter(unittest.TestCase):
             MarkdownFrontmatter.model_validate({}, context={"read": True})
         version_errors = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
         self.assertEqual(len(version_errors), 1)
-        self.assertIn(
-            "version is mandatory and the frontmatter is missing or empty: add a '---' delimited frontmatter block "
-            "holding version: '1.0.0'",
-            version_errors[0]["msg"],
-        )
+        self.assertIn(version_no_frontmatter_message("1.0.0", "<type>"), version_errors[0]["msg"])
 
     def test_missing_version_marker_never_reaches_a_model_a_dump_or_a_schema(self):
         """The private missing-key marker is set on read only and always rejected (feat-307 S2): a read frontmatter

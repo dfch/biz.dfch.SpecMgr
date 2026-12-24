@@ -48,6 +48,16 @@ unchanged from :class:`MarkdownFrontmatter`.
 
 **Methods:**
 
+- `accepted_versions() -> 'tuple[str, ...]'`
+  The versions accepted on read, newest first: the history entries of the current major (REQ-012).
+
+  Raises
+  ------
+  RuntimeError
+      :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
+      history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
+      validation error of a document).
+
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 
 - `from_orm(obj: 'Any') -> 'Self'`
@@ -190,11 +200,24 @@ unchanged from :class:`MarkdownFrontmatter`.
 
 - `schema(by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}') -> 'Dict[str, Any]'`
 
+- `schema_history() -> 'SchemaHistory | None'`
+  Return the schema history of the doc type (loaded lazily and cached), or ``None`` for the base.
+
 - `schema_json(*, by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}', **dumps_kwargs: 'Any') -> 'str'`
 
 - `update_forward_refs(**localns: 'Any') -> 'None'`
 
 - `validate(value: 'Any') -> 'Self'`
+
+- `accepted_versions() -> 'tuple[str, ...]'`
+  The versions accepted on read, newest first: the history entries of the current major (REQ-012).
+
+  Raises
+  ------
+  RuntimeError
+      :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
+      history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
+      validation error of a document).
 
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 
@@ -449,6 +472,9 @@ unchanged from :class:`MarkdownFrontmatter`.
 - `parse_raw(b: 'str | bytes', *, content_type: 'str | None' = None, encoding: 'str' = 'utf8', proto: 'DeprecatedParseProtocol | None' = None, allow_pickle: 'bool' = False) -> 'Self'`
 
 - `schema(by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}') -> 'Dict[str, Any]'`
+
+- `schema_history() -> 'SchemaHistory | None'`
+  Return the schema history of the doc type (loaded lazily and cached), or ``None`` for the base.
 
 - `schema_json(*, by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}', **dumps_kwargs: 'Any') -> 'str'`
 

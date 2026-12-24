@@ -673,8 +673,10 @@
           "title": "Updated"
         },
         "version": {
-          "const": "2.0.0",
           "default": "2.0.0",
+          "enum": [
+            "2.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }

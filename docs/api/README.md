@@ -223,6 +223,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.models.md.markdown_section6`](biz.dfch.specmgr.models.md.markdown_section6.md) — Markdown section starting with h6 heading.
 - [`biz.dfch.specmgr.models.md.markdown_section6_with_comment`](biz.dfch.specmgr.models.md.markdown_section6_with_comment.md) — Opt-in `MarkdownSection6` variant allowing a leading explanatory comment.
 - [`biz.dfch.specmgr.models.md.markdown_str`](biz.dfch.specmgr.models.md.markdown_str.md) — Parse markdown into tokens using shared MarkdownIt instance.
+- [`biz.dfch.specmgr.models.md.schema_history`](biz.dfch.specmgr.models.md.schema_history.md) — The schema history of a doc type: format, parser and lazy, cached loader (feat-326 REQ-012/REQ-015).
 - [`biz.dfch.specmgr.models.version_info`](biz.dfch.specmgr.models.version_info.md) — Pydantic model for the ``specmgr://version`` resource.
 - [`biz.dfch.specmgr.plantuml`](biz.dfch.specmgr.plantuml.md) — Import-free, stdlib-only PlantUML support library (feat-185-uc-diagrams, Phase 110).
 - [`biz.dfch.specmgr.plantuml.backends`](biz.dfch.specmgr.plantuml.backends.md) — The jar/bin local validation backends (rulebook §4 — the frozen invocation contract).

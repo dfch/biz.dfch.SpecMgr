@@ -239,6 +239,7 @@ First-line docstrings from each module, organized by domain:
 - `models/md/markdown_section6.py` — Markdown section starting with h6 heading.
 - `models/md/markdown_section6_with_comment.py` — Opt-in `MarkdownSection6` variant allowing a leading explanatory comment.
 - `models/md/markdown_str.py` — Parse markdown into tokens using shared MarkdownIt instance.
+- `models/md/schema_history.py` — The schema history of a doc type: format, parser and lazy, cached loader (feat-326 REQ-012/REQ-015).
 - `models/version_info.py` — Pydantic model for the ``specmgr://version`` resource.
 
 **plantuml/**
@@ -672,4 +673,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 580
+**Test files**: 581

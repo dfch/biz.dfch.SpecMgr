@@ -1,9 +1,10 @@
 ---
+classification: null
 created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-24T20:02:20.393Z'
+updated: '2026-12-24T21:59:19.420+01:00'
 version: 1.0.0
 ---
 
@@ -49,13 +50,13 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 - [ ] ACC-008: (REQ-010) A `de` and an `fr` variant using `### Weitere Artefakte` / `### Autres artefacts` parse to the canonical model; the heading-table drift test and the closed-vocabulary tests pass with the new never-translate entries.
 - [ ] ACC-009: (REQ-011) The packaged templates and examples of the eight section types contain the section and parse; the prompt texts name `### Other Artifacts`; the `set` texts name the three new tags.
 - [ ] ACC-010: (REQ-012) With a test-only frontmatter class whose history lists two minors of one major: both versions parse; every write tool writes the current version to a document at the older version (`update`, `edit`, `set_status` with a status change, `set_classification`, each also for a language variant), and `set_status` with an unchanged status leaves it; a major/token mismatch fails at import; the schema `enum` equals the history versions of the current major (for `uc`/`qa` without `1.0.0`). In Phase 170 the same write checks pass on real documents (`req` `1.0.0` -> `1.1.0`, `uc` `2.0.0` -> `2.1.0`).
-- [ ] ACC-011: (REQ-013) A newer minor and a newer major fail with the newer signature; an older major, an unlisted version, `1.1.1`, `1.2.1`, `1.1`, `1.01.0`, `v1.1.0`, a YAML float, a blank and a missing version fail with the history signature (the order of REQ-013 decides each compound case); signature and fix appear verbatim on `get_<d>`/`list_<d>` and within 300 characters on `validate`/`parse_<d>`/`create_<d>` in the worst case of REQ-013.
+- [x] ACC-011: (REQ-013) A newer minor and a newer major fail with the newer signature; an older major, an unlisted version, `1.1.1`, `1.2.1`, `1.1`, `1.01.0`, `v1.1.0`, a YAML float, a blank and a missing version fail with the history signature (the order of REQ-013 decides each compound case); signature and fix appear verbatim on `get_<d>`/`list_<d>` and within 300 characters on `validate`/`parse_<d>`/`create_<d>` in the worst case of REQ-013.
 - [ ] ACC-012: (REQ-014) The text pins of every place named in REQ-014 carry the signature branches, the ask-the-user step and the unknown-section rule (`tests/general/test_schema_version_workflow_texts.py`, `test_update_recovery_stop_rule.py`, `tests/req/prompts/test_update_req.py`, `tests/prb/prompts/test_update_prb.py`, the opencode skill tests); no text tells an agent to set a `version` on any `field 'version'` error without the branch; `specmgr lint` reports a newer-signature document as failed with exit 1 and `upgrade SpecMgr` (`tests/commands/test_lint.py`); `adopt_svg` returns the `ValidateResult` for a stored file with a newer-signature block and leaves it unchanged.
 - [ ] ACC-013: (REQ-015) `specmgr://schema-history/{type}` returns the history for each of the 15 types and is an error for an unknown type; the format test parses every history file; the completeness test fails for a type whose current version has no entry, and for a type whose explicit constant is not the newest entry of its major (both checked with a monkeypatched version or history); each conversion starts with the set-version-and-validate step.
 - [ ] ACC-014: (REQ-016) The nine bumped types report the new version in their schema, templates and examples and write it; every document in `docs/` and `.specmgr/feat/` parses unchanged (`specmgr lint --all`); the archived ADRs at `1.4.0`/`1.6.0` in `docs/archive/` are not linted and their versions are not touched.
 - [ ] ACC-015: (REQ-017) The `[Unreleased]` section holds the amended feat-307 entry and the "Upgrade notes" block; at the release, the GitHub release notes carry the block.
 - [ ] ACC-016: Quality gate: ruff, vulture (`whitelist.py` updated where needed), `reuse lint`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` (no drift after regeneration), `specmgr lint --all` and the full test suite pass; the eval plans under `evals/agent-test/plans/` expect the new versions.
-- [ ] ACC-017: (REQ-012) A non-raw `get_<d>` and a `parse_<d>` of a document at an older accepted version pass the MCP SDK output-schema validation (`tests/test_mcp_output_schema_satisfiability.py` extended), from Phase 100 on.
+- [x] ACC-017: (REQ-012) A non-raw `get_<d>` and a `parse_<d>` of a document at an older accepted version pass the MCP SDK output-schema validation (`tests/test_mcp_output_schema_satisfiability.py` extended), from Phase 100 on.
 
 ### Scope
 
@@ -122,10 +123,10 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 100: Schema version rule, schema history data and DEC
 
-- [ ] Task 100.100: Write the DEC that amends DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 with the REQ-012/REQ-013 rule, records the reference-tag rule of REQ-002/REQ-003 (every type is a tag unless it opts out; reverses feat-173 REQ-007) and why the schema history is a resource only, and freezes the exact texts of both signatures within the REQ-013 budget; add an Updates pointer entry to DEC c9bd618f and a note to feat-173's plan.
-- [ ] Task 100.105: The schema-history format, the 15 packaged `<d>_schema_history.md` files with the entries for the current versions (`uc`/`qa` with the v1 -> v2 conversion, each conversion starting with the set-version-and-validate step), the models-layer loader and the format test.
-- [ ] Task 100.110: Explicit per-type version constant checked against `SCHEMA_COMMENT_VERSION`; the history-based read check with the REQ-012 grammar and the REQ-013 order and signatures in `MarkdownFrontmatter._validate_version`; the JSON-schema `enum` from the history in place of `const`; replace `schema_version_from_token`; update the docstrings that state the exact rule (`models/md/frontmatter.py`, the 15 `<Type>Frontmatter` `version` docstrings, the 15 `create_<d>` docstrings, `qa/models/v2/parser.py` and `qa/models/v2/__init__.py`); the history class variable, lazy loading and cache, and the constant-equals-newest-entry check; add the history file pattern (`^src/biz/dfch/specmgr/[a-z]+/data/[a-z]+_schema_history\.md$`) to the `specmgr-schema` hook and its 15 package-copy hooks; extend `tests/test_schema_metadata_content.py` with the `version` `enum`; regenerate both JSON-schema copies of every type, `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md`.
-- [ ] Task 100.120: Amend the exact-rule tests (`tests/models/md/test_schema_version.py`, `tests/general/tools/test_schema_version_read_check.py`, every other test that pins the exact rule) and add the tests for ACC-010 (with a test-only frontmatter class), ACC-011 and ACC-017.
+- [x] Task 100.100: Write the DEC that amends DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919 with the REQ-012/REQ-013 rule, records the reference-tag rule of REQ-002/REQ-003 (every type is a tag unless it opts out; reverses feat-173 REQ-007) and why the schema history is a resource only, and freezes the exact texts of both signatures within the REQ-013 budget; add an Updates pointer entry to DEC c9bd618f and a note to feat-173's plan.
+- [x] Task 100.105: The schema-history format, the 15 packaged `<d>_schema_history.md` files with the entries for the current versions (`uc`/`qa` with the v1 -> v2 conversion, each conversion starting with the set-version-and-validate step), the models-layer loader and the format test.
+- [x] Task 100.110: Explicit per-type version constant checked against `SCHEMA_COMMENT_VERSION`; the history-based read check with the REQ-012 grammar and the REQ-013 order and signatures in `MarkdownFrontmatter._validate_version`; the JSON-schema `enum` from the history in place of `const`; replace `schema_version_from_token`; update the docstrings that state the exact rule (`models/md/frontmatter.py`, the 15 `<Type>Frontmatter` `version` docstrings, the 15 `create_<d>` docstrings, `qa/models/v2/parser.py` and `qa/models/v2/__init__.py`); the history class variable, lazy loading and cache, and the constant-equals-newest-entry check; add the history file pattern (`^src/biz/dfch/specmgr/[a-z]+/data/[a-z]+_schema_history\.md$`) to the `specmgr-schema` hook and its 15 package-copy hooks; extend `tests/test_schema_metadata_content.py` with the `version` `enum`; regenerate both JSON-schema copies of every type, `docs/api/`, `docs/GENERATED.md` and `docs/MCP.md`.
+- [x] Task 100.120: Amend the exact-rule tests (`tests/models/md/test_schema_version.py`, `tests/general/tools/test_schema_version_read_check.py`, every other test that pins the exact rule) and add the tests for ACC-010 (with a test-only frontmatter class), ACC-011 and ACC-017.
 
 #### Phase 110: Schema history resource
 
@@ -178,11 +179,15 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-24**: Planned and refined three times (three `feat-refiner` reviews, every finding applied). Issue #326 created, worktree `feat-326-related-artifacts` created from `origin/dev` (`da6fe96a`), plan committed. No implementation yet.
+**As of 2026-12-24**: Phase 100 done (not yet committed): DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (status `draft`) amends DEC c9bd618f with the history-based version rule and freezes both signatures; the 15 schema histories, the models-layer loader, the history-based read check, the JSON-schema `enum` and the tests for ACC-010 (model and write side; the real-document half is Phase 170), ACC-011 and ACC-017 are in place; full test suite green. The repair routes and prompts still describe the feat-307 texts (`must be '<expected>'`, `version is mandatory`, "the frontmatter is missing or empty") until Phase 120. Next: Phase 110 (the `specmgr://schema-history/{type}` resource).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T20:59:00.000Z - Phase 100 implemented
+
+Tasks 100.100 to 100.120 done. DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 created (status `draft`), with an Updates pointer in DEC c9bd618f and a note (Related Decisions and Updates) in feat-173's plan. New `models/md/schema_history.py` (format parser, `importlib.resources` loader, per-file cache under a lock) and the 15 `<domain>/data/<d>_schema_history.md` files, one entry each (`1.0.0`; `uc`/`qa` `2.0.0` with the v1 -> v2 conversion). `checked_schema_version` replaces `schema_version_from_token`; each `<Type>Frontmatter` declares `SCHEMA_VERSION` explicitly and names `SCHEMA_HISTORY_FILE`; `MarkdownFrontmatter._validate_version` checks the REQ-012 grammar and the REQ-013 order with the frozen texts; the JSON schema carries `enum` (model-level `json_schema_extra`, lazy) in place of `const`. `svg/tools/_write.compose_body` now compares the composed block with the frontmatter at the current version (it rejected every write of an svg at an older accepted version). Schema hooks watch the history files. Tests: `tests/models/md/test_schema_version.py` (rewritten), `test_schema_history.py` (new), `_schema_history_fixtures.py` (new), the read-check, write, output-schema satisfiability and schema metadata tests extended; the parser, route and sentinel tests that pinned the feat-307 texts updated. Schemas, `docs/api/` and `docs/GENERATED.md` regenerated (`docs/MCP.md` unchanged: no tool description changed).
 
 #### 2026-12-24T20:02:20.393Z - Refined (third pass)
 
@@ -207,6 +212,10 @@ Plan created from the analysis of the existing cross-reference sections in every
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T20:59:00.000Z - Phase 100 implementation decisions
+
+`schema_version_from_token` is replaced by `checked_schema_version(version, token)` in `models/md/_util.py` (re-exported from `models.md`): it returns the explicit version after checking its grammar and that its major is the token's. The history class variable is `SCHEMA_HISTORY_FILE: (package, file name)` (the file under the package's `data/`); `MarkdownFrontmatter.schema_history()` loads it and `accepted_versions()` checks that `SCHEMA_VERSION` is the newest entry of its major, raising `RuntimeError` (a programming error, so pydantic does not turn it into a document error); a test-only class injects a history by overriding `schema_history`; the plain base accepts `SCHEMA_VERSION` alone. The `enum` is added by the base's model-level `json_schema_extra` callable `(schema, cls)`, so the history is read only when a schema is generated. The frozen texts (DEC e8e4dfc1): the newer text (145 characters for `sysrs` and a short value), the history text for a value (150), for a missing key (`... add only this line, validate, convert if invalid. Found no version key`) and for a missing or empty frontmatter (`... add a '---' block with version on top, validate, convert if invalid. Found no frontmatter`); worst wrapping measured at 144 characters (`parse_sysrs`, three-digit line), pinned in `test_schema_version_read_check.py`. Every Phase 100 history lists exactly the current version (no `1.0.0` entry for `uc`/`qa`; their `2.0.0` entry describes the v1 -> v2 conversion). The history format requires every `### Conversion` to start with the fixed text `CONVERSION_FIRST_STEP` of `models/md/schema_history.py`. ACC-010's write checks and ACC-017 patch each real type's `SCHEMA_VERSION` and history to two minors, since the write tools and the MCP output schemas are bound to the real classes.
 
 #### 2026-12-23T19:32:58.540Z - Second refinement decisions
 

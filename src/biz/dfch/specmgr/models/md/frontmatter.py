@@ -19,11 +19,14 @@ subclasses :class:`MarkdownFrontmatter` and adds its own fields, narrowing
 This model has no shared base class and no shared validator module -- each document type owns its own frontmatter model.
 
 The ``version`` field is the schema version of the doc type, not a revision of the doc (feat-307, DEC
-c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29): each concrete
-``<Type>Frontmatter`` derives its ``SCHEMA_VERSION`` from its ``SCHEMA_COMMENT_VERSION`` (``"vN"`` gives
-``N.0.0``) and redeclares ``version`` with it as default; on read the value must be exactly that string and the key
-must be present, and every SpecMgr write writes it. A wrong, blank, non-string or missing ``version`` is repaired by
-hand (only that line); there is no migration tool.
+c9bd618f-8cf6-4edf-a759-fd81da4c4919, amended by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, feat-326): each concrete
+``<Type>Frontmatter`` declares its current ``SCHEMA_VERSION`` explicitly (``<major>.<minor>.0``; the major checked
+against its ``SCHEMA_COMMENT_VERSION`` at import) and names its packaged schema history in ``SCHEMA_HISTORY_FILE``.
+On read the value must be one of the versions the history lists for the current major, and the key must be present;
+every SpecMgr write writes ``SCHEMA_VERSION``. A version newer than the running SpecMgr knows gets the "newer"
+signature (upgrade SpecMgr, or ask the user when it was raised by hand); every other bad value gets the "history"
+signature (follow ``specmgr://schema-history/<type>``). The JSON schema lists the accepted versions as the ``enum``
+of ``version``.
 
 This module has no import dependency on any other document-type package, consistent with ``models.md``'s existing
 no-dependency invariant (DEC 832cd6c1-ef8a-4bfc-990e-a610823f61ae).
@@ -39,10 +42,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validat
 from ._util import (
     blank_to_none,
     default_if_blank,
-    version_mismatch_message,
+    version_history_message,
     version_missing_message,
+    version_newer_message,
     version_no_frontmatter_message,
 )
+from .schema_history import SchemaHistory, load_schema_history, parse_schema_version
 
 #: Default ``status`` value when omitted or blank/``None``.
 DEFAULT_STATUS = "draft"
@@ -53,17 +58,22 @@ DEFAULT_STATUS = "draft"
 READ_CONTEXT_KEY = "read"
 
 
-def _add_version_to_required(schema: dict[str, Any]) -> None:
-    """Append ``version`` to the generated JSON Schema's ``required`` list (feat-307 REQ-007).
+def _add_version_schema(schema: dict[str, Any], cls: type[BaseModel]) -> None:
+    """Publish ``version`` in the generated JSON Schema: in ``required`` and with the accepted versions as ``enum``.
 
-    A callable, not a dict: pydantic applies a dict ``json_schema_extra`` with
-    ``schema.update(extra)``, which would replace the generated ``required`` list (and drop, e.g.,
-    ``SvgFrontmatter``'s ``id``) instead of extending it.
+    A callable, not a dict: pydantic applies a dict ``json_schema_extra`` with ``schema.update(extra)``, which
+    would replace the generated ``required`` list (and drop, e.g., ``SvgFrontmatter``'s ``id``) instead of
+    extending it (feat-307 REQ-007). The ``enum`` (feat-326 REQ-012, in place of feat-307's ``const``) comes
+    from the class's schema history, loaded here lazily, so the read rule and the schema are one set.
     """
     required = schema.setdefault("required", [])
     assert isinstance(required, list), type(required)
     if "version" not in required:
         required.append("version")
+    if issubclass(cls, MarkdownFrontmatter):
+        properties = schema.get("properties")
+        if isinstance(properties, dict) and isinstance(properties.get("version"), dict):
+            properties["version"]["enum"] = list(cls.accepted_versions())
 
 
 #: The date+time variant accepted for ``created``/``updated`` (feat-146,
@@ -159,12 +169,13 @@ class MarkdownFrontmatter(BaseModel):
         subclass is free to add its own stricter validator.
     version:
         The schema version of the doc type, not a revision of the doc (DEC
-        c9bd618f-8cf6-4edf-a759-fd81da4c4919). Must be exactly the class's
-        :attr:`SCHEMA_VERSION`; a different, blank or non-string value is
-        rejected. Defaults to :attr:`SCHEMA_VERSION` on the write path; on
-        read (the ``read`` validation context set by ``parse_frontmatter``)
-        a missing ``version`` key is rejected. Each ``<Type>Frontmatter``
-        redeclares this field with its own ``SCHEMA_VERSION`` as default.
+        e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
+        c9bd618f-8cf6-4edf-a759-fd81da4c4919). On read it must be one of :meth:`accepted_versions` (the
+        versions the schema history lists for the major of :attr:`SCHEMA_VERSION`); a missing, blank,
+        non-string, malformed, older-major or unlisted value gets the history signature, a newer one the
+        newer signature (:meth:`_validate_version`). Defaults to :attr:`SCHEMA_VERSION` on the write path;
+        on read (the ``read`` validation context set by ``parse_frontmatter``) a missing ``version`` key is
+        rejected. Each ``<Type>Frontmatter`` redeclares this field with its own ``SCHEMA_VERSION`` as default.
     classification:
         Free-text classification label for the document -- e.g. a security
         classification, a business-confidentiality level, or a
@@ -175,12 +186,18 @@ class MarkdownFrontmatter(BaseModel):
         input normalizes to ``None``, same as ``created``/``updated``.
     """
 
-    #: The schema version of this frontmatter's doc type (DEC c9bd618f). Each
-    #: ``<Type>Frontmatter`` overrides it with the value derived from its own
-    #: ``SCHEMA_COMMENT_VERSION`` and redeclares ``version`` with it as default.
+    #: The current schema version of this frontmatter's doc type (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
+    #: Each ``<Type>Frontmatter`` overrides it explicitly (major checked against its ``SCHEMA_COMMENT_VERSION``)
+    #: and redeclares ``version`` with it as default.
     SCHEMA_VERSION: ClassVar[str] = "1.0.0"
 
-    model_config = ConfigDict(json_schema_extra=_add_version_to_required)
+    #: The packaged schema history of the doc type: ``(package, file name)`` of ``<package>/data/<file name>``,
+    #: loaded lazily on the first validation (never at class definition). ``None`` only on this generic base,
+    #: which accepts :attr:`SCHEMA_VERSION` alone; every ``<Type>Frontmatter`` names its file. A test-only class
+    #: can override :meth:`schema_history` to inject a history.
+    SCHEMA_HISTORY_FILE: ClassVar[tuple[str, str] | None] = None
+
+    model_config = ConfigDict(json_schema_extra=_add_version_schema)
 
     id: str | None = None
     type: str
@@ -217,22 +234,74 @@ class MarkdownFrontmatter(BaseModel):
                 return result
         return data
 
+    @classmethod
+    def schema_history(cls) -> SchemaHistory | None:
+        """Return the schema history of the doc type (loaded lazily and cached), or ``None`` for the base."""
+        if cls.SCHEMA_HISTORY_FILE is None:
+            return None
+        package, file_name = cls.SCHEMA_HISTORY_FILE
+        result = load_schema_history(package, file_name)
+        return result
+
+    @classmethod
+    def accepted_versions(cls) -> tuple[str, ...]:
+        """The versions accepted on read, newest first: the history entries of the current major (REQ-012).
+
+        Raises
+        ------
+        RuntimeError
+            :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
+            history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
+            validation error of a document).
+        """
+        history = cls.schema_history()
+        if history is None:
+            result: tuple[str, ...] = (cls.SCHEMA_VERSION,)
+            return result
+        major, _minor = parse_schema_version(cls.SCHEMA_VERSION)
+        result = history.versions_of_major(major)
+        if not result or result[0] != cls.SCHEMA_VERSION:
+            raise RuntimeError(
+                f"{cls.__name__}.SCHEMA_VERSION {cls.SCHEMA_VERSION!r} is not the newest schema history entry of "
+                f"its major (found {list(result)}); add the entry to the history or fix the constant"
+            )
+        return result
+
+    @classmethod
+    def _doc_type_name(cls) -> str:
+        """The doc type for the schema history URI: the ``type`` field's default (``"<type>"`` on the base)."""
+        default = cls.model_fields["type"].default
+        result = default if isinstance(default, str) and default else "<type>"
+        return result
+
     @field_validator("version", mode="before")
     @classmethod
     def _validate_version(cls, value: object) -> object:
-        """Require exactly :attr:`SCHEMA_VERSION` (feat-307 REQ-002).
+        """Accept only a version the schema history lists for the current major (feat-326 REQ-012/REQ-013).
 
-        ``mode="before"`` so a blank (``None``) or non-string value gets the version message, not
-        pydantic's generic string type error, and so the :class:`_AbsentVersion` marker of
-        :meth:`_mark_missing_version_on_read` gets the missing-key message (or, for a frontmatter
-        that is missing or empty, the message that names the missing block).
+        The checks run in the REQ-013 order: (1) a missing key (the :class:`_AbsentVersion` marker of
+        :meth:`_mark_missing_version_on_read`), a blank or non-string value or one that breaks the
+        ``<major>.<minor>.0`` grammar gets the history signature; (2) a major or minor higher than any
+        accepted version gets the newer signature; (3) an older major or an unlisted version of the current
+        major gets the history signature. ``mode="before"`` so a blank (``None``) or non-string value gets
+        the version message, not pydantic's generic string type error.
         """
+        expected = cls.SCHEMA_VERSION
+        doc_type = cls._doc_type_name()
         if isinstance(value, _AbsentVersion):
             if value.frontmatter_empty:
-                raise ValueError(version_no_frontmatter_message(cls.SCHEMA_VERSION))
-            raise ValueError(version_missing_message(cls.SCHEMA_VERSION))
-        if not (isinstance(value, str) and value == cls.SCHEMA_VERSION):
-            raise ValueError(version_mismatch_message(cls.SCHEMA_VERSION, value))
+                raise ValueError(version_no_frontmatter_message(expected, doc_type))
+            raise ValueError(version_missing_message(expected, doc_type))
+        try:
+            found = parse_schema_version(value)  # type: ignore[arg-type]
+        except ValueError:
+            raise ValueError(version_history_message(expected, doc_type, value)) from None
+        accepted = cls.accepted_versions()
+        newest = parse_schema_version(accepted[0])
+        if found > newest:
+            raise ValueError(version_newer_message(expected, value))
+        if value not in accepted:
+            raise ValueError(version_history_message(expected, doc_type, value))
         return value
 
     @field_validator("status", mode="before")

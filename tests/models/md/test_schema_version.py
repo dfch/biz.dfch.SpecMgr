@@ -1,19 +1,26 @@
 # SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""Per-type frontmatter schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919): ACC-001 and ACC-006.
+"""Per-type frontmatter schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amended by
+DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, feat-326).
 
-- ACC-001: ``schema_version_from_token`` derives ``N.0.0`` from a ``vN`` token and rejects every malformed token
-  (tested directly, not by reloading a module); each of the 15 ``<Type>Frontmatter`` classes exposes the value
-  derived from its own ``SCHEMA_COMMENT_VERSION`` as ``SCHEMA_VERSION`` (uc and qa ``2.0.0``, all others ``1.0.0``),
-  and its ``version`` default equals it.
-- ACC-006: no module in ``src/`` or ``tests/`` references the removed ``CURRENT_SCHEMA_VERSION``,
-  ``SCHEMA_MAJOR_VERSION`` or ``validate_schema_version``, and no create tool, ``adopt_svg`` or
-  ``svg/tools/_content.py`` passes a ``version`` keyword (AST checks). A plain ``git grep`` for the removed names
-  also hits the prose of the frozen parse-perf corpus document ``tests/fixtures/parse-perf/feat-m-1.mdtxt``
-  (pinned by DEC 3c744957-494c-4afe-8490-f28c867357d7); that is expected, since ACC-006 is about modules only.
-- The generated frontmatter JSON Schema carries ``version`` as ``default`` and ``const`` and lists it in
-  ``required`` without dropping an existing entry (svg keeps ``id``).
+- feat-326 REQ-012: ``checked_schema_version`` (the replacement of feat-307's ``schema_version_from_token``) accepts
+  an explicit ``<major>.<minor>.0`` version whose major is the major of the ``vN`` token and rejects every malformed
+  token, malformed version and major mismatch (tested directly, and at class definition, where a mismatch fails at
+  import); each of the 15 ``<Type>Frontmatter`` classes declares ``SCHEMA_VERSION`` (uc and qa ``2.0.0``, all
+  others ``1.0.0``), names its schema history, and its ``version`` default equals it.
+- ACC-010 (model side), with a test-only frontmatter class whose history lists two minors of one major: both
+  versions parse; a constant that is not the newest entry of its major fails when the history is loaded; the
+  schema ``enum`` equals the history versions of the current major (for uc/qa without ``1.0.0``).
+- ACC-011 (model side): the REQ-013 order and signatures, the compound cases included.
+- feat-307 ACC-006: no module in ``src/`` or ``tests/`` references the removed ``CURRENT_SCHEMA_VERSION``,
+  ``SCHEMA_MAJOR_VERSION``, ``validate_schema_version`` or ``schema_version_from_token``, and no create tool,
+  ``adopt_svg`` or ``svg/tools/_content.py`` passes a ``version`` keyword (AST checks). A plain ``git grep`` for the
+  removed names also hits the prose of the frozen parse-perf corpus document
+  ``tests/fixtures/parse-perf/feat-m-1.mdtxt`` (pinned by DEC 3c744957-494c-4afe-8490-f28c867357d7); that is
+  expected, since ACC-006 is about modules only.
+- The generated frontmatter JSON Schema carries ``version`` as ``default`` and ``enum`` (no ``const``) and lists it
+  in ``required`` without dropping an existing entry (svg keeps ``id``).
 """
 
 from __future__ import annotations
@@ -22,11 +29,22 @@ import ast
 import importlib
 import unittest
 from pathlib import Path
+from typing import ClassVar, Literal
 
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
 from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
-from biz.dfch.specmgr.models.md import MarkdownFrontmatter, schema_version_from_token
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter, checked_schema_version
+from biz.dfch.specmgr.models.md._util import (
+    VERSION_HISTORY_SIGNATURE,
+    VERSION_NEWER_SIGNATURE,
+    version_history_message,
+    version_missing_message,
+    version_newer_message,
+    version_no_frontmatter_message,
+)
+
+from ._schema_history_fixtures import injected_history
 
 #: The repository root (this file lives at ``tests/models/md/test_schema_version.py``).
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -34,8 +52,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 #: The doc types whose model package is ``v2``; every other doc type is ``v1``.
 _V2_TYPES = frozenset({"uc", "qa"})
 
-#: The names removed by feat-307 (REQ-006).
-_REMOVED_NAMES = frozenset({"CURRENT_SCHEMA_VERSION", "SCHEMA_MAJOR_VERSION", "validate_schema_version"})
+#: The names removed by feat-307 (REQ-006) and feat-326 (REQ-012).
+_REMOVED_NAMES = frozenset(
+    {"CURRENT_SCHEMA_VERSION", "SCHEMA_MAJOR_VERSION", "validate_schema_version", "schema_version_from_token"}
+)
+
+#: The read context ``parse_frontmatter`` passes.
+_READ = {"read": True}
 
 
 def _models(doc_type: str):
@@ -50,33 +73,79 @@ def _frontmatter_cls(doc_type: str) -> type[MarkdownFrontmatter]:
     return result
 
 
-class TestSchemaVersionFromToken(unittest.TestCase):
-    """ACC-001: the token helper, tested directly."""
+class _TwoMinorFrontmatter(MarkdownFrontmatter):
+    """A test-only frontmatter whose history lists two minors of major 3 (and an older major)."""
 
-    def test_valid_tokens_give_n_0_0(self) -> None:
-        for token, expected in (("v1", "1.0.0"), ("v2", "2.0.0"), ("v10", "10.0.0")):
-            with self.subTest(token=token):
-                self.assertEqual(schema_version_from_token(token), expected)
+    type: Literal["tst"] = "tst"  # type: ignore[assignment]
+    SCHEMA_VERSION: ClassVar[str] = checked_schema_version("3.2.0", "v3")
+    SCHEMA_HISTORY_FILE: ClassVar[tuple[str, str] | None] = ("unused", "unused")
+    version: str = Field(default=SCHEMA_VERSION)
+    schema_history = injected_history("3.2.0", "3.0.0", "2.0.0")
+
+
+class _DriftedFrontmatter(MarkdownFrontmatter):
+    """A test-only frontmatter whose constant is not the newest history entry of its major."""
+
+    type: Literal["tst"] = "tst"  # type: ignore[assignment]
+    SCHEMA_VERSION: ClassVar[str] = checked_schema_version("3.0.0", "v3")
+    SCHEMA_HISTORY_FILE: ClassVar[tuple[str, str] | None] = ("unused", "unused")
+    version: str = Field(default=SCHEMA_VERSION)
+    schema_history = injected_history("3.2.0", "3.0.0")
+
+
+class TestCheckedSchemaVersion(unittest.TestCase):
+    """REQ-012: the explicit constant and its import-time check against the token."""
+
+    def test_valid_pairs_return_the_version(self) -> None:
+        for version, token in (("1.0.0", "v1"), ("1.1.0", "v1"), ("2.0.0", "v2"), ("2.13.0", "v2"), ("10.0.0", "v10")):
+            with self.subTest(version=version, token=token):
+                self.assertEqual(checked_schema_version(version, token), version)
 
     def test_malformed_tokens_raise_value_error(self) -> None:
-        for token in ("", "1", "v", "v0", "v00", "v01", "v1.0", "V2", "v-1", " v1", "v1 ", "v١"):
+        for token in ("", "1", "v", "v0", "v00", "v01", "v1.0", "V2", "v-1", " v1", "v1 ", "v\u0661"):
             with self.subTest(token=token), self.assertRaises(ValueError):
-                schema_version_from_token(token)
+                checked_schema_version("1.0.0", token)
+
+    def test_malformed_versions_raise_value_error(self) -> None:
+        for version in ("1", "1.0", "1.0.1", "1.01.0", "01.0.0", "v1.0.0", " 1.0.0", "1.0.0 ", "1.0.0.0", ""):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                checked_schema_version(version, "v1")
+
+    def test_major_mismatch_raises_value_error(self) -> None:
+        for version, token in (("2.0.0", "v1"), ("1.1.0", "v2"), ("0.1.0", "v1")):
+            with self.subTest(version=version, token=token), self.assertRaises(ValueError):
+                checked_schema_version(version, token)
+
+    def test_major_token_mismatch_fails_at_class_definition(self) -> None:
+        """ACC-010: a major/token mismatch fails at import (class definition), not on the first read."""
+        with self.assertRaises(ValueError):
+
+            class _Mismatch(MarkdownFrontmatter):  # pylint: disable=unused-variable
+                SCHEMA_VERSION: ClassVar[str] = checked_schema_version("2.1.0", "v1")
 
 
 class TestPerTypeSchemaVersion(unittest.TestCase):
-    """ACC-001: every doc type's ``SCHEMA_VERSION`` and ``version`` default."""
+    """REQ-012: every doc type's ``SCHEMA_VERSION``, history file and ``version`` default."""
 
     def test_the_fifteen_doc_types_are_covered(self) -> None:
         self.assertEqual(len(WHOLE_BODY_DOMAINS), 15)
 
-    def test_schema_version_is_derived_from_the_schema_comment_version(self) -> None:
+    def test_schema_version_has_the_major_of_the_schema_comment_version(self) -> None:
         for doc_type in WHOLE_BODY_DOMAINS:
             with self.subTest(doc_type=doc_type):
                 cls = _frontmatter_cls(doc_type)
                 token = _models(doc_type).SCHEMA_COMMENT_VERSION
-                self.assertEqual(cls.SCHEMA_VERSION, schema_version_from_token(token))
+                self.assertEqual(checked_schema_version(cls.SCHEMA_VERSION, token), cls.SCHEMA_VERSION)
                 self.assertEqual(cls.SCHEMA_VERSION, "2.0.0" if doc_type in _V2_TYPES else "1.0.0")
+
+    def test_every_type_names_its_packaged_history(self) -> None:
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                cls = _frontmatter_cls(doc_type)
+                self.assertEqual(
+                    cls.SCHEMA_HISTORY_FILE, (f"biz.dfch.specmgr.{doc_type}", f"{doc_type}_schema_history.md")
+                )
+                self.assertEqual(cls.accepted_versions(), (cls.SCHEMA_VERSION,))
 
     def test_version_default_equals_schema_version(self) -> None:
         for doc_type in WHOLE_BODY_DOMAINS:
@@ -86,25 +155,149 @@ class TestPerTypeSchemaVersion(unittest.TestCase):
                 kwargs = {"id": "0f3a9c1e-5b7d-4e2a-9c41-7d1e2f3a4b5c"} if doc_type == "svg" else {}
                 self.assertEqual(cls(**kwargs).version, cls.SCHEMA_VERSION)
 
-    def test_only_the_exact_schema_version_is_accepted(self) -> None:
+    def test_only_the_listed_versions_are_accepted(self) -> None:
         for doc_type in WHOLE_BODY_DOMAINS:
             cls = _frontmatter_cls(doc_type)
             kwargs = {"id": "0f3a9c1e-5b7d-4e2a-9c41-7d1e2f3a4b5c"} if doc_type == "svg" else {}
-            other_major = "1.0.0" if doc_type in _V2_TYPES else "2.0.0"
-            for value in (other_major, "1.0.1", "2.0.1", "1.4.2", "", None, 2, " 1.0.0"):
+            self.assertEqual(cls.model_validate({**kwargs, "version": cls.SCHEMA_VERSION}).version, cls.SCHEMA_VERSION)
+            newer = "3.0.0" if doc_type in _V2_TYPES else "2.0.0"
+            older = "1.0.0" if doc_type in _V2_TYPES else "0.1.0"
+            minor = "2.1.0" if doc_type in _V2_TYPES else "1.1.0"
+            cases = {
+                newer: VERSION_NEWER_SIGNATURE,
+                minor: VERSION_NEWER_SIGNATURE,
+                older: VERSION_HISTORY_SIGNATURE,
+                "1.0.1": VERSION_HISTORY_SIGNATURE,
+                "": VERSION_HISTORY_SIGNATURE,
+                None: VERSION_HISTORY_SIGNATURE,
+                2: VERSION_HISTORY_SIGNATURE,
+                " 1.0.0": VERSION_HISTORY_SIGNATURE,
+            }
+            for value, signature in cases.items():
                 with self.subTest(doc_type=doc_type, value=value), self.assertRaises(ValidationError) as caught:
                     cls.model_validate({**kwargs, "version": value})
-                self.assertIn(f"must be {cls.SCHEMA_VERSION!r}, the type's schema version", str(caught.exception))
+                (error,) = caught.exception.errors()
+                self.assertEqual(error["loc"], ("version",))
+                self.assertTrue(error["msg"].startswith(f"Value error, {signature}"), error["msg"])
 
-    def test_schema_publishes_default_const_and_required(self) -> None:
-        """ACC-007's model side: the frontmatter JSON Schema carries the value and keeps every required entry."""
+    def test_schema_publishes_default_enum_and_required(self) -> None:
+        """The model side of the JSON schema: ``default``, the history ``enum`` (no ``const``), ``required``."""
         for doc_type in WHOLE_BODY_DOMAINS:
             with self.subTest(doc_type=doc_type):
                 cls = _frontmatter_cls(doc_type)
                 schema = cls.model_json_schema()
                 self.assertEqual(schema["properties"]["version"]["default"], cls.SCHEMA_VERSION)
-                self.assertEqual(schema["properties"]["version"]["const"], cls.SCHEMA_VERSION)
+                self.assertEqual(schema["properties"]["version"]["enum"], [cls.SCHEMA_VERSION])
+                self.assertNotIn("const", schema["properties"]["version"])
                 self.assertEqual(schema["required"], ["id", "version"] if doc_type == "svg" else ["version"])
+                if doc_type in _V2_TYPES:
+                    self.assertNotIn("1.0.0", schema["properties"]["version"]["enum"])
+
+
+class TestTwoMinorHistory(unittest.TestCase):
+    """ACC-010 (model side) and ACC-011 (REQ-013 order and signatures) with a test-only frontmatter class."""
+
+    def _error(self, data: dict[str, object]) -> str:
+        with self.assertRaises(ValidationError) as caught:
+            _TwoMinorFrontmatter.model_validate(data, context=_READ)
+        (error,) = [error for error in caught.exception.errors() if error["loc"] == ("version",)]
+        result = error["msg"].removeprefix("Value error, ")
+        return result
+
+    def test_both_minors_parse(self) -> None:
+        for version in ("3.2.0", "3.0.0"):
+            with self.subTest(version=version):
+                self.assertEqual(
+                    _TwoMinorFrontmatter.model_validate({"version": version}, context=_READ).version, version
+                )
+
+    def test_accepted_versions_and_enum_are_the_history_versions_of_the_current_major(self) -> None:
+        self.assertEqual(_TwoMinorFrontmatter.accepted_versions(), ("3.2.0", "3.0.0"))
+        schema = _TwoMinorFrontmatter.model_json_schema()
+        self.assertEqual(schema["properties"]["version"]["enum"], ["3.2.0", "3.0.0"])
+        self.assertEqual(schema["properties"]["version"]["default"], "3.2.0")
+
+    def test_newer_minor_and_newer_major_get_the_newer_signature(self) -> None:
+        for value in ("3.3.0", "3.10.0", "4.0.0", "4.1.0", "10.0.0"):
+            with self.subTest(value=value):
+                self.assertEqual(self._error({"version": value}), version_newer_message("3.2.0", value))
+
+    def test_grammar_older_major_and_unlisted_versions_get_the_history_signature(self) -> None:
+        values: tuple[object, ...] = (
+            "3.1.0",  # unlisted minor of the current major
+            "2.0.0",  # older major (listed in the history, but not of the current major)
+            "1.0.0",  # older major, not listed
+            "0.9.0",
+            "3.2.1",  # patch level
+            "3.1.1",
+            "4.0.1",  # a newer major that breaks the grammar: step (1) decides
+            "3.2",
+            "3.02.0",
+            "v3.2.0",
+            "3.2.0 ",
+            3.2,  # a YAML float
+            "",
+            "   ",
+            None,
+            3,
+        )
+        for value in values:
+            with self.subTest(value=value):
+                self.assertEqual(self._error({"version": value}), version_history_message("3.2.0", "tst", value))
+
+    def test_missing_key_and_missing_frontmatter_get_the_history_signature(self) -> None:
+        self.assertEqual(self._error({"status": "draft"}), version_missing_message("3.2.0", "tst"))
+        self.assertEqual(self._error({}), version_no_frontmatter_message("3.2.0", "tst"))
+
+    def test_every_message_starts_with_its_signature_and_names_the_uri(self) -> None:
+        self.assertTrue(version_newer_message("3.2.0", "4.0.0").startswith(VERSION_NEWER_SIGNATURE))
+        for message in (
+            version_history_message("3.2.0", "tst", "x"),
+            version_missing_message("3.2.0", "tst"),
+            version_no_frontmatter_message("3.2.0", "tst"),
+        ):
+            self.assertTrue(message.startswith(VERSION_HISTORY_SIGNATURE), message)
+            self.assertIn("specmgr://schema-history/tst", message)
+
+    def test_a_constant_that_is_not_the_newest_entry_fails_when_the_history_is_loaded(self) -> None:
+        with self.assertRaises(RuntimeError) as caught:
+            _DriftedFrontmatter.model_validate({"version": "3.0.0"}, context=_READ)
+        self.assertIn("not the newest schema history entry", str(caught.exception))
+        with self.assertRaises(RuntimeError):
+            _DriftedFrontmatter.model_json_schema()
+
+
+class TestFrozenTexts(unittest.TestCase):
+    """The texts frozen by DEC e8e4dfc1 and the REQ-013 budget of 150 characters (signature, fix, short value)."""
+
+    def test_frozen_texts(self) -> None:
+        self.assertEqual(
+            version_newer_message("1.0.0", "1.1.0"),
+            "written with a newer schema version: upgrade SpecMgr, edit nothing; if raised by hand, ask the user, "
+            "then set this line to '1.0.0'. Found '1.1.0'",
+        )
+        self.assertEqual(
+            version_history_message("1.0.0", "sysrs", "1.0.1"),
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/sysrs; set only this "
+            "line, validate, convert if invalid. Found '1.0.1'",
+        )
+        self.assertEqual(
+            version_missing_message("1.0.0", "sysrs"),
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/sysrs; add only this "
+            "line, validate, convert if invalid. Found no version key",
+        )
+        self.assertEqual(
+            version_no_frontmatter_message("1.0.0", "sysrs"),
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/sysrs; add a '---' "
+            "block with version on top, validate, convert if invalid. Found no frontmatter",
+        )
+
+    def test_budget_of_a_short_value(self) -> None:
+        self.assertEqual(len(version_newer_message("1.0.0", "1.1.0")), 145)
+        self.assertEqual(len(version_history_message("1.0.0", "sysrs", "1.0.1")), 150)
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                self.assertLessEqual(len(version_history_message("2.0.0", doc_type, "1.0.1")), 150)
 
 
 class TestRemovedNamesAndExplicitVersion(unittest.TestCase):

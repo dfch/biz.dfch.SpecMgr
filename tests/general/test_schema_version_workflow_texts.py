@@ -30,6 +30,7 @@ from biz.dfch.specmgr.general.models import ParseFailureResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools.validate import validate
+from biz.dfch.specmgr.models.md._util import version_history_message, version_missing_message
 from biz.dfch.specmgr.server import mcp
 
 from ..svg.models.v1._fixtures import PLAIN_BODY, document, frontmatter_text
@@ -562,8 +563,8 @@ class TestSvgVersionSignatureOnRealErrors(unittest.TestCase):
 
     def test_wrong_and_missing_version_match_the_version_signature(self) -> None:
         cases = {
-            "wrong": (frontmatter_text(version="1.0.1"), "must be '1.0.0', the type's schema version"),
-            "missing": (frontmatter_text(version=None), "version is mandatory"),
+            "wrong": (frontmatter_text(version="1.0.1"), version_history_message("1.0.0", "svg", "1.0.1")),
+            "missing": (frontmatter_text(version=None), version_missing_message("1.0.0", "svg")),
         }
         for name, (frontmatter, text) in cases.items():
             with self.subTest(case=name):

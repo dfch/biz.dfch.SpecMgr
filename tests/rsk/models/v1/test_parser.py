@@ -166,7 +166,8 @@ class TestParseRsk(unittest.TestCase):
             parse_rsk(text)
 
         self.assertIn(
-            "frontmatter is missing or empty: add a '---' delimited frontmatter block holding version: '1.0.0'",
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/rsk; add a '---' block "
+            "with version on top, validate, convert if invalid. Found no frontmatter",
             str(caught.exception),
         )
 

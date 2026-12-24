@@ -1,11 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""The strict ``version`` read check on every channel (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919).
+"""The ``version`` read check on every channel (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amended by
+DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, feat-326).
 
-- ACC-002: for each of the 15 doc types, on the EN path and on a language variant path (``de``; ``feat`` is always
-  English), a stored document whose frontmatter ``version`` is wrong (``1.0.1``; the other major), blank, the
-  YAML integer ``2`` or missing gives ``valid=False`` from ``validate(full=True)`` (EN), a ``ValidateResult`` from
+- feat-326 ACC-011: the two frozen signatures (REQ-013) on every channel: a newer minor and a newer major give the
+  newer signature; a revision-style value (``1.0.1``), an older major, a malformed value (``1.1``), a blank, the
+  YAML integer ``2`` and a missing key give the history signature. Signature and fix appear verbatim on
+  ``get_<type>``/``list_<type>`` and, in the worst case (``sysrs``, a three-digit line number), within 300
+  characters on ``validate(full=True)``/``parse_sysrs``. ``create_<type>`` builds the frontmatter itself and never
+  reads a stored ``version``, so no version error reaches its capped channel.
+- ACC-002 (feat-307): for each of the 15 doc types, on the EN path and on a language variant path (``de``; ``feat``
+  is always English), a stored document whose frontmatter ``version`` is one of the cases above gives ``valid=False`` from ``validate(full=True)`` (EN), a ``ValidateResult`` from
   ``parse_<type>``, a ``ParseFailureResult`` from ``get_<type>`` and from ``update``/``edit``/``set_status``/
   ``set_classification`` (nothing written), exit 1 from ``specmgr lint``, a failed row counted in ``error_count``
   from ``list_<type>`` (byte-identical to the ``get_<type>`` error; for ``feat`` the tier-1 row of the dirty stage),
@@ -14,7 +20,7 @@
   Each domain's ``_stringify_metadata`` turns the YAML integer ``2`` into the string ``'2'`` before validation, so
   on read it is a wrong string value; the validator's own non-string branch is pinned by the model tests
   (``tests/models/md/test_frontmatter.py``), not end to end here.
-- ACC-003: the error message parts, the 300-character cap of ``validate(full=True)``/``parse_sysrs`` (the worst of
+- ACC-003 (feat-307): the error message parts, the 300-character cap of ``validate(full=True)``/``parse_sysrs`` (the worst of
   the 15 types) for a 5-, 10- and 200-character found value and one with a line break, the uncapped message of
   ``get_sysrs``/``update``/``set_classification``, the complete missing-key message on every channel, and the path in
   every result that knows it (``ParseFailureResult.path``; ``ValidateResult`` has no path field, so the
@@ -53,8 +59,11 @@ from biz.dfch.specmgr.general.tools.set_status import set_status
 from biz.dfch.specmgr.general.tools.update import update
 from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.models.md._util import (
-    version_mismatch_message,
+    VERSION_HISTORY_SIGNATURE,
+    VERSION_NEWER_SIGNATURE,
+    version_history_message,
     version_missing_message,
+    version_newer_message,
     version_no_frontmatter_message,
 )
 from biz.dfch.specmgr.req.tools.create_req import create_req
@@ -76,10 +85,20 @@ _VARIANT = "de"
 #: The expected ``version`` of the ``sysrs`` documents of the ACC-003 and missing-frontmatter tests.
 _SYSRS_EXPECTED = SysrsFrontmatter.SCHEMA_VERSION
 
-#: The text a value-case validator message carries up to (and including) ``Found ``.
-_MISMATCH_PREFIX = (
-    "must be {expected!r}, the type's schema version, not a doc revision; fix only this line by hand. Found "
+#: The text a history-signature value message carries up to (and including) ``Found ``.
+_HISTORY_PREFIX = (
+    "not a version in the schema history: expected {expected!r}, specmgr://schema-history/{doc_type}; "
+    "set only this line, validate, convert if invalid. Found "
 )
+
+#: The text a newer-signature message carries up to (and including) ``Found ``.
+_NEWER_PREFIX = (
+    "written with a newer schema version: upgrade SpecMgr, edit nothing; if raised by hand, ask the user, "
+    "then set this line to {expected!r}. Found "
+)
+
+#: The cases whose message carries the newer signature; every other case carries the history signature.
+_NEWER_CASES = frozenset({"newer-minor", "newer-major"})
 
 _VERSION_LINE = re.compile(r"^version:[^\n]*\n", re.M)
 
@@ -92,10 +111,13 @@ def _expected(doc_type: str) -> str:
 
 def _cases(doc_type: str) -> list[tuple[str, str | None]]:
     """``(case, replacement version line)``; ``None`` removes the line (the missing-key case)."""
-    other_major = "1.0.0" if doc_type in _V2_TYPES else "2.0.0"
+    major = 2 if doc_type in _V2_TYPES else 1
     result = [
         ("wrong", "version: 1.0.1\n"),
-        ("other-major", f"version: {other_major}\n"),
+        ("newer-minor", f"version: {major}.1.0\n"),
+        ("newer-major", f"version: {major + 1}.0.0\n"),
+        ("older-major", f"version: {major - 1}.0.0\n"),
+        ("malformed", "version: 1.1\n"),
         ("blank", "version:\n"),
         ("non-string", "version: 2\n"),
         ("missing", None),
@@ -190,9 +212,13 @@ class TestVersionReadCheckOnEveryChannel(_TempRootsTestCase):
 
     def _assert_version_error(self, doc_type: str, case: str, message: str) -> None:
         if case == "missing":
-            self.assertIn(version_missing_message(_expected(doc_type)), message)
+            self.assertIn(version_missing_message(_expected(doc_type), doc_type), message)
+        elif case in _NEWER_CASES:
+            self.assertIn(_NEWER_PREFIX.format(expected=_expected(doc_type)), message)
+            self.assertNotIn(VERSION_HISTORY_SIGNATURE, message)
         else:
-            self.assertIn(_MISMATCH_PREFIX.format(expected=_expected(doc_type)), message)
+            self.assertIn(_HISTORY_PREFIX.format(expected=_expected(doc_type), doc_type=doc_type), message)
+            self.assertNotIn(VERSION_NEWER_SIGNATURE, message)
 
     def _check(self, doc_type: str, language: str, case: str, line: str | None) -> None:
         doc_id = self._seed(doc_type)
@@ -291,14 +317,17 @@ for _doc_type in WHOLE_BODY_DOMAINS:
 class TestVersionMessageUnderTheCap(_TempRootsTestCase):
     """ACC-003 on ``sysrs``, the type with the longest overhead in front of the validator text."""
 
-    def _text(self, line: str | None) -> str:
+    def _text(self, line: str | None, pad: bool = False) -> str:
+        """The packaged example with ``line`` as its version line; ``pad`` puts the line at document line 100+."""
         example = read_packaged_text("sysrs", "example")
         result = _VERSION_LINE.sub(lambda _match: line or "", example, count=1)
+        if pad:
+            result = result.replace("---\n", "---\n" + "".join(f"# padding {index}\n" for index in range(100)), 1)
         return result
 
-    def _capped_messages(self, line: str | None) -> list[str]:
+    def _capped_messages(self, line: str | None, pad: bool = False) -> list[str]:
         """The ``validate(full=True)`` and ``parse_sysrs`` messages for a stored text with ``line``."""
-        text = self._text(line)
+        text = self._text(line, pad)
         validated = validate(type="sysrs", content=text, full=True)
         path = self.docs_root / "x.md"
         path.write_text(text, encoding="utf-8")
@@ -310,7 +339,7 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
             if line is not None:
                 self.assertIn("frontmatter block, field 'version' (document line", message)
             else:
-                self.assertIn("frontmatter block, field 'version': Value error, version is mandatory", message)
+                self.assertIn(f"frontmatter block, field 'version': Value error, {VERSION_HISTORY_SIGNATURE}", message)
         return result
 
     def test_validate_result_has_no_path_field(self) -> None:
@@ -319,16 +348,36 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
         self.assertEqual(set(ValidateResult.model_fields), {"valid", "errors"})
 
     def test_short_found_values_survive_the_cap_in_full(self) -> None:
-        for found in ("1.0.1", "1.0.12345x"):
-            with self.subTest(found=found):
-                for message in self._capped_messages(f"version: '{found}'\n"):
-                    self.assertIn(version_mismatch_message(_SYSRS_EXPECTED, found), message)
+        """REQ-013 worst case: ``sysrs`` with a three-digit line number keeps signature, fix and a short value."""
+        for pad in (False, True):
+            for found in ("1.0.1", "1.0.12345x", "1.1", "0.0.0"):
+                with self.subTest(found=found, pad=pad):
+                    for message in self._capped_messages(f"version: '{found}'\n", pad):
+                        self.assertIn(version_history_message(_SYSRS_EXPECTED, "sysrs", found), message)
+                        if pad:
+                            self.assertIn("(document line 1", message)
+            for found in ("1.1.0", "2.0.0", "10.20.0"):
+                with self.subTest(found=found, pad=pad):
+                    for message in self._capped_messages(f"version: '{found}'\n", pad):
+                        self.assertIn(version_newer_message(_SYSRS_EXPECTED, found), message)
+
+    def test_worst_case_wrapping_is_measured(self) -> None:
+        """The wrapping in front of the validator text is at most 144 characters (``parse_sysrs``, three-digit
+        line), so a 150-character text ends at 294 (DEC e8e4dfc1 budget)."""
+        validated, parsed = self._capped_messages("version: '1.0.1'\n", pad=True)
+        offsets = [message.index(VERSION_HISTORY_SIGNATURE) for message in (validated, parsed)]
+        self.assertEqual(offsets, [141, 144])
+        for message in (validated, parsed):
+            end = message.index(VERSION_HISTORY_SIGNATURE) + len(
+                version_history_message(_SYSRS_EXPECTED, "sysrs", "1.0.1")
+            )
+            self.assertLessEqual(end, 300)
 
     def test_long_and_multiline_found_values_keep_the_expected_value_and_fix(self) -> None:
         for line in (f"version: '{'x' * 200}'\n", 'version: "1.0\\n1"\n'):
             with self.subTest(line=line[:20]):
                 for message in self._capped_messages(line):
-                    self.assertIn(_MISMATCH_PREFIX.format(expected=_SYSRS_EXPECTED), message)
+                    self.assertIn(_HISTORY_PREFIX.format(expected=_SYSRS_EXPECTED, doc_type="sysrs"), message)
                     self.assertIn("sysrs", message)
                     if "1.0" in line:
                         # The found value stays on one line: the escaped ``!r`` form, a literal backslash-n.
@@ -338,15 +387,17 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
     def test_missing_key_message_is_complete_under_the_cap(self) -> None:
         for message in self._capped_messages(None):
             self.assertIn(
-                f"sysrs frontmatter block, field 'version': Value error, {version_missing_message(_SYSRS_EXPECTED)}",
+                "sysrs frontmatter block, field 'version': Value error, "
+                f"{version_missing_message(_SYSRS_EXPECTED, 'sysrs')}",
                 message,
             )
 
     def test_uncapped_channels_carry_the_full_message_and_the_path(self) -> None:
         cases = {
-            "long": (f"version: '{'x' * 200}'\n", version_mismatch_message(_SYSRS_EXPECTED, "x" * 200)),
-            "line break": ('version: "1.0\\n1"\n', version_mismatch_message(_SYSRS_EXPECTED, "1.0\n1")),
-            "missing": (None, version_missing_message(_SYSRS_EXPECTED)),
+            "long": (f"version: '{'x' * 200}'\n", version_history_message(_SYSRS_EXPECTED, "sysrs", "x" * 200)),
+            "line break": ('version: "1.0\\n1"\n', version_history_message(_SYSRS_EXPECTED, "sysrs", "1.0\n1")),
+            "newer": ("version: '1.1.0'\n", version_newer_message(_SYSRS_EXPECTED, "1.1.0")),
+            "missing": (None, version_missing_message(_SYSRS_EXPECTED, "sysrs")),
         }
         for name, (line, full) in cases.items():
             with self.subTest(case=name):
@@ -386,7 +437,7 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
         got = get_req(created.id)
         self.assertIsInstance(got, ParseFailureResult)
         self.assertIn("2 validation errors for ReqFrontmatter", got.error)
-        self.assertIn("req frontmatter block, field 'version': Value error, version is mandatory", got.error)
+        self.assertIn(f"req frontmatter block, field 'version': Value error, {VERSION_HISTORY_SIGNATURE}", got.error)
         self.assertIn("req frontmatter block, field 'status' (document line", got.error)
 
         parsed = _tool("req", "parse")(str(path))
@@ -403,7 +454,7 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
         # A body line that starts with `version:` must not be reported as the line of the missing key. It sits on
         # document line 3, after the H1 and before any thematic break, where the scan before the G1 fix looked.
         path.write_text(f"{heading}\n\nversion: not the frontmatter\n{rest}", encoding="utf-8")
-        expected = version_no_frontmatter_message(_SYSRS_EXPECTED)
+        expected = version_no_frontmatter_message(_SYSRS_EXPECTED, "sysrs")
 
         parsed = parse_sysrs(str(path))
         self.assertIsInstance(parsed, ValidateResult)
@@ -417,7 +468,7 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
 
         lint = CliRunner().invoke(app, ["lint", "--type", "sysrs", str(path)])
         self.assertEqual(lint.exit_code, 1, lint.output)
-        self.assertIn("frontmatter is missing or empty", lint.output)
+        self.assertIn("Found no frontmatter", lint.output)
 
 
 if __name__ == "__main__":

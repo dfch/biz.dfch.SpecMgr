@@ -234,7 +234,7 @@
       "type": "object"
     },
     "RskFrontmatter": {
-      "description": "Risk frontmatter: `MarkdownFrontmatter` narrowed for the ``rsk`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"rsk\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"rsk\"] = \"rsk\"``, so a document\n    omitting ``type`` entirely still parses as a risk document.\nstatus:\n    One of ``\"open\"``, ``\"mitigating\"``, ``\"accepted\"``, ``\"occurred\"``,\n    ``\"closed\"``, ``\"dropped\"``. Narrows the base's free-form ``str``\n    field to this closed six-value set; absent/blank defaults to\n    ``\"open\"`` (``_default_blank_status_to_open`` below, which runs\n    before the base's ``_default_blank_status_to_draft``).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Risk frontmatter: `MarkdownFrontmatter` narrowed for the ``rsk`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"rsk\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"rsk\"] = \"rsk\"``, so a document\n    omitting ``type`` entirely still parses as a risk document.\nstatus:\n    One of ``\"open\"``, ``\"mitigating\"``, ``\"accepted\"``, ``\"occurred\"``,\n    ``\"closed\"``, ``\"dropped\"``. Narrows the base's free-form ``str``\n    field to this closed six-value set; absent/blank defaults to\n    ``\"open\"`` (``_default_blank_status_to_open`` below, which runs\n    before the base's ``_default_blank_status_to_draft``).\nversion:\n    The schema version of this doc type, not a revision of the document. On read it must be one of\n    the versions the type's schema history (``specmgr://schema-history/rsk``) lists for the current\n    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes\n    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -306,8 +306,10 @@
           "title": "Updated"
         },
         "version": {
-          "const": "1.0.0",
           "default": "1.0.0",
+          "enum": [
+            "1.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }

@@ -88,7 +88,7 @@ class TestUcFrontmatter(unittest.TestCase):
         self.assertEqual(frontmatter.version, "2.0.0")
 
     def test_version_rejects_every_value_but_the_schema_version(self) -> None:
-        """The version must be exactly "2.0.0"; the former shared "1.0.0" and a hand-changed minor/patch fail."""
+        """Only "2.0.0" is in the schema history; the former shared "1.0.0" and a hand-changed minor/patch fail."""
         self.assertEqual(UcFrontmatter(version="2.0.0").version, "2.0.0")
         for value in ("1.0.0", "1.4.2", "2.0.1", "2.4.2", "3.0.0"):
             with self.subTest(value=value), self.assertRaises(ValidationError):

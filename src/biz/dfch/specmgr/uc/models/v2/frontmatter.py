@@ -25,7 +25,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field, field_validator
 
-from biz.dfch.specmgr.models.md import MarkdownFrontmatter, schema_version_from_token
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter, checked_schema_version
 from biz.dfch.specmgr.models.md.frontmatter import DEFAULT_STATUS
 
 from ._util import SCHEMA_COMMENT_VERSION
@@ -103,13 +103,20 @@ class UcFrontmatter(MarkdownFrontmatter):
 
     type: Literal["uc"] = "uc"
 
-    #: The schema version of this doc type, derived from its ``SCHEMA_COMMENT_VERSION`` (feat-307,
-    #: DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919). ``version`` must be exactly this value on read.
-    SCHEMA_VERSION: ClassVar[str] = schema_version_from_token(SCHEMA_COMMENT_VERSION)
+    #: The current schema version of this doc type, declared explicitly; its major is checked against
+    #: ``SCHEMA_COMMENT_VERSION`` at import, and it must be the newest entry of its major in the schema
+    #: history (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2). ``version`` must be a version
+    #: the history lists for this major.
+    SCHEMA_VERSION: ClassVar[str] = checked_schema_version("2.0.0", SCHEMA_COMMENT_VERSION)
+
+    #: The packaged schema history of this doc type (``<package>/data/<file name>``), loaded lazily on the
+    #: first validation; it lists the accepted versions (feat-326 REQ-012/REQ-015).
+    SCHEMA_HISTORY_FILE: ClassVar[tuple[str, str] | None] = ("biz.dfch.specmgr.uc", "uc_schema_history.md")
 
     # Redeclared so the default is this type's own SCHEMA_VERSION (a ClassVar on a subclass does not
-    # change the base field's default) and the generated JSON Schema carries it as `const`.
-    version: str = Field(default=SCHEMA_VERSION, json_schema_extra={"const": SCHEMA_VERSION})
+    # change the base field's default); the generated JSON Schema lists the accepted versions as `enum`
+    # (added by `MarkdownFrontmatter`'s model-level `json_schema_extra`).
+    version: str = Field(default=SCHEMA_VERSION)
 
     # feat-189 Phase 120 (C13): redeclare the inherited `status` field (the
     # only way to attach `json_schema_extra` to it) so the generated JSON

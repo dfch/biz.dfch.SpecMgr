@@ -59,7 +59,8 @@ _YAML_SIGNATURE = '`in "the frontmatter block"`'
 _OTHER_FIELD = re.compile(r"frontmatter block, field '(?!version')\w+'")
 _VERSION_FIELD = re.compile(r"frontmatter block, field 'version'")
 _YAML_ERROR = 'in "the frontmatter block"'
-_MISSING_OR_EMPTY = "version is mandatory and the frontmatter is missing or empty"
+#: feat-326 (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2) froze the new ``version`` texts; the missing-or-empty one ends with this found value.
+_MISSING_OR_EMPTY = "Found no frontmatter"
 
 #: ``validate(full=True)`` raises a ``ValueError`` with this wording for a text without a usable frontmatter block
 #: (Phase 140); ``_validate_message`` returns the raised text after this prefix.

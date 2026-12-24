@@ -63,7 +63,7 @@
       "type": "object"
     },
     "DecFrontmatter": {
-      "description": "Decision (DEC) frontmatter: `MarkdownFrontmatter` narrowed for the ``dec`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"dec\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"dec\"] = \"dec\"``, so a document\n    omitting ``type`` entirely still parses as a decision document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"rejected\"``,\n    ``\"superseded\"``, ``\"deprecated\"``. Narrows the base's free-form\n    ``str = \"draft\"`` default to this closed six-value set. Blank/absent\n    still defaults to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Decision (DEC) frontmatter: `MarkdownFrontmatter` narrowed for the ``dec`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"dec\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"dec\"] = \"dec\"``, so a document\n    omitting ``type`` entirely still parses as a decision document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"rejected\"``,\n    ``\"superseded\"``, ``\"deprecated\"``. Narrows the base's free-form\n    ``str = \"draft\"`` default to this closed six-value set. Blank/absent\n    still defaults to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The schema version of this doc type, not a revision of the document. On read it must be one of\n    the versions the type's schema history (``specmgr://schema-history/dec``) lists for the current\n    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes\n    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -135,8 +135,10 @@
           "title": "Updated"
         },
         "version": {
-          "const": "1.0.0",
           "default": "1.0.0",
+          "enum": [
+            "1.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }
