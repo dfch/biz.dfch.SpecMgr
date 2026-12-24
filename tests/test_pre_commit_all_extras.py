@@ -41,7 +41,10 @@ How the check reads a hook (feat-327):
   or after `run`.
 - Any `UV_NO_SYNC` or `UV_NO_PROJECT` text in a command hook is rejected (it
   skips the install the rule relies on), and so is any `UV_ISOLATED` text (it
-  runs uv in an isolated environment, outside the project's environment).
+  runs uv in an isolated environment, outside the project's environment). The
+  text is searched in the raw text and in every shell word (the split `entry`
+  plus `args`, and every split `-c` script), so a name that quotes split
+  (`UV_NO_""SYNC`, `UV_NO_SY"NC"`) is rejected too, with the same message.
 - The raw `uv`/`uvx` words of the text and the shell words that are `uv`/`uvx`
   (any position) must be equal in number, so a spelling the split does not
   see (`true&&uv`) and one the raw scan does not see (`u""v`) are rejected.
@@ -62,9 +65,17 @@ Known limits:
   (over-checking, harmless).
 - A `uv` argument such as `echo uv` or `pip install uv` (any position other
   than a uv option value) is read as a call, with an imprecise message.
+- A single `&` and a newline inside a `-c` script do not end a call: the
+  message of a call may quote the call after it, and after an unknown option
+  a later call is not reported until the first problem is fixed (the hook is
+  still rejected).
+- `--with=uv`, `-w=uv` and `--with-requirements=uv` are rejected by the count
+  (the raw scan sees `uv`, the split does not), although they may be correct;
+  `-w=uv` is also reported as an unknown option (as `-p=3.12` is).
 - Accepted risk: `--directory` and `--project` accept any value, and the
-  text `UV_PROJECT` is not rejected, although a value that points to another
-  project skips this project's extras.
+  texts `UV_PROJECT` and `UV_PROJECT_ENVIRONMENT` are not rejected, although a
+  value that points to another project or environment skips this project's
+  extras.
 - The allowlist is checked against uv 0.13.4, the version `uv.lock` pins; an
   option added to uv later is rejected as unknown until the allowlist names it.
 """
@@ -655,6 +666,62 @@ def _hook_uv_calls(hook: dict[str, Any]) -> tuple[_UvCall, ...]:
     return result
 
 
+def _shell_words(words: list[str]) -> list[str]:
+    """Return the shell words of a command line together with the words of every `bash`/`sh` `-c` script in it.
+
+    Args:
+        words: The shell words of one command line or script.
+
+    Returns:
+        Every word of `words`, followed (after each `-c` script word) by the split words of that script, recursively.
+
+    Raises:
+        ValueError: A `-c` script cannot be split into shell words.
+    """
+    assert isinstance(words, list), type(words)
+
+    result: list[str] = []
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if posixpath.basename(word) in _SHELLS:
+            options_end, has_script = _shell_options_end(words, index)
+            result.extend(words[index:options_end])
+            index = options_end
+            if has_script and index < len(words):
+                result.append(words[index])
+                result.extend(_shell_words(shlex.split(words[index])))
+                index += 1
+            continue
+        result.append(word)
+        index += 1
+    return result
+
+
+def _forbidden_text_haystacks(entry: str, args: list[str]) -> list[str]:
+    """Return the texts the forbidden names are searched in: the raw text and every shell word.
+
+    Args:
+        entry: A hook's `entry`.
+        args: A hook's `args`.
+
+    Returns:
+        The raw text, followed by the shell words of `entry` plus `args` and of every `-c` script in them; only
+        the raw text when the command line cannot be split (the split error is reported by the parse).
+    """
+    assert isinstance(entry, str), type(entry)
+    assert isinstance(args, list), type(args)
+
+    words: list[str]
+    try:
+        words = _shell_words(shlex.split(entry) + args)
+    except ValueError:
+        words = []
+
+    result: list[str] = [" ".join([entry, *args]), *words]
+    return result
+
+
 def _hook_violations(hook: dict[str, Any]) -> list[str]:
     """Return every way a hook breaks the uv rule.
 
@@ -670,8 +737,9 @@ def _hook_violations(hook: dict[str, Any]) -> list[str]:
         return result
 
     text = " ".join([entry, *args])
+    haystacks = _forbidden_text_haystacks(entry, args)
     for names, reason in _FORBIDDEN_TEXTS:
-        found = [name for name in names if name in text]
+        found = [name for name in names if any(name in haystack for haystack in haystacks)]
         if found:
             result.append(f"{', '.join(found)} in the command: {reason}; remove it")
 
@@ -728,14 +796,16 @@ def _without_all_extras(hook: dict[str, Any]) -> dict[str, Any]:
 
     `entry` is split into shell words (a `-c` script word too), the words equal to `--all-extras` are dropped
     and the rest is joined again with `shlex.join`, so a flag after a tab or given twice is removed and a longer
-    word such as `--all-extras-x` is kept. The joined `entry` may quote differently, but splits into the same
-    words.
+    word such as `--all-extras-x` is kept. The result is input for the check, not a runnable shell equivalent of
+    the hook: the joined `entry` splits into the same words, but `shlex.join` quotes operators such as `&&`, so a
+    shell would read them as arguments. A hook that is not a command hook (`pygrep`/`fail`) is returned as an
+    unchanged copy.
 
     Args:
         hook: A hook mapping.
 
     Returns:
-        The changed copy.
+        The changed copy, or an unchanged copy for a `pygrep`/`fail` hook.
 
     Raises:
         ValueError: `entry` or a `-c` script in it cannot be split into shell words.
@@ -743,6 +813,8 @@ def _without_all_extras(hook: dict[str, Any]) -> dict[str, Any]:
     entry, args = _hook_text(hook)
 
     result = copy.deepcopy(hook)
+    if not _is_command_hook(hook):
+        return result
     result["entry"] = shlex.join(_drop_all_extras_words(shlex.split(entry)))
     if args:
         result["args"] = [arg for arg in args if arg != _ALL_EXTRAS]
@@ -915,9 +987,25 @@ _HOOKS_REJECTED_WITH_MESSAGES: dict[str, tuple[dict[str, Any], list[str]]] = {
         {"entry": "bash -c 'uv run --bogus x ; uv run --frozen pytest'"},
         ["'uv run --bogus x': unknown uv option --bogus", "'uv run --frozen pytest': missing ['--all-extras']"],
     ),
+    "env-quote-hidden-uv-no-sync": (
+        {"entry": f'env UV_NO_""SYNC=1 {_CALL}'},
+        ["UV_NO_SYNC in the command: it skips the install the rule relies on; remove it"],
+    ),
+    "bash-c-export-quote-hidden-uv-no-sync": (
+        {"entry": f"bash -c 'export UV_NO_SY\"NC\"=1; {_CALL}'"},
+        ["UV_NO_SYNC in the command: it skips the install the rule relies on; remove it"],
+    ),
+    "env-quote-hidden-uv-isolated": (
+        {"entry": f"env UV_ISO''LATED=1 {_CALL}"},
+        [
+            "UV_ISOLATED in the command: it runs uv in an isolated environment, outside the project's environment; "
+            "remove it"
+        ],
+    ),
 }
 """Hooks the check must reject, each with the exact messages (the ACC-006 samples and the owner's additions;
-`python -m uv --version` moved here from the accepted samples when the `-m` exception was dropped)."""
+`python -m uv --version` moved here from the accepted samples when the `-m` exception was dropped; the
+quote-hidden `UV_*` spellings of Phase 180)."""
 
 
 class TestHookViolations(unittest.TestCase):
@@ -978,6 +1066,10 @@ class TestHookViolations(unittest.TestCase):
                 "uv run --frozen --all-extras-x pytest",
             ),
             "bash-c": ({"entry": f"bash -c '{_CALL}'"}, "bash -c 'uv run --frozen pytest'"),
+            "pygrep-unchanged": (
+                {"language": "pygrep", "entry": r"^\s*uv run --all-extras"},
+                r"^\s*uv run --all-extras",
+            ),
         }
         sut = _without_all_extras
 
