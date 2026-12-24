@@ -1,7 +1,7 @@
 # pre-commit configuration (https://pre-commit.com).
 #
 # Set up once per clone (see AGENTS.md):
-#   uv run --frozen pre-commit install
+#   uv run --frozen --all-extras pre-commit install
 #
 # pre-commit 3.2 or later: the stage names pre-commit/pre-push/commit-msg below.
 minimum_pre_commit_version: '3.2.0'
@@ -575,8 +575,8 @@ repos:
           while .pre-commit-config.yaml has unstaged changes or the index
           has unmerged paths; a stale INSTALL_PYTHON pointer in the
           shared hooks breaks .git/hooks/pre-push for every push; existing
-          clones run `uv run --frozen pre-commit install` once again,
-          from the main checkout, to get this hook.
+          clones run `uv run --frozen --all-extras pre-commit install`
+          once again, from the main checkout, to get this hook.
         entry: scripts/pre_push_dev_only.sh uv run --frozen --all-extras specmgr lint --all
         language: system
         stages: [pre-push]
