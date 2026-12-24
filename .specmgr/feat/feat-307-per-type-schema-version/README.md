@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-13T20:51:53.518+01:00'
 id: feat-307-per-type-schema-version
-status: review
+status: done
 type: feat
-updated: '2026-12-15T11:05:00.000+01:00'
+updated: '2026-12-24T21:27:22.557+01:00'
 version: 1.0.0
 ---
 
@@ -195,7 +195,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Current Status
 
-**As of 2026-12-15**: Phases 100 (61b73102), 110 (1601e3b8), 120 (1f648388), 130 (03376591), 140 (2dc9e78e), 150 (b24ac74a), 160 (df89788b) and 170 (cb2f8db2) are committed, and the status is `review` (b2db89e9, PR #308). Phase 160 fixes the findings of the third review (fa743e07..b24ac74a): the req/prb recovery flows are entered on a `field 'version'` error and send any other `ParseFailureResult` to the `repair` prompt (E1/G1), the stale qa package and `_stringify_metadata` docstrings are corrected (D1/D2). Phase 170 records the Phase 160 commit and names the `version` case in the `update_req`/`update_prb` prompt descriptions. Phase 180 fixes the findings D1, D2, G1, S1 and S2 of the fourth review (fa743e07..cb2f8db2; I1-I3 are out of scope): the `create_<type>` docstrings and `svg/tools/_content.py` name the type's schema version `<Type>Frontmatter.SCHEMA_VERSION` (D1), a test pins the `update_req`/`update_prb` prompt descriptions (G1), the rsk sentinel derives its `version` from `RskFrontmatter.SCHEMA_VERSION` (S1), `svg/models/v1/document.py` no longer re-exports `SCHEMA_COMMENT_VERSION` (S2), and the plan bookkeeping is corrected (D2); its gate is green. Ready for a review of the Phase 180 changes after cb2f8db2.
+**As of 2026-12-24**: Closed out to `done`. PR #308 was merged to `dev` as squash `286a8bae` (tree identical to the branch head `c4d04c99`); GitHub issue #307 is closed. The push run of "Lint and Test" on `286a8bae` passed. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The exact version check of this feature is amended, before any release, by FEAT feat-326-related-artifacts (a history-based read rule); both ship in the same release. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Blockers
 
@@ -204,6 +204,10 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T21:27:22.557+01:00 - Closeout: PR #308 merged to dev, status review -> done, issue #307 closed
+
+PR #308 (`feat-307-per-type-schema-version` into `dev`) was squash-merged on 2026-12-15 as `286a8bae`; `git diff c4d04c99 286a8bae` is empty, and issue #307 is closed. The push run of "Lint and Test" on `286a8bae` (run 49551523809) succeeded. Every task of the plan is ticked; nothing is deferred. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Not yet released (latest tag v0.40.0): FEAT feat-326-related-artifacts (GitHub issue #326) replaces the exact version check with a rule over the versions of the type's schema history and must ship in the same release, so the exact check never reaches users.
 
 #### 2026-12-15T11:05:00.000+01:00 - Phase 180 implemented
 
