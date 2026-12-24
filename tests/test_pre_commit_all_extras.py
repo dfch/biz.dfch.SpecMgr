@@ -33,12 +33,15 @@ How the check reads a hook (feat-327):
   option takes the next word, the `--opt=value` form takes none, `--` ends
   the options. Reading stops at the first option that is on no list: only
   `unknown uv option <word>` is reported for that call, and the rest of the
-  call, up to the next shell operator word, is skipped (its `uv`/`uvx` words
-  are counted, but start no call). Forbidden options (they skip the install
-  the rule relies on, or run outside the project) are named as forbidden,
-  before or after `run`.
-- Any `UV_NO_SYNC`, `UV_NO_PROJECT` or `UV_ISOLATED` text in a command hook
-  is rejected.
+  call is skipped (its `uv`/`uvx` words are counted, but start no call). The
+  call ends at the next shell operator (`;`, `&&`, `||`, `|`), as a word of
+  its own or at the end of a word (`x; uv run ...`), the same rule that lets
+  a call start after `true;`. Forbidden options (they skip the install the
+  rule relies on, or run outside the project) are named as forbidden, before
+  or after `run`.
+- Any `UV_NO_SYNC` or `UV_NO_PROJECT` text in a command hook is rejected (it
+  skips the install the rule relies on), and so is any `UV_ISOLATED` text (it
+  runs uv in an isolated environment, outside the project's environment).
 - The raw `uv`/`uvx` words of the text and the shell words that are `uv`/`uvx`
   (any position) must be equal in number, so a spelling the split does not
   see (`true&&uv`) and one the raw scan does not see (`u""v`) are rejected.
@@ -161,9 +164,27 @@ the project (`-s`/`--script`, `--gui-script`)."""
 _FORBIDDEN_VALUE_OPTIONS: frozenset[str] = frozenset({"--no-extra", "--only-group", "--no-group"})
 """Options with a value that skip the install the rule relies on."""
 
-_FORBIDDEN_TEXTS: tuple[str, ...] = ("UV_NO_SYNC", "UV_NO_PROJECT", "UV_ISOLATED")
-"""Environment variable names that undo the install or bypass the project environment; rejected wherever they
-stand in a command hook."""
+_NO_INSTALL_TEXTS: tuple[str, ...] = ("UV_NO_SYNC", "UV_NO_PROJECT")
+"""Environment variable names that skip the install the rule relies on; rejected wherever they stand in a command
+hook."""
+
+_NO_INSTALL_REASON: str = "it skips the install the rule relies on"
+"""Why the `_NO_INSTALL_TEXTS` are rejected, as the message says it."""
+
+_ISOLATED_TEXTS: tuple[str, ...] = ("UV_ISOLATED",)
+"""Environment variable names that run uv in an isolated environment, outside the project's environment (the
+install still happens, but not in the environment the hook uses); rejected wherever they stand in a command
+hook."""
+
+_ISOLATED_REASON: str = "it runs uv in an isolated environment, outside the project's environment"
+"""Why the `_ISOLATED_TEXTS` are rejected, as the message says it."""
+
+_FORBIDDEN_TEXTS: tuple[tuple[tuple[str, ...], str], ...] = (
+    (_NO_INSTALL_TEXTS, _NO_INSTALL_REASON),
+    (_ISOLATED_TEXTS, _ISOLATED_REASON),
+)
+"""Every forbidden environment variable name, grouped by its reason; one message per group found, in this
+order."""
 
 _SHELLS: frozenset[str] = frozenset({"bash", "sh"})
 """Shells whose `-c` script is split and checked as well."""
@@ -180,8 +201,10 @@ _SHELL_VALUE_LETTERS: tuple[str, ...] = ("o", "O")
 _SCRIPT_LETTER: str = "c"
 """A short shell option word holding this letter makes the first non-option word the script (`-c`, `-ec`)."""
 
-_SHELL_OPERATORS: frozenset[str] = frozenset({"&&", "||", ";", "|"})
-"""Shell words that end a call: its text in a message, and the rest skipped after an unknown uv option."""
+_SHELL_OPERATORS: tuple[str, ...] = ("&&", "||", ";", "|")
+"""Shell operators that end a call (its text in a message, and the rest skipped after an unknown uv option), as
+a word of their own (`x ; uv`) or at the end of a word (`x; uv`); longest first, so a glued `||` is stripped
+whole."""
 
 _UV_WORD: re.Pattern[str] = re.compile(r"(?<![\w.-])uvx?(?![\w./-])")
 """A `uv`/`uvx` word in the raw text, also as the last segment of a path."""
@@ -223,7 +246,7 @@ class _UvCall(NamedTuple):
     """One parsed uv call.
 
     Attributes:
-        words: The call's words, from the program to the next shell operator word or the end.
+        words: The call's words, from the program to the next shell operator or the end (see `_call_extent`).
         problem: Why the call breaks the rule, or None when it follows it.
     """
 
@@ -429,6 +452,35 @@ def _read_uv_options(words: list[str], start: int, after_run: bool) -> _OptionRe
     return result
 
 
+def _call_extent(words: list[str], start: int) -> tuple[tuple[str, ...], int]:
+    """Find where the uv call that starts at `words[start]` ends: at the next shell operator, standing as a word
+    of its own or at the end of a word (the rule the call recognition follows for `true; uv`).
+
+    Args:
+        words: The shell words of one command line or script.
+        start: The index of the `uv`/`uvx` word.
+
+    Returns:
+        The call's words (a glued operator stripped from the last one), and the index of the first word after the
+        call (the operator word, or the word after the word that ends in an operator; `len(words)` without one).
+    """
+    assert isinstance(words, list), type(words)
+    assert isinstance(start, int), type(start)
+    assert 0 <= start < len(words), start
+
+    result: tuple[tuple[str, ...], int] = (tuple(words[start:]), len(words))
+    for index in range(start + 1, len(words)):
+        word = words[index]
+        operator = next((op for op in _SHELL_OPERATORS if word.endswith(op)), None)
+        if word in _SHELL_OPERATORS:
+            result = (tuple(words[start:index]), index)
+            break
+        if operator is not None:
+            result = ((*words[start:index], word[: -len(operator)]), index + 1)
+            break
+    return result
+
+
 def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
     """Parse the uv call that starts at `words[start]`.
 
@@ -439,7 +491,7 @@ def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
     Returns:
         The call, the number of `uv`/`uvx` shell words it consumed (as option values, or in the rest of a call
         with an unknown option), and the index where reading goes on (the command after the call's options,
-        or the next shell operator word after an unknown option).
+        or the first word after the call, as `_call_extent` finds it, after an unknown option).
 
     Raises:
         ValueError: A `-c` script in the skipped rest of a call cannot be split into shell words.
@@ -449,8 +501,7 @@ def _read_uv_call(words: list[str], start: int) -> tuple[_UvCall, int, int]:
     assert 0 <= start < len(words), start
     assert _is_uv_word(words[start]), words[start]
 
-    end = next((i for i in range(start + 1, len(words)) if words[i] in _SHELL_OPERATORS), len(words))
-    text = tuple(words[start:end])
+    text, end = _call_extent(words, start)
     quoted = repr(" ".join(text))
 
     problem: str | None = None
@@ -619,9 +670,10 @@ def _hook_violations(hook: dict[str, Any]) -> list[str]:
         return result
 
     text = " ".join([entry, *args])
-    found = [name for name in _FORBIDDEN_TEXTS if name in text]
-    if found:
-        result.append(f"{', '.join(found)} in the command: it skips the install the rule relies on; remove it")
+    for names, reason in _FORBIDDEN_TEXTS:
+        found = [name for name in names if name in text]
+        if found:
+            result.append(f"{', '.join(found)} in the command: {reason}; remove it")
 
     try:
         parsed = _parse_hook(hook)
@@ -639,19 +691,59 @@ def _hook_violations(hook: dict[str, Any]) -> list[str]:
     return result
 
 
+def _drop_all_extras_words(words: list[str]) -> list[str]:
+    """Remove every shell word equal to `--all-extras`, also inside `bash`/`sh` `-c` scripts.
+
+    Args:
+        words: The shell words of one command line or script.
+
+    Returns:
+        The words without `--all-extras`; a `-c` script word is split, filtered and joined again with `shlex.join`.
+
+    Raises:
+        ValueError: A `-c` script cannot be split into shell words.
+    """
+    assert isinstance(words, list), type(words)
+
+    result: list[str] = []
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if posixpath.basename(word) in _SHELLS:
+            options_end, has_script = _shell_options_end(words, index)
+            result.extend(words[index:options_end])
+            index = options_end
+            if has_script and index < len(words):
+                result.append(shlex.join(_drop_all_extras_words(shlex.split(words[index]))))
+                index += 1
+            continue
+        if word != _ALL_EXTRAS:
+            result.append(word)
+        index += 1
+    return result
+
+
 def _without_all_extras(hook: dict[str, Any]) -> dict[str, Any]:
-    """Return a copy of a hook with every `--all-extras` word removed from `entry` and `args`.
+    """Return a copy of a hook with every shell word equal to `--all-extras` removed from `entry` and `args`.
+
+    `entry` is split into shell words (a `-c` script word too), the words equal to `--all-extras` are dropped
+    and the rest is joined again with `shlex.join`, so a flag after a tab or given twice is removed and a longer
+    word such as `--all-extras-x` is kept. The joined `entry` may quote differently, but splits into the same
+    words.
 
     Args:
         hook: A hook mapping.
 
     Returns:
         The changed copy.
+
+    Raises:
+        ValueError: `entry` or a `-c` script in it cannot be split into shell words.
     """
     entry, args = _hook_text(hook)
 
     result = copy.deepcopy(hook)
-    result["entry"] = entry.replace(f" {_ALL_EXTRAS}", "")
+    result["entry"] = shlex.join(_drop_all_extras_words(shlex.split(entry)))
     if args:
         result["args"] = [arg for arg in args if arg != _ALL_EXTRAS]
     return result
@@ -806,11 +898,22 @@ _HOOKS_REJECTED_WITH_MESSAGES: dict[str, tuple[dict[str, Any], list[str]]] = {
     ),
     "env-uv-isolated": (
         {"entry": f"env UV_ISOLATED=1 {_CALL}"},
-        ["UV_ISOLATED in the command: it skips the install the rule relies on; remove it"],
+        [
+            "UV_ISOLATED in the command: it runs uv in an isolated environment, outside the project's environment; "
+            "remove it"
+        ],
     ),
     "unknown-skips-the-call": (
         {"entry": "uv run --unknown --with uv pytest"},
         ["'uv run --unknown --with uv pytest': unknown uv option --unknown"],
+    ),
+    "unknown-then-glued-semicolon": (
+        {"entry": "bash -c 'uv run --bogus x; uv run --frozen pytest'"},
+        ["'uv run --bogus x': unknown uv option --bogus", "'uv run --frozen pytest': missing ['--all-extras']"],
+    ),
+    "unknown-then-spaced-semicolon": (
+        {"entry": "bash -c 'uv run --bogus x ; uv run --frozen pytest'"},
+        ["'uv run --bogus x': unknown uv option --bogus", "'uv run --frozen pytest': missing ['--all-extras']"],
     ),
 }
 """Hooks the check must reject, each with the exact messages (the ACC-006 samples and the owner's additions;
@@ -848,18 +951,41 @@ class TestHookViolations(unittest.TestCase):
                 self.assertEqual(result, expected)
 
     def test_accepted_hooks_without_all_extras_name_only_the_missing_flag(self) -> None:
-        hooks = {name: hook for name, hook in _HOOKS_ACCEPTED.items() if _ALL_EXTRAS in str(hook)}
+        flagged = {
+            name: [call for call in _hook_uv_calls(hook) if _ALL_EXTRAS in call.words]
+            for name, hook in _HOOKS_ACCEPTED.items()
+        }
+        hooks = {name: hook for name, hook in _HOOKS_ACCEPTED.items() if flagged[name]}
         sut = _hook_violations
 
         for name, hook in hooks.items():
             with self.subTest(name=name):
-                expected_count = str(hook).count(_ALL_EXTRAS)
+                expected = [
+                    f"{' '.join(word for word in call.words if word != _ALL_EXTRAS)!r}: {_MISSING_ALL_EXTRAS}"
+                    for call in flagged[name]
+                ]
 
                 result = sut(_without_all_extras(hook))
 
-                self.assertEqual(len(result), expected_count, result)
-                for message in result:
-                    self.assertTrue(message.endswith(f": {_MISSING_ALL_EXTRAS}"), message)
+                self.assertEqual(result, expected)
+
+    def test_without_all_extras_removes_whole_words_only(self) -> None:
+        cases: dict[str, tuple[dict[str, Any], str]] = {
+            "tab": ({"entry": "uv run --frozen\t--all-extras pytest"}, "uv run --frozen pytest"),
+            "doubled": ({"entry": "uv run --frozen --all-extras --all-extras pytest"}, "uv run --frozen pytest"),
+            "longer-word": (
+                {"entry": "uv run --frozen --all-extras-x pytest"},
+                "uv run --frozen --all-extras-x pytest",
+            ),
+            "bash-c": ({"entry": f"bash -c '{_CALL}'"}, "bash -c 'uv run --frozen pytest'"),
+        }
+        sut = _without_all_extras
+
+        for name, (hook, expected) in cases.items():
+            with self.subTest(name=name):
+                result = sut(hook)
+
+                self.assertEqual(result["entry"], expected)
 
     def test_hook_without_language_is_parsed(self) -> None:
         hook = {"entry": "uv run --frozen pytest"}

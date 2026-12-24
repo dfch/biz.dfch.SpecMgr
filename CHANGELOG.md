@@ -225,9 +225,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (uv 0.13.4, pinned in `uv.lock`), rejects an option that is not on it as
   unknown and skips the rest of that call, rejects a hook that undoes the
   install (`--no-sync`, `--no-extra`, `--only-dev`, `--only-group`,
-  `--no-group`, `--no-project`, or the text `UV_NO_SYNC`, `UV_NO_PROJECT` or
-  `UV_ISOLATED`), and rejects `--script` and `--gui-script`, which run
-  outside the project.
+  `--no-group`, `--no-project`, or the text `UV_NO_SYNC` or `UV_NO_PROJECT`),
+  rejects `--script` and `--gui-script`, which run outside the project, and
+  rejects the text `UV_ISOLATED`, which runs uv in an isolated environment,
+  outside the project's environment.
 
 - The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
   indentation in the folded `description`) and of the `specmgr-set` and
