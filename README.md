@@ -672,9 +672,13 @@ To resolve the cross-references an artifact already carries, see
 specmgr documents cross-reference each other via `<TYPE> <uuid>` lines
 in the structured locations (VCR's `## Verifies`, SYSRS's per-section
 bullet lists, DEC's `## Related Artifacts`) and — anywhere in free-form
-prose — via any of the reference tags, including a `FEAT` tag carrying
-a feature's own id (the full `feat-NNN-slug` or the bare `feat-NNN`
-number; the structured locations above remain uuid-only). The
+prose — via any of the 15 reference tags, one per document type
+(`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`,
+`SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT` tag carrying a feature's
+own id (the full `feat-NNN-slug` or the bare `feat-NNN` number; the
+structured locations above remain uuid-only). The tag is
+case-insensitive and may be joined to its id by a dash, so a path-like
+token such as `tsk-<uuid>` in prose counts as a reference too. The
 `list_references` MCP tool resolves those references: point your
 assistant at any artifact (`<type> <id>`) and it lists every
 cross-reference tag in the artifact's body, each resolved to the

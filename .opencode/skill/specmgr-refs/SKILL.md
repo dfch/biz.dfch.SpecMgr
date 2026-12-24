@@ -114,9 +114,10 @@ Use for "which documents reference REQ `<uuid>`?" -- any target `<type>
 1. **Parse the target** `<type> <id>` pair.
 2. **State the cost before running:** this is an O(registry-size) scan --
    every candidate document's body must be read, because the
-   `list_references` extractor regex-scans every body for the 12-tag
-   reference vocabulary (GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT;
-   case-insensitive tag, space/tab/dash separator, anywhere in a line). No
+   `list_references` extractor regex-scans every body for the 15-tag
+   reference vocabulary (GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT;
+   case-insensitive tag, space/tab/dash separator, anywhere in a line, so a
+   path-like token such as `tsk-<uuid>` counts too). No
    domain can be pre-filtered by the target's type and no document can be
    skipped; do not "optimize" the scan by dropping domains.
 3. **Scan:** for each of the 15 whole-body domains (req/uc/tsk/qa/prb/gol/

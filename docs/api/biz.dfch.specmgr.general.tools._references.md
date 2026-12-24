@@ -50,20 +50,18 @@ generic ``list_references`` tool (``general.tools.list_references``):
   (rather than as a live reference) is still extracted and
   resolved/reported as if it were real.
 
-The reference *tag* vocabulary consists of the tags the SYSRS/VCR
-structured patterns validate as reference targets, plus ``sysrs`` (the
-aggregator document type may reference in free-form prose), plus ``txt``
-(feat-229-txt -- the free-form catch-all document type, a reference
-target only in free-form prose, like ``sysrs``), plus ``feat``
-(feat-177-list-ref-feat -- the one tag whose id is not a UUID: a FEAT
-reference carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN``
-number, and :func:`_load_feat` resolves it by its own folder lookup), plus
-``svg`` (feat-275-svg Phase 170, REQ-018 -- the SVG image domain: an ``SVG
-<uuid>`` reference resolves to the image's root ``title`` and path, and an
-``svg`` *source* is scanned over its text set only, :func:`source_reference_text`).
-It is deliberately distinct from the source-domain set every ``list_*``/
-generic tool dispatches over (``sop``/``tsk`` are plausible future tag
-additions).
+The reference *tag* vocabulary is the shared one of ``models.md._reference_tags``
+(feat-326 REQ-001): one tag per doc type of the shared domain registry (``SOP``,
+``TSK`` and ``SET`` added by feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2),
+each followed by a canonical UUID, except ``FEAT`` (feat-177-list-ref-feat), whose
+reference carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number and
+which :func:`_load_feat` resolves by its own folder lookup. An ``SVG <uuid>``
+reference resolves to the image's root ``title`` and path, and an ``svg``
+*source* is scanned over its text set only (feat-275-svg Phase 170,
+:func:`source_reference_text`). Because the scanner is case-insensitive and
+accepts a dash separator, path-like tokens such as ``tsk-<uuid>`` or
+``sop-<uuid>`` are references too, as ``dec-<uuid>`` always was (accepted,
+feat-326 Design Notes "Path-like tokens").
 
 ## Functions
 
@@ -138,6 +136,21 @@ Resolve one ``rsk`` reference to ``(title, path)``.
 Same as :func:`_load_gol`, for the ``rsk`` domain.
 
 
+### `_load_set(ref_id: 'str') -> 'tuple[str, Path]'`
+
+Resolve one ``set`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+Same as :func:`_load_gol`, for the ``set`` domain. A set may name
+itself or another set (no check, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
+
+
+### `_load_sop(ref_id: 'str') -> 'tuple[str, Path]'`
+
+Resolve one ``sop`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+Same as :func:`_load_gol`, for the ``sop`` domain.
+
+
 ### `_load_svg(ref_id: 'str') -> 'tuple[str, Path]'`
 
 Resolve one ``svg`` reference to ``(title, path)`` (feat-275-svg Task 170.100, REQ-018).
@@ -155,6 +168,13 @@ unchanged (caught by :func:`resolve_reference`).
 Resolve one ``sysrs`` reference to ``(title, path)``.
 
 Same as :func:`_load_gol`, for the ``sysrs`` domain.
+
+
+### `_load_tsk(ref_id: 'str') -> 'tuple[str, Path]'`
+
+Resolve one ``tsk`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+Same as :func:`_load_gol`, for the ``tsk`` domain.
 
 
 ### `_load_txt(ref_id: 'str') -> 'tuple[str, Path]'`

@@ -8,8 +8,10 @@ Built on the generic `models.md` `MarkdownSection1`/`MarkdownSection2`/
 heading, and `Set` is the top-level H1 container. A `set` document bundles
 one or more already-existing specmgr artifacts of any (mixed) type via
 forward references only -- the items remain the source of truth, and nothing
-in an item ever points back to the set (`SET` is deliberately not a tag of
-the shared 12-tag reference vocabulary). See
+in an item ever points back to the set. Since feat-326 (DEC
+e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, reversing feat-173 REQ-007) `SET` is a
+tag of the shared reference vocabulary, so any document may name a set, and a
+set may list another set or itself (no check). See
 `.specmgr/feat/feat-173-req-iso29148-level-set/README.md`'s Design Notes
 (the 2026-11-01 finalized design) for the full rationale.
 
@@ -44,13 +46,13 @@ SOP `Purpose` free-form-prose precedent; the TXT opaque-body precedent for
 why no field is declared). A fenced `## Items` line inside the description
 yields no `heading_open` token, so it stays in the opaque content.
 
-`Items`'s bullets are the shared 12-tag reference vocabulary in any mix
-(`GOL`/`PRB`/`QA`/`UC`/`REQ`/`RSK`/`DEC`/`VCR`/`SYSRS`/`TXT`/`SVG`/`FEAT`;
-`SVG` added by feat-275-svg Phase 170): the eleven UUID tags carry a
-canonical 8-4-4-4-12 hex id, `FEAT` carries the full `feat-NNN-slug` id or the bare `feat-NNN` number (the same shapes
-the `general.tools._references` extractor and `assert_feat_id` accept --
-imported from their single source, `models.md._cross_reference`, so the
-three cannot drift, the feat-177 precedent). Each bullet is a
+`Items`'s bullets are the shared 15-tag reference vocabulary in any mix
+(`models.md._reference_tags.REFERENCE_TAGS`, the patterns derived from it):
+the 14 UUID tags carry a canonical 8-4-4-4-12 hex id, `FEAT` carries the full
+`feat-NNN-slug` id or the bare `feat-NNN` number (the same shapes the
+`general.tools._references` extractor and `assert_feat_id` accept -- derived
+from their single source in `models.md`, so the three cannot drift, the
+feat-177 precedent). Each bullet is a
 `MarkdownListItemWithNotes` (the SYSRS cross-reference-list shape): the
 bullet line itself plus an optional per-bullet notes paragraph. Duplicate
 `(tag, id)` pairs are rejected by the root's own `model_validator` (the VCR
@@ -70,39 +72,15 @@ from ....models.md import (
     alias,
     AliasType,
 )
-from ....models.md._cross_reference import FEAT_ID_PATTERN as _FEAT_FULL_ID_PATTERN, UUID_PATTERN
+from ....models.md._cross_reference import UUID_PATTERN
+from ....models.md._reference_tags import FEAT_REFERENCE_ID_PATTERN, ReferenceIdShape, reference_tag_alternation
 
-#: The shared full feat id shape (`models.md._cross_reference`'s anchored
-#: :data:`FEAT_ID_PATTERN` minus the ``^``/``$`` anchors, e.g.
-#: ``feat-[0-9]+-[a-z0-9-]+``): the single source, imported rather than
-#: re-spelled so this module's `FEAT` bullet shape cannot drift from
-#: ``assert_feat_id``'s own check (the feat-177 single-source precedent
-#: that ``general.tools._path_safety`` and ``general.tools._references``
-#: follow for the same constant, all three importing from the same
-#: model-side home).
-_FEAT_FULL_ID_SHAPE = _FEAT_FULL_ID_PATTERN.pattern.removeprefix("^").removesuffix("$")
-
-#: :data:`_FEAT_FULL_ID_SHAPE` split at the hyphen preceding its final
-#: character class, into the leading ``feat-NNN`` number prefix (e.g.
-#: ``feat-[0-9]+``) and the trailing slug class with quantifier (e.g.
-#: ``[a-z0-9-]+``) -- the same split ``general.tools._references`` performs
-#: for the FEAT reference pattern.
-_FEAT_ID_SPLIT = re.split(r"-(?=\[[^\]]*\]\+?$)", _FEAT_FULL_ID_SHAPE, maxsplit=1)
-assert len(_FEAT_ID_SPLIT) == 2, (
-    f"the shared full feat id shape {_FEAT_FULL_ID_SHAPE!r} must stay of the form "
-    "'<number-part>-<slug-class><quantifier>' so it can be split into its number prefix and slug parts "
-    "(the feat-177 single-source precedent, repeated here)"
-)
-_FEAT_ID_PREFIX, _FEAT_ID_SLUG = _FEAT_ID_SPLIT
-
-#: Matches a `## Items` bullet item text for the eleven UUID reference tags:
-#: `<TAG> <uuid>: <title>` -- the shared 12-tag vocabulary minus `FEAT`
-#: (whose id is never a UUID), same tag order. The alternation is hand-listed,
-#: not derived from `general.tools._references._UUID_REFERENCE_TYPES`: importing
-#: that module from this base-library model would run `general/tools/__init__.py`,
-#: which imports every `@mcp.tool()` module and so needs the `mcp` extra; the
-#: drift is pinned by `tests/set/models/v1/test_items_tag_vocabulary.py`
-#: (feat-275-svg Task 170.105). Named groups so the root's
+#: Matches a `## Items` bullet item text for the UUID reference tags:
+#: `<TAG> <uuid>: <title>` -- every tag of the shared reference-tag vocabulary
+#: (`models.md._reference_tags`) whose id is a UUID, in vocabulary order. The
+#: alternation is derived from the vocabulary (feat-326 REQ-001), which lives in
+#: the models layer so this base-library model can import it without the `mcp`
+#: extra. Named groups so the root's
 #: duplicate guard can extract the `(tag, id)` pair from a matched item.
 #: `re.DOTALL` is required at match time: an item's `.text` keeps the
 #: embedded newline of a soft-wrapped bullet line (`mdformat` does not
@@ -110,15 +88,19 @@ _FEAT_ID_PREFIX, _FEAT_ID_SLUG = _FEAT_ID_SPLIT
 #: behaviour the shared `validate_cross_reference_items` helper documents
 #: (the SYSRS cross-reference-list precedent; such regexes must NOT call
 #: `MarkdownListItem.single_line_text`, which is for non-DOTALL shapes).
-_ITEMS_UUID_PATTERN = rf"^(?P<tag>GOL|PRB|QA|UC|REQ|RSK|DEC|VCR|SYSRS|TXT|SVG) (?P<id>{UUID_PATTERN}): .+$"
+_ITEMS_UUID_PATTERN = rf"^(?P<tag>{reference_tag_alternation(ReferenceIdShape.UUID)}) (?P<id>{UUID_PATTERN}): .+$"
 
 #: Matches a `## Items` bullet item text for the `FEAT` reference tag:
 #: `FEAT <feat-NNN-slug|feat-NNN>: <title>` -- the one tag whose id is not a
-#: UUID (the full `feat-NNN-slug` shape or the bare `feat-NNN` number, built
-#: from the shared constant above). Carries the same `tag`/`id` named groups
-#: as the UUID pattern so the root's duplicate guard extracts both shapes
-#: uniformly.
-_ITEMS_FEAT_PATTERN = rf"^(?P<tag>FEAT) (?P<id>{_FEAT_ID_PREFIX}(?:-{_FEAT_ID_SLUG})?): .+$"
+#: UUID (the full `feat-NNN-slug` shape or the bare `feat-NNN` number, the
+#: vocabulary's shared `FEAT_REFERENCE_ID_PATTERN`, the same shapes the
+#: `general.tools._references` extractor and `assert_feat_id` accept, so the
+#: three cannot drift -- the feat-177 precedent). Carries the same `tag`/`id`
+#: named groups as the UUID pattern so the root's duplicate guard extracts
+#: both shapes uniformly.
+_ITEMS_FEAT_PATTERN = (
+    rf"^(?P<tag>{reference_tag_alternation(ReferenceIdShape.FEAT)}) (?P<id>{FEAT_REFERENCE_ID_PATTERN}): .+$"
+)
 
 
 class Description(MarkdownSection2):
@@ -134,14 +116,14 @@ class Description(MarkdownSection2):
 
 
 class Items(MarkdownSection2):
-    """`## Items` -- the flat bullet list of bundled artifacts, in any mix of the 12 reference tags.
+    """`## Items` -- the flat bullet list of bundled artifacts, in any mix of the 15 reference tags.
     Mandatory, at least one item.
 
     Parameters
     ----------
     items:
         Bullet list of `<TAG> <uuid-or-feat-id>: <title>` cross-references
-        from the shared 12-tag reference vocabulary (the eleven UUID tags
+        from the shared 15-tag reference vocabulary (the 14 UUID tags
         plus `FEAT`), any mix, each optionally followed by an indented notes
         paragraph (the `MarkdownListItemWithNotes` shape SYSRS uses). Must
         contain at least one item.
@@ -150,7 +132,7 @@ class Items(MarkdownSection2):
     items: list[MarkdownListItemWithNotes] = Field(
         min_length=1,
         description="Bullet list of `<TAG> <uuid-or-feat-id>: <title>` cross-references from the shared "
-        "12-tag reference vocabulary (any mix); must contain at least one item.",
+        "15-tag reference vocabulary (any mix); must contain at least one item.",
     )
 
     @field_validator("items")

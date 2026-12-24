@@ -10,10 +10,12 @@ already-existing specmgr artifacts of any (mixed) type via forward
 references only: a single ``# {title}`` H1, a mandatory opaque free-markdown
 ``## Description`` introductory section (any blocks allowed), and a mandatory
 ``## Items`` flat bullet list (at least one ``<TAG> <uuid>: <title>`` bullet
-from the shared 12-tag reference vocabulary in any mix, optional per-bullet
+from the shared 15-tag reference vocabulary in any mix, optional per-bullet
 notes, duplicate ``(tag, id)`` pairs rejected). The items remain the source
 of truth -- a set is a convenience bundle, and nothing in an item ever points
-back to the set (``SET`` is not a reference tag). See
+back to the set. Since feat-326 ``SET`` is a reference tag too (DEC
+e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): any document may name a set, and a
+set may list another set or itself. See
 `.specmgr/feat/feat-173-req-iso29148-level-set/README.md` for the full design.
 
 It is built on the generic ``models/md`` parser with the VCR simple surface --

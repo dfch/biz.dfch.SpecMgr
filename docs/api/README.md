@@ -197,6 +197,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.models.md._frontmatter_parse`](biz.dfch.specmgr.models.md._frontmatter_parse.md) — Shared frontmatter-parsing error enrichment (feat-27-validation Phase 2, Tasks 2.1/2.2).
 - [`biz.dfch.specmgr.models.md._markdown`](biz.dfch.specmgr.models.md._markdown.md) — Markdown shared instance.
 - [`biz.dfch.specmgr.models.md._ordering`](biz.dfch.specmgr.models.md._ordering.md) — Shared, private newest-first ordering validation helper for `models.md` domain body models.
+- [`biz.dfch.specmgr.models.md._reference_tags`](biz.dfch.specmgr.models.md._reference_tags.md) — The shared reference-tag vocabulary: the single source of every ``<TAG> <id>`` tag list (feat-326, REQ-001).
 - [`biz.dfch.specmgr.models.md._timestamps`](biz.dfch.specmgr.models.md._timestamps.md) — Shared, private ``T``-canonical datetime-formatting helpers for the ``models.md`` frontmatter
 - [`biz.dfch.specmgr.models.md._util`](biz.dfch.specmgr.models.md._util.md) — Shared, private validation helpers for the ``models.md`` subpackage.
 - [`biz.dfch.specmgr.models.md.alias`](biz.dfch.specmgr.models.md.alias.md) — Alias decorator for MarkdownStr class name transformation.

@@ -164,7 +164,7 @@ these from the source exactly:
   element and attribute names, the structure, coordinates and styles; only
   the root `title`, the root `desc` and the visible text are translated;
 - `set`: the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the
-  12 reference tags; the tag, the id, and the title text stay exactly as in
+  15 reference tags; the tag, the id, and the title text stay exactly as in
   the source -- only the notes paragraph under a bullet is translated) and
   the `status` values (`draft`, `progress`, `done`, `review`); the headings
   inside `## Description` are free text, not schema headings -- keep them

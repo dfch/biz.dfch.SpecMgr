@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-24T23:30:00.000+01:00'
+updated: '2026-12-24T23:50:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -41,9 +41,9 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 ### Acceptance Criteria
 
 - [ ] ACC-001: (REQ-001) A test proves that the scanner's tag group, `set`'s `## Items` patterns, the `### Other Artifacts` pattern and the `list_references` tool description are derived from the one vocabulary; an AST check finds no forbidden tag list (REQ-001) in `src/`, fails on a planted forbidden list, and passes each listed exception; a test keeps `_PALETTE` (without `UNRESOLVED`) and `_DOMAIN_ORDER` equal to the vocabulary.
-- [ ] ACC-002: (REQ-002) For each of `SOP`, `TSK`, `SET`: `list_references` on a document holding `<TAG> <uuid>` returns a resolved row for an existing target and a not-found row for a missing one; `get_reference_diagram` draws the edge to the target node in the type's palette colour; `parse_set` accepts an item with the tag; a test pins the dated amendment note in `general_reference_graph.md`.
-- [ ] ACC-003: (REQ-003) The completeness test passes on the branch and fails when a domain is added to the registry without a vocabulary entry or an opt-out entry (checked with a monkeypatched registry); an opt-out entry without a reason fails it too.
-- [ ] ACC-004: (REQ-004) `tests/test_domain_count_wording.py` anchors 15 and fails on a planted "12-tag" / "eleven UUID tags" text in a scanned `.py` and `.md` file; the prose-list pins pass; `tests/opencode/test_skill_set.py`, `test_skill_specmgr_refs.py` and `tests/general/resources/test_i18n.py` pin the new wording.
+- [x] ACC-002: (REQ-002) For each of `SOP`, `TSK`, `SET`: `list_references` on a document holding `<TAG> <uuid>` returns a resolved row for an existing target and a not-found row for a missing one; `get_reference_diagram` draws the edge to the target node in the type's palette colour; `parse_set` accepts an item with the tag; a test pins the dated amendment note in `general_reference_graph.md`.
+- [x] ACC-003: (REQ-003) The completeness test passes on the branch and fails when a domain is added to the registry without a vocabulary entry or an opt-out entry (checked with a monkeypatched registry); an opt-out entry without a reason fails it too.
+- [x] ACC-004: (REQ-004) `tests/test_domain_count_wording.py` anchors 15 and fails on a planted "12-tag" / "eleven UUID tags" text in a scanned `.py` and `.md` file; the prose-list pins pass; `tests/opencode/test_skill_set.py`, `test_skill_specmgr_refs.py` and `tests/general/resources/test_i18n.py` pin the new wording.
 - [ ] ACC-005: (REQ-005, REQ-006, REQ-007) For each of `req`, `gol`, `dec`, `sop`: a document with `### Other Artifacts` holding mixed tags (UUID tags, full and bare `FEAT` ids) parses; a malformed item, an unknown tag, a lowercase tag, a duplicate `(tag, id)` and an empty list are rejected with an error that names the item's position and first 40 characters; the worst-case error of REQ-006 fits the cap; every document of the type in `docs/` and every packaged example parses unchanged.
 - [ ] ACC-006: (REQ-008) For each of `rsk`, `prb`, `uc`, `vcr`: a document with `## Related Artifacts` at the defined position parses, the section at another position is rejected, and a document without it parses as before; the UC rulebook carries the amendment and the UC diagram goldens are unchanged.
 - [ ] ACC-007: (REQ-009, REQ-016) The JSON schemas of `sysrs`, `qa`, `tsk`, `txt`, `svg` and `feat` differ from the branch base only in the `version` property (`enum` in place of `const`) and the frontmatter description; their `SCHEMA_VERSION` is unchanged.
@@ -141,11 +141,11 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 130: Shared tag vocabulary, SOP/TSK/SET tags
 
-- [ ] Task 130.100: Move the reference-tag vocabulary (tag, domain, id shape) into `models/md/` and derive the scanner's `_UUID_REFERENCE_TYPES`/`REFERENCE_TYPES`, its patterns, `set`'s `## Items` patterns and the `list_references` tool description from it; update `tests/set/models/v1/test_items_tag_vocabulary.py`.
-- [ ] Task 130.110: Add `SOP`, `TSK` and `SET`: vocabulary entries, target resolvers in `_references.py` (from the existing `load_by_id`/`<d>_base_dir` of each domain), the dated amendment note in `general_reference_graph.md`.
-- [ ] Task 130.120: Update every text of REQ-004; widen `tests/test_domain_count_wording.py` (anchor 15, `N-tag`/`N UUID tags`, the markdown files); pin the prose lists; regenerate the harness bundle.
-- [ ] Task 130.130: The opt-out list and the registry completeness test (REQ-003).
-- [ ] Task 130.140: Tests for ACC-001 to ACC-004.
+- [x] Task 130.100: Move the reference-tag vocabulary (tag, domain, id shape) into `models/md/` and derive the scanner's `_UUID_REFERENCE_TYPES`/`REFERENCE_TYPES`, its patterns, `set`'s `## Items` patterns and the `list_references` tool description from it; update `tests/set/models/v1/test_items_tag_vocabulary.py`.
+- [x] Task 130.110: Add `SOP`, `TSK` and `SET`: vocabulary entries, target resolvers in `_references.py` (from the existing `load_by_id`/`<d>_base_dir` of each domain), the dated amendment note in `general_reference_graph.md`.
+- [x] Task 130.120: Update every text of REQ-004; widen `tests/test_domain_count_wording.py` (anchor 15, `N-tag`/`N UUID tags`, the markdown files); pin the prose lists; regenerate the harness bundle.
+- [x] Task 130.130: The opt-out list and the registry completeness test (REQ-003).
+- [x] Task 130.140: Tests for ACC-001 to ACC-004.
 
 #### Phase 140: Shared base class and the four existing holders
 
@@ -179,11 +179,15 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-24**: Phase 120 done (not yet committed): every text of REQ-014 branches on the two frozen signatures (the newer one stops and asks the user with the `question` tool; the history one follows `specmgr://schema-history/<type>`) and carries the unknown-section rule; `specmgr lint` prints `upgrade SpecMgr` for a newer-signature document and `adopt_svg` refuses a stored block written with a newer schema version, both recognised structurally (`SchemaVersionNewerError`); ACC-012 met. Phases 100 (628f310f) and 110 (cb7f6ae8) committed: DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (status `draft`), the 15 schema histories, the history-based read check, the JSON-schema `enum`, the resource template; ACC-010 (model and write side), ACC-011, ACC-013 and ACC-017 met; full test suite green. Next: Phase 130 (shared tag vocabulary, SOP/TSK/SET tags).
+**As of 2026-12-24**: Phase 130 done (not yet committed): the reference-tag vocabulary lives in `models/md/_reference_tags.py` and every tag list is derived from it; `SOP`, `TSK` and `SET` are reference tags (scanner, resolvers, `set` items, reference graph, rulebook note); the opt-out list is empty and a completeness test keeps every registry domain a tag; every REQ-004 text says 15 tags; ACC-002, ACC-003 and ACC-004 met, ACC-001 met except the `### Other Artifacts` pattern, which Phase 140 adds and must derive from the vocabulary. Phases 100 (628f310f), 110 (cb7f6ae8) and 120 (f8cbfb86) committed; ACC-010 (model and write side), ACC-011, ACC-012, ACC-013 and ACC-017 met; full test suite green. Next: Phase 140 (shared base class and the four existing holders).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T23:50:00.000Z - Phase 130 implemented
+
+Tasks 130.100 to 130.140 done. Vocabulary (Task 130.100): new `models/md/_reference_tags.py` (`ReferenceTag` with tag, domain and `ReferenceIdShape`, `REFERENCE_TAGS`, `REFERENCE_TAG_OPT_OUTS`, the FEAT id split `FEAT_ID_PREFIX`/`FEAT_ID_SLUG`/`FEAT_REFERENCE_ID_PATTERN`, and `reference_tag_domains`/`reference_tag_alternation`/`reference_tag_list`); `general/tools/_references.py` derives `_UUID_REFERENCE_TYPES`, `REFERENCE_TYPES` and both patterns from it (the FEAT pattern is byte-identical; its local FEAT id split is gone); `set/models/v1/body.py` builds `_ITEMS_UUID_PATTERN`/`_ITEMS_FEAT_PATTERN` from it (its own FEAT id split is gone); the `list_references` description names the tags through `reference_tag_list`. New tags (Task 130.110): `SOP`, `TSK`, `SET` in the vocabulary, `_load_sop`/`_load_tsk`/`_load_set` in `_TARGET_RESOLVERS`, the dated §1 note and a §3.7 path-like-token sentence in `general_reference_graph.md`, §8 points at the new module; `_PALETTE` and `_DOMAIN_ORDER` unchanged (they already had the three types). Texts (Task 130.120): `server.py`, `general/tools/__init__.py`, `_reference_graph.py`, `general/models/reference.py` (now lists `svg`, `sop`, `tsk`, `set`), `models/md/_cross_reference.py`, the `set` package, body, example resource and tool, prompt, template and create/update instructions, `general_i18n.md`, `general_translate_artifact_instructions.md`, `svg_rules.md`, the `specmgr-refs`/`specmgr-set` skills, the `ref-finder` agent, `README.md` (Referencing Artifacts), `AGENTS.md` (`txt`, `set`, `svg`, `general/` bullets); harness bundle, `set` schemas (both copies), `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md` regenerated. Tests (Tasks 130.130/130.140): new `tests/models/md/test_reference_tags.py` (vocabulary, REQ-003 completeness with a monkeypatched registry, an opt-out without a reason, derivations, palette and domain order equal to the vocabulary), new `tests/test_reference_tag_lists.py` (the REQ-001 AST check with planted lists and the listed exceptions, the prose-list pin), new `tests/general/tools/test_references_sop_tsk_set.py` (ACC-002: resolved and not-found rows, diagram edges and palette colours, a self-listing set drawn as a red self-loop, `parse_set`, the rulebook note); `tests/test_domain_count_wording.py` widened (anchor 15, `N-tag` and `N UUID tags`, the markdown files, planted stale texts); `tests/set/models/v1/test_items_tag_vocabulary.py`, `test_body.py`, `test_parser.py`, `tests/general/tools/test__references.py`, `tests/opencode/test_skill_set.py`, `test_skill_specmgr_refs.py`, `tests/general/resources/test_i18n.py`, `tests/general/prompts/test_translate_artifact.py` updated. Effect on this repository: `list_references` on SOP 1e6d965c-5c24-4337-9a3b-830f4c30d5d6 gains the row `sop 98537416-...` (2 -> 3 rows) and on SOP f772476e-16a3-498e-9002-6a93ade787f8 the same row (0 -> 1); the registry-wide reference graph goes from 546 to 563 edges and from 7 to 10 UNRESOLVED nodes (`SOP 81d73e92`, `TSK 2687d267`, `TSK 601e6fa2`, two of them path-like `tsk-<uuid>` tokens in a `tsk` document).
 
 #### 2026-12-24T23:30:00.000Z - Phase 120 implemented
 
@@ -220,6 +224,10 @@ Plan created from the analysis of the existing cross-reference sections in every
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T23:50:00.000Z - Phase 130 implementation decisions
+
+The vocabulary module is the private `models/md/_reference_tags.py` (the `_cross_reference.py` precedent: imported directly, not re-exported). Tag order: the existing scanner order (`GOL` to `SVG`), then `SOP`, `TSK`, `SET`, then `FEAT`, so the patterns and the `list_references` description only gain the three tags and the FEAT pattern stays byte-identical; the reference-graph tables keep the registry order and are compared as sets. The REQ-003 check lives in the test (`_completeness_problems` in `tests/models/md/test_reference_tags.py`, reading the module attributes at call time so a test can patch them); `REFERENCE_TAG_OPT_OUTS` is a tuple of `(domain, reason)` pairs. The AST check counts the vocabulary tag strings anywhere inside each outermost tuple/list/set/dict literal (so a table of pairs such as `_PALETTE` is caught) and every `TAG|TAG|TAG` alternation in any string, docstrings included; the allowed hand-listed tables are named by path and assigned name (`REFERENCE_TAGS`, `_PALETTE`); `_TARGET_RESOLVERS` and `_DOMAIN_ORDER` are lowercase and out of reach, as REQ-001 says. A prose tag list is a run of five or more tags with `FEAT`, or of twelve or more (shorter runs such as `REQ/UC/TSK/QA/PRB` group domains in prose); each must be the vocabulary or its UUID tags in vocabulary order, except the palette-order list of the reference-graph rulebook, which must be the palette's order. The count test skips the dated amendment notes of a packaged rulebook (a paragraph starting with `**§... amended|corrected|regenerated <date>`), which record the counts of their own time. The `set` `## Items` error text quotes the derived pattern, so it now also lists `SOP|TSK|SET`.
 
 #### 2026-12-24T23:30:00.000Z - Phase 120 implementation decisions
 

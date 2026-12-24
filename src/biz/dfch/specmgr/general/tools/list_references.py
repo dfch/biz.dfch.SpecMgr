@@ -64,6 +64,7 @@ from ...dec.tools._paths import dec_base_dir
 from ...feat.tools._io import load_by_id as load_feat_by_id
 from ...feat.tools._paths import feat_base_dir
 from ...general.models import PagedResult, ReferenceRow
+from ...models.md._reference_tags import ReferenceIdShape, reference_tag_list
 from ...gol.tools._io import load_by_id as load_gol_by_id
 from ...gol.tools._paths import gol_base_dir
 from ...prb.tools._io import load_by_id as load_prb_by_id
@@ -158,8 +159,9 @@ def _load_source_path(type_: str, id_: str) -> tuple[Path, Path]:
         f"document's domain (one of {', '.join(ALL_DOMAINS)}) and `id` the source's own "
         "identifier. The tool scans the source's frontmatter-stripped body (for an `svg` source: its "
         "root `title` and root `desc` text only) for reference tags "
-        "(the shared reference-tag vocabulary in general.tools._references: the UUID tags "
-        "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG, each carrying a canonical uuid id, plus FEAT, "
+        "(the shared reference-tag vocabulary in models.md._reference_tags: the UUID tags "
+        f"{reference_tag_list(ReferenceIdShape.UUID)}, each carrying a canonical uuid id, plus "
+        f"{reference_tag_list(ReferenceIdShape.FEAT)}, "
         "carrying the full feat-NNN-slug id or the bare feat-NNN number; case-insensitive tag, "
         "space/tab/dash separator, anywhere in a line), dedupes repeated occurrences "
         "(first-occurrence order preserved), and resolves each "

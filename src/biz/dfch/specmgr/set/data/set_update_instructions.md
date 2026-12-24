@@ -63,7 +63,8 @@ what they want to add to or revise.
     the fragment into the current on-disk body and validates the result
     as a whole document before writing anything, so every out-of-range
     line stays byte-identical. Each `## Items` bullet stays one physical
-    line in the form `<TAG> <uuid>: <title>` (the `FEAT` tag carries a
+    line in the form `<TAG> <uuid>: <title>` (any of the 15 reference
+    tags, `SOP`, `TSK` and `SET` included; the `FEAT` tag carries a
     `feat-NNN-slug` or bare `feat-NNN` id); an optional notes paragraph
     goes after a blank line, indented under the bullet. Two bullets with
     the same `<TAG>` and the same id are a duplicate and are rejected.

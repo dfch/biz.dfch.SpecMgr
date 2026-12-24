@@ -775,7 +775,8 @@ type or cross-cutting:
   verbatim (keep them identical to the EN source; the drift check compares
   them as-is). `TXT <uuid>` is both a reference source and a
    reference target (free-floating tokens in the body; the shared tag
-   vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT`), and
+   vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT`,
+   one tag per doc type, in `models/md/_reference_tags.py`, feat-326), and
    the reference-graph palette carries a `TXT` entry coloured `LightGrey`
    (the 13th entry, after `SYSRS`; the 14th `SET` entry, coloured `Wheat`,
    and the 15th `SVG` entry, coloured `Plum`, follow it before `UNRESOLVED`,
@@ -786,9 +787,12 @@ type or cross-cutting:
   `req`/`prb`/`dec`/`txt` but for the convenience-bundle document type
   (feat-173-req-iso29148-level-set, GitHub issue #173, Phase 180): one
   set document bundles one or more already-existing specmgr artifacts of
-   any (mixed) type via forward references only — `SET` is not a tag of
-   the shared 12-tag reference vocabulary and nothing in an item ever
-   points back to the set (the items remain the source of truth). 7 tools
+   any (mixed) type via forward references only — nothing in an item ever
+   points back to the set (the items remain the source of truth); since
+   feat-326 (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, reversing feat-173
+   REQ-007) `SET` is a tag of the shared 15-tag reference vocabulary, so any
+   document may name a set and a set may list another set or itself (no
+   check). 7 tools
   (`create_set`, `parse_set`, `list_set`, `get_set`,
   `get_set_example`, `get_set_template`, `get_set_schema`); the `get_set`
   tool takes `raw: bool = False` — `raw=True` returns the
@@ -822,8 +826,8 @@ type or cross-cutting:
   the generic `validate` tool (`type="set"`). The body is strictly H1 ->
   `## Description` (mandatory, opaque free markdown — any blocks, nested
   H3–H6 included) -> `## Items` (mandatory flat bullet list, at least one
-  `<TAG> <uuid>: <title>` bullet — the shared 12-tag reference vocabulary
-  in any mix, `FEAT` carrying a `feat-NNN-slug` or bare `feat-NNN` id —
+  `<TAG> <uuid>: <title>` bullet — the shared 15-tag reference vocabulary
+  in any mix, `SOP`/`TSK`/`SET` included, `FEAT` carrying a `feat-NNN-slug` or bare `feat-NNN` id —
   with an optional per-bullet notes paragraph; a duplicate `(tag, id)`
   pair is rejected by a root `model_validator`, the VCR `AC-NNN`
   duplicate-guard precedent); no `## Owner`, no `## Source`, no `## Tags`,
@@ -974,11 +978,12 @@ type or cross-cutting:
   `status` and `classification` are kept (feat-307, feat-326);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
   paragraph below); `specmgr://config` lists its base directory. The
-  cross-domain consumers cover it: `SVG` is the 12th reference tag
+  cross-domain consumers cover it: `SVG` is a reference tag
   (`list_references` scans an `svg` source's text set only, the root
   `title` and root `desc`, through `_references.source_reference_text`;
   an `SVG <uuid>` reference resolves to the root `title` and path; `set`
-  items accept `SVG`, the hand-listed tag alternation pinned by
+  items accept `SVG`, the tag alternation derived from the shared
+  vocabulary `models/md/_reference_tags.py` and pinned by
   `tests/set/models/v1/test_items_tag_vocabulary.py`), the similarity
   corpus embeds the root `title`, the non-bookkeeping frontmatter and the
   root `desc` (a file that fails to parse, or is not UTF-8, is a failed
@@ -1140,8 +1145,11 @@ type or cross-cutting:
     GitHub issue #144) — takes a *source* document's `type` (one of
     req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg) + `id`,
     regex-scans the source's frontmatter-stripped body for `<TYPE>
-    <id>` references (the reference-tag vocabulary
-    GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT; case-insensitive tag,
+    <id>` references (the shared reference-tag vocabulary of
+    `models/md/_reference_tags.py`, one tag per doc type,
+    GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT; a registry
+    domain that is not a tag must opt out with a reason in the same module,
+    and the opt-out list is empty, feat-326; case-insensitive tag,
     space/tab/dash separator, anywhere in a line; the UUID tags
     carry a canonical uuid id, while FEAT carries the full
     `feat-NNN-slug` id or the bare `feat-NNN` number), dedupes repeated

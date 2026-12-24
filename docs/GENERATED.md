@@ -214,6 +214,7 @@ First-line docstrings from each module, organized by domain:
 - `models/md/_frontmatter_parse.py` — Shared frontmatter-parsing error enrichment (feat-27-validation Phase 2, Tasks 2.1/2.2).
 - `models/md/_markdown.py` — Markdown shared instance.
 - `models/md/_ordering.py` — Shared, private newest-first ordering validation helper for `models.md` domain body models.
+- `models/md/_reference_tags.py` — The shared reference-tag vocabulary: the single source of every ``<TAG> <id>`` tag list (feat-326, REQ-001).
 - `models/md/_timestamps.py` — Shared, private ``T``-canonical datetime-formatting helpers for the ``models.md`` frontmatter
 - `models/md/_util.py` — Shared, private validation helpers for the ``models.md`` subpackage.
 - `models/md/alias.py` — Alias decorator for MarkdownStr class name transformation.
@@ -674,4 +675,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 584
+**Test files**: 587
