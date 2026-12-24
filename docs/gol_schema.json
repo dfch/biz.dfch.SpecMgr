@@ -270,6 +270,25 @@
       "title": "Notes",
       "type": "object"
     },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `gol` still\ndeclares and owns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
+      "type": "object"
+    },
     "Priority": {
       "description": "`## Priority` -- single-line value giving the goal's relative\npriority (e.g. a numeric rank). Optional. May be preceded by an\nexplanatory HTML comment (e.g. describing the numeric range).",
       "properties": {
@@ -297,7 +316,7 @@
       "type": "object"
     },
     "RelatedArtifacts": {
-      "description": "`## Related Artifacts` -- container for four independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.",
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts) and re-declares every field with `gol`'s\nown concrete sub-section classes (a heading derives from the runtime\nclass name).",
       "properties": {
         "decisions": {
           "anyOf": [
@@ -322,6 +341,18 @@
           ],
           "default": null,
           "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
         },
         "requirements": {
           "anyOf": [

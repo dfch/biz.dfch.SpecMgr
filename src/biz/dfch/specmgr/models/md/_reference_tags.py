@@ -11,7 +11,9 @@ domain and the shape of its id (a canonical UUID for every tag except ``FEAT``, 
 - the reference scanner (``general.tools._references``) derives its ``_UUID_REFERENCE_TYPES``,
   ``REFERENCE_TYPES`` and both extraction patterns from it;
 - ``set``'s ``## Items`` patterns (``set.models.v1.body``) are built from it;
-- the ``list_references`` tool description names the tags through :func:`reference_tag_list`.
+- the ``list_references`` tool description names the tags through :func:`reference_tag_list`;
+- the ``### Other Artifacts`` item pattern (``models.md.common_sections.OtherArtifactsBase``) is
+  :func:`build_reference_item_pattern`.
 
 It lives in the models layer (stdlib only, no ``general`` import), so a body model can import it without
 pulling in the ``mcp`` extra. DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 records the rule: every doc type of
@@ -35,7 +37,7 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 
-from ._cross_reference import FEAT_ID_PATTERN
+from ._cross_reference import FEAT_ID_PATTERN, UUID_PATTERN
 
 __all__ = [
     "FEAT_ID_PREFIX",
@@ -45,6 +47,7 @@ __all__ = [
     "REFERENCE_TAG_OPT_OUTS",
     "ReferenceIdShape",
     "ReferenceTag",
+    "build_reference_item_pattern",
     "reference_tag_alternation",
     "reference_tag_domains",
     "reference_tag_list",
@@ -157,4 +160,26 @@ def reference_tag_alternation(id_shape: ReferenceIdShape | None = None) -> str:
 def reference_tag_list(id_shape: ReferenceIdShape | None = None, separator: str = "/") -> str:
     """The uppercase tags with ``id_shape`` (all tags for ``None``) joined by ``separator``, for prose."""
     result = separator.join(entry.tag for entry in _entries(id_shape))
+    return result
+
+
+def build_reference_item_pattern() -> str:
+    """The full-line pattern of a ``<TAG> <id>: <title>`` item with any tag of the vocabulary (feat-326, REQ-006).
+
+    The combined UUID-or-FEAT counterpart of ``models.md._cross_reference.build_cross_reference_pattern``,
+    which builds UUID tags only. It lives here, not next to that builder, because this module imports
+    ``_cross_reference`` (an import back would be a cycle). The tag is uppercase; a UUID tag takes a
+    canonical lowercase UUID (``UUID_PATTERN``), ``FEAT`` the full ``feat-NNN-slug`` or the bare ``feat-NNN``
+    (:data:`FEAT_REFERENCE_ID_PATTERN`) -- the same id shapes as ``set``'s ``## Items``. Match it with
+    ``re.fullmatch`` and ``re.DOTALL`` (a soft-wrapped title keeps its newline). The named groups
+    ``uuid_tag``/``uuid_id`` or ``feat_tag``/``feat_id`` carry the ``(tag, id)`` pair of a match.
+
+    Returns:
+        The anchored pattern string.
+    """
+    uuid_branch = rf"(?P<uuid_tag>{reference_tag_alternation(ReferenceIdShape.UUID)}) (?P<uuid_id>{UUID_PATTERN})"
+    feat_branch = (
+        rf"(?P<feat_tag>{reference_tag_alternation(ReferenceIdShape.FEAT)}) (?P<feat_id>{FEAT_REFERENCE_ID_PATTERN})"
+    )
+    result = rf"^(?:{uuid_branch}|{feat_branch}): .+$"
     return result

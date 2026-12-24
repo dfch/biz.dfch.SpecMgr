@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-24T23:50:00.000+01:00'
+updated: '2026-12-25T01:30:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -40,11 +40,11 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: (REQ-001) A test proves that the scanner's tag group, `set`'s `## Items` patterns, the `### Other Artifacts` pattern and the `list_references` tool description are derived from the one vocabulary; an AST check finds no forbidden tag list (REQ-001) in `src/`, fails on a planted forbidden list, and passes each listed exception; a test keeps `_PALETTE` (without `UNRESOLVED`) and `_DOMAIN_ORDER` equal to the vocabulary.
+- [x] ACC-001: (REQ-001) A test proves that the scanner's tag group, `set`'s `## Items` patterns, the `### Other Artifacts` pattern and the `list_references` tool description are derived from the one vocabulary; an AST check finds no forbidden tag list (REQ-001) in `src/`, fails on a planted forbidden list, and passes each listed exception; a test keeps `_PALETTE` (without `UNRESOLVED`) and `_DOMAIN_ORDER` equal to the vocabulary.
 - [x] ACC-002: (REQ-002) For each of `SOP`, `TSK`, `SET`: `list_references` on a document holding `<TAG> <uuid>` returns a resolved row for an existing target and a not-found row for a missing one; `get_reference_diagram` draws the edge to the target node in the type's palette colour; `parse_set` accepts an item with the tag; a test pins the dated amendment note in `general_reference_graph.md`.
 - [x] ACC-003: (REQ-003) The completeness test passes on the branch and fails when a domain is added to the registry without a vocabulary entry or an opt-out entry (checked with a monkeypatched registry); an opt-out entry without a reason fails it too.
 - [x] ACC-004: (REQ-004) `tests/test_domain_count_wording.py` anchors 15 and fails on a planted "12-tag" / "eleven UUID tags" text in a scanned `.py` and `.md` file; the prose-list pins pass; `tests/opencode/test_skill_set.py`, `test_skill_specmgr_refs.py` and `tests/general/resources/test_i18n.py` pin the new wording.
-- [ ] ACC-005: (REQ-005, REQ-006, REQ-007) For each of `req`, `gol`, `dec`, `sop`: a document with `### Other Artifacts` holding mixed tags (UUID tags, full and bare `FEAT` ids) parses; a malformed item, an unknown tag, a lowercase tag, a duplicate `(tag, id)` and an empty list are rejected with an error that names the item's position and first 40 characters; the worst-case error of REQ-006 fits the cap; every document of the type in `docs/` and every packaged example parses unchanged.
+- [x] ACC-005: (REQ-005, REQ-006, REQ-007) For each of `req`, `gol`, `dec`, `sop`: a document with `### Other Artifacts` holding mixed tags (UUID tags, full and bare `FEAT` ids) parses; a malformed item, an unknown tag, a lowercase tag, a duplicate `(tag, id)` and an empty list are rejected with an error that names the item's position and first 40 characters; the worst-case error of REQ-006 fits the cap; every document of the type in `docs/` and every packaged example parses unchanged.
 - [ ] ACC-006: (REQ-008) For each of `rsk`, `prb`, `uc`, `vcr`: a document with `## Related Artifacts` at the defined position parses, the section at another position is rejected, and a document without it parses as before; the UC rulebook carries the amendment and the UC diagram goldens are unchanged.
 - [ ] ACC-007: (REQ-009, REQ-016) The JSON schemas of `sysrs`, `qa`, `tsk`, `txt`, `svg` and `feat` differ from the branch base only in the `version` property (`enum` in place of `const`) and the frontmatter description; their `SCHEMA_VERSION` is unchanged.
 - [ ] ACC-008: (REQ-010) A `de` and an `fr` variant using `### Weitere Artefakte` / `### Autres artefacts` parse to the canonical model; the heading-table drift test and the closed-vocabulary tests pass with the new never-translate entries.
@@ -149,9 +149,9 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 140: Shared base class and the four existing holders
 
-- [ ] Task 140.100: Add `OtherArtifactsBase` (with the combined UUID-or-FEAT item pattern, the duplicate check and the REQ-006 error text) and `RelatedArtifactsBase` to `models/md/common_sections.py`.
-- [ ] Task 140.110: Add the concrete `OtherArtifacts` and the re-declared `RelatedArtifacts` to `req`, `gol`, `dec` and `sop` (`sop` keeps `### Sops` last); regenerate both JSON-schema copies of the four types and the generated docs.
-- [ ] Task 140.120: Tests for ACC-005.
+- [x] Task 140.100: Add `OtherArtifactsBase` (with the combined UUID-or-FEAT item pattern, the duplicate check and the REQ-006 error text) and `RelatedArtifactsBase` to `models/md/common_sections.py`.
+- [x] Task 140.110: Add the concrete `OtherArtifacts` and the re-declared `RelatedArtifacts` to `req`, `gol`, `dec` and `sop` (`sop` keeps `### Sops` last); regenerate both JSON-schema copies of the four types and the generated docs.
+- [x] Task 140.120: Tests for ACC-005.
 
 #### Phase 150: New Related Artifacts sections
 
@@ -179,11 +179,15 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-24**: Phase 130 done (not yet committed): the reference-tag vocabulary lives in `models/md/_reference_tags.py` and every tag list is derived from it; `SOP`, `TSK` and `SET` are reference tags (scanner, resolvers, `set` items, reference graph, rulebook note); the opt-out list is empty and a completeness test keeps every registry domain a tag; every REQ-004 text says 15 tags; ACC-002, ACC-003 and ACC-004 met, ACC-001 met except the `### Other Artifacts` pattern, which Phase 140 adds and must derive from the vocabulary. Phases 100 (628f310f), 110 (cb7f6ae8) and 120 (f8cbfb86) committed; ACC-010 (model and write side), ACC-011, ACC-012, ACC-013 and ACC-017 met; full test suite green. Next: Phase 140 (shared base class and the four existing holders).
+**As of 2026-12-25**: Phase 140 done (not yet committed): `OtherArtifactsBase` and `RelatedArtifactsBase` live in `models/md/common_sections.py`; `req`, `gol`, `dec` and `sop` accept the optional `### Other Artifacts` (any reference tag, `sop` keeps `### Sops` last); ACC-001 and ACC-005 met. Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86) and 130 (c29520c9) committed; ACC-001 to ACC-005, ACC-010 (model and write side), ACC-011, ACC-012, ACC-013 and ACC-017 met; full test suite green. Next: Phase 150 (new `## Related Artifacts` sections in `rsk`, `prb`, `uc` v2, `vcr`).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T00:30:00.000Z - Phase 140 implemented
+
+Tasks 140.100 to 140.120 done. Base classes (Task 140.100): `models/md/_reference_tags.build_reference_item_pattern()` builds the combined UUID-or-FEAT item pattern from the vocabulary (named groups `uuid_tag`/`uuid_id` and `feat_tag`/`feat_id`); `models/md/common_sections.py` gains `OtherArtifactsBase` (`items: list[MarkdownListItemWithNotes]`, `min_length=1`; one field validator checks every item against the pattern with `re.DOTALL` and rejects a repeated `(tag, id)` pair; `OTHER_ARTIFACTS_ITEM_PREFIX_CHARS = 40`) and `RelatedArtifactsBase` (`requirements`, `decisions`, `goals`, `risks`, `other_artifacts`, in this order), both exported from `models.md`. Domains (Task 140.110): `req`, `gol`, `dec` and `sop` each declare `OtherArtifacts(OtherArtifactsBase)` and `RelatedArtifacts(RelatedArtifactsBase)` re-declaring all five fields with their own classes; `sop` adds `sops` after them, so `### Sops` stays last; module docstrings name the new sub-section in the order lists. Regenerated both schema copies of the four types, `docs/api/`, `docs/GENERATED.md` (`docs/MCP.md` and the harness bundle unchanged; a second run gives no diff); `whitelist.py` gains `other_artifacts`. The heading tables `de.json`/`fr.json` gain `Weitere Artefakte`/`Autres artefacts` now (see Decisions Made). Parse-performance goldens: the model goldens of `req-s-1`, `req-m-1`, `req-l-1`, `req-p90-1`, `sop-s-1` and `sop-m-1` (the req/gol/dec/sop fixtures with `## Related Artifacts`; the gol and dec fixtures have none) were re-recorded in Phase 140 under the decision of 2026-12-23T11:54:39.229Z; per fixture the node records (`_path`, `_line`, `_value`) and the render hash are unchanged, and the old `model_dump_sha256` is reproduced by removing the one new `other_artifacts: null` key from the new dump; `errors.json` is unchanged. The rsk/prb/uc/vcr goldens follow in Phase 150. Tests (Task 140.120): new `tests/models/md/test_other_artifacts.py` (ACC-005 for the four types: mixed tags with full and bare `FEAT` ids and notes parse, the same reference in a typed sub-section is allowed, `### Other Artifacts` after `### Sops` is rejected, a malformed item, an unknown tag, a lowercase tag, wrong id shapes, an uppercase UUID and duplicate pairs are rejected with the position and 40-character prefix and the tag list, an empty list is rejected, field order and re-declared field types, every `docs/` document and the packaged example and template parse with no `other_artifacts`; the REQ-006 worst case, a 200-character title at position 100, fits the cap on `validate` (body and full), `create_<d>`, `parse_<d>`, `update` and `edit`: the validator text ends at character 280 (full) and 287 (body channel) of 300); `tests/models/md/test_reference_tags.py` asserts that the `### Other Artifacts` pattern is derived from the vocabulary (the last open part of ACC-001).
 
 #### 2026-12-24T23:50:00.000Z - Phase 130 implemented
 
@@ -224,6 +228,10 @@ Plan created from the analysis of the existing cross-reference sections in every
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T00:30:00.000Z - Phase 140 implementation decisions
+
+The combined item pattern builder is `build_reference_item_pattern()` in `models/md/_reference_tags.py`, not in `_cross_reference.py` next to `build_cross_reference_pattern`: `_reference_tags` imports `_cross_reference`, so the builder there would be an import cycle. Error texts (REQ-006): a format error reads `item <n> '<first 40 characters>'...: not '<TAG> <id>: <title>'; TAG one of <the 15 tags>, FEAT id feat-NNN-slug or feat-NNN, other ids a UUID` (the `...` only when the item is longer than 40 characters; the tags through `reference_tag_list()`); a duplicate reads `item <n> '<prefix>': duplicate <TAG> <id>, already item <m>` without the tag list (the tag is valid there). The duplicate check runs in the list's own field validator (the pair is unique within `### Other Artifacts`, not across sub-sections), with the id compared as spelled (lowercased like `set`, which is a no-op for the accepted shapes), so a bare and a full `FEAT` id of one feature are two pairs. An empty `### Other Artifacts` (no list, or a paragraph) is rejected by the engine's own structural error (`... > OtherArtifacts > items: expected list[MarkdownListItemWithNotes], found no match ...`), which names the line but no item, since there is none; `min_length=1` stays as in the typed sub-sections. The two heading-table entries of REQ-010 (`"Weitere Artefakte": "Other Artifacts"`, `"Autres artefacts": "Other Artifacts"`, sorted by canonical heading) were pulled forward from Task 160.120, because the heading-table drift test requires every model-derived heading in every shipped table and failed otherwise; the never-translate entries, the closed-vocabulary tokens and the ACC-008 tests stay in Phase 160.
 
 #### 2026-12-24T23:50:00.000Z - Phase 130 implementation decisions
 

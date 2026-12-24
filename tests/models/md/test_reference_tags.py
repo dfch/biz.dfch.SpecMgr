@@ -7,7 +7,8 @@
   vocabulary or opts out with a reason; the check fails for a monkeypatched registry with a new domain that
   is in neither, and for an opt-out entry without a reason. The opt-out list is empty.
 - REQ-001 / ACC-001: the scanner's ``_UUID_REFERENCE_TYPES``/``REFERENCE_TYPES`` and both patterns, ``set``'s
-  ``## Items`` patterns and the ``list_references`` tool description are derived from the vocabulary; the
+  ``## Items`` patterns, the ``### Other Artifacts`` item pattern (``common_sections``, Phase 140) and the
+  ``list_references`` tool description are derived from the vocabulary; the
   import-free reference-graph tables (``_PALETTE`` without ``UNRESOLVED``, ``_DOMAIN_ORDER``) equal it.
 """
 
@@ -20,7 +21,7 @@ from unittest import mock
 
 from biz.dfch.specmgr.general.models import reference_graph
 from biz.dfch.specmgr.general.tools import _domains, _references
-from biz.dfch.specmgr.models.md import _reference_tags
+from biz.dfch.specmgr.models.md import _reference_tags, common_sections
 from biz.dfch.specmgr.models.md._cross_reference import UUID_PATTERN
 from biz.dfch.specmgr.models.md._reference_tags import (
     FEAT_REFERENCE_ID_PATTERN,
@@ -28,6 +29,7 @@ from biz.dfch.specmgr.models.md._reference_tags import (
     REFERENCE_TAGS,
     ReferenceIdShape,
     ReferenceTag,
+    build_reference_item_pattern,
     reference_tag_alternation,
     reference_tag_domains,
     reference_tag_list,
@@ -168,6 +170,18 @@ class TestDerivedFromTheVocabulary(unittest.TestCase):
         self.assertIn(f"(?P<tag>{reference_tag_alternation(ReferenceIdShape.UUID)})", set_body._ITEMS_UUID_PATTERN)
         self.assertIn(f"(?P<tag>{reference_tag_alternation(ReferenceIdShape.FEAT)})", set_body._ITEMS_FEAT_PATTERN)
         self.assertIn(f"(?P<id>{FEAT_REFERENCE_ID_PATTERN})", set_body._ITEMS_FEAT_PATTERN)
+
+    def test_the_other_artifacts_pattern(self) -> None:
+        pattern = build_reference_item_pattern()
+        uuid_tags = reference_tag_alternation(ReferenceIdShape.UUID)
+        feat_tags = reference_tag_alternation(ReferenceIdShape.FEAT)
+
+        self.assertEqual(
+            pattern,
+            rf"^(?:(?P<uuid_tag>{uuid_tags}) (?P<uuid_id>{UUID_PATTERN})"
+            rf"|(?P<feat_tag>{feat_tags}) (?P<feat_id>{FEAT_REFERENCE_ID_PATTERN})): .+$",
+        )
+        self.assertEqual(common_sections._OTHER_ARTIFACTS_PATTERN, pattern)
 
     def test_the_list_references_description(self) -> None:
         tools = {tool.name: tool for tool in asyncio.run(mcp.list_tools())}

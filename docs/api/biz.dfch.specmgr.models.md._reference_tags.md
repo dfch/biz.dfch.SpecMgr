@@ -10,7 +10,9 @@ domain and the shape of its id (a canonical UUID for every tag except ``FEAT``, 
 - the reference scanner (``general.tools._references``) derives its ``_UUID_REFERENCE_TYPES``,
   ``REFERENCE_TYPES`` and both extraction patterns from it;
 - ``set``'s ``## Items`` patterns (``set.models.v1.body``) are built from it;
-- the ``list_references`` tool description names the tags through :func:`reference_tag_list`.
+- the ``list_references`` tool description names the tags through :func:`reference_tag_list`;
+- the ``### Other Artifacts`` item pattern (``models.md.common_sections.OtherArtifactsBase``) is
+  :func:`build_reference_item_pattern`.
 
 It lives in the models layer (stdlib only, no ``general`` import), so a body model can import it without
 pulling in the ``mcp`` extra. DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 records the rule: every doc type of
@@ -53,6 +55,22 @@ id_shape:
 ### `_entries(id_shape: 'ReferenceIdShape | None') -> 'tuple[ReferenceTag, ...]'`
 
 The vocabulary entries with ``id_shape`` (all entries for ``None``), in vocabulary order.
+
+
+### `build_reference_item_pattern() -> 'str'`
+
+The full-line pattern of a ``<TAG> <id>: <title>`` item with any tag of the vocabulary (feat-326, REQ-006).
+
+The combined UUID-or-FEAT counterpart of ``models.md._cross_reference.build_cross_reference_pattern``,
+which builds UUID tags only. It lives here, not next to that builder, because this module imports
+``_cross_reference`` (an import back would be a cycle). The tag is uppercase; a UUID tag takes a
+canonical lowercase UUID (``UUID_PATTERN``), ``FEAT`` the full ``feat-NNN-slug`` or the bare ``feat-NNN``
+(:data:`FEAT_REFERENCE_ID_PATTERN`) -- the same id shapes as ``set``'s ``## Items``. Match it with
+``re.fullmatch`` and ``re.DOTALL`` (a soft-wrapped title keeps its newline). The named groups
+``uuid_tag``/``uuid_id`` or ``feat_tag``/``feat_id`` carry the ``(tag, id)`` pair of a match.
+
+Returns:
+    The anchored pattern string.
 
 
 ### `reference_tag_alternation(id_shape: 'ReferenceIdShape | None' = None) -> 'str'`

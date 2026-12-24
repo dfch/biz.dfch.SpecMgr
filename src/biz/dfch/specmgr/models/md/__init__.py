@@ -39,6 +39,8 @@ from .common_sections import (
     DecisionsBase,
     GoalsBase,
     RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
 )
 
 __all__ = [
@@ -78,4 +80,6 @@ __all__ = [
     "DecisionsBase",
     "GoalsBase",
     "RisksBase",
+    "OtherArtifactsBase",
+    "RelatedArtifactsBase",
 ]

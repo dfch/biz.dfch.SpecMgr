@@ -151,6 +151,25 @@
       "title": "MoreInformation",
       "type": "object"
     },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `sop` still\ndeclares and owns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
+      "type": "object"
+    },
     "Procedure": {
       "description": "`## Procedure` -- the structured, ordered set of steps a reader follows.\nMandatory; present only if it carries at least one `### Step {N}: {name}`\nentry (``min_length=1``) -- an H2 with zero steps is a structural error.\n\nParameters\n----------\nsteps:\n    The `### Step {N}: {name}` entries, in document order. Requires at\n    least one step.",
       "properties": {
@@ -177,7 +196,7 @@
       "type": "object"
     },
     "RelatedArtifacts": {
-      "description": "`## Related Artifacts` -- container for five independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/sops).\nOptional as a whole; no consistency check is enforced between the\nsub-lists. The `### Sops` sub-list is a self-cross-reference (a `sop`\ndocument may reference other, related/superseding SOPs).",
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts/sops).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts) and re-declares every field with `sop`'s\nown concrete sub-section classes (a heading derives from the runtime\nclass name). The `### Sops` sub-list is a self-cross-reference (a `sop`\ndocument may reference other, related/superseding SOPs); it is declared\nhere only, so it comes last, after `### Other Artifacts` (pydantic keeps\nthe parent's field order for the re-declared fields).",
       "properties": {
         "decisions": {
           "anyOf": [
@@ -202,6 +221,18 @@
           ],
           "default": null,
           "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
         },
         "requirements": {
           "anyOf": [
