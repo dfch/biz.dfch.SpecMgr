@@ -77,18 +77,34 @@ While doing so:
 - Preserve the YAML frontmatter's `id`, `created`, `status`, and `version`
   fields byte-for-byte -- do not change their values or their order.
 - The one exception is `version`, the schema version of the document type
-  (not a revision of the document): when the error names the field
-  `version` (`field 'version'`, followed by `must be '<expected>', the
-  type's schema version` for a wrong, blank or non-string value, or by
-  `version is mandatory` for a missing key), set the `version:` line to
-  the expected value the error names, or add `version: '<expected>'` when
-  the key is missing. When the error says the frontmatter is missing or
-  empty, the file has no frontmatter block to add the line to: add a `---`
-  delimited frontmatter block at the top of the file that holds
-  `version: '<expected>'`. Change nothing else in the frontmatter, and
-  never bump `version` yourself. A `'version'` that appears only in
-  pydantic's `input_value` echo of the whole frontmatter (after an error
-  of another field) is not a `version` error.
+  (not a revision of the document). An error that names the field
+  `version` (`field 'version'`) carries one of two signatures; branch on
+  the signature, never on `field 'version'` alone:
+  - `written with a newer schema version`: a newer SpecMgr may have
+    written the document, and setting `version` would downgrade it. Stop
+    and ask the user with the `question` tool whether a newer SpecMgr
+    wrote it. A newer SpecMgr: tell the user to upgrade SpecMgr and touch
+    nothing. A hand edit of the version: set only the `version:` line to
+    the value the error names. Unsure: change nothing.
+  - `not a version in the schema history`: read the
+    `specmgr://schema-history/$type` resource the error names and follow
+    its conversion. Its first step: set the `version:` line to the
+    expected value the error names, or add `version: '<expected>'` when
+    the key is missing (`Found no version key`), then run `validate` with
+    `full=True` (step 4), and convert the body only if that fails. When
+    the error ends with `Found no frontmatter`, the file has no
+    frontmatter block to add the line to: add a `---` delimited
+    frontmatter block at the top of the file that holds
+    `version: '<expected>'`.
+  Change nothing else in the frontmatter, and never bump `version`
+  yourself. A `'version'` that appears only in pydantic's `input_value`
+  echo of the whole frontmatter (after an error of another field) is not
+  a `version` error.
+- A body error about a section the schema does not know may come from a
+  newer SpecMgr (such content carries no version signal). Ask the user
+  with the `question` tool before you remove a section, and never delete
+  a reference section only to make `validate` pass (for example
+  `## Related Artifacts` or one of its sub-sections).
 - Leave the frontmatter's `updated` field exactly as it is -- a repair is
   not an edit, and `updated` must not move.
 - Change nothing outside the defect the error addresses.

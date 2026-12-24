@@ -260,17 +260,23 @@ type or cross-cutting:
   `update_prb`'s prompt instructions guide that recovery (entered on an
   error of the field `version` too, which the frontmatter parse reports
   before the body defect, and any other parse failure goes to the `repair`
-  prompt; feat-307; read the raw
-  file with the host's file-read tool at the parse-failure result's
-  `path`, derive/confirm the sentence, insert it under the H1 (or replace
-  a non-template first paragraph with it) leaving the frontmatter
-  byte-unchanged except the `version:` line (set to the expected value an
-  error that names the field `version` gives, or added when the key is
-  missing; feat-307), dry-run the full raw text with
+  prompt; feat-307; read the raw file with the host's file-read tool at the
+  parse-failure result's `path`, derive/confirm the sentence, insert it
+  under the H1 (or replace a non-template first paragraph with it) leaving
+  the frontmatter byte-unchanged except the `version:` line (set to the
+  expected value an error that carries `not a version in the schema history`
+  gives, or added when the key is missing; an error that carries
+  `written with a newer schema version` stops the flow at once, on entry or
+  in the loop, where that `validate` call does not count toward the feat-306
+  limit, and the user is asked with the `question` tool whether a newer
+  SpecMgr wrote the document — upgrade SpecMgr and write nothing, set only
+  the `version:` line after a hand edit, or write nothing when unsure; a
+  body error about an unknown section is never fixed by deleting a reference
+  section; feat-307, feat-326), dry-run the full raw text with
   `validate(type="prb", full=True)` until valid, write it back with the
   host's file-write tool, confirm with `get_prb(id)`, then proceed)
-  (feat-132-prb-update, feat-248-249-stale-docs). Schema at `prb/models/v1/`,
-  inside the domain package, not top-level `models/`.
+  (feat-132-prb-update, feat-248-249-stale-docs). Schema at
+  `prb/models/v1/`, inside the domain package, not top-level `models/`.
 - **`gol/`** (Goal) — same tools/resources/prompts shape as
   `req/`/`prb/` but for high-level business goals (the strategic
   "what the organization wants to achieve" level that sits above
@@ -920,7 +926,12 @@ type or cross-cutting:
   whose block another tool removed — keeping id/path/file name, a fresh
   block (status `draft`, no `classification`) whenever the stored file does
   not parse, whatever the defect, so note its `status`/`classification`
-  first; a new language variant does not carry the EN title over; returns
+  first — except a stored block written with a newer schema version, for
+  which it writes nothing and returns the non-raising `ValidateResult` with
+  the `written with a newer schema version` error (recognised structurally
+  by the `SchemaVersionNewerError` of the version validator,
+  `models/md/_util.is_schema_version_newer`, never by text; feat-326); a new
+  language variant does not carry the EN title over; returns
   `AdoptSvgResult`),
   `parse_svg`, `list_svg`, `get_svg` (`raw=True` returns the body, with
   `offset`/`limit`/`numbered`), and `get_svg_example`/`get_svg_template`/
@@ -951,12 +962,16 @@ type or cross-cutting:
   hand edit (a body defect, more than one block and `id="specmgr"` on
   another element — which `adopt_svg` rejects — go through the raw-file
   loop), with one exception: a `version`-only defect (an error that names
-  the field `version`, `field 'version'` — a wrong, blank or non-string
-  value, or `version is mandatory` for a missing key; a `'version'` only
-  in pydantic's `input_value` echo of the whole frontmatter does not
-  count) is fixed by hand in the block, setting or adding
-  only the `version:` line, never with `adopt_svg`, so `status` and
-  `classification` are kept (feat-307);
+  the field `version`, `field 'version'` — with
+  `not a version in the schema history` a wrong, blank or non-string value,
+  or `Found no version key` for a missing key, following
+  `specmgr://schema-history/svg`; with `written with a newer schema version`
+  only after the user, asked with the `question` tool, confirms a hand edit
+  of the version (a newer SpecMgr: upgrade SpecMgr, touch nothing; unsure:
+  change nothing); a `'version'` only in pydantic's `input_value` echo of
+  the whole frontmatter does not count) is fixed by hand in the block,
+  setting or adding only the `version:` line, never with `adopt_svg`, so
+  `status` and `classification` are kept (feat-307, feat-326);
   `specmgr lint` lints `svg` with the suffix `.svg` (see the lint
   paragraph below); `specmgr://config` lists its base directory. The
   cross-domain consumers cover it: `SVG` is the 12th reference tag
@@ -1262,7 +1277,15 @@ type or cross-cutting:
       palette, the alias/label/truncation rules, the title override +
       defaults, the FEAT-exclusion + cycle + construction semantics, the
       CLI file layout; raw markdown passthrough, the `specmgr://uc/plantuml`
-      style; feat-207-reference-graph, GitHub issue #207), and
+      style; feat-207-reference-graph, GitHub issue #207),
+      `specmgr://schema-history/{type}` — the resource template serving
+      each whole-body type's packaged schema history
+      (`<domain>/data/<d>_schema_history.md`, `text/markdown`, verbatim,
+      resolved through the type's frontmatter class and its
+      `SCHEMA_HISTORY_FILE` in `general/resources/schema_history.py`; an
+      unknown type is an error; no tool — every history-signature version
+      error names the URI; feat-326-related-artifacts, DEC
+      e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), and
       `specmgr://harness-bundle` — the packaged harness bundle
       (`application/json`; the flat `specmgr harness-bundle` CLI command's
       own generated package file served verbatim, a fail-fast `json.loads`
@@ -1300,13 +1323,24 @@ type or cross-cutting:
       fix only what the enriched error addresses while preserving the
       frontmatter `id`/`created`/`status`/`version` byte-for-byte and leaving
       `updated` untouched (a repair is not an edit) — with one exception:
-      when the error names the field `version` (`field 'version'`; a
+      an error that names the field `version` (`field 'version'`; a
       `'version'` only in pydantic's `input_value` echo of the whole
-      frontmatter does not count), setting the `version:` line to the
+      frontmatter does not count), branched on its signature, never on the
+      field alone (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2):
+      `written with a newer schema version` stops and asks the user with the
+      `question` tool whether a newer SpecMgr wrote the document (a newer
+      SpecMgr: upgrade SpecMgr, touch nothing; a hand edit of the version:
+      set only the `version:` line to the value the error names; unsure:
+      change nothing); `not a version in the schema history` follows
+      `specmgr://schema-history/<type>`: setting the `version:` line to the
       expected value the error names, or adding `version: '<expected>'` when
       the key is missing (for a missing or empty frontmatter, a `---`
-      delimited frontmatter block holding it) (`version` is
-      the schema version of the document type, not a revision; feat-307) —
+      delimited frontmatter block holding it), validating, and converting
+      the body only if that fails (`version` is
+      the schema version of the document type, not a revision; feat-307);
+      a body error about a section the schema does not know may come from
+      a newer SpecMgr, so the agent asks before removing a section and
+      never deletes a reference section only to make `validate` pass —
       loop the generic
       `validate` tool with `full=True` over the full raw text until green,
       write the repaired text back to the same path via the host's own
@@ -1478,33 +1512,53 @@ same exception types throughout, messages only (no new exception types).
 `feat-307-per-type-schema-version` (GitHub issue #307, DEC
 c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
 bc5e18ad-6bbf-4265-bae4-3e34984a2d29) made the frontmatter `version` the
-**schema version of the document type**, never a revision of the document:
-each of the 15 `<Type>Frontmatter` classes carries a `SCHEMA_VERSION`
-ClassVar derived from its own `SCHEMA_COMMENT_VERSION` by
-`models/md/_util.schema_version_from_token` (`"vN"` gives `N.0.0` — `uc`
-and `qa` `2.0.0`, the other 13 `1.0.0`) and redeclares `version` with it as
-default and JSON-schema `const` (every generated schema also lists
-`version` in `required`). On read (`parse_frontmatter` passes the read
-context), a `version` that is not exactly that string — wrong (a YAML
-`version: 2` is read as the string `'2'`, a wrong value), blank or not a
-string (on read only a blank `version:` reaches the non-string branch; the
-other non-string values are pinned by the model tests) — or a missing
-`version` key fails validation on every
-channel with an actionable message (expected value and the hand fix first,
-found value last). Every such error is an error of the field `version`
-(`field 'version'`): on read, a `model_validator(mode="before")` puts a
-private marker under a missing key, which the `version` field validator
-rejects with `version is mandatory: ...` (or, for a missing or empty
-frontmatter, a message that tells the reader to add a `---` delimited
-block holding `version`), so a missing key never masks the other field
-errors of the same frontmatter and the marker never reaches a model; the
+**schema version of the document type**, never a revision of the document;
+`feat-326-related-artifacts` (GitHub issue #326, DEC
+e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC c9bd618f) replaced its
+exact check with a rule over the schema history. Each of the 15
+`<Type>Frontmatter` classes declares its current `SCHEMA_VERSION` explicitly
+through `models/md/_util.checked_schema_version` (grammar
+`<major>.<minor>.0`, no patch level; its major checked at import against the
+type's `SCHEMA_COMMENT_VERSION`, `vN`) and names its packaged schema history
+in `SCHEMA_HISTORY_FILE` (`<domain>/data/<d>_schema_history.md`, loaded
+lazily and cached by `models/md/schema_history.py`, served by the
+`specmgr://schema-history/{type}` resource template); it redeclares
+`version` with `SCHEMA_VERSION` as default, and the JSON schema lists the
+accepted versions as the `enum` of `version` (every generated schema also
+lists `version` in `required`). On read (`parse_frontmatter` passes the read
+context) the accepted versions are exactly the history entries of the
+current major, `SCHEMA_VERSION` the newest of them. Every other value fails
+validation on every channel with one of two frozen signatures (the exact
+texts are in the DEC), always an error of the field `version`
+(`field 'version'`): `written with a newer schema version` for a major or
+minor higher than any accepted version (raised as
+`models/md/_util.SchemaVersionNewerError`, a `ValueError` subclass that
+`is_schema_version_newer` finds in the exception chain, so `specmgr lint`
+and `adopt_svg` recognise the case structurally), and
+`not a version in the schema history` (with the expected version and
+`specmgr://schema-history/<type>`) for a missing key
+(`Found no version key`; on read a `model_validator(mode="before")` puts a
+private marker under it, so a missing key never masks the other field errors
+and the marker never reaches a model), a missing or empty frontmatter
+(`Found no frontmatter`), a blank, non-string or malformed value, an older
+major or an unlisted version. Every place that gives version or repair
+advice branches on the signature, never on `field 'version'` alone: the
+newer one stops and asks the user with the `question` tool whether a newer
+SpecMgr wrote the document (upgrade SpecMgr and touch nothing; a hand edit:
+set only the `version:` line to the current version; unsure: change
+nothing), the history one follows the schema history (set only the
+`version:` line, `validate(full=True)`, convert the body only if that
+fails); a body error about an unknown section may come from a newer SpecMgr,
+so no route deletes a reference section only to make `validate` pass. The
 svg repair route keys on `field 'version'`, never on a `'version'` in
 pydantic's `input_value` echo of the whole frontmatter. Every SpecMgr write
-writes `SCHEMA_VERSION` whatever the frontmatter object holds. There is no migration tool: a broken `version`
-is fixed by hand (only that line), which is the one frontmatter exception
-the `repair` workflow and the req/prb recovery flows allow; never bump
-`version` by hand. The former `CURRENT_SCHEMA_VERSION`/
-`SCHEMA_MAJOR_VERSION`/`validate_schema_version()` are gone.
+writes `SCHEMA_VERSION` whatever the frontmatter object holds, so an older
+accepted version moves to the current one on the next write. There is no
+migration tool: a broken `version` is fixed by hand (only that line), which
+is the one frontmatter exception the `repair` workflow and the req/prb
+recovery flows allow; never bump `version` by hand. The former
+`CURRENT_SCHEMA_VERSION`/`SCHEMA_MAJOR_VERSION`/`validate_schema_version()`
+and feat-307's `schema_version_from_token` are gone.
 
 `feat-99-list-item` (GitHub issue #99) added
 `MarkdownListItem.single_line_text(self, *, expected: str) -> str`
@@ -1808,9 +1862,11 @@ documentation in `docs/`:
 - **Frontmatter**: every feature `README.md` starts with a minimal YAML
   frontmatter block — `id` (the `feat-NNN-slug` folder name itself, not a
   generated UUID), `version` (the schema version of the `feat` document
-  type, `1.0.0` — not a revision of the feature: never bumped, written by
-  SpecMgr, checked exactly on read; DEC
-  c9bd618f-8cf6-4edf-a759-fd81da4c4919), `status`
+  type, `1.0.0` — not a revision of the feature: never bumped by hand,
+  written by SpecMgr, checked on read against the versions the `feat`
+  schema history lists, `specmgr://schema-history/feat`; DEC
+  c9bd618f-8cf6-4edf-a759-fd81da4c4919, amended by DEC
+  e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), `status`
   (`planning` | `progress` | `review` | `done`), and `created`/`updated`
   (full ISO 8601 date+time — `yyyy-MM-dd` + `T` or space + `HH:mm:ss.SSS` +
   `Z`/`±HH:mm`; the MCP writes the `T`-separated canonical form and both
@@ -2175,9 +2231,13 @@ extras onto every consumer of the base library.
   unparseable document (path + parse error), each followed by its per-type
   repair pointer (whole-body domains `/repair {type} {id}`, the id derived
   from the path — the folder name for feat, the file-name UUID for the
-  others — falling back to `/repair {type}`), plus — for a misplaced
-  docs-domain file (missing language dir, missing shard dir, non-hex
-  shard, or deeper than one shard level) — a blocking layout violation
+  others — falling back to `/repair {type}`; a document written with a newer
+  schema version stays failed, exit 1, with an `upgrade SpecMgr` line in
+  place of the pointer, recognised structurally by the
+  `SchemaVersionNewerError` of the version validator, feat-326), plus — for
+  a misplaced docs-domain file (missing language dir, missing shard dir,
+  non-hex shard, or deeper than one shard level) — a blocking layout
+  violation
   (exit 2, naming the correct path, then the move instruction
   `move it: mkdir -p <target dir> && git mv <path> <correct path>`, every
   path shell-quoted, instead of a `/repair` pointer;

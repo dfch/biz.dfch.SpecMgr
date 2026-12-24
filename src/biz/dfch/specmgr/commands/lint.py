@@ -235,7 +235,12 @@ pointer: ``/repair {type} {id}`` with the id derived from the path (the
 ``feat/<id>/README.md`` folder name for ``feat``; the canonical UUID
 embedded in the file name for the others, printed lowercased -- ids are
 case-insensitive on read and lowercase is the canonical form), falling
-back to ``/repair {type}`` when no id can be derived. One summary per
+back to ``/repair {type}`` when no id can be derived. A document written
+with a newer schema version (feat-326 REQ-014, recognised structurally by
+the ``SchemaVersionNewerError`` its version validator raises, never by
+text) stays a failed document (exit 1), followed by an ``upgrade
+SpecMgr`` line in place of the pointer: a repair with this SpecMgr could
+downgrade it. One summary per
 invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 ``linted`` is the number of documents the gate took on (parse
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
@@ -486,11 +491,17 @@ class _Failure:
         error:
             The caught exception's own text, verbatim (UTF-8 decode
             failures carry a short ``not valid utf-8: ...`` prefix).
+        newer:
+            The document was written with a newer schema version
+            (feat-326 REQ-014): its failure carries the ``upgrade
+            SpecMgr`` line in place of the ``/repair`` pointer. Detected
+            structurally (:func:`_is_newer`), never by matching text.
     """
 
     path: Path
     doc_type: str
     error: str
+    newer: bool = False
 
 
 @dataclass(frozen=True)
@@ -1726,6 +1737,31 @@ def _derive_id(doc_type: str, path: Path, reg: _RegistryBacked) -> str | None:
     return result
 
 
+#: The line printed in place of the ``/repair`` pointer for a document written with a newer schema version
+#: (feat-326 REQ-014): a repair with this SpecMgr could downgrade it; the error line above it says what to do
+#: when the version was raised by hand.
+_UPGRADE_LINE = "  upgrade SpecMgr: written with a newer schema version; do not repair it with this SpecMgr"
+
+
+def _is_newer(error: Exception) -> bool:
+    """Whether ``error`` is the version error of a newer schema version (feat-326 REQ-014).
+
+    Structural, never by text: the version validator raises ``SchemaVersionNewerError``, which
+    ``is_schema_version_newer`` finds in the exception chain of the uncached parse. Imported lazily
+    like every other parse-side name of this module.
+
+    Args:
+        error: The caught parse failure.
+
+    Returns:
+        ``True`` for a newer schema version, else ``False``.
+    """
+    from ..models.md._util import is_schema_version_newer  # noqa: PLC0415
+
+    result = is_schema_version_newer(error)
+    return result
+
+
 def _repair_pointer_line(doc_type: str, path: Path, reg: _RegistryBacked) -> str:
     """The repair-pointer line for one failing document (REQ-008).
 
@@ -1848,8 +1884,9 @@ def lint(
     registered type (``--all``). Reports every layout violation (the
     defect plus the correct path, then the ``mkdir -p`` + ``git mv``
     instruction -- feat-245 Phase 120; Phase 210; Phase 220) and every failing
-    ``(path, error)`` pair with its repair pointer and one summary:
-    ``summary: linted=N failed=N skipped=N layout=N``.
+    ``(path, error)`` pair with its repair pointer (an ``upgrade SpecMgr``
+    line for a document written with a newer schema version, feat-326) and
+    one summary: ``summary: linted=N failed=N skipped=N layout=N``.
 
     Exit codes (REQ-008): ``0`` every document parsed (incl. a run where
     every path was skipped, and ``--type T`` against an empty or missing
@@ -2051,7 +2088,7 @@ def lint(
         try:
             _parse_document(item.doc_type, text, language, reg)
         except reg.caught_exceptions as ex:
-            parse_failures.append(_Failure(item.path, item.doc_type, str(ex)))
+            parse_failures.append(_Failure(item.path, item.doc_type, str(ex), newer=_is_newer(ex)))
         except ValueError as ex:
             # the no-table content error (the table loader's actionable
             # ValueError -- feat-245 Phase 120, REQ-006)
@@ -2068,7 +2105,7 @@ def lint(
             typer.echo(line)
     for failure in failures:
         typer.echo(f"✗ {failure.path} ({failure.doc_type}): {failure.error}")
-        typer.echo(_repair_pointer(failure, reg))
+        typer.echo(_UPGRADE_LINE if failure.newer else _repair_pointer(failure, reg))
     linted = len(items) + len(pre_failures)
     typer.echo(f"summary: linted={linted} failed={len(failures)} skipped={skipped} layout={len(layout_violations)}")
     if layout_violations:

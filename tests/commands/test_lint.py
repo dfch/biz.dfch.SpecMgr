@@ -702,6 +702,61 @@ class TestLintWholeBodyFailure(_LintTestBase):
         self.assertIn("\n  repair via: /repair req\n", result.stdout)
 
 
+class TestLintNewerSchemaVersion(_LintTestBase):
+    """feat-326 ACC-012 (REQ-014): a document written with a newer schema version stays a failed document (exit 1),
+    and its ``/repair`` pointer is replaced by the ``upgrade SpecMgr`` line -- detected structurally (the
+    ``SchemaVersionNewerError`` of the version validator), so a version from the schema history (or a body error)
+    keeps the ``/repair`` pointer."""
+
+    _UPGRADE = "\n  upgrade SpecMgr: written with a newer schema version; do not repair it with this SpecMgr\n"
+
+    def _versioned(self, doc_type: str, version: str) -> tuple[str, str]:
+        text = _healthy_whole_body_text(doc_type)
+        doc_id = whole_body_domain(doc_type).parse_text(text).frontmatter.id
+        current = whole_body_domain(doc_type).parse_text(text).frontmatter.version
+        broken = text.replace(f"version: {current}", f"version: {version}", 1)
+        assert broken != text, doc_type
+        return broken, doc_id
+
+    def test_newer_minor_and_major_get_the_upgrade_line(self):
+        for doc_type, version in (("req", "1.4.0"), ("req", "2.0.0"), ("uc", "2.7.0"), ("svg", "1.9.0")):
+            with self.subTest(doc_type=doc_type, version=version):
+                text, doc_id = self._versioned(doc_type, version)
+                suffix = whole_body_domain(doc_type).suffix
+                path = self._write(f"{doc_type}/{doc_id}-newer-{version}{suffix}", text)
+
+                result = self._invoke(str(path))
+
+                self.assertEqual(result.exit_code, 1, result.output)
+                self.assertIn("written with a newer schema version", result.stdout)
+                self.assertIn(self._UPGRADE, result.stdout)
+                self.assertNotIn("repair via:", result.stdout)
+                self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
+
+    def test_history_signature_keeps_the_repair_pointer(self):
+        text, doc_id = self._versioned("req", "1.0.1")
+        path = self._write(f"req/{doc_id}-unlisted.md", text)
+
+        result = self._invoke(str(path))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn("not a version in the schema history", result.stdout)
+        self.assertIn(f"repair via: /repair req {doc_id}", result.stdout)
+        self.assertNotIn("upgrade SpecMgr:", result.stdout)
+
+    def test_mixed_run_reports_each_failure_with_its_own_line(self):
+        newer, newer_id = self._versioned("req", "1.4.0")
+        newer_path = self._write(f"req/{newer_id}-newer.md", newer)
+        broken_path = self._write("req/broken-no-uuid.md", _broken_req_text())
+
+        result = self._invoke(str(newer_path), str(broken_path))
+
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn(self._UPGRADE, result.stdout)
+        self.assertIn("\n  repair via: /repair req\n", result.stdout)
+        self.assertIn("summary: linted=2 failed=2 skipped=0 layout=0", result.stdout)
+
+
 class TestLintMultiFailureReporting(_LintTestBase):
     """Phase 160 (G1) / REQ-001: EVERY unparseable document is reported, not just the first.
     One invocation over two broken fixtures (a feat-214-shape feature README and a

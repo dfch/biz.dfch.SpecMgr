@@ -32,14 +32,20 @@ rejects, it never strips content) and the text set (root `title` and root
   block inside submitted content is removed unread, and a fresh one is
   written. The one exception is a `version`-only defect: when a
   `ParseFailureResult`'s `error` names the field `version`
-  (`field 'version'`: a wrong, blank or non-string value, or
-  `version is mandatory` for a missing key; a `'version'` only in the
-  `input_value` echo of the whole frontmatter, after an error of another
-  field, does not count), set or add only the
-  `version:` line in the block of the stored file to the expected value
-  the error names (the schema version of the document type, not a
-  revision), check it with `validate(type="svg", full=True)`, and do not
-  call `adopt_svg` -- this keeps `status` and `classification`. The capped
+  (`field 'version'`; a `'version'` only in the `input_value` echo of the
+  whole frontmatter, after an error of another field, does not count),
+  branch on its signature. `written with a newer schema version`: stop
+  and ask the user with the `question` tool whether a newer SpecMgr wrote
+  the file; a newer SpecMgr -- tell the user to upgrade SpecMgr and
+  touch nothing; a hand edit of the version -- set only the `version:` line to
+  the value the error names; unsure -- change nothing (`adopt_svg` refuses
+  such a block). `not a version in the schema history` (a wrong, blank or
+  non-string value, or `Found no version key` for a missing key): follow
+  `specmgr://schema-history/svg` and set or add only the `version:` line
+  in the block of the stored file to the expected value the error names
+  (the schema version of the document type, not a revision). In both
+  cases check it with `validate(type="svg", full=True)`, and do not call
+  `adopt_svg` -- this keeps `status` and `classification`. The capped
   `validate` message can cut off later frontmatter errors (an `id` error
   comes before the `version` error): fix the first reported error, call
   `validate` again, and repeat until it passes; never guess an expected

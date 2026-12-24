@@ -3,6 +3,11 @@
 
 """ACC-008: the workflow texts of REQ-008 name the ``version`` exception (feat-307, DEC c9bd618f).
 
+feat-326 ACC-012 (REQ-014, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): every one of these texts branches on the two
+frozen signatures (``written with a newer schema version``: ask the user with the ``question`` tool, upgrade or hand
+edit or change nothing; ``not a version in the schema history``: follow ``specmgr://schema-history/<type>``), never on
+``field 'version'`` alone, and carries the unknown-section rule; the feat-307 wording is gone.
+
 Every text that tells the agent to keep the frontmatter byte-for-byte names the one exception (set the ``version:``
 line to the expected value, or add it when it is missing); every svg text that routes a block error to ``adopt_svg``
 or forbids a hand edit of the block names the ``version`` hand fix (the missing-key case included, checked before the
@@ -30,7 +35,13 @@ from biz.dfch.specmgr.general.models import ParseFailureResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
 from biz.dfch.specmgr.general.tools.validate import validate
-from biz.dfch.specmgr.models.md._util import version_history_message, version_missing_message
+from biz.dfch.specmgr.models.md._util import (
+    SCHEMA_HISTORY_URI_PREFIX,
+    VERSION_HISTORY_SIGNATURE,
+    VERSION_NEWER_SIGNATURE,
+    version_history_message,
+    version_missing_message,
+)
 from biz.dfch.specmgr.server import mcp
 
 from ..svg.models.v1._fixtures import PLAIN_BODY, document, frontmatter_text
@@ -47,8 +58,27 @@ _REPAIR_MODULE = importlib.import_module("biz.dfch.specmgr.general.prompts.repai
 _SET_LINE = "set the `version:` line to the expected value the error names"
 _ADD_LINE = "add `version: '<expected>'`"
 
-#: The svg hand fix names the missing-key error text.
-_MISSING_KEY = "`version is mandatory` for a missing key"
+#: The svg hand fix names the missing-key error text (feat-326: the found value of the history signature).
+_MISSING_KEY = "`Found no version key` for a missing key"
+
+#: feat-326 ACC-012: the steps of the newer-signature branch and the unknown-section rule.
+_ASK = "`question` tool"
+_UPGRADE = "upgrade SpecMgr"
+_UNSURE = "change nothing"
+_REFERENCE_SECTION = "never delete a reference section only to make `validate` pass"
+
+#: feat-326 ACC-012: the feat-307 wordings that set ``version`` on any ``field 'version'`` error without the branch.
+_FEAT_307_WORDINGS = (
+    "`version is mandatory`",
+    "version is mandatory",
+    "must be '<expected>'",
+    "the error says the frontmatter is missing or empty",
+    "sets or adds only the `version:` line for a `version` error",
+)
+
+#: feat-326 ACC-012: the phrases that tell an agent to set the ``version:`` line; the first one of a text must come
+#: after the newer signature, so no agent reading in order sets a ``version`` before it meets the branch.
+_SET_PHRASES = ("set the `version:` line", "set or add only the `version:` line", "set only the `version:` line")
 
 #: The documented trigger of the ``version`` exception: an error of the field ``version`` (feat-307 E1).
 _FIELD_SIGNATURE = "names the field `version` (`field 'version'`"
@@ -123,6 +153,34 @@ def _prompt(doc_type: str, module: str, function: str) -> str:
     return result
 
 
+def _assert_signature_branch(case: unittest.TestCase, text: str, *, backticks: bool = True) -> None:
+    """feat-326 ACC-012: ``text`` branches on both signatures, asks the user, and keeps the unknown-section rule."""
+    plain = text if backticks else text.replace("`", "")
+    for phrase in (VERSION_NEWER_SIGNATURE, VERSION_HISTORY_SIGNATURE, SCHEMA_HISTORY_URI_PREFIX, _UPGRADE):
+        case.assertIn(phrase, plain)
+    case.assertIn(_ASK if backticks else _ASK.replace("`", ""), plain)
+    case.assertTrue(_UNSURE in plain or "write nothing" in plain, plain[:200])
+    for wording in _FEAT_307_WORDINGS:
+        case.assertNotIn(wording if backticks else wording.replace("`", ""), plain)
+    first_set = min(
+        (
+            plain.index(p if backticks else p.replace("`", ""))
+            for p in _SET_PHRASES
+            if (p if backticks else p.replace("`", "")) in plain
+        ),
+        default=len(plain),
+    )
+    case.assertLess(plain.index(VERSION_NEWER_SIGNATURE), first_set)
+
+
+def _assert_unknown_section_rule(case: unittest.TestCase, text: str, *, backticks: bool = True) -> None:
+    """feat-326 ACC-012: a section the schema does not know may come from a newer SpecMgr; never delete a reference
+    section only to make ``validate`` pass."""
+    plain = text if backticks else text.replace("`", "")
+    case.assertIn("newer SpecMgr", plain)
+    case.assertIn(_REFERENCE_SECTION if backticks else _REFERENCE_SECTION.replace("`", ""), plain)
+
+
 class TestGenericVersionException(unittest.TestCase):
     """The texts that keep the frontmatter byte-for-byte name the ``version`` exception."""
 
@@ -133,6 +191,8 @@ class TestGenericVersionException(unittest.TestCase):
         self.assertIn("schema version of the document type", text)
         self.assertIn(_FIELD_SIGNATURE.removeprefix("names "), text)
         self.assertIn(_NO_BLOCK, text)
+        _assert_signature_branch(self, text)
+        _assert_unknown_section_rule(self, text)
 
     def test_repair_prompt_every_type(self) -> None:
         for doc_type in ("req", "uc", "feat", "svg"):
@@ -149,28 +209,29 @@ class TestGenericVersionException(unittest.TestCase):
     def test_repair_command(self) -> None:
         text = _repo_text(".opencode/command/repair.md")
         self.assertIn(
-            "Keep the frontmatter byte-for-byte, except the `version:` line: when the error names the field `version` "
-            "(`field 'version'`), set it to the expected value the error names, or add it when it is missing (when "
-            "the error says the frontmatter is missing or empty, add a `---` delimited frontmatter block that holds "
-            "`version: '<expected>'`). A `'version'` only in pydantic's `input_value` echo of the whole frontmatter "
-            "does not count.",
+            "Keep the frontmatter byte-for-byte, except the `version:` line, and branch on the signature of an error "
+            "that names the field `version` (`field 'version'`), never on the field alone:",
             text,
         )
+        self.assertIn(_NO_BLOCK, text)
+        _assert_signature_branch(self, text)
+        _assert_unknown_section_rule(self, text)
 
     def test_repair_prompt_description_and_docstring(self) -> None:
+        description = _repair_description()
         self.assertIn(
-            "except setting the version: line to the expected value an error that names the field version "
-            "(field 'version') gives, or adding it when it is missing, for a missing or empty frontmatter a '---' "
-            "delimited frontmatter block holding version: '<expected>'; a 'version' only in pydantic's input_value "
-            "echo does not count;",
-            _repair_description(),
+            "except an error that names the field version (field 'version'), branched on its signature:", description
         )
+        _assert_signature_branch(self, description, backticks=False)
+        _assert_unknown_section_rule(self, description, backticks=False)
+        docstring = _flat(_REPAIR_MODULE.__doc__ or "")
         self.assertIn(
-            "setting the ``version:`` line to the expected value an error that names the field ``version`` gives, or "
-            "adding it when it is missing -- for a missing or empty frontmatter, a ``---`` delimited frontmatter block "
-            "holding ``version: '<expected>'``; a ``'version'`` only in pydantic's ``input_value`` echo does not count;",
-            _flat(_REPAIR_MODULE.__doc__ or ""),
+            "an error that names the field ``version``, branched on its signature (feat-326, DEC "
+            "e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2)",
+            docstring,
         )
+        _assert_signature_branch(self, docstring, backticks=False)
+        _assert_unknown_section_rule(self, docstring, backticks=False)
 
     def test_req_and_prb_recovery_flows(self) -> None:
         for doc_type, module in (("req", "update_req"), ("prb", "update_prb")):
@@ -238,6 +299,10 @@ class TestRepairStepInUpdatePrompts(unittest.TestCase):
                     f'repair the document first with the `repair` prompt (`type="{doc_type}"`, `id={_ID}`)', step
                 )
                 self.assertIn("then start again with step 1", step)
+                # feat-326 ACC-012: the newer signature stops and asks; the history one goes to the schema history.
+                _assert_signature_branch(self, step)
+                self.assertIn(f"`specmgr://schema-history/{doc_type}`", step)
+                self.assertIn("asks before it removes a section a newer SpecMgr may have added", step)
 
 
 #: The req/prb recovery flows: ``(doc type, prompt module and function, bold lead-in, body-defect trigger)``.
@@ -312,8 +377,9 @@ class TestReqPrbUpdatePromptDescriptions(unittest.TestCase):
         sut = _prompt_description("update_req")
 
         self.assertIn(
-            "if needed, repairing a legacy `## Level` value or a wrong or missing frontmatter `version` with the "
-            "host's own file-read/file-write tools",
+            "if needed, repairing a legacy `## Level` value or a wrong or missing frontmatter `version` (asking the "
+            "user first when the error says `written with a newer schema version`) with the host's own "
+            "file-read/file-write tools",
             sut,
         )
 
@@ -322,7 +388,8 @@ class TestReqPrbUpdatePromptDescriptions(unittest.TestCase):
 
         self.assertIn(
             "if needed, repairing an old-shape document missing the mandatory lead sentence or a wrong or missing "
-            "frontmatter `version` with the host's own file-read/file-write tools",
+            "frontmatter `version` (asking the user first when the error says `written with a newer schema "
+            "version`) with the host's own file-read/file-write tools",
             sut,
         )
 
@@ -413,17 +480,20 @@ class TestSvgVersionHandFix(unittest.TestCase):
     """Every svg text that routes a block error to ``adopt_svg`` names the ``version`` hand fix first."""
 
     def _assert_hand_fix_before(self, text: str, adopt_route: str) -> None:
-        self.assertIn(_MISSING_KEY, text)
         self.assertIn(_FIELD_SIGNATURE, text)
         self.assertIn(_ECHO, text)
         self.assertLess(text.index(_FIELD_SIGNATURE), text.index(adopt_route))
         self.assertIn("not call `adopt_svg`", text.replace("NOT", "not"))
         self.assertIn("`status` and `classification`", text)
-        self.assertLess(text.index(_MISSING_KEY), text.index(adopt_route))
+        # feat-326: the branch comes before the adopt route, and adopt_svg refuses a newer-signature block.
+        self.assertLess(text.index(VERSION_NEWER_SIGNATURE), text.index(adopt_route))
+        self.assertIn("refuses", text)
+        _assert_signature_branch(self, text)
 
     def test_svg_repair_route(self) -> None:
         text = _flat(read_packaged_text("general", "repair_svg_instructions", "md"))
         self._assert_hand_fix_before(text, "**A missing or invalid block**")
+        self.assertIn(_MISSING_KEY, text)
         self.assertIn("This is the one case where the block is edited by hand", text)
         self.assertIn("(the `version` case above is the one exception)", text)
         self.assertNotIn("`type`/`id`/`version`/`status`", text)
@@ -456,6 +526,7 @@ class TestSvgVersionHandFix(unittest.TestCase):
     def test_svg_rules(self) -> None:
         text = _flat(read_packaged_text("svg", "rules", "md"))
         self._assert_hand_fix_before(text, "For every other block defect, the recovery is to import the file again")
+        self.assertIn(_MISSING_KEY, text)
         self.assertIn("If `validate` then names another block defect, the recovery below applies to it", text)
         self.assertIn("never write or edit the block by hand (except the `version` case above)", text)
 
@@ -463,6 +534,7 @@ class TestSvgVersionHandFix(unittest.TestCase):
         text = _flat(read_packaged_text("svg", "update_instructions", "md"))
         self.assertIn("Check the `version` case first", text)
         self._assert_hand_fix_before(text, "Otherwise, when its `error` says the file has no specmgr block")
+        self.assertIn(_MISSING_KEY, text)
         self.assertIn("this is the one case where the block is edited by hand", text)
         self.assertIn("If `validate` then names another block defect, the `adopt_svg` recovery below applies", text)
 
@@ -470,6 +542,7 @@ class TestSvgVersionHandFix(unittest.TestCase):
         text = _repo_text(".opencode/skill/specmgr-svg/SKILL.md")
         self.assertIn("The one exception is a `version`-only defect", text)
         self._assert_hand_fix_before(text, "another tool damaged the stored file's block")
+        self.assertIn(_MISSING_KEY, text)
         self.assertIn("except a `version`-only defect, which is the hand fix of the `version:` line", text)
 
 
@@ -484,28 +557,56 @@ class TestAgentsMdSites(unittest.TestCase):
         keep = "preserving the frontmatter `id`/`created`/`status`/`version` byte-for-byte"
         self.assertIn(keep, self.text)
         exception = (
-            "with one exception: when the error names the field `version` (`field 'version'`; a `'version'` only in "
-            "pydantic's `input_value` echo of the whole frontmatter does not count), setting the `version:` line to "
-            "the expected value the error names, or adding `version: '<expected>'` when the key is missing (for a "
-            "missing or empty frontmatter, a `---` delimited frontmatter block holding it) (`version` is the schema "
-            "version of the document type, not a revision; feat-307)"
+            "with one exception: an error that names the field `version` (`field 'version'`; a `'version'` only in "
+            "pydantic's `input_value` echo of the whole frontmatter does not count), branched on its signature, "
+            "never on the field alone (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): `written with a newer "
+            "schema version` stops and asks the user with the `question` tool whether a newer SpecMgr wrote the "
+            "document (a newer SpecMgr: upgrade SpecMgr, touch nothing; a hand edit of the version: set only the "
+            "`version:` line to the value the error names; unsure: change nothing); `not a version in the schema "
+            "history` follows `specmgr://schema-history/<type>`"
         )
         self.assertIn(exception, self.text)
         self.assertLess(self.text.index(keep), self.text.index(exception))
         self.assertLess(self.text.index(exception) - self.text.index(keep), 200)
+        self.assertIn("never deletes a reference section only to make `validate` pass", self.text)
 
     def test_svg_bullet_names_the_version_hand_fix(self) -> None:
         route = "The `repair` prompt routes a missing or invalid block to `adopt_svg(path, id=...)` on the stored file"
         self.assertIn(route, self.text)
         hand_fix = (
             "with one exception: a `version`-only defect (an error that names the field `version`, `field 'version'` "
-            "— a wrong, blank or non-string value, or `version is mandatory` for a missing key; a `'version'` only "
-            "in pydantic's `input_value` echo of the whole frontmatter does not count) is fixed by hand in the block, "
-            "setting or adding only the `version:` line, never with `adopt_svg`, so `status` and `classification` "
-            "are kept (feat-307)"
+            "— with `not a version in the schema history` a wrong, blank or non-string value, or `Found no version "
+            "key` for a missing key, following `specmgr://schema-history/svg`; with `written with a newer schema "
+            "version` only after the user, asked with the `question` tool, confirms a hand edit of the version (a "
+            "newer SpecMgr: upgrade SpecMgr, touch nothing; unsure: change nothing); a `'version'` only in pydantic's "
+            "`input_value` echo of the whole frontmatter does not count) is fixed by hand in the block, setting or "
+            "adding only the `version:` line, never with `adopt_svg`, so `status` and `classification` are kept "
+            "(feat-307, feat-326)"
         )
         self.assertIn(hand_fix, self.text)
         self.assertLess(self.text.index(route), self.text.index(hand_fix))
+        self.assertIn(
+            "except a stored block written with a newer schema version, for which it writes nothing", self.text
+        )
+
+    def test_prb_bullet_and_feat_307_paragraph_and_frontmatter_bullet(self) -> None:
+        """feat-326 ACC-012 / Task 120.120: the remaining AGENTS.md sites of REQ-014 describe the new rule."""
+        for phrase in (
+            "an error that carries `written with a newer schema version` stops the flow at once, on entry or in the "
+            "loop, where that `validate` call does not count toward the feat-306 limit",
+            "replaced its exact check with a rule over the schema history",
+            "Every place that gives version or repair advice branches on the signature, never on `field 'version'` "
+            "alone",
+            "checked on read against the versions the `feat` schema history lists, `specmgr://schema-history/feat`",
+            "`specmgr://schema-history/{type}` — the resource template serving each whole-body type's packaged "
+            "schema history",
+            "with an `upgrade SpecMgr` line in place of the pointer",
+        ):
+            with self.subTest(phrase=phrase[:40]):
+                self.assertIn(phrase, self.text)
+        for stale in ("schema_version_from_token` (`", "checked exactly on read", "`version is mandatory`"):
+            with self.subTest(stale=stale):
+                self.assertNotIn(stale, self.text)
 
     def test_version_is_described_as_the_schema_version(self) -> None:
         self.assertNotIn("`version` (semver, starts at `1.0.0`)", self.text)

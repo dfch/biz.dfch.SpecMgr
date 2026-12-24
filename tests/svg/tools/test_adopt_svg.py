@@ -218,6 +218,48 @@ class TestAdoptSvgAgain(TempDocsTestCase):
         self.assertEqual(split(stored.read_text(encoding="utf-8"))[1], PLAIN_BODY)
         self.assertIsInstance(get_svg(created.id), SvgDocument)
 
+    def _set_stored_version(self, stored: Path, version: str) -> bytes:
+        text = stored.read_text(encoding="utf-8")
+        changed = text.replace("version: 1.0.0", f"version: {version}", 1)
+        assert changed != text
+        stored.write_text(changed, encoding="utf-8")
+        result = stored.read_bytes()
+        return result
+
+    def test_a_stored_block_with_a_newer_version_is_refused_and_left_unchanged(self) -> None:
+        """feat-326 ACC-012: a block written with a newer schema version may come from a newer SpecMgr."""
+        for language in ("en", "de"):
+            for version in ("1.4.0", "2.0.0"):
+                with self.subTest(language=language, version=version):
+                    created = self.create()
+                    if language != "en":
+                        variant = create_svg(PLAIN_BODY, id=created.id, language=language)
+                        assert isinstance(variant, SvgFrontmatter), variant
+                    [stored] = [path for path in self.stored_files(language) if created.id in path.name]
+                    before = self._set_stored_version(stored, version)
+
+                    result = adopt_svg(str(self.source_file(_REGENERATED_BODY)), id=created.id, language=language)
+
+                    assert isinstance(result, ValidateResult), result
+                    self.assertFalse(result.valid)
+                    self.assertIn("written with a newer schema version", result.errors[0].message)
+                    self.assertIn(f"Found '{version}'", result.errors[0].message)
+                    self.assertLessEqual(len(result.errors[0].message), 320)
+                    self.assertEqual(stored.read_bytes(), before)
+                    stored.unlink()
+
+    def test_a_stored_block_with_an_unlisted_version_still_gets_a_fresh_block(self) -> None:
+        """feat-326: only the newer case is refused; a history-signature block is imported again as before."""
+        created = self.create()
+        [stored] = self.stored_files()
+        self._set_stored_version(stored, "1.0.1")
+
+        result = adopt_svg(str(stored), id=created.id)
+
+        assert isinstance(result, AdoptSvgResult), result
+        self.assertEqual(result.frontmatter.version, "1.0.0")
+        self.assertIsInstance(get_svg(created.id), SvgDocument)
+
     def test_a_block_less_stored_file_without_a_title_takes_the_title_parameter(self) -> None:
         created = self.create()
         [stored] = self.stored_files()

@@ -44,6 +44,7 @@ from ._util import (
     default_if_blank,
     version_history_message,
     version_missing_message,
+    SchemaVersionNewerError,
     version_newer_message,
     version_no_frontmatter_message,
 )
@@ -299,7 +300,7 @@ class MarkdownFrontmatter(BaseModel):
         accepted = cls.accepted_versions()
         newest = parse_schema_version(accepted[0])
         if found > newest:
-            raise ValueError(version_newer_message(expected, value))
+            raise SchemaVersionNewerError(version_newer_message(expected, value))
         if value not in accepted:
             raise ValueError(version_history_message(expected, doc_type, value))
         return value

@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+from pydantic import ValidationError
+
 from .schema_history import parse_schema_version
 
 #: The shape of a ``SCHEMA_COMMENT_VERSION`` token, ``"v"`` followed by the major version.
@@ -134,6 +136,44 @@ def version_newer_message(expected: str, found: object) -> str:
         f"{VERSION_NEWER_SIGNATURE}: upgrade SpecMgr, edit nothing; if raised by hand, ask the user, "
         f"then set this line to {expected!r}. Found {found!r}"
     )
+    return result
+
+
+class SchemaVersionNewerError(ValueError):
+    """The version validator's error for a version newer than the running SpecMgr knows (REQ-013 case 2).
+
+    A plain ``ValueError`` subclass, so pydantic renders it exactly like the other version errors (the text,
+    :func:`version_newer_message`, is unchanged); its type is what lets ``specmgr lint`` and ``adopt_svg``
+    recognise the newer case structurally, through :func:`is_schema_version_newer`, without matching text
+    (feat-326 REQ-014).
+    """
+
+
+def is_schema_version_newer(error: BaseException) -> bool:
+    """Return whether ``error`` is, or was caused by, a :class:`SchemaVersionNewerError` (feat-326 REQ-014).
+
+    Walks ``error`` and its ``__cause__``/``__context__`` chain: the parse paths re-raise the enriched
+    ``ValidationError`` (and the tool wrapping) ``from`` the original one, whose line error keeps the raised
+    exception in its ``ctx["error"]``. A failure reconstructed by the read cache has no chain, so a caller
+    that needs the answer parses the text itself (``specmgr lint`` and ``adopt_svg`` do).
+    """
+    assert isinstance(error, BaseException), type(error)
+
+    result = False
+    seen: set[int] = set()
+    pending: list[BaseException | None] = [error]
+    while pending and not result:
+        current = pending.pop()
+        if current is None or id(current) in seen:
+            continue
+        seen.add(id(current))
+        result = isinstance(current, SchemaVersionNewerError)
+        if not result and isinstance(current, ValidationError):
+            result = any(
+                isinstance((detail.get("ctx") or {}).get("error"), SchemaVersionNewerError)
+                for detail in current.errors()
+            )
+        pending.extend((current.__cause__, current.__context__))
     return result
 
 

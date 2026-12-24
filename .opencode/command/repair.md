@@ -19,19 +19,31 @@ Repair a failing specmgr document. My input:
 2. Apply your own workflow (discover, raw read, fix only what the error
    addresses, loop `validate` with `full=True`, raw write-back, post-write
    confirmation) to this `<type> [id]` pair. Keep the frontmatter
-   byte-for-byte, except the `version:` line: when the error names the
-   field `version` (`field 'version'`), set it to the expected value the
-   error names, or add it when it is missing (when the error says the
-   frontmatter is missing or empty, add a `---` delimited frontmatter
-   block that holds `version: '<expected>'`). A `'version'` only in
-   pydantic's `input_value` echo of the whole frontmatter does not count.
+   byte-for-byte, except the `version:` line, and branch on the
+   signature of an error that names the field `version`
+   (`field 'version'`), never on the field alone:
+   `written with a newer schema version` -- stop and ask me with the
+   `question` tool whether a newer SpecMgr wrote the document (a newer
+   SpecMgr: I upgrade SpecMgr and you touch nothing; a hand edit of the
+   version: set only the `version:` line to the value the error names;
+   unsure: change nothing); `not a version in the schema history` --
+   follow `specmgr://schema-history/<type>`: set the line to the expected
+   value the error names, or add it when it is missing (for
+   `Found no frontmatter`, add a `---` delimited frontmatter block that
+   holds `version: '<expected>'`), validate, and convert the body only if
+   that fails. A `'version'` only in pydantic's `input_value` echo of the
+   whole frontmatter does not count. A body error about a section the
+   schema does not know may come from a newer SpecMgr: ask me before you
+   remove a section, and never delete a reference section only to make
+   `validate` pass.
    For `svg`, a missing or
    invalid specmgr block is repaired with `adopt_svg(path, id=...)` on the
    stored file, never by writing a block by hand -- except a `version`-only
    defect (an error that names the field `version`, `field 'version'`, a
    missing key included), whose
-   `version:` line is set or added by hand, keeping `status` and
-   `classification`; a defect in the body, more
+   `version:` line is set or added by hand after the same branch, keeping
+   `status` and `classification` (`adopt_svg` refuses a block written
+   with a newer schema version); a defect in the body, more
    than one block and `id="specmgr"` on another element (which `adopt_svg`
    rejects) go through the raw-file loop. The capped `validate` message
    can cut off later frontmatter errors (the `version` error and its
