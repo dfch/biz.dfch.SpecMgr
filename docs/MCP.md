@@ -3,7 +3,7 @@
 Auto-generated from the live `biz.dfch.specmgr.server:mcp` registration --
 do not edit by hand, run `specmgr mcp-docs` instead (see `AGENTS.md`).
 
-46 resource(s), 1 resource template(s), 128 tool(s), 39 prompt(s).
+46 resource(s), 2 resource template(s), 128 tool(s), 39 prompt(s).
 
 ## Table of Contents
 
@@ -390,6 +390,7 @@ Installed version number of the biz-dfch-specmgr package that backs this MCP ser
 | Name | Description |
 | --- | --- |
 | [`specmgr://i18n/headings/{language}`](#resource-template-i18n_headings) | The heading-mapping table of one language as JSON: a flat object mapping each translated heading text to its canonical English heading text (the table the parsers apply to a language variant and the translate_artifact flow translates headings with). Read-only; `en` is canonical and has no table, and a language without a packaged table is an error. |
+| [`specmgr://schema-history/{type}`](#resource-template-schema_history) | The schema history of one document type as raw markdown: one entry per schema version, newest first, each with what changed, the sections it introduced, whether existing documents must change, and the conversion steps (always: set only `version` to the current value and validate(full=True) first). The versions a type accepts on read are the entries of its current major. Every version error names this URI. An unknown type is an error. |
 
 ### Resource Template: i18n_headings
 
@@ -397,6 +398,13 @@ Installed version number of the biz-dfch-specmgr package that backs this MCP ser
 - **MIME type:** `application/json`
 
 The heading-mapping table of one language as JSON: a flat object mapping each translated heading text to its canonical English heading text (the table the parsers apply to a language variant and the translate_artifact flow translates headings with). Read-only; `en` is canonical and has no table, and a language without a packaged table is an error.
+
+### Resource Template: schema_history
+
+- **URI template:** `specmgr://schema-history/{type}`
+- **MIME type:** `text/markdown`
+
+The schema history of one document type as raw markdown: one entry per schema version, newest first, each with what changed, the sections it introduced, whether existing documents must change, and the conversion steps (always: set only `version` to the current value and validate(full=True) first). The versions a type accepts on read are the entries of its current major. Every version error names this URI. An unknown type is an error.
 
 ## Tools
 

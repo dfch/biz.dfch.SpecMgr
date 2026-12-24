@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-24T21:59:19.420+01:00'
+updated: '2026-12-24T22:27:40.127+01:00'
 version: 1.0.0
 ---
 
@@ -52,7 +52,7 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 - [ ] ACC-010: (REQ-012) With a test-only frontmatter class whose history lists two minors of one major: both versions parse; every write tool writes the current version to a document at the older version (`update`, `edit`, `set_status` with a status change, `set_classification`, each also for a language variant), and `set_status` with an unchanged status leaves it; a major/token mismatch fails at import; the schema `enum` equals the history versions of the current major (for `uc`/`qa` without `1.0.0`). In Phase 170 the same write checks pass on real documents (`req` `1.0.0` -> `1.1.0`, `uc` `2.0.0` -> `2.1.0`).
 - [x] ACC-011: (REQ-013) A newer minor and a newer major fail with the newer signature; an older major, an unlisted version, `1.1.1`, `1.2.1`, `1.1`, `1.01.0`, `v1.1.0`, a YAML float, a blank and a missing version fail with the history signature (the order of REQ-013 decides each compound case); signature and fix appear verbatim on `get_<d>`/`list_<d>` and within 300 characters on `validate`/`parse_<d>`/`create_<d>` in the worst case of REQ-013.
 - [ ] ACC-012: (REQ-014) The text pins of every place named in REQ-014 carry the signature branches, the ask-the-user step and the unknown-section rule (`tests/general/test_schema_version_workflow_texts.py`, `test_update_recovery_stop_rule.py`, `tests/req/prompts/test_update_req.py`, `tests/prb/prompts/test_update_prb.py`, the opencode skill tests); no text tells an agent to set a `version` on any `field 'version'` error without the branch; `specmgr lint` reports a newer-signature document as failed with exit 1 and `upgrade SpecMgr` (`tests/commands/test_lint.py`); `adopt_svg` returns the `ValidateResult` for a stored file with a newer-signature block and leaves it unchanged.
-- [ ] ACC-013: (REQ-015) `specmgr://schema-history/{type}` returns the history for each of the 15 types and is an error for an unknown type; the format test parses every history file; the completeness test fails for a type whose current version has no entry, and for a type whose explicit constant is not the newest entry of its major (both checked with a monkeypatched version or history); each conversion starts with the set-version-and-validate step.
+- [x] ACC-013: (REQ-015) `specmgr://schema-history/{type}` returns the history for each of the 15 types and is an error for an unknown type; the format test parses every history file; the completeness test fails for a type whose current version has no entry, and for a type whose explicit constant is not the newest entry of its major (both checked with a monkeypatched version or history); each conversion starts with the set-version-and-validate step.
 - [ ] ACC-014: (REQ-016) The nine bumped types report the new version in their schema, templates and examples and write it; every document in `docs/` and `.specmgr/feat/` parses unchanged (`specmgr lint --all`); the archived ADRs at `1.4.0`/`1.6.0` in `docs/archive/` are not linted and their versions are not touched.
 - [ ] ACC-015: (REQ-017) The `[Unreleased]` section holds the amended feat-307 entry and the "Upgrade notes" block; at the release, the GitHub release notes carry the block.
 - [ ] ACC-016: Quality gate: ruff, vulture (`whitelist.py` updated where needed), `reuse lint`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` (no drift after regeneration), `specmgr lint --all` and the full test suite pass; the eval plans under `evals/agent-test/plans/` expect the new versions.
@@ -130,8 +130,8 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 110: Schema history resource
 
-- [ ] Task 110.110: The resource template `specmgr://schema-history/{type}`; `server.py` docstring; the resource total pin (47 -> 48); a `resources.toml` step in `evals/agent-test/plans/` for the template, the recorded surface fixture and the surface pin of `tests/evals/agent_test/test_shipped_plans.py` (229 -> 230); regenerate `docs/MCP.md`, `docs/api/` and `docs/GENERATED.md`.
-- [ ] Task 110.120: The completeness test and the tests for ACC-013.
+- [x] Task 110.110: The resource template `specmgr://schema-history/{type}`; `server.py` docstring; the resource total pin (47 -> 48); a `resources.toml` step in `evals/agent-test/plans/` for the template, the recorded surface fixture and the surface pin of `tests/evals/agent_test/test_shipped_plans.py` (229 -> 230); regenerate `docs/MCP.md`, `docs/api/` and `docs/GENERATED.md`.
+- [x] Task 110.120: The completeness test and the tests for ACC-013.
 
 #### Phase 120: Version and repair advice in every place
 
@@ -179,11 +179,15 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-24**: Phase 100 done (not yet committed): DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (status `draft`) amends DEC c9bd618f with the history-based version rule and freezes both signatures; the 15 schema histories, the models-layer loader, the history-based read check, the JSON-schema `enum` and the tests for ACC-010 (model and write side; the real-document half is Phase 170), ACC-011 and ACC-017 are in place; full test suite green. The repair routes and prompts still describe the feat-307 texts (`must be '<expected>'`, `version is mandatory`, "the frontmatter is missing or empty") until Phase 120. Next: Phase 110 (the `specmgr://schema-history/{type}` resource).
+**As of 2026-12-24**: Phase 110 done (not yet committed): the resource template `specmgr://schema-history/{type}` serves the 15 packaged histories; ACC-013 met. Phase 100 committed (628f310f): DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (status `draft`) amends DEC c9bd618f with the history-based version rule and freezes both signatures; the 15 schema histories, the models-layer loader, the history-based read check, the JSON-schema `enum` and the tests for ACC-010 (model and write side; the real-document half is Phase 170), ACC-011 and ACC-017 are in place; full test suite green. The repair routes and prompts still describe the feat-307 texts (`must be '<expected>'`, `version is mandatory`, "the frontmatter is missing or empty") until Phase 120. Next: Phase 120 (version and repair advice in every place).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T21:30:00.000Z - Phase 110 implemented
+
+Tasks 110.110 and 110.120 done. New `general/resources/schema_history.py`: the resource template `specmgr://schema-history/{type}` (`text/markdown`, name `schema_history`) serves `<domain>/data/<d>_schema_history.md` verbatim, resolved through the type's frontmatter class (`SCHEMA_HISTORY_FILE`); it loads the history through `accepted_versions()` first, so a broken history or a constant that is not the newest entry of its major is an error, never a silently served file; an unknown type is a `ValueError` before any file access (the MCP read is an error naming the URI). Registered in `general/resources/__init__.py`, listed in `server.py`'s docstring; resource total pin 47 -> 48 (`tests/test_schema_surface_registration.py`). Eval harness: the `resources` area owns the template, with three steps in `evals/agent-test/plans/resources.toml` (`req`, `uc`, the unknown type `zz`), the recorded surface fixture and the surface pin (229 -> 230) updated, `evals/agent-test/README.md` area row updated. Tests: `tests/general/resources/test_schema_history.py` (registration, verbatim content for all 15 types, unknown type, broken history) and `tests/test_schema_history_completeness.py` (every registry type complete, every packaged history file belongs to a type, the URI of each version error serves that type's history; the check fails, for every type, with a monkeypatched `SCHEMA_VERSION` without an entry and with an injected history whose newest entry of the major is not the constant). Regenerated `docs/MCP.md`, `docs/api/`, `docs/GENERATED.md`; schemas unchanged.
 
 #### 2026-12-24T20:59:00.000Z - Phase 100 implemented
 
@@ -212,6 +216,10 @@ Plan created from the analysis of the existing cross-reference sections in every
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T21:30:00.000Z - Phase 110 implementation decisions
+
+The type -> frontmatter-class mapping the resource resolves through is `_FRONTMATTER_BY_TYPE` in `general/resources/schema_history.py` (with the public `frontmatter_class(doc_type)` lookup), checked at import against `WHOLE_BODY_DOMAINS` (same keys, same order), each class's `type` default and a non-`None` `SCHEMA_HISTORY_FILE` (the `general/tools/_status_fsm.py` full-coverage precedent); it is not a field of the `WholeBodyDomain` registry, because tests construct `WholeBodyDomain` directly and a required field would change them. File names are never listed: they come from each class's `SCHEMA_HISTORY_FILE`. The eval plan has three steps for the template (`req`, `uc`, the unknown `zz`); the `req` step checks `## 1.0.0` with `contains`, so it stays true after the Phase 170 bumps.
 
 #### 2026-12-24T20:59:00.000Z - Phase 100 implementation decisions
 

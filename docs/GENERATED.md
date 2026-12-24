@@ -132,6 +132,7 @@ First-line docstrings from each module, organized by domain:
 - `general/resources/iso29148.py` — Resource: specmgr://iso29148 -- the ISO/IEC/IEEE 29148:2018 requirement-specifications guidance
 - `general/resources/rasci.py` — Resource: specmgr://rasci (feat-30 Task 3.5, REQ-011).
 - `general/resources/reference_graph.py` — Resource: specmgr://reference-graph (feat-207-reference-graph, Phase 100).
+- `general/resources/schema_history.py` — Resource template: specmgr://schema-history/{type} (feat-326-related-artifacts, Phase 110, REQ-015).
 - `general/resources/version.py` — Resource: specmgr://version — MCP server package version number.
 - `general/tools/__init__.py` — MCP tool wrappers for general-purpose utilities.
 - `general/tools/_diagram_config.py` — The ``SPECMGR_DIAGRAM_MAX_TITLE`` env-var helper (feat-207-reference-graph, Phase 110, REQ-008).
@@ -673,4 +674,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 581
+**Test files**: 583

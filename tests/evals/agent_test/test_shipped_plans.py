@@ -616,7 +616,7 @@ class TestFullOwnership(_PlansCase):
         self.assertEqual(result.problems, [])
         self.assertEqual({kind: items for kind, items in result.unowned.items() if items}, {})
         self.assertEqual(set(owners), registered)
-        self.assertEqual(len(registered), 229)
+        self.assertEqual(len(registered), 230)
 
     def test_each_cross_cutting_area_owns_what_the_design_notes_assign_to_it(self) -> None:
         owners = self.plan_set.owners()

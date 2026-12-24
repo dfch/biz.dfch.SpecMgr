@@ -161,6 +161,17 @@ specmgr://i18n/headings/{language} -- (resource template, feat-197-i18n Phase 13
                         ``en`` (canonical, no table) and a language without a packaged table
                          are an actionable ``ValueError``. Read-only; lets the
                          ``translate_artifact`` flow read the table without a host file tool.
+specmgr://schema-history/{type} -- (resource template, feat-326-related-artifacts Phase 110,
+                        REQ-015) The packaged schema history of one of the 15 doc types as raw
+                        markdown (``text/markdown``), served verbatim from
+                        ``<domain>/data/<d>_schema_history.md`` and resolved through the type's
+                        frontmatter class (``SCHEMA_HISTORY_FILE``): one ``## <version>`` entry
+                        per schema version, newest first, with what changed, the sections
+                        introduced, whether existing documents must change, and the conversion
+                        (always starting with: set only ``version`` and ``validate(full=True)``).
+                        The versions a type accepts on read are the entries of its current major;
+                        every version error names this URI. An unknown ``type`` is a
+                        ``ValueError``. No tool (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
 specmgr://harness-bundle -- The packaged specmgr harness bundle as JSON
                            (``application/json``, feat-167-mcp-lifecycle-commands-2 Phase 130,
                            REQ-007/008): the complete agent-driven install protocol in the

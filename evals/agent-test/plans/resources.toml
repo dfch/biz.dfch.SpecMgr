@@ -1,15 +1,17 @@
-# The `resources` area: the cross-cutting resources of `general/resources/` and the resource template
-# `specmgr://i18n/headings/{language}`.
+# The `resources` area: the cross-cutting resources of `general/resources/` and the resource templates
+# `specmgr://i18n/headings/{language}` and `specmgr://schema-history/{type}`.
 #
 # `specmgr://config` must report every base directory inside the run directory (ACC-006), the similarity
 # extra installed and enabled, and the url PlantUML source (ACC-014); `specmgr://version` the version keys; the
 # knowledge resources their headings; the template the German and the French table, and an error for `en` (canonical, no
-# table), for `zz` (no table: a code of the valid shape that ISO 639-1 does not assign, so it never gets one) and for `DE` (wrong shape). The template errors reach the client without the
+# table), for `zz` (no table: a code of the valid shape that ISO 639-1 does not assign, so it never gets one) and for `DE` (wrong shape); the
+# schema-history template the `req` and the `uc` history (each entry's conversion starts with the set-version-and-validate step), and an
+# error for the unknown type `zz`. The template errors reach the client without the
 # server's message text (the MCP SDK replaces it with "Error creating resource from template <uri>"; DEC
 # 80305c52 restores the text for tools only), so those steps check the error and the URI only. `specmgr://harness-bundle`
 # belongs to the `harness` area. The area only reads.
 area = 'resources'
-description = 'the cross-cutting resources (configuration, version, the knowledge resources) and the heading-table resource template.'
+description = 'the cross-cutting resources (configuration, version, the knowledge resources), the heading-table and the schema-history resource templates.'
 
 [owns]
 resources = [
@@ -23,7 +25,7 @@ resources = [
   "specmgr://reference-graph",
   "specmgr://i18n",
 ]
-resource_templates = ["specmgr://i18n/headings/{language}"]
+resource_templates = ["specmgr://i18n/headings/{language}", "specmgr://schema-history/{type}"]
 
 [[step]]
 id = 'resources.config'
@@ -236,4 +238,45 @@ expected = 'an error (the language is not a lowercase two-letter code); the clie
 expect = [
   { is_error = true },
   { contains = 'specmgr://i18n/headings/DE' },
+]
+
+[[step]]
+id = 'resources.schema-history-req'
+kind = 'resource'
+item = 'specmgr://schema-history/{type}'
+uri = 'specmgr://schema-history/req'
+instruction = 'Read the MCP resource specmgr://schema-history/req from the server "{{server}}".'
+expected = 'the markdown schema history of the req document type: one entry per schema version, newest first, each with What Changed, Sections Introduced, Existing Documents and Conversion.'
+expect = [
+  { is_error = false },
+  { regex = "^# Requirement Schema History\n" },
+  { contains = "\n## 1.0.0\n" },
+  { contains = "\n### Existing Documents\n" },
+  { contains = "\n### Conversion\n\n1. Set only the `version` line to the current version of this type" },
+]
+
+[[step]]
+id = 'resources.schema-history-uc'
+kind = 'resource'
+item = 'specmgr://schema-history/{type}'
+uri = 'specmgr://schema-history/uc'
+instruction = 'Read the MCP resource specmgr://schema-history/uc from the server "{{server}}".'
+expected = 'the markdown schema history of the uc document type, with the 2.0.0 entry and its conversion of a v1 body.'
+expect = [
+  { is_error = false },
+  { regex = "^# Use Case Schema History\n" },
+  { contains = "\n## 2.0.0\n" },
+  { contains = "convert the v1 body" },
+]
+
+[[step]]
+id = 'resources.schema-history-zz'
+kind = 'resource'
+item = 'specmgr://schema-history/{type}'
+uri = 'specmgr://schema-history/zz'
+instruction = 'Read the MCP resource specmgr://schema-history/zz from the server "{{server}}".'
+expected = 'an error (zz is not a document type); the client gets only the generic text of the MCP SDK that names the URI.'
+expect = [
+  { is_error = true },
+  { contains = 'specmgr://schema-history/zz' },
 ]
