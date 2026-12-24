@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T11:56:52.876+01:00'
 id: feat-327-all-extras-followups
-status: review
+status: done
 type: feat
-updated: '2026-12-24T22:49:58.444+01:00'
+updated: '2026-12-25T00:53:03.080+01:00'
 version: 1.0.0
 ---
 
@@ -51,7 +51,7 @@ The first item matters for the next release: the `[Unreleased]` CHANGELOG entry 
 - [x] ACC-008: Every existing accepted and rejected sample of the rule test keeps its result; the test passes on the repository's config, and a subtest that removes `--all-extras` from the second call of the real `specmgr-coverage-badge` hook's `entry` (a `bash -c` script with two calls) in memory finds a violation.
 - [x] ACC-009: `tests/test_pre_commit_all_extras.py` follows REQ-007: a hook with `args: null` and one with a string `args` fail with an assertion that names `args`; a hook without `language` is parsed; every helper has one `result` and Args/Returns; every test has `sut` and arrange-act-assert; the known-hooks test asserts at least one parsed call for each known hook, among them a `bash -c` hook (`specmgr-coverage-badge`) and the script-wrapped `specmgr-corpus-sweep`; the module docstring names the known limits of Task 140.140.
 - [x] ACC-010: `CONTRIBUTING.md` lists no `unittest` prerequisite, and the CI/Release paragraph of `AGENTS.md` says CI runs the tests with `pytest`.
-- [ ] ACC-011: All pre-commit hooks, including the full test suite, pass on every commit; every check of the PR is final and passing on Python 3.11, 3.12 and 3.13 (polled with `gh pr checks`); the `[Unreleased]` CHANGELOG entry of PR #325 is exact, and the entry of this feature matches what landed.
+- [x] ACC-011: All pre-commit hooks, including the full test suite, pass on every commit; every check of the PR is final and passing on Python 3.11, 3.12 and 3.13 (polled with `gh pr checks`); the `[Unreleased]` CHANGELOG entry of PR #325 is exact, and the entry of this feature matches what landed.
 
 ### Scope
 
@@ -155,8 +155,8 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 - [x] Task 150.110: Review with `/review-feature`; fix the findings in a new phase or record why not.
 - [x] Task 150.120: Check the CHANGELOG entry of this feature against what landed.
 - [x] Task 150.130: Merge `dev` into the branch if it moved; regenerate `docs/GENERATED.md` if the test count changed; open the PR against `dev`, with `Closes #327`.
-- [ ] Task 150.135: Poll `gh pr checks <number>` (not `--watch`) until every check is final; fix a failure in a new phase (ACC-011).
-- [ ] Task 150.140: After the merge, close out this plan to `done` (SOP 1e6d965c).
+- [x] Task 150.135: Poll `gh pr checks <number>` (not `--watch`) until every check is final; fix a failure in a new phase (ACC-011).
+- [x] Task 150.140: After the merge, close out this plan to `done` (SOP 1e6d965c).
 
 #### Phase 160: Review findings
 
@@ -187,11 +187,15 @@ The rule test (Phase 140) is built around one helper that returns the parsed uv 
 
 ### Current Status
 
-**As of 2026-12-24**: Phases 100 to 140 are committed (5936a960, 42be28ff, 1f61104a, 03474327, 22172739), and Phase 150's gate, CHANGELOG check and PR are done: PR #328 is open against `dev` (Closes #327), and CI was green on a7ad2c8d and on 5796dec7. Task 150.110 is done: the `/review-feature` review of 9d6a8d2d..a7ad2c8d recommended "merge after fixes", and its findings are fixed in Phase 160, committed 5796dec7. The re-review of a7ad2c8d..5796dec7 led to Phase 170, committed a18cf1c7. `origin/dev` moved to 45d9651f (a docs-only feat-307 close-out) and was merged into the branch as 2a1feee4. The full `/review-feature` review of 9d6a8d2d..a18cf1c7 found no errors, verified ACC-001 to ACC-010 (ticked) and recommended "merge after fixes"; the owner's selection is fixed or documented in Phase 180 (final review findings), which is complete, not yet committed. Open: Task 150.135 (poll the PR checks on the next pushed head; ACC-011 stays open until CI is green there) and Task 150.140 (close-out after the merge). The worktree `~/src/biz.dfch.SpecMgr.tree/feat-327-all-extras-followups` holds the branch `feat-327-all-extras-followups`.
+**As of 2026-12-25**: Closed out to `done`. PR #328 was merged to `dev` as squash `31fcd706` (tree identical to the branch head `cad6edc4`); GitHub issue #327 is closed. The push run of "Lint and Test" on `31fcd706` passed, including `lint-corpus`, and so did "Commit messages" and "Push on dev". The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. One follow-up stays open by decision of the owner: S1 of the narrow Phase 180 review (`_shell_words` in `tests/test_pre_commit_all_extras.py` is the third copy of the shell-walk loop, with `_parse_words` and `_drop_all_extras_words`; cosmetic, not fixed; a later change to the shell handling has to touch all three). The historical record lives in the dated Updates entries below; nothing else remains in this feature.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 00:52:50.664+01:00 - Closeout: PR #328 merged to dev, status review -> done, issue #327 closed
+
+PR #328 (`feat-327-all-extras-followups` into `dev`) was squash-merged at 2026-12-24T23:30:27Z (2026-12-25 00:30 local) as `31fcd706`; `git diff cad6edc4 31fcd706` is empty, and issue #327 is closed. PR #328's last CI run on `cad6edc4` was green on all checks (Task 150.135, ACC-011). The push run of "Lint and Test" on `31fcd706` (run 51686651711) succeeded: `build` 3.11/3.12/3.13, `plantuml-parser` and `lint-corpus`; "Commit messages" and "Push on dev" succeeded too. What landed: Phases 100 to 180 (the `pre-commit` commands, CI text and CHANGELOG with `--all-extras`; the SOPs, `REUSE.toml` and `CONTRIBUTING.md`; the harness agents; the source hints; the hardening of the rule test `tests/test_pre_commit_all_extras.py`; the review fixes of Phases 160, 170 and 180). Every task and acceptance criterion is ticked. The latest tag is v0.40.0, so the release window is v0.41.0; the PR head ref equals the folder id, so the release precheck's closeout gate attributes the delivery to this folder. Open follow-up, by decision of the owner: S1 of the narrow Phase 180 review, `_shell_words` in `tests/test_pre_commit_all_extras.py` is the third copy of the shell-walk loop (with `_parse_words` and `_drop_all_extras_words`); cosmetic, not fixed; a later change to the shell handling has to touch all three. The branch `feat-327-all-extras-followups` (local and remote) and its worktree were removed after the merge. No feature-folder artifacts are named for removal.
 
 #### 2026-12-24 22:49:58.444+01:00 - Phase 180 complete
 
