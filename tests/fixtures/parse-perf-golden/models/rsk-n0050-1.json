@@ -1,7 +1,7 @@
 {
  "name": "rsk-n0050-1",
  "fixture_sha256": "5846f1ee5626117aa51c9318a38d674eb2460cdc735da3e8abdf390b04c106f8",
- "model_dump_sha256": "41eb4e75fc02bb7f1e5a9f2cebf6ba90ba4ce9e146945964fede314083827cde",
+ "model_dump_sha256": "4fb7f267500eec2154c0bb75aa64170a0f557c58a074101533ff969c47e8cf24",
  "render_sha256": "36dad83e74358694798895497a41f999c9b3e2d0de93f143bc3db43c3dcdc31b",
  "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
  "nodes": [

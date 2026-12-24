@@ -3,7 +3,7 @@
 
 import re
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from biz.dfch.specmgr.models.md import (
     MarkdownSection1,
@@ -12,6 +12,12 @@ from biz.dfch.specmgr.models.md import (
     MarkdownParagraph,
     MarkdownListItem,
     MarkdownListItemWithNotes,
+    DecisionsBase,
+    GoalsBase,
+    RequirementsBase,
+    RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
 )
 from biz.dfch.specmgr.models.md import alias, AliasType
 
@@ -267,6 +273,84 @@ class OpenIssues(MarkdownSection2):
     items: list[MarkdownListItem]
 
 
+# 'Related Artifacts' [optional] (feat-326-related-artifacts, REQ-008)
+
+
+class Requirements(RequirementsBase):
+    """`### Requirements` under Related Artifacts -- cross-references to
+    requirements.
+
+    Subclasses the shared `models.md.RequirementsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `uc` declares and owns its
+    own concrete `Requirements` type (feat-326-related-artifacts).
+    """
+
+
+class Decisions(DecisionsBase):
+    """`### Decisions` under Related Artifacts -- cross-references to
+    decisions.
+
+    Subclasses the shared `models.md.DecisionsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `uc` declares and owns its
+    own concrete `Decisions` type (feat-326-related-artifacts).
+    """
+
+
+class Goals(GoalsBase):
+    """`### Goals` under Related Artifacts -- cross-references to goals.
+
+    Subclasses the shared `models.md.GoalsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `uc` declares and owns its
+    own concrete `Goals` type (feat-326-related-artifacts).
+    """
+
+
+class Risks(RisksBase):
+    """`### Risks` under Related Artifacts -- cross-references to risks.
+
+    Subclasses the shared `models.md.RisksBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `uc` declares and owns its
+    own concrete `Risks` type (feat-326-related-artifacts).
+    """
+
+
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `uc` declares and
+    owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
+    Optional as a whole; no consistency check is enforced between the
+    sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts, REQ-008) and re-declares every field with
+    `uc`'s own concrete sub-section classes (a heading derives from the
+    runtime class name).
+    """
+
+    requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
+    decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
+    goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
+    risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
+
+
 # 'Related Information' [optional]
 
 
@@ -345,7 +429,8 @@ class UseCase(MarkdownSection1):
     every alternate/variant path.
 
     Composed of Characteristic Information, the Main Success Scenario, and the optional Extensions,
-    Sub-Variations, Open Issues, and Related Information sections.
+    Sub-Variations, Open Issues, Related Artifacts (feat-326-related-artifacts), and Related Information
+    sections.
     """
 
     characteristic_information: CharacteristicInformation
@@ -353,6 +438,7 @@ class UseCase(MarkdownSection1):
     extensions: Extensions | None = None
     sub_variations: SubVariations | None = None
     open_issues: OpenIssues | None = None
+    related_artifacts: RelatedArtifacts | None = None
     related_information: RelatedInformation | None = None
 
     @model_validator(mode="after")

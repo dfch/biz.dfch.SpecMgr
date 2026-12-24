@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-25T01:30:00.000+01:00'
+updated: '2026-12-25T00:29:06.773+01:00'
 version: 1.0.0
 ---
 
@@ -45,7 +45,7 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 - [x] ACC-003: (REQ-003) The completeness test passes on the branch and fails when a domain is added to the registry without a vocabulary entry or an opt-out entry (checked with a monkeypatched registry); an opt-out entry without a reason fails it too.
 - [x] ACC-004: (REQ-004) `tests/test_domain_count_wording.py` anchors 15 and fails on a planted "12-tag" / "eleven UUID tags" text in a scanned `.py` and `.md` file; the prose-list pins pass; `tests/opencode/test_skill_set.py`, `test_skill_specmgr_refs.py` and `tests/general/resources/test_i18n.py` pin the new wording.
 - [x] ACC-005: (REQ-005, REQ-006, REQ-007) For each of `req`, `gol`, `dec`, `sop`: a document with `### Other Artifacts` holding mixed tags (UUID tags, full and bare `FEAT` ids) parses; a malformed item, an unknown tag, a lowercase tag, a duplicate `(tag, id)` and an empty list are rejected with an error that names the item's position and first 40 characters; the worst-case error of REQ-006 fits the cap; every document of the type in `docs/` and every packaged example parses unchanged.
-- [ ] ACC-006: (REQ-008) For each of `rsk`, `prb`, `uc`, `vcr`: a document with `## Related Artifacts` at the defined position parses, the section at another position is rejected, and a document without it parses as before; the UC rulebook carries the amendment and the UC diagram goldens are unchanged.
+- [x] ACC-006: (REQ-008) For each of `rsk`, `prb`, `uc`, `vcr`: a document with `## Related Artifacts` at the defined position parses, the section at another position is rejected, and a document without it parses as before; the UC rulebook carries the amendment and the UC diagram goldens are unchanged.
 - [ ] ACC-007: (REQ-009, REQ-016) The JSON schemas of `sysrs`, `qa`, `tsk`, `txt`, `svg` and `feat` differ from the branch base only in the `version` property (`enum` in place of `const`) and the frontmatter description; their `SCHEMA_VERSION` is unchanged.
 - [ ] ACC-008: (REQ-010) A `de` and an `fr` variant using `### Weitere Artefakte` / `### Autres artefacts` parse to the canonical model; the heading-table drift test and the closed-vocabulary tests pass with the new never-translate entries.
 - [ ] ACC-009: (REQ-011) The packaged templates and examples of the eight section types contain the section and parse; the prompt texts name `### Other Artifacts`; the `set` texts name the three new tags.
@@ -155,8 +155,8 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 150: New Related Artifacts sections
 
-- [ ] Task 150.100: Add the optional `## Related Artifacts` to `rsk`, `prb`, `uc` v2 and `vcr` at the REQ-008 positions; the UC rulebook amendment; regenerate both JSON-schema copies of the four types and the generated docs.
-- [ ] Task 150.110: Re-record the parse-performance goldens whose model dumps change (decision 2026-12-23T11:54:39.229Z); tests for ACC-006.
+- [x] Task 150.100: Add the optional `## Related Artifacts` to `rsk`, `prb`, `uc` v2 and `vcr` at the REQ-008 positions; the UC rulebook amendment; regenerate both JSON-schema copies of the four types and the generated docs.
+- [x] Task 150.110: Re-record the parse-performance goldens whose model dumps change (decision 2026-12-23T11:54:39.229Z); tests for ACC-006.
 
 #### Phase 160: Templates, examples, prompts and i18n
 
@@ -179,9 +179,13 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-25**: Phase 140 done (not yet committed): `OtherArtifactsBase` and `RelatedArtifactsBase` live in `models/md/common_sections.py`; `req`, `gol`, `dec` and `sop` accept the optional `### Other Artifacts` (any reference tag, `sop` keeps `### Sops` last); ACC-001 and ACC-005 met. Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86) and 130 (c29520c9) committed; ACC-001 to ACC-005, ACC-010 (model and write side), ACC-011, ACC-012, ACC-013 and ACC-017 met; full test suite green. Next: Phase 150 (new `## Related Artifacts` sections in `rsk`, `prb`, `uc` v2, `vcr`).
+**As of 2026-12-25**: Phase 150 done (not yet committed): `rsk`, `prb`, `uc` v2 and `vcr` accept the optional `## Related Artifacts` (the five sub-sections on the shared base) at the REQ-008 positions; the UC rulebook §2.12 lists it as ignored content; ACC-006 met. Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86), 130 (c29520c9) and 140 (0839baea) committed; ACC-001 to ACC-006, ACC-010 (model and write side), ACC-011, ACC-012, ACC-013 and ACC-017 met; full test suite green. Next: Phase 160 (templates, examples, prompts and i18n).
 
 ### Updates
+
+#### 2026-12-25T02:00:00.000Z - Phase 150 implemented
+
+Tasks 150.100 and 150.110 done. Models (Task 150.100): `rsk/models/v1/body.py`, `prb/models/v1/body.py`, `uc/models/v2/use_case.py` and `vcr/models/v1/body.py` each declare their own `Requirements`, `Decisions`, `Goals`, `Risks`, `OtherArtifacts` (on the shared `models.md` bases) and `RelatedArtifacts(RelatedArtifactsBase)` re-declaring all five fields (no name collision in any of the four modules); the optional body field `related_artifacts` sits after `source` (`rsk`), `references` (`prb`), `open_issues` (`uc`) and `acceptance_criteria` (`vcr`); the six classes are exported from each package; module and class docstrings name the new section; `uc/models/v1` is untouched. `prb`'s `## References` and `uc`'s `### Related Use Cases` are unchanged. No other code enumerates the sections of the four types; the `rsk/tools/_sentinel.py` document needs no change (the section is optional). UC rulebook `uc/data/uc_plantuml.md` §2.12: `## Related Artifacts` (with its five sub-sections) added to the closed ignored-content list between `## Open Issues` and `## Related Information`, with an `**Amended 2026-12-25 (feat-326-related-artifacts Phase 150, REQ-008):**` note; the UC diagram goldens under `tests/fixtures/uc-diagrams/` are byte-identical. Regenerated both schema copies of the four types (`docs/<t>_schema.json`, `src/biz/dfch/specmgr/<t>/data/<t>_schema.json`), `docs/api/` (four body modules) and `docs/GENERATED.md` (test-file count); `docs/MCP.md` and the harness bundle unchanged; a second run gives no diff. Goldens (Task 150.110): the 20 model goldens of `rsk`, `prb`, `uc` and `vcr` (`<t>-example-1`, `<t>-n0025-1`, `<t>-n0050-1`, `<t>-n0100-1`, `<t>-n0200-1`) were re-recorded under the decision of 2026-12-23T11:54:39.229Z; per fixture the node records (`_path`, `_line`, `_value`) and the render hash are unchanged, and the old `model_dump_sha256` is reproduced by removing the one new `related_artifacts: null` key from the new dump; `errors.json` and the corpus are unchanged. Tests: new `tests/models/md/test_related_artifacts_new_holders.py` (ACC-006: own classes and field types, the field position, all five sub-sections and `### Other Artifacts` alone parse at the REQ-008 position in example and template, the rest of the model dump is unchanged, a malformed item and sub-sections out of order are rejected, the section before the preceding H2 or after the following H2 is rejected, every `docs/` document (none exist for the four types) and the packaged example and template parse with `related_artifacts` `None`, the rulebook amendment, and the usecase diagram and sequence skeleton of a UC with the section equal those without it); `tests/models/md/test_other_artifacts.py` extends the REQ-006 worst case to the four new holders on every capped channel (`validate` body and full, `create_<d>`, `parse_<d>`, `update`, `edit`): the validator text ends at character 280 (full) and 287 (body) of 300 (`uc`: 279/286).
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 

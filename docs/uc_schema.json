@@ -177,6 +177,25 @@
       "title": "CharacteristicInformation",
       "type": "object"
     },
+    "Decisions": {
+      "description": "`### Decisions` under Related Artifacts -- cross-references to\ndecisions.\n\nSubclasses the shared `models.md.DecisionsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `uc` declares and owns its\nown concrete `Decisions` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `DEC <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Decisions",
+      "type": "object"
+    },
     "Extension": {
       "description": "An alternate flow that branches off a specific main-scenario step when a named condition holds, describing\nhow the use case proceeds differently from that point.\n\nAn ordered list of actions (`items`), headed by a condition naming which step it branches from.",
       "properties": {
@@ -300,6 +319,25 @@
       "title": "GoalInContext",
       "type": "object"
     },
+    "Goals": {
+      "description": "`### Goals` under Related Artifacts -- cross-references to goals.\n\nSubclasses the shared `models.md.GoalsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `uc` declares and owns its\nown concrete `Goals` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `GOL <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Goals",
+      "type": "object"
+    },
     "Level": {
       "description": "The use case's altitude in Cockburn's goal hierarchy (e.g. user-goal, summary, subfunction), signalling how\nlarge a piece of work it covers.\n\nFree-form prose.",
       "properties": {
@@ -340,6 +378,28 @@
       "title": "MarkdownListItem",
       "type": "object"
     },
+    "MarkdownListItemWithNotes": {
+      "description": "One list item that captures continuation paragraphs (loose-list notes) via a declared `notes` field.\n\nMirrors `ExtensionItem`'s docstring: adds `notes` for captured continuation\nparagraphs inside a list item, so they appear in ``model_dump()``/JSON output\ninstead of being lost to Pydantic's private-attribute invisibility. Delegates\n``get_extent()`` / ``from_text()`` / ``__str__()`` to the inherited\n``MarkdownListItem`` (no new extent logic needed; ``MarkdownStr.process_list_field()``\niterates items by ``get_extent()`` and the field-distribution loop picks up\nremaining text).",
+      "properties": {
+        "notes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MarkdownParagraph"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "title": "MarkdownListItemWithNotes",
+      "type": "object"
+    },
     "MarkdownParagraph": {
       "description": "A markdown paragraph (\"p\"), the non-heading sibling of `MarkdownSection`.\n\nA paragraph has no level, so there is a single `MarkdownParagraph` class\n(no `MarkdownParagraph1`..`6` spectrum) and no `@alias` check -- a\nparagraph's content is free-form prose, not a title.\n\nLeaf (no declared nested fields): `_value` holds the paragraph's own line\nspan, verbatim. Composite (declares fields): `_value` holds only the\nparagraph's own inline text (e.g. a lead-in sentence); the remaining text\nis delegated to nested field parsing, bounded by the next heading of any\nlevel (a paragraph can never itself contain a heading). See\n`get_extent`/`from_text`/`__str__` docstrings below for the full\nmechanics.",
       "properties": {},
@@ -378,6 +438,25 @@
         "items"
       ],
       "title": "OpenIssues",
+      "type": "object"
+    },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `uc` declares and\nowns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
       "type": "object"
     },
     "PerformanceTarget": {
@@ -448,6 +527,73 @@
       "title": "Priority",
       "type": "object"
     },
+    "RelatedArtifacts": {
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts, REQ-008) and re-declares every field with\n`uc`'s own concrete sub-section classes (a heading derives from the\nruntime class name).",
+      "properties": {
+        "decisions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Decisions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Decisions` sub-section. Optional."
+        },
+        "goals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Goals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Requirements"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Requirements` sub-section. Optional."
+        },
+        "risks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Risks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Risks` sub-section. Optional."
+        }
+      },
+      "title": "RelatedArtifacts",
+      "type": "object"
+    },
     "RelatedInformation": {
       "description": "Supplementary commentary about the use case, kept separate from its behavioral content.\n\nComposed of two optional sub-sections: Notes and Assumptions.",
       "properties": {
@@ -492,6 +638,44 @@
         "items"
       ],
       "title": "RelatedUseCases",
+      "type": "object"
+    },
+    "Requirements": {
+      "description": "`### Requirements` under Related Artifacts -- cross-references to\nrequirements.\n\nSubclasses the shared `models.md.RequirementsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `uc` declares and owns its\nown concrete `Requirements` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `REQ <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Requirements",
+      "type": "object"
+    },
+    "Risks": {
+      "description": "`### Risks` under Related Artifacts -- cross-references to risks.\n\nSubclasses the shared `models.md.RisksBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `uc` declares and owns its\nown concrete `Risks` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `RSK <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Risks",
       "type": "object"
     },
     "Scope": {
@@ -688,7 +872,7 @@
       "type": "object"
     },
     "UseCase": {
-      "description": "A single use case: one actor-facing goal, described end to end from context through its main flow and\nevery alternate/variant path.\n\nComposed of Characteristic Information, the Main Success Scenario, and the optional Extensions,\nSub-Variations, Open Issues, and Related Information sections.",
+      "description": "A single use case: one actor-facing goal, described end to end from context through its main flow and\nevery alternate/variant path.\n\nComposed of Characteristic Information, the Main Success Scenario, and the optional Extensions,\nSub-Variations, Open Issues, Related Artifacts (feat-326-related-artifacts), and Related Information\nsections.",
       "properties": {
         "characteristic_information": {
           "$ref": "#/$defs/CharacteristicInformation"
@@ -711,6 +895,17 @@
           "anyOf": [
             {
               "$ref": "#/$defs/OpenIssues"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "related_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RelatedArtifacts"
             },
             {
               "type": "null"

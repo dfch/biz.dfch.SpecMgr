@@ -13,7 +13,8 @@ REQ-005/REQ-006/REQ-007, for each of the four types:
   accepted tags (never the regex); an empty list is rejected by the engine (there is no item to name);
 - the worst case of REQ-006 (a 200-character title, a three-digit position, the full tag list) fits the
   300-character `ValidateResult` cap on every capped channel: `validate` (body and full),
-  `create_<d>`, `parse_<d>`, `update` and `edit`;
+  `create_<d>`, `parse_<d>`, `update` and `edit` -- also for `rsk`, `prb`, `uc` and `vcr`, which gain
+  `## Related Artifacts` in Phase 150 (REQ-008, inserted at its REQ-008 position);
 - every document of the type in `docs/` and the packaged example and template parse unchanged (no
   `### Other Artifacts` in any of them).
 """
@@ -52,6 +53,14 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _TYPES: tuple[str, ...] = ("req", "gol", "dec", "sop")
 
 _PARSE: dict[str, Callable[[str], Any]] = {"req": parse_req, "gol": parse_gol, "dec": parse_dec, "sop": parse_sop}
+
+#: The four types that gain `## Related Artifacts` in Phase 150 (REQ-008), with the H2 that follows it.
+_NEW_HOLDERS: dict[str, str] = {
+    "rsk": "More Information",
+    "prb": "More Information",
+    "uc": "Related Information",
+    "vcr": "More Information",
+}
 
 _UUID_A = "11111111-1111-4111-8111-111111111111"
 _UUID_B = "22222222-2222-4222-8222-222222222222"
@@ -163,7 +172,7 @@ def _assert_fits(test: unittest.TestCase, message: str, expected: str) -> None:
 
 
 def _reset_caches() -> None:
-    for doc_type in _TYPES:
+    for doc_type in (*_TYPES, *_NEW_HOLDERS):
         module = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.tools._cache")
         getattr(module, f"reset_{doc_type}_cache")()
 
@@ -369,6 +378,46 @@ class TestWorstCaseFitsTheCap(unittest.TestCase):
                 start = stored.index("\n## Related Artifacts\n")
                 old_str = stored[start : _insert_position(doc_type, stored)]
                 edited = edit(id=created.id, type=doc_type, old_str=old_str, new_str=old_str + _section(items))
+                self.assertIsInstance(edited, ValidateResult)
+                messages["edit"] = edited.errors[0].message
+
+                for channel, message in messages.items():
+                    with self.subTest(doc_type=doc_type, channel=channel):
+                        _assert_fits(self, message, expected)
+
+    def test_every_capped_channel_of_the_new_holders(self) -> None:
+        """The same worst case in the `## Related Artifacts` of `rsk`, `prb`, `uc` and `vcr` (REQ-008)."""
+        items, expected = _worst_items()
+        for doc_type, following in _NEW_HOLDERS.items():
+            with self.subTest(doc_type=doc_type):
+                example = _example(doc_type)
+                anchor = f"\n## {following}\n"
+                section = "\n## Related Artifacts\n\n" + _section(items).rstrip("\n") + "\n" + anchor
+                bad_full = example.replace(anchor, section, 1)
+                self.assertNotEqual(bad_full, example)
+                bad_body = _body(bad_full)
+                messages: dict[str, str] = {}
+
+                messages["validate full"] = validate(type=doc_type, content=bad_full, full=True).errors[0].message
+                messages["validate body"] = validate(type=doc_type, content=bad_body, full=False).errors[0].message
+
+                created_bad = _tool(doc_type, "create")(bad_body)
+                self.assertIsInstance(created_bad, ValidateResult)
+                messages["create"] = created_bad.errors[0].message
+
+                path = self.root / f"bad-{doc_type}.md"
+                path.write_text(bad_full, encoding="utf-8")
+                parsed = _tool(doc_type, "parse")(str(path))
+                self.assertIsInstance(parsed, ValidateResult)
+                messages["parse"] = parsed.errors[0].message
+
+                created = _tool(doc_type, "create")(_body(example))
+                self.assertNotIsInstance(created, ValidateResult, created)
+                updated = update(id=created.id, type=doc_type, content=bad_body)
+                self.assertIsInstance(updated, ValidateResult)
+                messages["update"] = updated.errors[0].message
+
+                edited = edit(id=created.id, type=doc_type, old_str=anchor, new_str=section)
                 self.assertIsInstance(edited, ValidateResult)
                 messages["edit"] = edited.errors[0].message
 
