@@ -50,10 +50,10 @@ plan the whole feature, and you do not proceed past your assigned phase.
 2. Implement every task in the phase.
 3. Run the phase-end quality gate that the plan specifies for the phase.
    Unless the plan says otherwise, that is:
-   - `uv run --frozen ruff format --check`
-   - `uv run --frozen ruff check`
-   - `uv run --frozen vulture src/ whitelist.py --min-confidence 60`
-   - `uv run --frozen python -m unittest discover -v -s tests -t . -p "test_*.py"`
+   - `uv run --frozen --all-extras ruff format --check`
+   - `uv run --frozen --all-extras ruff check`
+   - `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60`
+   - `uv run --frozen --all-extras pytest -n auto`
    - plus any `specmgr docs` / `specmgr schema --type <t>`
      drift checks the phase touches.
    Fix your own failures and re-run until the gate is green. Debugging your own

@@ -4,7 +4,7 @@ created: '2026-11-13T22:24:40.797+01:00'
 id: 1e6d965c-5c24-4337-9a3b-830f4c30d5d6
 status: active
 type: sop
-updated: '2026-12-13T19:30:00.000+01:00'
+updated: '2026-12-23T20:59:58.660+01:00'
 version: 1.0.0
 ---
 
@@ -73,7 +73,7 @@ Single physical lines; assert every anchor and stop if one is missing. Frontmatt
 
 ### Step 5: Validate the plan
 
-In the `dev` worktree run `uv run --frozen specmgr lint .specmgr/feat/<id>/README.md` — exit 0 with `failed=0` (the pre-commit hook re-checks at commit time).
+In the `dev` worktree run `uv run --frozen --all-extras specmgr lint .specmgr/feat/<id>/README.md` — exit 0 with `failed=0` (the pre-commit hook re-checks at commit time).
 
 ### Step 6: Commit and push to dev (delegated bookkeeping)
 
@@ -99,6 +99,10 @@ Report the `dev` tip hash, the plan lint outcome, the status result, what remain
 Execution precedents: `3aa34af1` (feat-173 closeout), `0dd59337` (feat-247 closeout), `fffb9cd0` (feat-46 closeout — including the Task 160.120 throw-away removal with the 47th manifest entry preserved as a PR #258 description addendum), and the feat-167 mid-feature record of 2026-11-13 (this SOP's first live case). Gate-attribution case study: the feat-167 branch is named bare `feat-167` while its folder is `feat-167-mcp-lifecycle-commands-2`, so PR #260's delivery is not attributed by the gate and the feature is not subject to the v0.39.0 precheck while its status is `review`.
 
 ## Updates
+
+### 2026-12-23 19:58:55.139+01:00 - Corrected the lint command
+
+Correction of the command in Step 5 (Validate the plan): `specmgr lint` is now run as `uv run --frozen --all-extras specmgr lint .specmgr/feat/<id>/README.md`, since `specmgr lint` needs the `mcp` extra, which `uv run` without `--all-extras` does not install in a checkout synced without that extra (feat-327-all-extras-followups, GitHub issue #327). Nothing else in the procedure changes, and the status stays `active`. The correction is approved by the accountable owner in PR #328 (GitHub issue #327).
 
 ### 2026-12-13 19:30:00.000+01:00 - Activated
 

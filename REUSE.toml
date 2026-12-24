@@ -3,7 +3,7 @@
 #
 # When several annotations match a file, the last one wins: the broad
 # per-tree annotations come first, the Python sources and the third-party
-# content after them. Check with `uv run --frozen reuse lint`; never run
+# content after them. Check with `uv run --frozen --all-extras reuse lint`; never run
 # `reuse annotate` on docs/ or .specmgr/ (a header breaks a specmgr document).
 
 version = 1

@@ -4,7 +4,7 @@ created: '2026-11-04T13:54:16.138+01:00'
 id: f772476e-16a3-498e-9002-6a93ade787f8
 status: draft
 type: sop
-updated: '2026-11-04T13:54:16.138+01:00'
+updated: '2026-12-23T20:01:04.453+01:00'
 version: 1.0.0
 ---
 
@@ -100,7 +100,7 @@ error of the generator (exit 2, nothing written).
 
 ### Step 2: Regenerate the bundle
 
-From the repo root: `uv run --frozen specmgr harness-bundle`. Exit 0 on
+From the repo root: `uv run --frozen --all-extras specmgr harness-bundle`. Exit 0 on
 success with a summary line (file count, bytes, output path). The generator
 warns on stderr for every stray markdown file outside the scope.
 
@@ -115,20 +115,20 @@ already stale — the pin is the assertion, not the docstring).
 
 ### Step 4: Gate 1 — no drift
 
-Re-run `uv run --frozen specmgr harness-bundle` and
+Re-run `uv run --frozen --all-extras specmgr harness-bundle` and
 `git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_
 bundle.json`; both must be clean (generation is idempotent; the on-disk tree
 and the committed bundle agree).
 
 ### Step 5: Gate 2 — tests
 
-`uv run --frozen pytest tests/commands/test_harness_bundle.py
+`uv run --frozen --all-extras pytest tests/commands/test_harness_bundle.py
 tests/general/resources/test_harness_bundle.py` — green (count pin, committed-
 bundle drift pin, resource test).
 
 ### Step 6: Gate 3 — lint
 
-`uv run --frozen ruff format --check && uv run --frozen ruff check` (Step 3
+`uv run --frozen --all-extras ruff format --check && uv run --frozen --all-extras ruff check` (Step 3
 touched Python).
 
 ### Step 7: Commit
@@ -167,6 +167,15 @@ pin tests under `tests/opencode/` (precedents: `test_skill_uc_diagram.py`,
 `test_skill_feat_numbering.py`).
 
 ## Updates
+
+### 2026-12-23T19:58:55.139+01:00 - Commands run with --all-extras
+
+Every `uv run --frozen` command of Steps 2, 4, 5 and 6 now carries
+`--all-extras` (`specmgr harness-bundle`, `pytest`, `ruff format --check`,
+`ruff check`), since `uv run` without `--all-extras` does not install a
+missing extra, and `specmgr` needs the `cli` extra, `pytest`/`ruff` the
+`test` extra (feat-327-all-extras-followups, GitHub issue #327). The
+procedure is otherwise unchanged; the status stays `draft`.
 
 ### 2026-11-04T13:53:22.689+01:00 - Created
 

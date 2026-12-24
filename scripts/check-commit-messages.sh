@@ -37,7 +37,7 @@ while read -r sha; do
   [[ -z "$sha" ]] && continue
   git log -1 --format=%B "$sha" > "$tmp/message"
   checked=$((checked + 1))
-  if ! uv run --frozen pre-commit run --hook-stage commit-msg \
+  if ! uv run --frozen --all-extras pre-commit run --hook-stage commit-msg \
       --commit-msg-filename "$tmp/message" > "$tmp/output" 2>&1; then
     echo "::error::commit $sha: the commit message failed a commit-msg hook"
     git log -1 --format='  %h %s' "$sha"

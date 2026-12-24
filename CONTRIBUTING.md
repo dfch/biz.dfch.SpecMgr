@@ -45,7 +45,6 @@ Before opening a new issue, please **search existing issues** to avoid duplicate
 - Python **3.11** and Python **3.12** and Python **3.13**
 - `git`
 - [`uv`](https://docs.astral.sh/uv/)
-- Recommended: `unittest`
 
 ### 3.2. Clone and install dependencies
 

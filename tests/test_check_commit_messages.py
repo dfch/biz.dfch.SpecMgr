@@ -50,13 +50,13 @@ _ZERO_SHA: str = "0" * 40
 
 _FAKE_UV: str = """#!/usr/bin/env bash
 # Fake `uv` for tests/test_check_commit_messages.py: accept exactly the
-# `uv run --frozen pre-commit ...` call of the script and run this
-# environment's own pre-commit.
-if [ "$1 $2 $3" != "run --frozen pre-commit" ]; then
+# `uv run --frozen --all-extras pre-commit ...` call of the script and run
+# this environment's own pre-commit.
+if [ "$1 $2 $3 $4" != "run --frozen --all-extras pre-commit" ]; then
   echo "unexpected uv call: $*" >&2
   exit 97
 fi
-shift 3
+shift 4
 exec "$FAKE_UV_PYTHON" -m pre_commit "$@"
 """
 """The ``uv`` shim the end-to-end tests put first on ``PATH``."""
@@ -178,7 +178,7 @@ class TestCheckCommitMessagesScriptFile(unittest.TestCase):
     def test_script_runs_pre_commit_through_uv_at_commit_msg_stage(self) -> None:
         sut = _SCRIPT_PATH.read_text(encoding="utf-8")
         self.assertIn("set -euo pipefail", sut)
-        self.assertIn("uv run --frozen pre-commit run --hook-stage commit-msg", sut)
+        self.assertIn("uv run --frozen --all-extras pre-commit run --hook-stage commit-msg", sut)
         self.assertIn('--commit-msg-filename "$tmp/message"', sut)
 
 
