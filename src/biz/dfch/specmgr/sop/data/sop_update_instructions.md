@@ -107,6 +107,21 @@ touch the roles section.
     intentionally changing, or it will be dropped.
     `id`/`type`/`status`/`created`/`version` are preserved automatically
     regardless of what you submit; only `updated` changes.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts`, changed with `update` or `edit`
+  (`type="sop"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`, `SOP`
+  in `### Sops`, which stays the last sub-section; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="sop", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, review, approved, active, retired. Mention this as a

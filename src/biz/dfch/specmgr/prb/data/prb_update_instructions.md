@@ -192,7 +192,8 @@ now-current-state answers. Show this draft to the user and use the
 ## 7. Optionally revise Impact/Future State/References/More Information
 
 Use the `question` tool to ask whether the user wants to revise
-`## Impact`, `## Future State`, `## References`, or `## More Information`.
+`## Impact`, `## Future State`, `## References`, `## Related Artifacts`,
+or `## More Information`.
 Leave any section the user does not want to change exactly as read in
 step 1.
 
@@ -229,6 +230,21 @@ step 1.
     you are not intentionally changing, or it will be dropped.
     `id`/`type`/`status`/`created`/`version` are preserved automatically
     regardless of what you submit; only `updated` changes.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts` (after `## References`, before
+  `## More Information`; `## References` stays free-form), changed with `update` or `edit`
+  (`type="prb"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="prb", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, active, resolved, cancelled. Mention this as a

@@ -12,7 +12,9 @@ REQ-008, for each of the four types:
 - a document with `## Related Artifacts` (all five sub-sections, or only `### Other Artifacts`) at that
   position parses; the section before the preceding section or after the following one is rejected;
 - a document without it parses as before (`related_artifacts` is `None`): every document of the type in
-  `docs/`, the packaged example and template;
+  `docs/`, and the packaged example and template without the section they show since Phase 160 (REQ-011;
+  the tests here start from the packaged document without it,
+  `_related_artifacts_fixtures.packaged_without_section`);
 - for `uc`, the UC rulebook lists `## Related Artifacts` as ignored content with a dated amendment, and the
   per-UC usecase diagram and the sequence skeleton of a UC with the section equal those without it.
 
@@ -34,6 +36,8 @@ from biz.dfch.specmgr.prb.models.v1 import parse_prb
 from biz.dfch.specmgr.rsk.models.v1 import parse_rsk
 from biz.dfch.specmgr.uc.models.v2 import parse_uc, render_uc_diagram, render_uc_sequence_skeleton
 from biz.dfch.specmgr.vcr.models.v1 import parse_vcr
+
+from ._related_artifacts_fixtures import packaged_without_section
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -92,8 +96,8 @@ _RULEBOOK = _REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / "uc" / "data" / "u
 
 
 def _example(doc_type: str, kind: str = "example") -> str:
-    """The packaged example or template (frontmatter and body)."""
-    result = read_packaged_text(doc_type, kind)
+    """The packaged example or template (frontmatter and body) without its `## Related Artifacts`."""
+    result = packaged_without_section(doc_type, kind)
     return result
 
 
@@ -256,11 +260,18 @@ class TestWithoutTheSection(unittest.TestCase):
                     self.assertIsNone(document.body.related_artifacts)
 
     def test_packaged_example_and_template(self) -> None:
+        """Without the section the packaged documents parse as before, and the rest of the model is the same."""
         for doc_type in _TYPES:
             for kind in ("example", "template"):
                 with self.subTest(doc_type=doc_type, kind=kind):
                     document = _PARSE[doc_type](_example(doc_type, kind))
                     self.assertIsNone(document.body.related_artifacts)
+                    full = _PARSE[doc_type](read_packaged_text(doc_type, kind))
+                    full_dump = full.body.model_dump(mode="json")
+                    self.assertIsNotNone(full_dump.pop("related_artifacts"))
+                    plain_dump = document.body.model_dump(mode="json")
+                    plain_dump.pop("related_artifacts")
+                    self.assertEqual(full_dump, plain_dump)
 
 
 class TestUcRulebookAndDiagrams(unittest.TestCase):

@@ -148,6 +148,12 @@ these from the source exactly:
   rejected by the schema;
 - `sysrs`: the H1 prefix `System Requirements Specification: ` (translate
   only the title after it) and the type-tagged cross-reference bullets;
+- `req`, `gol`, `dec`, `sop`, `rsk`, `prb`, `uc`, `vcr`: the reference lines
+  of `## Related Artifacts` (its typed sub-sections and the
+  `<TAG> <id>: <title>` lines of `### Other Artifacts`, any of the 15
+  reference tags, `FEAT` with a `feat-NNN-slug` or `feat-NNN` id): the tag,
+  the id, and the title text; only the notes paragraph under a line is
+  translated, and the headings only through the table;
 - every domain: cross-reference lines `<TAG> <uuid>: <title>` (the tag, the
   uuid, and the title text; only the paraphrase paragraph under a
   reference is translated), update-entry heading timestamps and their

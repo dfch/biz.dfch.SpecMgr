@@ -147,6 +147,16 @@ with what was provisioned, close it, and record the completion date.
 - RSK 7390bc51-39db-4ab0-99db-293cc3bc8396: Delayed Access Provisioning
   Blocks Day-One Productivity.
 
+### Other Artifacts
+
+- TSK a69f0a2a-6062-451e-8b5b-6dc179d40cf4: Provision accounts for the
+  April starters.
+
+- UC 84bd1fc7-fb18-42dc-90fb-e247e9ff2cc5: New Employee Logs In on the
+  First Working Day.
+
+- FEAT feat-0-onboarding-automation: Onboarding automation.
+
 ### Sops
 
 - SOP 9eba5b10-d34d-4189-b60f-748a7ea683f5: Offboarding and account

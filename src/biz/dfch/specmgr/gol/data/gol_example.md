@@ -61,6 +61,16 @@ The vehicle program's 2027 market analysis and the sales organization's consumer
 
 - RSK 7d310eed-1eeb-4820-bc79-03bc5ac4612c: Sensor Drift Under Sustained High-Temperature Operation
 
+### Other Artifacts
+
+- PRB fbd074e0-c633-4bc1-a5d5-31d3147634b1: Engine Output Falls Behind Competitor Models in the Consumer Segment
+
+- SET 7f3c2e19-5a4b-4d8e-9c1f-0b6a8d2e4f71: Engine Thermal Management Bundle
+
+  The design-review bundle that groups the thermal artifacts of this goal.
+
+- FEAT feat-42: Thermal Management
+
 ## More Information
 
 Progress against this goal is tracked at program level, not by any single

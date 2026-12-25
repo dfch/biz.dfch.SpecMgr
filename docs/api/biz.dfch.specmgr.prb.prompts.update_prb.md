@@ -72,7 +72,7 @@ state via `get_prb` -- with a nested recovery sub-flow for an old-shape
 document that fails to parse, repairing it with the host's own file
 tools -- showing which of the 7 questions are already answered,
 eliciting revisions via the `question` tool, re-synthesizing `Summary` and
-`Gap`, optionally revising `Impact`/`Future State`/`References`/
+`Gap`, optionally revising `Impact`/`Future State`/`References`/`Related Artifacts`/
 `More Information`, then calling the generic `update` tool with
 `type="prb"`, with the generic `set_status` tool with `type="prb"`
 mentioned as a separate, optional follow-up) -- it never calls

@@ -35,7 +35,8 @@ want to change before calling any write tool.
   `Trigger`, `Frequency`, `Priority`, `Performance Target`, `Channels
   to Primary Actor`, `Channels to Secondary Actors`, `Related Use
   Cases`), `Main Success Scenario`, `Extensions`, `Sub-Variations`,
-  `Open Issues`, or `Related Information` (`Notes`, `Assumptions`) --
+  `Open Issues`, `Related Artifacts`, or `Related Information`
+  (`Notes`, `Assumptions`) --
   -> the generic `update` tool called with `type="uc"`: a **line-range
   replace** for a localized change, or a **whole-body replace**
   otherwise. `content` is body markdown only (no frontmatter block) in
@@ -72,6 +73,21 @@ want to change before calling any write tool.
     `id`/`type`/`status`/`created`/`version` are preserved automatically
     regardless of what you submit; only `updated` changes.
   - Attribution authoring style: when the change touches `Main Success Scenario` steps or extension items, start each step with the actor who performs it, e.g. `Company checks inventory for requested goods.` -- the PlantUML sequence-skeleton attribution pre-fill, rulebook `specmgr://uc/plantuml`, keys on that participant-label prefix.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts` (after `## Open Issues`, before
+  `## Related Information`; `### Related Use Cases` stays free-form), changed with `update` or `edit`
+  (`type="uc"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="uc", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, proposed, accepted, deprecated, superseded.

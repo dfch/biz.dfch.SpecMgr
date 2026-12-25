@@ -71,6 +71,14 @@ The actions that make up the first step.
 
 - RSK 00000000-0000-4000-8000-000000000004: title of the related risk
 
+### Other Artifacts
+
+- UC 00000000-0000-4000-8000-000000000006: title of a related artifact of a type without its own sub-section above
+
+  An optional notes paragraph. Any of the 15 reference tags is accepted here, in uppercase; prefer the typed sub-sections above for REQ, DEC, GOL and RSK.
+
+- FEAT feat-0-blind-text: title of a related feature (the full feat-NNN-slug id or the bare feat-NNN id)
+
 ### Sops
 
 - SOP 00000000-0000-4000-8000-000000000005: title of the related SOP

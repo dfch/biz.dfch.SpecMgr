@@ -51,7 +51,26 @@ Only proceed to step 1 if this is genuinely a new problem statement.
 - `## Future State` -- mandatory. The desired/target condition once the
   problem is resolved.
 - `## References` -- optional freeform cross-references to other
-  artifacts/tickets.
+  artifacts/tickets (files, tickets, links; free text, not checked).
+- `## Related Artifacts` -- optional container for up to five `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts (each sub-list needs at least one item
+  if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`), and each
+  of its bullets MUST match `<TAG> <uuid>: <title>` -- a space-separated
+  tag, a lowercase 8-4-4-4-12 hex UUID, and a title, e.g.
+  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
+  For a specmgr artifact, prefer this section over `## References`.
 - `## More Information` -- optional freeform supplementary text.
 
 No `## Root Cause` section exists; the lead sentence carries the
@@ -144,11 +163,13 @@ section entirely if they decline.
 Use the `question` tool to ask for the desired/target condition once the
 problem is resolved. `Future State` is mandatory.
 
-## 8. Optionally ask for References/More Information
+## 8. Optionally ask for References/Related Artifacts/More Information
 
 Use the `question` tool to ask whether the user wants to add
-`References` (cross-references to other artifacts/tickets) or
-`More Information`. Skip either section entirely if they decline.
+`References` (free-form cross-references to tickets, files or links),
+`Related Artifacts` (references to other specmgr artifacts, in the
+shape of step 1), or `More Information`. Skip each section entirely if
+they decline.
 
 ## 9. Compose the Problem Statement lead sentence
 

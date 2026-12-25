@@ -34,8 +34,8 @@ want to change before calling any write tool.
 
 Show the user which of the sections -- the mandatory `## Verifies`,
 `## Coverage`, and `## Acceptance Criteria` (always present), and the
-optional `## More Information` and `## Updates` -- are already present
-with content and which are still absent. Use the `question` tool to
+optional `## Related Artifacts`, `## More Information` and `## Updates`
+-- are already present with content and which are still absent. Use the `question` tool to
 ask which ones (if any) they want to add to or revise.
 
 ## 4. Map the requested change to the right tool
@@ -43,8 +43,8 @@ ask which ones (if any) they want to add to or revise.
 - A change to the body -- the `verifies` reference/paraphrase, the
   `coverage` assessment, the `acceptance_criteria` entries (their
   criterion text, `Method`, description, or `#### Test Steps`),
-  `more_information`, or `updates` entries -- -> the generic `update`
-  tool called with `type="vcr"`: a **line-range replace** for a
+  `related_artifacts`, `more_information`, or `updates` entries -- ->
+  the generic `update` tool called with `type="vcr"`: a **line-range replace** for a
   localized change, or a **whole-body replace** otherwise. `content`
   is body markdown only (no frontmatter block) in both cases.
   - **Line-range replace** (a localized change -- one paragraph,
@@ -90,6 +90,21 @@ ask which ones (if any) they want to add to or revise.
   - When adding or renumbering `### AC-NNN (Method): ...` entries, keep
     every number unique across the document -- a duplicate number fails
     validation and nothing is written.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts` (after `## Acceptance Criteria`,
+  before `## More Information`), changed with `update` or `edit`
+  (`type="vcr"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="vcr", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, progress, complete, approved. Mention this as a

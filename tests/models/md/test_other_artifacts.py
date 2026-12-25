@@ -15,8 +15,9 @@ REQ-005/REQ-006/REQ-007, for each of the four types:
   300-character `ValidateResult` cap on every capped channel: `validate` (body and full),
   `create_<d>`, `parse_<d>`, `update` and `edit` -- also for `rsk`, `prb`, `uc` and `vcr`, which gain
   `## Related Artifacts` in Phase 150 (REQ-008, inserted at its REQ-008 position);
-- every document of the type in `docs/` and the packaged example and template parse unchanged (no
-  `### Other Artifacts` in any of them).
+- every document of the type in `docs/` parses unchanged (no `### Other Artifacts` in any of them); the
+  packaged example and template show `### Other Artifacts` since Phase 160 (REQ-011), so the tests here
+  start from the packaged example without it (`_related_artifacts_fixtures.packaged_without_section`).
 """
 
 from __future__ import annotations
@@ -46,6 +47,8 @@ from biz.dfch.specmgr.models.md._reference_tags import (
 from biz.dfch.specmgr.models.md.common_sections import OTHER_ARTIFACTS_ITEM_PREFIX_CHARS
 from biz.dfch.specmgr.req.models.v1 import parse_req
 from biz.dfch.specmgr.sop.models.v1 import parse_sop
+
+from ._related_artifacts_fixtures import packaged_without_section
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -106,8 +109,8 @@ _WORST_POSITION = 100
 
 
 def _example(doc_type: str) -> str:
-    """The packaged example (frontmatter and body)."""
-    result = read_packaged_text(doc_type, "example")
+    """The packaged example (frontmatter and body) without its feat-326 reference section."""
+    result = packaged_without_section(doc_type, "example")
     return result
 
 
@@ -427,7 +430,7 @@ class TestWorstCaseFitsTheCap(unittest.TestCase):
 
 
 class TestExistingDocumentsParseUnchanged(unittest.TestCase):
-    """REQ-007: every document of the four types in `docs/` and the packaged example/template parse unchanged."""
+    """REQ-007: every document of the four types in `docs/` parses unchanged; the packaged ones show the section."""
 
     def test_repository_documents(self) -> None:
         for doc_type in _TYPES:
@@ -440,11 +443,19 @@ class TestExistingDocumentsParseUnchanged(unittest.TestCase):
                     self.assertTrue(related is None or related.other_artifacts is None)
 
     def test_packaged_example_and_template(self) -> None:
+        """Without `### Other Artifacts` the packaged documents parse as before (Phase 160 added the section)."""
         for doc_type in _TYPES:
             for kind in ("example", "template"):
                 with self.subTest(doc_type=doc_type, kind=kind):
-                    document = _PARSE[doc_type](read_packaged_text(doc_type, kind))
+                    document = _PARSE[doc_type](packaged_without_section(doc_type, kind))
                     self.assertIsNone(document.body.related_artifacts.other_artifacts)
+                    full = _PARSE[doc_type](read_packaged_text(doc_type, kind))
+                    self.assertIsNotNone(full.body.related_artifacts.other_artifacts)
+                    full_dump = full.body.model_dump(mode="json")
+                    full_dump["related_artifacts"].pop("other_artifacts")
+                    plain_dump = document.body.model_dump(mode="json")
+                    plain_dump["related_artifacts"].pop("other_artifacts")
+                    self.assertEqual(full_dump, plain_dump)
 
 
 if __name__ == "__main__":

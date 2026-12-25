@@ -33,7 +33,7 @@ want to change before calling any write tool.
   `scope` entries, the `### Probability`/`### Impact` heading values of
   either assessment, the `strategy` TARA word, the `mitigation`,
   the `source` value, or any of the optional `owner`/`tags`/
-  `more_information` sections -- -> the
+  `related_artifacts`/`more_information` sections -- -> the
   generic `update` tool called with `type="rsk"`: a **line-range replace**
   for a localized change, or a **whole-body replace** otherwise.
   `content` is body markdown only (no frontmatter block) in both cases.
@@ -67,6 +67,21 @@ want to change before calling any write tool.
     assessments in their mandated shape (`### Probability {1..5}` then
     `### Impact {1..5}` under each H2, values in 1..5) and the strategy
     one of the four TARA words, or the replace fails validation.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts` (after `## Source`, before
+  `## More Information`), changed with `update` or `edit`
+  (`type="rsk"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="rsk", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: open, mitigating, accepted, occurred, closed, dropped.

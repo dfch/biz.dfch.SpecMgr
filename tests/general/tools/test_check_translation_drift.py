@@ -271,7 +271,7 @@ class TestStructuralDriftEveryDomain(_TempDocsMixin):
         body = spec.fn("get")(doc_id, raw=True, language=self.language)
         first = body.index("### AC-001 (Test)")
         second = body.index("### AC-002 (Analysis)")
-        end = body.index(f"## {heading_for(self.language, 'More Information')}")
+        end = body.index("\n## ", second) + 1  # the H2 after the last criterion (`## Related Artifacts` since feat-326)
         swapped = body[:first] + body[second:end] + body[first:second] + body[end:]
         outcome = update(doc_id, "vcr", swapped, language=self.language)
         self.assertNotIsInstance(outcome, ValidateResult, outcome)
