@@ -10,6 +10,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.__main__`](biz.dfch.specmgr.__main__.md) — Entry point for ``python -m biz.dfch.specmgr``.
 - [`biz.dfch.specmgr._envregistry`](biz.dfch.specmgr._envregistry.md) — Central, stdlib-only environment-variable registry (feat-208).
 - [`biz.dfch.specmgr._paths`](biz.dfch.specmgr._paths.md) — Private, dependency-free repo-root-relative path constants.
+- [`biz.dfch.specmgr._textio`](biz.dfch.specmgr._textio.md) — Private, stdlib-only text-file writer with LF line endings on every platform (feat-331).
 - [`biz.dfch.specmgr.cli`](biz.dfch.specmgr.cli.md) — Typer CLI entry point for ``biz-dfch-specmgr``.
 - [`biz.dfch.specmgr.commands`](biz.dfch.specmgr.commands.md) — commands module.
 - [`biz.dfch.specmgr.commands.coverage_badge`](biz.dfch.specmgr.commands.coverage_badge.md) — ``coverage-badge`` -- generate a static SVG coverage badge from .coverage data.

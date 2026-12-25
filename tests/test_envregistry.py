@@ -24,11 +24,11 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from typing import Any
 from unittest import mock
 
 from biz.dfch.specmgr import _envregistry
 from biz.dfch.specmgr._envregistry import EnvVar, all_vars, get, get_with_default, register
+from tests._import_graph import import_roots, non_stdlib_imports
 
 # Test-only variable names. No owning module registers any of them (Phase
 # 100's registry starts empty; Phase 110+ registers only real ``SPECMGR_*``
@@ -40,29 +40,6 @@ _NAME_PRESENCE = "ENVREG_TEST_PRESENCE"
 _NAME_FLAGGED = "ENVREG_TEST_FLAGGED"
 _TEST_NAMES = (_NAME_WITH_DEFAULT, _NAME_PRESENCE, _NAME_FLAGGED)
 _UNKNOWN_NAME = "ENVREG_TEST_NEVER_REGISTERED"
-
-
-def _import_roots(node: Any) -> list[str]:
-    """Top-level package(s) of every module ``node`` imports (``[]`` when not an import node).
-
-    Dotted imports resolve by their top-level package; relative imports
-    resolve against ``_envregistry``'s own package, so they name the
-    namespace root (``biz``) and fail the stdlib check in
-    ``TestImportGraphPin``.
-    """
-    if isinstance(node, ast.Import):
-        return [alias.name.split(".")[0] for alias in node.names]
-    if isinstance(node, ast.ImportFrom):
-        if node.level > 0:
-            package_parts = (_envregistry.__package__ or "").split(".")
-            base_parts = package_parts[: len(package_parts) - (node.level - 1)]
-            if node.module is not None:
-                base_parts = [*base_parts, *node.module.split(".")]
-            return [base_parts[0]] if base_parts else []
-        if node.module is None:
-            return []
-        return [node.module.split(".")[0]]
-    return []
 
 
 class _IsolatedRegistry(unittest.TestCase):
@@ -407,23 +384,14 @@ class TestImportGraphPin(unittest.TestCase):
     """
 
     def test_every_import_resolves_to_a_stdlib_module(self):
-        source_path = Path(_envregistry.__file__)
-        tree = ast.parse(source_path.read_text(encoding="utf-8"), filename=str(source_path))
-
-        offenders = [
-            f"line {node.lineno}: {root!r}"
-            for node in ast.walk(tree)
-            if isinstance(node, (ast.Import, ast.ImportFrom))
-            for root in _import_roots(node)
-            if root not in sys.stdlib_module_names
-        ]
+        offenders = non_stdlib_imports(Path(_envregistry.__file__), _envregistry.__package__ or "")
 
         self.assertEqual(offenders, [], "non-stdlib imports in _envregistry.py:\n" + "\n".join(offenders))
 
     def test_import_roots_flags_non_stdlib_and_resolves_relative_imports(self):
         tree = ast.parse("import mcp\nfrom biz.dfch.specmgr import server\nfrom . import _paths\n")
 
-        roots = [root for node in ast.walk(tree) for root in _import_roots(node)]
+        roots = [root for node in ast.walk(tree) for root in import_roots(node, _envregistry.__package__ or "")]
 
         self.assertIn("mcp", roots)
         self.assertIn("biz", roots)

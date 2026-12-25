@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: planning
 type: feat
-updated: '2026-12-25T12:59:42.723+01:00'
+updated: '2026-12-25T13:43:45.740+01:00'
 version: 1.0.0
 ---
 
@@ -142,13 +142,13 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### Phase 100: Shared Helper and Guard Baseline
 
-- [ ] Task 100.100: Add `src/biz/dfch/specmgr/_textio.py` with `write_text_lf` (SPDX header, docstrings, type hints per `.specmgr/conventions.md`), encoding before writing.
+- [x] Task 100.100: Add `src/biz/dfch/specmgr/_textio.py` with `write_text_lf` (SPDX header, docstrings, type hints per `.specmgr/conventions.md`), encoding before writing.
 
-- [ ] Task 100.110: Add the helper byte tests, including the lone-surrogate case (ACC-002), and the import-graph pin (ACC-001), sharing `_import_roots` with `tests/test_envregistry.py`.
+- [x] Task 100.110: Add the helper byte tests, including the lone-surrogate case (ACC-002), and the import-graph pin (ACC-001), sharing `_import_roots` with `tests/test_envregistry.py`.
 
-- [ ] Task 100.120: Add the AST guard (REQ-004) with its synthetic-source scanner tests (ACC-003) and an explicit baseline of exactly the 26 known `write_text` sites, kept as a count per (path, stripped line text), so the suite stays green in this phase; the test also fails when a listed site no longer exists or appears more often than counted, so the baseline can only shrink. The two `plantuml/` `NamedTemporaryFile` calls pass the rule and are not in the baseline.
+- [x] Task 100.120: Add the AST guard (REQ-004) with its synthetic-source scanner tests (ACC-003) and an explicit baseline of exactly the 26 known `write_text` sites, kept as a count per (path, stripped line text), so the suite stays green in this phase; the test also fails when a listed site no longer exists or appears more often than counted, so the baseline can only shrink. The two `plantuml/` `NamedTemporaryFile` calls pass the rule and are not in the baseline.
 
-- [ ] Task 100.130: Run `specmgr docs` (the new module's `docs/api/` page and the test-file count in `docs/GENERATED.md`) and the phase quality gate: ruff, vulture, pytest.
+- [x] Task 100.130: Run `specmgr docs` (the new module's `docs/api/` page and the test-file count in `docs/GENERATED.md`) and the phase quality gate: ruff, vulture, pytest.
 
 #### Phase 110: Migrate the Write Sites
 
@@ -186,11 +186,15 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 ### Current Status
 
-**As of 2026-12-25**: Planning. The plan is drafted from GitHub issue #331 and a survey of the 26 text-write sites in `src/`, and revised after two refinement reviews; no implementation has started.
+**As of 2026-12-25**: Phase 100 done. `_textio.write_text_lf` exists with its byte tests and import-graph pin, and the REQ-004 guard runs over `src/` with a baseline of the 26 known `write_text` sites. Next: Phase 110 migrates the sites, empties the baseline and removes the temporary `write_text_lf` entry from `whitelist.py`.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T12:43:26.120Z - Phase 100 done: shared helper and guard baseline
+
+Added `src/biz/dfch/specmgr/_textio.py` (`write_text_lf`: normalize CR, encode, then `write_bytes`). Moved `_import_roots` from `tests/test_envregistry.py` to the shared `tests/_import_graph.py` (`import_roots(node, package)`, `non_stdlib_imports(path, package)`), which `tests/test_envregistry.py` and the new `tests/test_textio.py` (ACC-001, ACC-002) use. Added `tests/test_text_write_guard.py`: the REQ-004 scanner, its synthetic-source tests (ACC-003) and the baseline of the 26 `write_text` sites, counted per (path, stripped line text); the scan finds exactly these 26 sites, and the two `plantuml/` `NamedTemporaryFile` calls and the read `open` in `commands/docs.py` pass. `write_text_lf` has no caller in `src/` yet, so `whitelist.py` lists it until Phase 110. `specmgr docs` regenerated `docs/api/` (new `_textio` page) and `docs/GENERATED.md` (test files 580 to 582). Gate green: ruff format/check, vulture, license headers, full pytest (8238 passed, 18 skipped).
 
 #### 2026-12-25 11:57:16.129Z - Revised after second refinement review
 
@@ -207,6 +211,10 @@ Feature plan created from GitHub issue #331. Owner decisions: always write LF (n
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T12:43:26.120Z - Guard mode positions follow the real signatures
+
+REQ-004 (d) names the first positional argument as the mode of all three `tempfile` callables, but `SpooledTemporaryFile(max_size=0, mode="w+b", ...)` takes the mode second. The guard uses the real signature (index 1 for `SpooledTemporaryFile`), so `SpooledTemporaryFile(1024)`, which writes binary, passes, and `SpooledTemporaryFile(0, "w+")` is flagged. A `*args` at or before the mode position, or a `**kwargs` without `mode=`, may carry the mode, so the guard treats it as a present, non-literal mode and fails closed. Rule (c) applies to every `.open(...)` attribute not resolved to a rule (b) callable, so `os.open(path, flags)` and `webbrowser.open(url)` are flagged by their non-literal first argument (the accepted false positives of REQ-004; none exist in `src/`).
 
 #### 2026-12-25 11:57:16.129Z - Escape CR in PlantUML labels within this feature
 
