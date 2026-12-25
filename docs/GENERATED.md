@@ -132,6 +132,7 @@ First-line docstrings from each module, organized by domain:
 - `general/resources/iso29148.py` — Resource: specmgr://iso29148 -- the ISO/IEC/IEEE 29148:2018 requirement-specifications guidance
 - `general/resources/rasci.py` — Resource: specmgr://rasci (feat-30 Task 3.5, REQ-011).
 - `general/resources/reference_graph.py` — Resource: specmgr://reference-graph (feat-207-reference-graph, Phase 100).
+- `general/resources/schema_history.py` — Resource template: specmgr://schema-history/{type} (feat-326-related-artifacts, Phase 110, REQ-015).
 - `general/resources/version.py` — Resource: specmgr://version — MCP server package version number.
 - `general/tools/__init__.py` — MCP tool wrappers for general-purpose utilities.
 - `general/tools/_diagram_config.py` — The ``SPECMGR_DIAGRAM_MAX_TITLE`` env-var helper (feat-207-reference-graph, Phase 110, REQ-008).
@@ -213,6 +214,7 @@ First-line docstrings from each module, organized by domain:
 - `models/md/_frontmatter_parse.py` — Shared frontmatter-parsing error enrichment (feat-27-validation Phase 2, Tasks 2.1/2.2).
 - `models/md/_markdown.py` — Markdown shared instance.
 - `models/md/_ordering.py` — Shared, private newest-first ordering validation helper for `models.md` domain body models.
+- `models/md/_reference_tags.py` — The shared reference-tag vocabulary: the single source of every ``<TAG> <id>`` tag list (feat-326, REQ-001).
 - `models/md/_timestamps.py` — Shared, private ``T``-canonical datetime-formatting helpers for the ``models.md`` frontmatter
 - `models/md/_util.py` — Shared, private validation helpers for the ``models.md`` subpackage.
 - `models/md/alias.py` — Alias decorator for MarkdownStr class name transformation.
@@ -239,6 +241,7 @@ First-line docstrings from each module, organized by domain:
 - `models/md/markdown_section6.py` — Markdown section starting with h6 heading.
 - `models/md/markdown_section6_with_comment.py` — Opt-in `MarkdownSection6` variant allowing a leading explanatory comment.
 - `models/md/markdown_str.py` — Parse markdown into tokens using shared MarkdownIt instance.
+- `models/md/schema_history.py` — The schema history of a doc type: format, parser and lazy, cached loader (feat-326 REQ-012/REQ-015).
 - `models/version_info.py` — Pydantic model for the ``specmgr://version`` resource.
 
 **plantuml/**
@@ -672,4 +675,4 @@ First-line docstrings from each module, organized by domain:
 
 ## Test Coverage
 
-**Test files**: 580
+**Test files**: 592

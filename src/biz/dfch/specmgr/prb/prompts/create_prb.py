@@ -28,7 +28,7 @@ duplicate via `list_prb`, fetching an optionally-linked QA document via
 `get_qa` and scanning it for already-answered 5W2H questions, building a
 ``TodoWrite`` list, eliciting only the still-unanswered 5W2H answers via the
 ``question`` tool, synthesizing `Summary`, drafting and confirming `Gap`,
-optionally asking for `Impact`/`Future State`/`References`/
+optionally asking for `Impact`/`Future State`/`References`/`Related Artifacts`/
 `More Information`, composing the mandatory Problem Statement lead sentence
 -- derived from the linked QA's answers and confirmed, or elicited fresh in
 standalone mode -- then calling `create_prb`) -- it never calls

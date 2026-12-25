@@ -47,13 +47,14 @@ propagate: repair it, or report it clearly.
      the raw file (steps 2 to 6: remove the extra block, keeping the one
      with this document's frontmatter, or rename the other element's `id`)
      -- `adopt_svg` rejects both. When the `error` names the field
-     `version` (`field 'version'`: a wrong, blank or non-string value, or
-     `version is mandatory` for a missing key; a `'version'` only in the
+     `version` (`field 'version'`; a `'version'` only in the
      `input_value` echo of the whole frontmatter, after an error of
-     another field, does not count), do not call
-     `adopt_svg`: this is the one case where the block is edited by hand --
-     continue with step 2 and, in step 3, set or add only the `version:`
-     line in the block (this keeps `status` and `classification`).
+     another field, does not count), do not call `adopt_svg` (it refuses
+     a block written with a newer schema version): this is the one case
+     where the block is edited by hand -- branch on the signature as in
+     step 3, continue with step 2 and, in step 3, set or add only the
+     `version:` line in the block (this keeps `status` and
+     `classification`).
      Otherwise, when the `error` says the file
      has no specmgr block, or names the specmgr block
      (`<metadata id="specmgr">`), its frontmatter or a frontmatter field,
@@ -77,17 +78,29 @@ propagate: repair it, or report it clearly.
      1-based line, cause/fix hint). Preserve the frontmatter
      `id`/`created`/`status`/`version` byte-for-byte; leave `updated`
      untouched -- a repair is not an edit. The one exception is
-     `version`, the schema version of the document type (not a revision):
-     when the error names the field `version` (`field 'version'`: a wrong,
-     blank or non-string value, or `version is mandatory` for a missing
-     key), set the `version:` line to the expected value the error names,
-     or add `version: '<expected>'` when it is missing (when the error says
-     the frontmatter is missing or empty, add a `---` delimited frontmatter
-     block that holds it). A `'version'` only in the `input_value` echo of
-     the whole frontmatter is not a `version` error.
+     `version`, the schema version of the document type (not a revision).
+     An error that names the field `version` (`field 'version'`) carries
+     one of two signatures; branch on it, never on `field 'version'`
+     alone. `written with a newer schema version`: a newer SpecMgr may
+     have written the document -- stop and ask the user with the
+     `question` tool whether a newer SpecMgr wrote it; a newer SpecMgr:
+     tell the user to upgrade SpecMgr and touch nothing; a hand edit of
+     the version: set only the `version:` line to the value the error
+     names; unsure: change nothing.
+     `not a version in the schema history`: follow the
+     `specmgr://schema-history/<type>` resource the error names -- set the
+     `version:` line to the expected value the error names, or add
+     `version: '<expected>'` when it is missing (`Found no version key`;
+     for `Found no frontmatter`, add a `---` delimited frontmatter block
+     that holds it), validate, and convert the body only if that fails.
+     A `'version'` only in the `input_value` echo of the whole frontmatter
+     is not a `version` error. A body error about a section the schema
+     does not know may come from a newer SpecMgr: ask the user with the
+     `question` tool before you remove a section, and never delete a
+     reference section only to make `validate` pass.
   4. **Validate loop**: `validate(type="<type>", content=<full raw text>, full=True)` until `valid: true`.
      The capped message can cut off later frontmatter errors (the `version`
-     error and its expected value included): fix the first reported error,
+     error comes first and can hide them): fix the first reported error,
      call `validate` again, and repeat until it passes; never guess an
      expected value from a cut-off message.
   5. **Write back**: the green text to the same `path` via your own host

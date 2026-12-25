@@ -1,7 +1,7 @@
 ---
 id: uc-001
 type: uc
-version: 2.0.0
+version: 2.1.0
 status: draft
 created: '2025-02-03T08:15:42.283Z'
 updated: '2025-02-16T03:27:27.671Z'
@@ -195,6 +195,22 @@ Top
 - How do we handle international orders?
 - What is the refund policy for returned goods?
 - How do we handle partial payments?
+
+## Related Artifacts
+
+### Requirements
+
+- REQ d555a59e-d549-491b-9501-643e8ebe180e: Confirm an order to the buyer within 5 seconds
+
+### Other Artifacts
+
+- UC 5905bcff-6b27-4655-8b5e-d8db64b5c5d7: Create Order
+
+  The stored subordinate use case UC-015 of `### Related Use Cases`.
+
+- VCR 0ab38a69-bf88-4589-a1d3-41f1a9a8bedb: Buy Goods End-to-End Verification
+
+- FEAT feat-0-online-shop: Online Shop
 
 ## Related Information
 

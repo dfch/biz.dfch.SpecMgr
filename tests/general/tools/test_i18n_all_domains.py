@@ -536,7 +536,10 @@ class TestAcc012ClosedVocabularyStaysCanonical(_TempDocsMixin):
                 frontmatter_text = variant_file.read_text(encoding="utf-8").split("---\n")[1]
                 self.assertIn(f"status: {spec.status}", frontmatter_text)
                 self.assertIn(f"type: {spec.d}", frontmatter_text)
-                expected_version = "2.0.0" if spec.d in ("uc", "qa") else "1.0.0"
+                # The current schema version (feat-326 Phase 170 bumped nine types by one minor).
+                expected_version = {"uc": "2.1.0", "qa": "2.0.0"}.get(
+                    spec.d, "1.1.0" if spec.d in ("req", "gol", "dec", "sop", "rsk", "prb", "vcr", "set") else "1.0.0"
+                )
                 self.assertIn(f"version: {expected_version}", frontmatter_text)
                 self.assertIsNotNone(doc_id)
 

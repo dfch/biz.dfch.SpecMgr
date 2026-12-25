@@ -43,6 +43,24 @@ genuinely a new risk.
 - `## Source` -- mandatory single-line value: the origin or
   authority of this risk (e.g. the QA document, discussion, or
   report it derives from).
+- `## Related Artifacts` -- optional container for up to five `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts (each sub-list needs at least one item
+  if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`), and each
+  of its bullets MUST match `<TAG> <uuid>: <title>` -- a space-separated
+  tag, a lowercase 8-4-4-4-12 hex UUID, and a title, e.g.
+  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
 - `## More Information` -- optional free-form supplementary text.
 
 ## 2. Gather information before calling any tool
@@ -50,7 +68,8 @@ Elicit (asking the user if not already given): the cause, trigger and
 consequence of the risk, the affected systems, the initial and
 residual 5x5 coordinates, and the chosen TARA strategy with its
 mitigation measures, and the source (the origin/authority of the
-risk), and optionally owner, tags, and more information.
+risk), and optionally owner, tags, related artifacts, and more
+information.
 
 ## 3. Use the template/example tools and the domain knowledge as references
 Call the `get_rsk_template` and `get_rsk_example` tools as your

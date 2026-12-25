@@ -15,7 +15,11 @@ instead of creating one (a regenerated diagram, or a stored file that another to
 - the stored document parses: its frontmatter is kept (``updated`` bumped) and its body is
   replaced;
 - the stored file does not parse (for example an optimizer removed the specmgr block): a fresh
-  block with that ``id`` is written;
+  block with that ``id`` is written -- except when its block was written with a newer schema
+  version (feat-326 REQ-014; a newer SpecMgr may have written it, so a fresh block would downgrade
+  it): then nothing is written and the non-raising ``ValidateResult`` carries the version error
+  (``written with a newer schema version``), recognised structurally (the
+  ``SchemaVersionNewerError`` of the version validator), never by text;
 - in both cases the document keeps its ``id``, its path and its file name, and ``path`` may be
   the stored file itself;
 - when the incoming file has no root ``title`` and no ``title`` parameter is passed, the stored
@@ -49,9 +53,10 @@ from ...general.tools._path_safety import DEFAULT_LANGUAGE, assert_within
 from ...general.tools._timestamps import now_timestamp
 from ...general.tools.validate import _CAUGHT_EXCEPTIONS, _MAX_VALIDATE_ERROR_CHARS
 from ...models.md._errors import BODY_CHANNEL, wrap_tool_errors
+from ...models.md._util import is_schema_version_newer
 from ...models.md._markdown import snippet
 from ...server import mcp
-from ..models.v1 import AdoptSvgResult, SvgFrontmatter, SvgParseError
+from ..models.v1 import AdoptSvgResult, SvgFrontmatter, SvgParseError, parse_svg
 from ..models.v1._block import locate
 from ..models.v1._precheck import check_raw_size
 from ._cache import read_svg
@@ -87,7 +92,10 @@ _CREATE_STATUS = "draft"
         "an existing document the call imports the file again for that document instead (a regenerated diagram, "
         "or a stored file another tool damaged, for example one whose specmgr block an optimizer removed -- "
         "`path` may then be the stored file itself): when the stored document parses, its frontmatter is kept "
-        "(`updated` bumped) and its body replaced; when it does not, a fresh block with that `id` is written; "
+        "(`updated` bumped) and its body replaced; when it does not, a fresh block with that `id` is written, "
+        "except when the stored block was written with a newer schema version: then nothing is written and a "
+        "non-raising `ValidateResult` (`valid=False`) carries the error `written with a newer schema version` "
+        "(upgrade SpecMgr, or ask the user whether the version was raised by hand); "
         "either way the document keeps its id, path and file name; when the file has no root `title` and no "
         "`title` is passed, the stored document's title is carried over. For EN an `id` that names no document "
         "raises `SvgNotFoundError`. With a non-default `language` (a lowercase two-letter code, e.g. 'de') `id` "
@@ -128,7 +136,8 @@ def adopt_svg(
     Returns
     -------
     AdoptSvgResult | ValidateResult
-        The stored document's frontmatter and absolute path, or, on a content failure, the
+        The stored document's frontmatter and absolute path, or, on a content failure or a stored
+        block written with a newer schema version (``written with a newer schema version``), the
         non-raising ``ValidateResult``; nothing is changed in that case.
 
     Raises
@@ -213,7 +222,10 @@ def _adopt_for_id(content: str, title: str | None, id_: str, language: str) -> A
     with svg_lock(svg_lock_key(id_, language)):
         source_path = find_en_source(id_, language) if is_variant else None
         base_dir = svg_base_dir(language)
-        stored_path, frontmatter_, fallback_title = _stored_state(base_dir, id_, is_variant)
+        stored_path, frontmatter_, fallback_title, newer = _stored_state(base_dir, id_, is_variant)
+        if newer is not None:
+            result_newer = _invalid(newer)
+            return result_newer
         try:
             with wrap_tool_errors(domain=SVG_TYPE_NAME, tool=_TOOL, channel=BODY_CHANNEL):
                 body, line_map = prepare_body(content, title, fallback_title=fallback_title)
@@ -241,17 +253,21 @@ def _adopt_for_id(content: str, title: str | None, id_: str, language: str) -> A
     return result
 
 
-def _stored_state(base_dir: Path, id_: str, is_variant: bool) -> tuple[Path | None, SvgFrontmatter, str | None]:
-    """Return the stored file of ``id_``, the frontmatter to write and the fallback title.
+def _stored_state(
+    base_dir: Path, id_: str, is_variant: bool
+) -> tuple[Path | None, SvgFrontmatter, str | None, Exception | None]:
+    """Return the stored file of ``id_``, the frontmatter to write, the fallback title and a newer-version error.
 
     Returns
     -------
-    tuple[Path | None, SvgFrontmatter, str | None]
-        ``(path, frontmatter, title)``: for a stored document that parses, its path, its
-        frontmatter with ``updated`` bumped and its title; for a stored file that does not
-        parse, its path, a fresh frontmatter with ``id_`` and the title it still gives (or
-        ``None``); for a variant that does not exist yet, ``None``, a fresh frontmatter and
-        ``None``.
+    tuple[Path | None, SvgFrontmatter, str | None, Exception | None]
+        ``(path, frontmatter, title, newer)``: for a stored document that parses, its path, its
+        frontmatter with ``updated`` bumped and ``version`` set to the schema version (the version the write
+        writes), its title and ``None``; for a stored file that does
+        not parse, its path, a fresh frontmatter with ``id_``, the title it still gives (or
+        ``None``) and, when its block was written with a newer schema version, that parse error
+        (else ``None``); for a variant that does not exist yet, ``None``, a fresh frontmatter,
+        ``None`` and ``None``.
 
     Raises
     ------
@@ -265,15 +281,48 @@ def _stored_state(base_dir: Path, id_: str, is_variant: bool) -> tuple[Path | No
         if failure is not None:
             failure_path = failure[0]
             assert_within(base_dir, failure_path)
-            result_broken = (failure_path, _fresh_frontmatter(id_), _readable_title(failure_path))
+            result_broken = (
+                failure_path,
+                _fresh_frontmatter(id_),
+                _readable_title(failure_path),
+                _newer_version_error(failure_path),
+            )
             return result_broken
         if not is_variant:
             raise
-        result_absent = (None, _fresh_frontmatter(id_), None)
+        result_absent = (None, _fresh_frontmatter(id_), None, None)
         return result_absent
     assert_within(base_dir, path)
-    frontmatter_ = doc.frontmatter.model_copy(update={"updated": now_timestamp()})
-    result = (path, frontmatter_, doc.title)
+    # The returned frontmatter carries the version the write puts on disk, the type's schema version, not an older
+    # accepted one the stored block may hold (feat-326 Phase 210, G1).
+    frontmatter_ = doc.frontmatter.model_copy(
+        update={"updated": now_timestamp(), "version": type(doc.frontmatter).SCHEMA_VERSION}
+    )
+    result = (path, frontmatter_, doc.title, None)
+    return result
+
+
+def _newer_version_error(path: Path) -> Exception | None:
+    """Return the parse error of a stored file whose block was written with a newer schema version, else ``None``.
+
+    feat-326 REQ-014: such a block may come from a newer SpecMgr, so ``adopt_svg`` must not replace it with a
+    fresh one (that would downgrade the document). The file is parsed again here, uncached (a failure
+    reconstructed by the read cache has no exception chain), and the newer case is recognised structurally by
+    ``is_schema_version_newer`` (the ``SchemaVersionNewerError`` the version validator raises), never by text.
+    A file that cannot be read gives ``None`` (the caller's other failure paths handle it).
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        result_unreadable = None
+        return result_unreadable
+    result: Exception | None = None
+    try:
+        with wrap_tool_errors(domain=SVG_TYPE_NAME, tool=_TOOL):
+            parse_svg(text)
+    except _CAUGHT_EXCEPTIONS as ex:
+        if is_schema_version_newer(ex):
+            result = ex
     return result
 
 

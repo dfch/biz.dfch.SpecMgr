@@ -5,10 +5,10 @@
 
 Mirrors `uc/models/v2/parser.py::parse_uc`'s unconditional-parsing shape:
 there is no runtime `version`-based dispatch here at all. `QaFrontmatter.version`
-is the per-type schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919):
-`QaFrontmatter` accepts exactly its own `SCHEMA_VERSION` (`2.0.0`, derived from
-`SCHEMA_COMMENT_VERSION = "v2"`) and rejects every other value, so there is
-only one model to dispatch to. This function always parses the body
+is the per-type schema version (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919,
+amended by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): `QaFrontmatter` accepts only the versions its schema
+history lists for the major of its `SCHEMA_COMMENT_VERSION = "v2"` (today `2.0.0`)
+and rejects every other value, so there is only one model to dispatch to. This function always parses the body
 via v2's own `Qa` schema; a document shaped for the removed `qa/models/v1/`
 body schema (or otherwise non-v2-shaped) simply fails naturally with
 whatever structural `AssertionError`/`pydantic.ValidationError`

@@ -4,7 +4,7 @@ id: 3f6c1a2e-8b4d-4e7a-9c2f-5d8e1b6a7c90
 status: accepted
 type: dec
 updated: '2025-03-25T19:58:03.947Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Hybrid Working Arrangement for the Engineering Organization
@@ -104,6 +104,16 @@ of per-team improvisation with no company-level rule.
 ### Risks
 
 - RSK 2c3c6b5b-d89d-4bf5-a3c1-f614da86b65c: Hybrid Schedule Reduces On-Site Mentoring Availability for Junior Engineers
+
+### Other Artifacts
+
+- SOP 65a24ed5-a62a-49cf-aeb3-4c258b2972bc: Weekly Mentoring Session for Junior Engineers
+
+- TXT 16590e5c-6065-495f-92ee-a169310ae543: Team Retrospective Minutes on the Hybrid Schedule Trial
+
+  The minutes record the feedback this decision is based on.
+
+- FEAT feat-0-hybrid-schedule: Hybrid Work Schedule
 
 ## Pros and Cons
 

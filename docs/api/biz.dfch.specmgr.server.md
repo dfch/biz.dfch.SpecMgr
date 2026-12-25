@@ -160,6 +160,17 @@ specmgr://i18n/headings/{language} -- (resource template, feat-197-i18n Phase 13
                         ``en`` (canonical, no table) and a language without a packaged table
                          are an actionable ``ValueError``. Read-only; lets the
                          ``translate_artifact`` flow read the table without a host file tool.
+specmgr://schema-history/{type} -- (resource template, feat-326-related-artifacts Phase 110,
+                        REQ-015) The packaged schema history of one of the 15 doc types as raw
+                        markdown (``text/markdown``), served verbatim from
+                        ``<domain>/data/<d>_schema_history.md`` and resolved through the type's
+                        frontmatter class (``SCHEMA_HISTORY_FILE``): one ``## <version>`` entry
+                        per schema version, newest first, with what changed, the sections
+                        introduced, whether existing documents must change, and the conversion
+                        (always starting with: set only ``version`` and ``validate(full=True)``).
+                        The versions a type accepts on read are the entries of its current major;
+                        every version error names this URI. An unknown ``type`` is a
+                        ``ValueError``. No tool (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
 specmgr://harness-bundle -- The packaged specmgr harness bundle as JSON
                            (``application/json``, feat-167-mcp-lifecycle-commands-2 Phase 130,
                            REQ-007/008): the complete agent-driven install protocol in the
@@ -479,7 +490,8 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
   ``set_classification`` tool (``type="txt"``), deletions through the generic
   ``delete`` tool (``type="txt"``), and dry-run content validation through the
    generic ``validate`` tool (``type="txt"``). A ``TXT <uuid>`` reference is both a
-   reference source and a reference target (the shared tag vocabulary, feat-229-txt),
+   reference source and a reference target (the shared tag vocabulary, feat-229-txt;
+   since feat-326 every doc type is a reference tag),
    and the reference-graph palette's 13th entry colours a TXT node ``LightGrey``
    (the 14th entry colours a SET node ``Wheat``, feat-173-req-iso29148-level-set
    Phase 180, after ``TXT``; the 15th an SVG node ``Plum``, feat-275-svg Phase 170,
@@ -495,10 +507,10 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    ``get_set_example``, ``get_set_schema``, ``get_set_template``, ``create_set``.
     ``set`` is the convenience-bundle domain: a mandatory opaque free-markdown
     ``## Description`` plus a mandatory ``## Items`` flat bullet list (any mix of the
-    shared 12-tag reference vocabulary, ``<TAG> <uuid>: <title>``, at least one item,
+    shared 15-tag reference vocabulary, ``<TAG> <uuid>: <title>``, at least one item,
    duplicate ``(tag, id)`` rejected; the items remain the source of truth and
-   nothing in an item ever points back to the set -- ``SET`` is not a reference
-    tag), and it is built dispatch-only from day one (DEC
+   nothing in an item ever points back to the set; since feat-326 ``SET`` is a reference
+    tag too, so any document may name a set and a set may list itself), and it is built dispatch-only from day one (DEC
     36905d5b-8057-4294-8665-c7eed5534db0) like ``sop``/``vcr``/``sysrs``/``txt`` --
     no per-domain ``update_set``/``set_status_set``/``validate_set``/``delete_set``
    tools of its own: whole-body and line-range updates go through the generic
@@ -544,7 +556,7 @@ into the generic ``update`` tool's ``offset``)), ``list_feat``,
    ``adopt_svg(path, id=...)``, never by hand), ``specmgr lint`` (the suffix ``.svg``) and
    ``specmgr://config``, and since Phase 170 with the cross-domain consumers ``list_references``
    (an ``svg`` source is scanned over its text set, the root ``title`` and root ``desc`` only; an
-   ``SVG <uuid>`` reference resolves to the image's root ``title`` and path; ``SVG`` is the 12th
+   ``SVG <uuid>`` reference resolves to the image's root ``title`` and path; ``SVG`` is a
    reference tag and ``set`` items accept it), ``find_related``/``find_similar_text`` (embedded
    from the root ``title``, the non-bookkeeping frontmatter and the root ``desc``; a file that
    fails to parse, or is not UTF-8, is a failed hit embedded from the marker only) and the
@@ -690,9 +702,10 @@ document's ``type`` (one of
 ``req``/``uc``/``tsk``/``qa``/``prb``/``gol``/``rsk``/``dec``/``sop``/``feat``/``vcr``/``sysrs``/``txt``/``set``/``svg``)
 and its ``id``, scans the source's frontmatter-stripped body (an ``svg``
 source: its root ``title`` and root ``desc`` text only) for
-``<TYPE> <id>`` references (the shared reference-tag vocabulary
+``<TYPE> <id>`` references (the shared reference-tag vocabulary of
+``models.md._reference_tags``, one tag per doc type,
 ``GOL``/``PRB``/``QA``/``UC``/``REQ``/``RSK``/``DEC``/``VCR``/``SYSRS``/``TXT``/
-``SVG``/``FEAT``: case-insensitive tag, one or more space/tab/dash separators,
+``SVG``/``SOP``/``TSK``/``SET``/``FEAT``: case-insensitive tag, one or more space/tab/dash separators,
 anywhere in a line; the UUID tags carry a canonical uuid id, while
 ``FEAT`` carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN``
 number), dedupes repeated occurrences of the same reference

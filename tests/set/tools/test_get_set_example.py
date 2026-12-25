@@ -23,7 +23,7 @@ from biz.dfch.specmgr.models.md._markdown import format_text
 from biz.dfch.specmgr.set.models.v1 import SetDocument, parse_set
 from biz.dfch.specmgr.set.tools.get_set_example import get_set_example
 
-_EXPECTED_ITEM_COUNT = 6
+_EXPECTED_ITEM_COUNT = 9
 
 
 class TestGetSetExampleTool(unittest.TestCase):
@@ -62,7 +62,7 @@ class TestGetSetExampleTool(unittest.TestCase):
         self.assertIn("FEAT feat-42-thermal-management: Thermal Management", items[-1].text)
         # the tag mix: at least five distinct reference tags in one list
         tags = {item.text.split()[0] for item in items}
-        self.assertEqual(tags, {"GOL", "REQ", "RSK", "UC", "FEAT"})
+        self.assertEqual(tags, {"GOL", "REQ", "RSK", "UC", "SOP", "TSK", "SET", "FEAT"})  # SOP/TSK/SET since feat-326
 
     def test_packaged_example_is_byte_stable_under_parse_re_render(self) -> None:
         """The committed example's body must already be in the engine's canonical (mdformat)

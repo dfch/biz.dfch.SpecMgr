@@ -268,7 +268,7 @@ def _set_classification_req(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="req", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -308,7 +308,7 @@ def _set_classification_uc(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="uc", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -348,7 +348,7 @@ def _set_classification_tsk(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="tsk", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -388,7 +388,7 @@ def _set_classification_qa(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="qa", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -428,7 +428,7 @@ def _set_classification_prb(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="prb", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -468,7 +468,7 @@ def _set_classification_gol(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="gol", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -508,7 +508,7 @@ def _set_classification_rsk(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="rsk", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -549,7 +549,7 @@ def _set_classification_dec(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="dec", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -585,7 +585,7 @@ def _set_classification_feat(id_: str, classification: str) -> FeatFrontmatter |
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="feat", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -629,7 +629,7 @@ def _set_classification_sop(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="sop", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -670,7 +670,7 @@ def _set_classification_vcr(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="vcr", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -713,7 +713,7 @@ def _set_classification_sysrs(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="sysrs", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -756,7 +756,7 @@ def _set_classification_txt(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="txt", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -799,7 +799,7 @@ def _set_classification_set(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="set", tool="set_classification", channel=FRONTMATTER_CHANNEL):
@@ -844,7 +844,7 @@ def _set_classification_svg(
         assert_within(base_dir, path)
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["classification"] = classification
         fm_data["updated"] = now
         with wrap_tool_errors(domain="svg", tool="set_classification", channel=FRONTMATTER_CHANNEL):

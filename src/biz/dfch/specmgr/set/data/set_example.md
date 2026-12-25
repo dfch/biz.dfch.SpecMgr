@@ -4,7 +4,7 @@ id: deaddead-c0de-c0de-c0de-deaddeadc0de
 status: review
 type: set
 updated: '2026-04-28T16:05:44.120Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Engine Thermal Management Bundle
@@ -49,5 +49,14 @@ The bounding values, as agreed in the review:
   implement.
 
 - UC 1c5da06e-8f7d-4e3c-c09b-6d0c3e5f7a8b: Driver Views Temperature Warning
+
+- SOP 33ee5acb-59b0-4c9a-abdc-fa20d24ebf9e: Coolant Pump Bench Test Procedure
+
+- TSK eab69239-78fc-425c-8e53-0f137c6977a6: Calibrate the Temperature Display Thresholds
+
+- SET 4289f60e-9906-4c6b-b6e7-df595877519f: Consumer Vehicle Powertrain Design Review
+
+  The parent bundle of the whole powertrain review; this set is one of its
+  items, and a set may list another set.
 
 - FEAT feat-42-thermal-management: Thermal Management

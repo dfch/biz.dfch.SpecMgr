@@ -64,4 +64,9 @@ everything else you report is that tool's output.
   `list_references` raises (a `ValueError` for a bad id, or the domain's
   not-found error for a missing source). Report that error verbatim and stop --
   do not paper over it with an empty list.
+- Every doc type is a reference tag (the 15-tag vocabulary
+  GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT), so a row's
+  `type` may be any domain. The tag is case-insensitive and may be joined to
+  its id by a dash, so a path-like token such as `tsk-<uuid>` or `sop-<uuid>`
+  in prose is a reference too, often a **NOT FOUND** one.
 - You never modify, create, or delete any document.

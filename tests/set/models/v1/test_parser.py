@@ -221,7 +221,7 @@ class TestParseSetValueViolations(unittest.TestCase):
     def test_malformed_bullet_raises_validation_error(self) -> None:
         text = _MINIMAL_DOC.replace(
             "- REQ 00000000-0000-4000-8000-000000000001: Sample Requirement",
-            "- SOP 00000000-0000-4000-8000-000000000001: Not a reference tag",
+            "- ADR 00000000-0000-4000-8000-000000000001: Not a reference tag",
         )
         with self.assertRaises(ValidationError):
             parse_set(text)

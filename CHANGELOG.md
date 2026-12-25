@@ -7,8 +7,119 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+These notes cover feat-307 and feat-326 (DEC
+e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
+
+- **Upgrade every SpecMgr install together**, MCP servers included: every
+  CLI, every `specmgr mcp` server and every agent harness that reads or
+  writes the same documents.
+- A document that uses the new sections (`### Other Artifacts`, or
+  `## Related Artifacts` in `rsk`, `prb`, `uc` or `vcr`), or a `set` whose
+  `## Items` uses `SOP`, `TSK` or `SET`, fails in SpecMgr 0.40.0 and older
+  with a body-structure error, and a `uc` document at `2.1.0` fails there
+  with a version error, as `2.0.0` already does. Do not repair such a
+  document with SpecMgr 0.40.0 or older: its repair flow may delete the
+  section or set the version back. Upgrade instead.
+- Documents whose `version` was raised by hand under SpecMgr 0.40.0 or
+  older (which accepted any `1.x.y`, for example `1.4.0`) are now reported
+  as `written with a newer schema version`. Nothing in the document tells
+  a hand edit from a newer SpecMgr, so the repair routes ask first; once
+  the user confirms the hand edit, set only the `version:` line to the
+  current version the error names.
+- The new reference tags `SOP`, `TSK` and `SET` also match path-like tokens
+  such as `tsk-<uuid>` or `sop-<uuid>` (the scanner is case-insensitive and
+  accepts a dash), as `dec-<uuid>` already does; a token that points at a
+  deleted document shows as an unresolved reference. Check the reference
+  graph of your documents after the upgrade for new edges and new
+  `UNRESOLVED` nodes.
+
 ### Added
 
+- **Related Artifacts for more document types, every type a reference
+  tag, and minor schema versions with a schema history**
+  (feat-326-related-artifacts, GitHub issue #326; DEC
+  e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
+  c9bd618f-8cf6-4edf-a759-fd81da4c4919). Additive: no section is replaced
+  and every existing document still parses. Read the upgrade notes above.
+  - `### Other Artifacts`: a new optional, last sub-section of
+    `## Related Artifacts` in `req`, `gol`, `dec` and `sop` (in `sop`
+    before `### Sops`, which stays last). It is a bullet list of
+    `<TAG> <id>: <title>` items with optional notes that accepts any
+    reference tag (also the tags that have their own sub-section; the
+    prompts prefer the typed sub-section), `FEAT` with the full
+    `feat-NNN-slug` or the bare `feat-NNN` id; a duplicate `(tag, id)`
+    within the list is rejected, and an error names the item by its
+    position and its first 40 characters, then the accepted tags. The
+    shared base classes `RelatedArtifactsBase` and `OtherArtifactsBase`
+    live in `models/md/common_sections.py`.
+  - `## Related Artifacts`: a new optional section, with the optional
+    sub-sections `### Requirements`, `### Decisions`, `### Goals`,
+    `### Risks` and `### Other Artifacts`, in `rsk` (after `## Source`),
+    `prb` (after `## References`, which stays free-form), `uc` v2 (after
+    `## Open Issues`; `### Related Use Cases` is unchanged, and the UC
+    rulebook `specmgr://uc/plantuml` §2.12 lists the section as ignored
+    content, so the diagrams do not change) and `vcr` (after
+    `## Acceptance Criteria`). `sysrs`, `qa`, `tsk`, `txt`, `set`, `svg`
+    and `feat` get no section.
+  - Every document type is a reference tag: `SOP`, `TSK` and `SET` join the
+    vocabulary (15 tags, one per type), so `list_references` resolves them,
+    the reference graph draws their edges (palette unchanged; dated note in
+    `specmgr://reference-graph`) and a `set`'s `## Items` accepts them; a
+    set may list another set or itself. This reverses feat-173 REQ-007 for
+    `SET`. The vocabulary has one source, `models/md/_reference_tags.py`,
+    from which the reference scanner, the `set` item pattern, the
+    `### Other Artifacts` pattern and the `list_references` description are
+    derived; a test fails for a registry type that is neither a tag nor in
+    the opt-out list (empty) with a reason.
+  - Schema versions: the exact feat-307 check becomes the history-based
+    read rule (see the amended feat-307 entry): `req`, `gol`, `dec`, `sop`,
+    `rsk`, `prb`, `vcr` and `set` move to `1.1.0` and `uc` to `2.1.0`
+    (minor bumps; `1.0.0`/`2.0.0` documents stay valid and move to the new
+    version on their next write; the version does not gate content), the
+    packaged templates and examples carry the new versions, and `sysrs`,
+    `qa`, `tsk`, `txt`, `svg` and `feat` keep theirs.
+  - The resource template `specmgr://schema-history/{type}`
+    (`text/markdown`, all 15 types) serves each type's schema history: per
+    version what changed, the sections it introduced, whether existing
+    documents must change, and the conversion, which always starts with
+    "set only `version`, then `validate(full=True)`". Every history-signature
+    error names this URI.
+  - Version errors carry the two frozen signatures
+    `written with a newer schema version` and
+    `not a version in the schema history`; every place that gives version
+    or repair advice (the `repair` prompt, skill, agent and `/repair`
+    command, the `update_req`/`update_prb` recovery flows, every
+    `update_<type>` prompt, the `svg` rules and skill) branches on them:
+    the newer one stops and asks the user with the `question` tool
+    (upgrade SpecMgr and touch nothing; after a hand edit set only the
+    `version:` line; unsure: change nothing), the history one follows the
+    schema history; a body error about an unknown section may come from a
+    newer SpecMgr, so no route deletes a reference section only to make
+    `validate` pass.
+  - `specmgr lint` reports a document with the newer signature as failed
+    (exit 1) with the line `upgrade SpecMgr: written with a newer schema
+    version; /repair only if the version was raised by hand` before the
+    `/repair` pointer, and `adopt_svg` with an `id` whose stored block fails with the
+    newer signature writes nothing and returns `ValidateResult(valid=False)`
+    with the signature message (both detected structurally, through
+    `SchemaVersionNewerError`).
+  - A packaged schema history that cannot be loaded (a packaging error of
+    SpecMgr, not of a document) raises a plain `RuntimeError` on every
+    read and write channel, e.g. `validate`, `parse_<type>`, `get_<type>`,
+    `list_<type>`, `create_<type>`, `update`, `edit`, `set_status`,
+    `set_classification`, the schema tool and resource and `specmgr lint`,
+    and is never reported as a `version` error of the document.
+  - The write tools `update`, `edit`, `set_status`, `set_classification`,
+    `set_feat_id` and `adopt_svg` return the frontmatter with the version
+    they wrote, so a document stored at an older accepted version returns
+    the current version, as in the file (`set_status` with an unchanged
+    status writes nothing and returns the stored version).
+  - Templates, examples and the `create_<type>`/`update_<type>` prompts of
+    the eight section types show and explain the section; the `de`/`fr`
+    heading tables map `Weitere Artefakte`/`Autres artefacts`, and
+    `specmgr://i18n` names the reference-tag lines as never translated.
 - **REUSE compliance, an SPDX listing on every release, and a checked
   `NOTICE`** (feat-318-reuse, GitHub issue #318; DEC
   c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
@@ -131,50 +242,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   new pre-commit hook `license-headers` over every staged Python file.
 
 - **BREAKING**: the frontmatter `version` is now the schema version of
-  the document type, not a revision of the document, and is checked
-  exactly on read (feat-307-per-type-schema-version, GitHub issue #307,
-  DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
-  bc5e18ad-6bbf-4265-bae4-3e34984a2d29). Each of the 15 document types
-  derives its `SCHEMA_VERSION` from its `SCHEMA_COMMENT_VERSION` (`uc`
-  and `qa` `2.0.0`, every other type `1.0.0`). A document (EN or a
-  language variant) whose `version` is not exactly that string — wrong
-  or blank (a YAML number such as `version: 2` is read as the string
-  `'2'`, a wrong value) — or that has no `version` key fails on every
-  read channel (`get_<type>`, `list_<type>` failed row, `parse_<type>`,
-  `validate(full=True)`, the generic mutation tools, `specmgr lint`,
-  `list_languages`, `check_translation_drift`) with an error of the field
-  `version` (`field 'version'`) that names the expected value and the hand
-  fix; a missing key is reported together with every other frontmatter
-  error, and a document with no (or an empty) frontmatter block is told to
-  add a `---` delimited block holding `version`. Before, any `1.x.y` was accepted
-  and a missing key defaulted. Three kinds of existing documents now fail
+  the document type, not a revision of the document, and is checked on
+  read against the type's schema history (feat-307-per-type-schema-version,
+  GitHub issue #307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919, amending DEC
+  bc5e18ad-6bbf-4265-bae4-3e34984a2d29; the read rule amended before any
+  release by feat-326-related-artifacts, GitHub issue #326, DEC
+  e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2). Each of the 15 document types
+  declares its current `SCHEMA_VERSION` explicitly (`uc` `2.1.0`, `qa`
+  `2.0.0`, `sysrs`/`tsk`/`txt`/`svg`/`feat` `1.0.0`, every other type
+  `1.1.0`, see the feat-326 entry above) and names its packaged schema
+  history (`<domain>/data/<d>_schema_history.md`, served as
+  `specmgr://schema-history/<type>`). A schema version is `MAJOR.MINOR.0`
+  (no patch level); the versions accepted on read are exactly the entries
+  of the history for the current major (for example `1.1.0` and `1.0.0`),
+  and the current version is the newest of them. A document (EN or a
+  language variant) whose `version` is not an accepted version, or that
+  has no `version` key, fails on every read channel (`get_<type>`,
+  `list_<type>` failed row, `parse_<type>`, `validate(full=True)`, the
+  generic mutation tools, `specmgr lint`, `list_languages`,
+  `check_translation_drift`) with an error of the field `version`
+  (`field 'version'`) that starts with one of two fixed signatures (the
+  exact texts are frozen in DEC e8e4dfc1):
+  - `written with a newer schema version` for a major or minor higher than
+    any accepted version (a newer SpecMgr wrote the document, or the
+    version was raised by hand): upgrade SpecMgr and edit nothing, or, if
+    the user confirms a hand edit, set the line to the current version;
+  - `not a version in the schema history` (with the expected version and
+    `specmgr://schema-history/<type>`) for a missing key, a missing or
+    empty frontmatter, a blank, non-string or malformed value (`1.1`,
+    `1.01.0`, `v1.1.0`, `1.0.1`, a YAML number such as `version: 2`, which
+    is read as the string `'2'`), an older major or a version the history
+    does not list: set only the `version:` line to the expected value (or
+    add it), validate, and convert the body by the schema history only if
+    that fails.
+
+  A missing key is reported together with every other frontmatter error,
+  and a document with no (or an empty) frontmatter block is told to add a
+  `---` delimited block holding `version`. Before, any `1.x.y` was accepted
+  and a missing key defaulted. Four kinds of existing documents now fail
   until repaired:
-  - `uc` and `qa` documents that carry `version: 1.0.0` (expected
-    `2.0.0`);
-  - documents of any `1.0.0` type with a hand-changed `1.x.y` other than
-    `1.0.0` (for example `1.0.1`);
+  - `uc` and `qa` documents that carry `version: 1.0.0` (an older major;
+    expected `2.1.0` and `2.0.0`);
+  - documents with a hand-changed patch level such as `1.0.1` (history
+    signature);
+  - documents with a hand-raised version above the current one, such as
+    `1.4.0` (newer signature; see the upgrade notes);
   - documents without a `version` key, including documents with no
     frontmatter block at all.
 
-  There is no migration tool: fix only the `version:` line by hand (set
-  it to the expected value the error names, or add
-  `version: '<expected>'`), change nothing else; the `repair` prompt,
-  skill, agent and `/repair` command, and the `update_req`/`update_prb`
-  recovery flows allow exactly this one frontmatter change, every other
-  update prompt sends a `ParseFailureResult` to the `repair` prompt, and
-  for `svg` a `version`-only defect is fixed by hand in the block (not
-  with `adopt_svg`, so `status` and `classification` are kept). Every
-  SpecMgr write writes the type's `SCHEMA_VERSION`; the create tools,
-  `adopt_svg` and the `svg` composition no longer pass `version`. The
-  generated JSON schemas (`docs/<type>_schema.json` and the
-  `get_<type>_schema` copies) now carry `version` with `default` and
-  `const` equal to the type's schema version and list it in `required`
-  (`svg`: `["id", "version"]`); `$comment` is unchanged. Removed from
-  `biz.dfch.specmgr.models.md`: `CURRENT_SCHEMA_VERSION`,
-  `SCHEMA_MAJOR_VERSION` and `validate_schema_version()`; added
-  `schema_version_from_token()`. This repository's packaged `uc`/`qa`
-  templates and examples, its `qa` documents and its test fixtures are
-  repaired; the parse-perf corpus is re-pinned under the same DEC.
+  There is no migration tool: fix only the `version:` line by hand,
+  change nothing else; the `repair` prompt, skill, agent and `/repair`
+  command, and the `update_req`/`update_prb` recovery flows allow exactly
+  this one frontmatter change and branch on the two signatures (the newer
+  one stops and asks the user with the `question` tool; it does not count
+  as a repair attempt of the feat-306 exit rule), every other update
+  prompt sends a `ParseFailureResult` to the `repair` prompt, and for
+  `svg` a `version`-only defect is fixed by hand in the block (not with
+  `adopt_svg`, so `status` and `classification` are kept). Every SpecMgr
+  write writes the type's `SCHEMA_VERSION`, so a document at an older
+  accepted version moves to the current version on its next write (a
+  `set_status` with an unchanged status writes nothing); the create
+  tools, `adopt_svg` and the `svg` composition no longer pass `version`.
+  The generated JSON schemas (`docs/<type>_schema.json` and the
+  `get_<type>_schema` copies) now carry `version` with `default` equal to
+  the type's current schema version and an `enum` of the accepted
+  versions, and list it in `required` (`svg`: `["id", "version"]`);
+  `$comment` is unchanged. Removed from `biz.dfch.specmgr.models.md`:
+  `CURRENT_SCHEMA_VERSION`, `SCHEMA_MAJOR_VERSION` and
+  `validate_schema_version()`; added `checked_schema_version()` (checks an
+  explicit version against the type's `SCHEMA_COMMENT_VERSION` major at
+  import), which replaces the `schema_version_from_token()` of earlier
+  feat-307 builds. This repository's packaged `uc`/`qa` templates and
+  examples, its `qa` documents and its test fixtures are repaired; the
+  parse-perf corpus is re-pinned under the same DEC.
 
 - `.python-version` now says `3.13` instead of the exact `3.13.13`
   (feat-277-agent-test, GitHub issue #277): a container or host that

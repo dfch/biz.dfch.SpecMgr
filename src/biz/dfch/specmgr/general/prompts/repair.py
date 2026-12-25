@@ -36,12 +36,21 @@ one instead of writing or raising -- a truly-absent id still raises the
 domain's not-found error -- and nothing is ever written), fixing only
 what the error addresses while preserving the frontmatter
 ``id``/``created``/``status``/``version`` byte-for-byte (the one exception:
-setting the ``version:`` line to the expected value an error that names
-the field ``version`` gives, or adding it when it is missing -- for a
-missing or empty frontmatter, a ``---`` delimited frontmatter block holding
-``version: '<expected>'``; a ``'version'`` only in pydantic's ``input_value``
-echo does not count; ``version`` is the schema version of the document type,
-feat-307) and leaving
+an error that names the field ``version``, branched on its signature
+(feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): ``written with a newer
+schema version`` -- stop and ask the user with the ``question`` tool whether a
+newer SpecMgr wrote the document (newer SpecMgr: upgrade SpecMgr, touch nothing; a
+hand edit: set only the ``version:`` line to the value the error names;
+unsure: change nothing); ``not a version in the schema history`` -- follow
+``specmgr://schema-history/<type>``: set the ``version:`` line to the expected
+value the error names, or add it when it is missing -- for a missing or empty
+frontmatter, a ``---`` delimited frontmatter block holding
+``version: '<expected>'`` --, validate, and convert the body only if that
+fails; a ``'version'`` only in pydantic's ``input_value`` echo does not count;
+``version`` is the schema version of the document type, feat-307; a body
+error about an unknown section may come from a newer SpecMgr: ask before
+removing a section, never delete a reference section only to make
+``validate`` pass) and leaving
 ``updated`` untouched (a repair is not an edit), looping the generic
 ``validate(type, content, full=True)`` tool over the full raw text until
 green, writing the repaired text back to the same path via the host's own
@@ -88,7 +97,10 @@ from ...server import mcp
 #: stem of the packaged data file that holds it (feat-275-svg Task 160.110: an ``svg`` block defect
 #: is repaired with ``adopt_svg``, never by hand -- except a ``version``-only defect, an error that
 #: names the field ``version`` (``field 'version'``, a missing key included), whose ``version:`` line
-#: is set or added by hand so ``status`` and ``classification`` are kept, feat-307). Every other
+#: is set or added by hand so ``status`` and ``classification`` are kept, feat-307, after the branch on
+#: its signature: ``written with a newer schema version`` asks the user first and ``adopt_svg`` refuses
+#: such a block; ``not a version in the schema history`` follows ``specmgr://schema-history/svg``,
+#: feat-326). Every other
 #: domain substitutes an empty string, so its rendered text is byte-identical to the text before the
 #: section existed.
 _TYPE_ROUTES: dict[str, str] = {"svg": "repair_svg_instructions"}
@@ -117,11 +129,17 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "given, or "
         "list_<d>()'s '<failed to parse>' failed row without one; read the raw file with the "
         "host's own file-read tool, fix only what the error addresses while preserving the "
-        "frontmatter id/created/status/version byte-for-byte (except setting the version: line to "
-        "the expected value an error that names the field version (field 'version') gives, or adding it "
-        "when it is missing, for a missing or empty frontmatter a '---' delimited frontmatter block holding "
-        "version: '<expected>'; a 'version' only in pydantic's input_value echo does not count; "
-        "version is the schema version of the document type) (a repair is not an edit), loop "
+        "frontmatter id/created/status/version byte-for-byte (except an error that names the field version "
+        "(field 'version'), branched on its signature: 'written with a newer schema version' -- stop and ask "
+        "the user with the question tool whether a newer SpecMgr wrote it (newer SpecMgr: upgrade SpecMgr, touch "
+        "nothing; a hand edit: set only the version: line to the value the error names; unsure: change "
+        "nothing); 'not a version in the schema history' -- follow specmgr://schema-history/<type>: set the "
+        "version: line to the expected value the error names, or add it when it is missing, for a missing or "
+        "empty frontmatter a '---' delimited frontmatter block holding version: '<expected>', validate, and "
+        "convert the body only if that fails; a 'version' only in pydantic's input_value echo does not count; "
+        "version is the schema version of the document type) (a repair is not an edit); a body error about "
+        "an unknown section may come from a newer SpecMgr: ask before removing a section, and never delete a "
+        "reference section only to make validate pass; loop "
         "validate(type, content, full=True) until green, write the repaired text back to the same "
         "path with the host's own file-write tool (never via the generic update (or edit) tool, "
         "which is structurally unable to repair a document that fails to parse), then confirm the "
@@ -131,7 +149,8 @@ _ID_NOT_GIVEN_TEMPLATE = (
         "repaired with adopt_svg(path, id=...) on the stored file, never by writing a block by hand, "
         "except a version-only defect (an error that names the field version, field 'version', a missing "
         "key included): its "
-        "version: line is set or added by hand, which keeps status and classification; more "
+        "version: line is set or added by hand after the same signature branch, which keeps status and "
+        "classification (adopt_svg refuses a block written with a newer schema version); more "
         'than one block, id="specmgr" on another element (both rejected by adopt_svg) and a defect in the '
         "body go through the host-native raw-file repair with the "
         'validate(type="svg", full=True) loop.'

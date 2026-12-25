@@ -15,7 +15,7 @@ Field declaration order on `Sop`/`RolesAndResponsibilities`/`Procedure`/
 Definitions -> Roles and Responsibilities (-> Accountable -> Responsible ->
 Support -> Consulted -> Informed) -> Safety and Precautions -> Procedure
 (-> Step 1: -> Step 2: -> ...) -> Related Artifacts (-> Requirements ->
-Decisions -> Goals -> Risks -> Sops) -> More Information ->
+Decisions -> Goals -> Risks -> Other Artifacts -> Sops) -> More Information ->
 Updates (-> entry 1 -> entry 2 -> ...)), since `models.md`'s
 `MarkdownStr.from_text` distributes text among declared fields in that same
 order.
@@ -43,6 +43,8 @@ from ....models.md import (
     GoalsBase,
     RequirementsBase,
     RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     RolesAndResponsibilitiesBase,
     alias,
     AliasType,
@@ -310,6 +312,17 @@ class Risks(RisksBase):
     """
 
 
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `sop` still
+    declares and owns its own concrete `OtherArtifacts` type.
+    """
+
+
 _SOPS_PATTERN = rf"^SOP {UUID_PATTERN}: .+$"
 
 
@@ -346,18 +359,29 @@ class Sops(MarkdownSection3):
         return validate_cross_reference_items(items, _SOPS_PATTERN)
 
 
-class RelatedArtifacts(MarkdownSection2):
-    """`## Related Artifacts` -- container for five independent, all-optional
-    `### ` cross-reference lists (requirements/decisions/goals/risks/sops).
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts/sops).
     Optional as a whole; no consistency check is enforced between the
-    sub-lists. The `### Sops` sub-list is a self-cross-reference (a `sop`
-    document may reference other, related/superseding SOPs).
+    sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts) and re-declares every field with `sop`'s
+    own concrete sub-section classes (a heading derives from the runtime
+    class name). The `### Sops` sub-list is a self-cross-reference (a `sop`
+    document may reference other, related/superseding SOPs); it is declared
+    here only, so it comes last, after `### Other Artifacts` (pydantic keeps
+    the parent's field order for the re-declared fields).
     """
 
     requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
     decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
     goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
     risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
     sops: Sops | None = Field(default=None, description="`### Sops` sub-section (self-cross-reference). Optional.")
 
 

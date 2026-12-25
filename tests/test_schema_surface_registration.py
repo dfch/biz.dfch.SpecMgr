@@ -92,7 +92,7 @@ class TestSchemaSurfaceRegistration(unittest.TestCase):
 
         self.assertEqual(result, 128)
 
-    def test_resource_total_is_47(self) -> None:
+    def test_resource_total_is_48(self) -> None:
         """49 resources (12 schema + 36 static + 1 template) - 12 = 37, + 2 txt resources
         (``specmgr://txt/example``/``specmgr://txt/template``, the same Phase 130 import
         edge -- ``txt/__init__.py`` pulls ``txt.resources`` in with ``txt.tools``), + 1 for
@@ -106,10 +106,11 @@ class TestSchemaSurfaceRegistration(unittest.TestCase):
         = 45, - 1 for the retired URI template (feat-46 Phase 140) = 44
         (measured against the post-merge live surface), + 3 svg resources (feat-275-svg Phase 120:
         ``specmgr://svg/example``, ``specmgr://svg/template``, ``specmgr://svg/rules``) = 47
-        (re-measured against the live surface)."""
+        (re-measured against the live surface), + 1 for the ``specmgr://schema-history/{type}``
+        template (feat-326-related-artifacts Phase 110) = 48."""
         result = len(self._resources) + len(self._templates)
 
-        self.assertEqual(result, 47)
+        self.assertEqual(result, 48)
 
 
 if __name__ == "__main__":

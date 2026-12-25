@@ -38,8 +38,20 @@ _ENTRY_STOP_END = "then the `repair` prompt and step 1)."
 
 #: The first and the last words of the sub-step 3 rule for the "missing or empty" error: add a block, fill an empty
 #: block in place, or stop for a damaged block with a proposed fix that names what the raw text shows (Phase 150).
-_DAMAGED_BLOCK_START = "When the error says the frontmatter is missing or empty, look at the lines above the H1."
+_DAMAGED_BLOCK_START = (
+    "When the error ends with `Found no frontmatter` (the frontmatter is missing or empty), look at the lines above the "
+    "H1."
+)
 _DAMAGED_BLOCK_END = "or a block that is not a YAML mapping."
+
+#: feat-326 ACC-012: the first and the last words of the newer-signature stop at the entry of both recovery blocks,
+#: of the newer-signature stop in the loop, and of the unknown-section rule.
+_NEWER_ENTRY_START = "If that error carries `written with a newer schema version`"
+_NEWER_ENTRY_END = "Unsure: write nothing."
+_NEWER_LOOP_START = "If `validate` reports `written with a newer schema version`"
+_NEWER_LOOP_END = "unless the answer is a hand edit of the version."
+_UNKNOWN_SECTION_START = "A body error about a section the schema does not know"
+_UNKNOWN_SECTION_END = "never delete a reference section only to make `validate` pass."
 
 #: The first words of sub-step 4 and of sub-step 5 of both recovery blocks.
 _SUB_STEP_4_START = "4. Dry-run the repaired text with"
@@ -59,7 +71,8 @@ _YAML_SIGNATURE = '`in "the frontmatter block"`'
 _OTHER_FIELD = re.compile(r"frontmatter block, field '(?!version')\w+'")
 _VERSION_FIELD = re.compile(r"frontmatter block, field 'version'")
 _YAML_ERROR = 'in "the frontmatter block"'
-_MISSING_OR_EMPTY = "version is mandatory and the frontmatter is missing or empty"
+#: feat-326 (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2) froze the new ``version`` texts; the missing-or-empty one ends with this found value.
+_MISSING_OR_EMPTY = "Found no frontmatter"
 
 #: ``validate(full=True)`` raises a ``ValueError`` with this wording for a text without a usable frontmatter block
 #: (Phase 140); ``_validate_message`` returns the raised text after this prefix.
@@ -84,7 +97,7 @@ _FIX_NOT_MAPPING = "a block that is not a YAML mapping"
 _FIX_SENTENCE = "The proposed fix names what the raw text shows:"
 
 #: The ``version:`` line the recovery block sets or adds for the packaged examples.
-_VERSION_LINE = "version: '1.0.0'"
+_VERSION_LINE = "version: '1.1.0'"
 
 _PROMPTS = {"req": update_req, "prb": update_prb}
 
@@ -177,10 +190,60 @@ class TestUpdateRecoveryStopRule(unittest.TestCase):
         self.assertEqual(req_step, prb_step)
 
 
+class TestNewerSignatureInRecoveryBlocks(unittest.TestCase):
+    """feat-326 ACC-012 (REQ-014): the newer signature stops both recovery blocks at once and asks the user.
+
+    At the entry (before any edit or ``validate`` call) and in the loop (that ``validate`` call does not count toward
+    the three-call limit of the feat-306 exit rule); the unknown-section rule sits in the loop. The sentences read the
+    same in both prompts, and the newer-signature stop comes before every instruction that sets the ``version:``
+    line.
+    """
+
+    _SENTENCES = (
+        (_NEWER_ENTRY_START, _NEWER_ENTRY_END),
+        (_NEWER_LOOP_START, _NEWER_LOOP_END),
+        (_UNKNOWN_SECTION_START, _UNKNOWN_SECTION_END),
+    )
+
+    def test_sentences_read_the_same_in_both_prompts(self):
+        for first, last in self._SENTENCES:
+            with self.subTest(first=first):
+                req_text = _sentence(update_req("abc-123"), first, last, "req", "`## Level` value")
+                prb_text = _sentence(update_prb("abc-123"), first, last, "prb", "`problem_statement` field")
+                self.assertEqual(req_text, prb_text)
+
+    def test_entry_stop_asks_before_any_edit_and_the_loop_stop_does_not_count(self):
+        for doc_type, prompt in _PROMPTS.items():
+            with self.subTest(doc_type=doc_type):
+                flat = " ".join(prompt("abc-123").split())
+                entry = flat[flat.index(_NEWER_ENTRY_START) : flat.index(_NEWER_ENTRY_END)]
+                self.assertIn("stop at once, before any edit or `validate` call", entry)
+                self.assertIn("with the `question` tool whether a newer SpecMgr wrote it", entry)
+                self.assertIn("tell the user to upgrade SpecMgr", entry)
+                self.assertIn("set only the `version:` line to the value the error names", entry)
+                loop = flat[flat.index(_NEWER_LOOP_START) : flat.index(_NEWER_LOOP_END)]
+                self.assertIn("stop the loop at once (that call does not count toward the limit below)", loop)
+                # Order: the entry stop precedes sub-step 1, the loop stop precedes the stop rule and its count.
+                self.assertLess(flat.index(_NEWER_ENTRY_START), flat.index("set or add only the `version:` line"))
+                self.assertLess(flat.index(_NEWER_LOOP_START), flat.index(_STOP_RULE_START))
+                self.assertLess(flat.index(_UNKNOWN_SECTION_START), flat.index(_STOP_RULE_START))
+                self.assertIn(f"`specmgr://schema-history/{doc_type}` holds the conversion steps", flat)
+
+    def test_real_newer_error_carries_the_signature_the_blocks_name(self):
+        for doc_type in _PROMPTS:
+            for version in ("1.4.0", "2.0.0"):
+                with self.subTest(doc_type=doc_type, version=version):
+                    text = _example(doc_type).replace("\nversion: 1.1.0\n", f"\nversion: {version}\n", 1)
+                    for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
+                        self.assertRegex(message, _VERSION_FIELD)
+                        self.assertIn("written with a newer schema version", message)
+                        self.assertNotIn("not a version in the schema history", message)
+
+
 def _example(doc_type: str) -> str:
     """The packaged example of ``doc_type``, a valid document."""
     result = read_packaged_text(doc_type, "example", "md")
-    assert "\nversion: 1.0.0\n" in result
+    assert "\nversion: 1.1.0\n" in result
     return result
 
 
@@ -241,7 +304,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
 
     Every frontmatter field error reads ``<d> frontmatter block, field '<f>' ...``; a YAML error reads ``... in "the
     frontmatter block", line N`` and names no field; a missing or empty frontmatter, and one without its closing
-    ``---``, give the ``version is mandatory and the frontmatter is missing or empty`` error of the field ``version``
+    ``---``, give the ``Found no frontmatter`` history-signature error of the field ``version`` (feat-326)
     from ``get_<d>(id)``, while ``validate(full=True)`` raises ``no frontmatter block was found`` for them (Phase 140).
     """
 
@@ -253,7 +316,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 self.assertIn(_YAML_SIGNATURE, flat)
                 self.assertIn(f'fails with "{_NO_BLOCK_FOUND}"', flat)
                 self.assertIn("raises or returns a tool error, not `valid: false`", flat)
-                self.assertIn('the "missing or empty" one is handled at entry only', flat)
+                self.assertIn("the `Found no frontmatter` one is handled at entry only", flat)
                 # The "missing or empty" error never reaches the loop: `validate(full=True)` raises for it.
                 self.assertNotIn('the "missing or empty" one included', flat)
                 self.assertIn(
@@ -272,7 +335,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         """A wrong ``version`` names only the field ``version``: no stop category applies."""
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
-                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                text = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: 1.0.1\n", 1)
                 for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
                     self.assertRegex(message, _VERSION_FIELD)
                     self.assertNotRegex(message, _OTHER_FIELD)
@@ -280,20 +343,24 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
 
     def test_version_plus_other_field_stops_at_entry(self):
         """A wrong ``version`` and a wrong ``status``: the ``get_<d>(id)`` error names both fields, so it enters the
-        block and the entry-time stop applies; the capped ``validate`` message shows ``status`` first, so the
-        sub-step 4 stop category applies to it too."""
+        block and the entry-time stop applies; the capped ``validate`` message shows ``version`` first (feat-326
+        Phase 190, G1), and once the ``version`` line is fixed it names ``status``, so the sub-step 4 stop category
+        applies too."""
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
-                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                text = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: 1.0.1\n", 1)
                 text = _with_status(text, "bogus")
                 seen = _get_error(doc_type, text)
                 self.assertRegex(seen, _VERSION_FIELD)
                 self.assertRegex(seen, _OTHER_FIELD)
                 checked = _validate_message(doc_type, text)
-                self.assertRegex(checked, _OTHER_FIELD)
-                match = _OTHER_FIELD.search(checked)
                 version = _VERSION_FIELD.search(checked)
-                self.assertTrue(version is None or match.start() < version.start(), checked)  # type: ignore[union-attr]
+                self.assertIsNotNone(version, checked)
+                match = _OTHER_FIELD.search(checked)
+                self.assertTrue(match is None or version.start() < match.start(), checked)  # type: ignore[union-attr]
+                fixed = _validate_message(doc_type, text.replace("\nversion: 1.0.1\n", "\nversion: 1.1.0\n", 1))
+                self.assertRegex(fixed, _OTHER_FIELD)
+                self.assertNotRegex(fixed, _VERSION_FIELD)
 
     def test_missing_closing_delimiter_meets_the_damaged_block_guard(self):
         """A frontmatter without its closing ``---`` gives the "missing or empty" ``version`` error, while the raw text
@@ -312,7 +379,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 above_h1 = broken[: broken.index("\n# ")]
                 self.assertTrue(broken.startswith("---\n"))
                 self.assertRegex(above_h1, re.compile(r"^id: ", re.M))
-                stacked = _validate_message(doc_type, "---\nversion: '1.0.0'\n---\n" + broken)
+                stacked = _validate_message(doc_type, "---\nversion: '1.1.0'\n---\n" + broken)
                 self.assertNotRegex(stacked, _OTHER_FIELD)
                 self.assertNotRegex(stacked, _VERSION_FIELD)
                 self.assertNotIn(_YAML_ERROR, stacked)
@@ -331,7 +398,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 above_h1 = body[: body.index("# ")]
                 self.assertFalse(body.startswith("---"))
                 self.assertNotRegex(above_h1, re.compile(r"^(id|created|status): ", re.M))
-                self.assertTrue(validate(type=doc_type, content="---\nversion: '1.0.0'\n---\n" + body, full=True).valid)
+                self.assertTrue(validate(type=doc_type, content="---\nversion: '1.1.0'\n---\n" + body, full=True).valid)
 
     def test_no_usable_block_raises_in_validate(self):
         """E1 (Phase 140): every text without a usable frontmatter block gives the "missing or empty" error from
@@ -366,7 +433,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         for doc_type, prompt in _PROMPTS.items():
             with self.subTest(doc_type=doc_type):
                 text = _example(doc_type)
-                edited = text.replace("\nversion: 1.0.0\n---\n", "\nversion: '1.0.0'\n", 1)
+                edited = text.replace("\nversion: 1.1.0\n---\n", "\nversion: '1.1.0'\n", 1)
                 self.assertNotEqual(text, edited)
                 message = _validate_message(doc_type, edited)
                 self.assertTrue(message.startswith(_RAISED), message)
@@ -386,7 +453,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                     self.assertIn(_YAML_ERROR, message)
                     self.assertNotRegex(message, _VERSION_FIELD)
                     self.assertNotRegex(message, _OTHER_FIELD)
-                own_edit = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: '1.0.0\n", 1)
+                own_edit = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: '1.1.0\n", 1)
                 message = _validate_message(doc_type, own_edit)
                 self.assertIn(_YAML_ERROR, message)
                 self.assertNotRegex(message, _VERSION_FIELD)
@@ -467,7 +534,7 @@ class TestMissingOrEmptyPathsOnRealErrors(unittest.TestCase):
             "no opening": (text[len("---\n") :], _FIX_NO_OPENING),
             "keys only": (text[len("---\n") : end - len("---\n")] + text[end:], _FIX_NO_OPENING),
             "list": ("---\n- a\n- b\n---\n" + body, _FIX_NOT_MAPPING),
-            "scalar": ("---\nversion '1.0.0'\n---\n" + body, _FIX_NOT_MAPPING),
+            "scalar": ("---\nversion '1.1.0'\n---\n" + body, _FIX_NOT_MAPPING),
         }
         return result
 

@@ -4,7 +4,7 @@ created: '2026-10-26T09:06:20.846+01:00'
 id: feat-173-req-iso29148-level-set
 status: done
 type: feat
-updated: '2026-11-09T20:49:57.000Z'
+updated: '2026-12-24T21:47:07.307+01:00'
 version: 1.0.0
 ---
 
@@ -100,6 +100,7 @@ Issue #173 has two work packages. This feature's Phases 110-170 implement the fi
 - DEC ece4554b-725c-4f76-bc04-5d2b760363d2 — the domain-first layout; the resource lives under `general/` because the ISO 29148 kinds are cross-cutting domain knowledge, not owned by the `req` schema.
 - DEC 36905d5b-8057-4294-8665-c7eed5534db0 — the dispatch-only domain convention the deferred SET phase will follow.
 - FEAT feat-32-sysrs — the existing `sysrs` aggregator (ISO 29148 §9.5) and the source of this repo's prior 29148 clause citations.
+- DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 — reverses the REQ-007 clause "`SET` is not added to the shared reference-tag vocabulary" (FEAT feat-326-related-artifacts): every doc type is a reference tag unless it opts out with a reason; a set still bundles its items by forward references only.
 
 ### Task List
 
@@ -167,6 +168,10 @@ Issue #173 has two work packages. This feature's Phases 110-170 implement the fi
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-24T20:47:30.000Z - Note: REQ-007's SET tag clause reversed by DEC e8e4dfc1
+
+DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (FEAT feat-326-related-artifacts, GitHub issue #326) makes `SOP`, `TSK` and `SET` reference tags, which reverses the REQ-007 clause that `SET` is not added to the shared reference-tag vocabulary. Items still never need to point back to their set. The text of this plan is not changed otherwise.
 
 #### 2026-11-09 20:49:57.000Z - Closeout: PR #254 merged to dev, status review -> done
 

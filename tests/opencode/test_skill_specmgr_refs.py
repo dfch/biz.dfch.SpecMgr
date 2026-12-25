@@ -42,6 +42,8 @@ import re
 import unittest
 from pathlib import Path
 
+from biz.dfch.specmgr.models.md._reference_tags import REFERENCE_TAGS, reference_tag_list
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SKILL_DIR = _REPO_ROOT / ".opencode" / "skill" / "specmgr-refs"
 _SKILL_PATH = _SKILL_DIR / "SKILL.md"
@@ -83,8 +85,8 @@ _WORKFLOW_HEADINGS: tuple[str, ...] = (
 _WORKFLOW_CONSTANTS: tuple[str, ...] = (
     "req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg",
     "N = 2",
-    "12-tag",
-    "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/FEAT",
+    "15-tag",
+    "GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT",
     "16-entry palette",
 )
 # feat-207-reference-graph Phase 140 (pin g): the rendered-diagram workflow's
@@ -94,8 +96,9 @@ _WORKFLOW_CONSTANTS: tuple[str, ...] = (
 # (feat-229-txt Phase 170: both counts move with ``txt`` joining the whole-body
 # domains -- the canonical 13-domain string and the reconciliation note;
 # feat-173-req-iso29148-level-set Phase 180 moves them again with ``set``,
-# feat-275-svg Task 170.125 with ``svg``, which also pins the 12-tag vocabulary
-# and the 16-entry palette.)
+# feat-275-svg Task 170.125 with ``svg``, which also pins the tag vocabulary
+# and the 16-entry palette; feat-326 Task 130.120 moves the vocabulary to the
+# 15 tags, SOP/TSK/SET added, pinned to the shared vocabulary below.)
 _DIAGRAM_ROUTING_ROW_PHRASES: tuple[str, ...] = ("Diagram rendering", "The diagram workflow, below")
 _DISAMBIGUATION_PHRASES: tuple[str, ...] = (
     "stays with the multi-hop graph workflow",
@@ -286,6 +289,11 @@ class TestSkillWorkflowPresence(unittest.TestCase):
 
         for constant in _WORKFLOW_CONSTANTS:
             self.assertIn(constant, normalized_body)
+
+    def test_the_tag_vocabulary_is_the_shared_one(self):
+        """feat-326 Task 130.120: the pinned tag list and count are the shared vocabulary's."""
+        self.assertIn(reference_tag_list(), _WORKFLOW_CONSTANTS)
+        self.assertIn(f"{len(REFERENCE_TAGS)}-tag", _WORKFLOW_CONSTANTS)
 
 
 class TestSkillDiagramWorkflow(unittest.TestCase):

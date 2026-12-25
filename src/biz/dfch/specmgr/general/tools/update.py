@@ -351,7 +351,7 @@ def _update_req(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = ReqFrontmatter(**fm_data)
             write_req_file(path, new_frontmatter, spliced)
@@ -378,7 +378,7 @@ def _update_req(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = ReqFrontmatter(**fm_data)
         write_req_file(path, new_frontmatter, content)
@@ -429,7 +429,7 @@ def _update_uc(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = UcFrontmatter(**fm_data)
             write_uc_file(path, new_frontmatter, spliced)
@@ -456,7 +456,7 @@ def _update_uc(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = UcFrontmatter(**fm_data)
         write_uc_file(path, new_frontmatter, content)
@@ -508,7 +508,7 @@ def _update_tsk(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = TskFrontmatter(**fm_data)
             write_tsk_file(path, new_frontmatter, spliced)
@@ -535,7 +535,7 @@ def _update_tsk(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = TskFrontmatter(**fm_data)
         write_tsk_file(path, new_frontmatter, content)
@@ -586,7 +586,7 @@ def _update_qa(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = QaFrontmatter(**fm_data)
             write_qa_file(path, new_frontmatter, spliced)
@@ -613,7 +613,7 @@ def _update_qa(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = QaFrontmatter(**fm_data)
         write_qa_file(path, new_frontmatter, content)
@@ -665,7 +665,7 @@ def _update_prb(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = PrbFrontmatter(**fm_data)
             write_prb_file(path, new_frontmatter, spliced)
@@ -692,7 +692,7 @@ def _update_prb(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = PrbFrontmatter(**fm_data)
         write_prb_file(path, new_frontmatter, content)
@@ -744,7 +744,7 @@ def _update_gol(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = GolFrontmatter(**fm_data)
             write_gol_file(path, new_frontmatter, spliced)
@@ -771,7 +771,7 @@ def _update_gol(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = GolFrontmatter(**fm_data)
         write_gol_file(path, new_frontmatter, content)
@@ -823,7 +823,7 @@ def _update_rsk(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = RskFrontmatter(**fm_data)
             write_rsk_file(path, new_frontmatter, spliced)
@@ -850,7 +850,7 @@ def _update_rsk(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = RskFrontmatter(**fm_data)
         write_rsk_file(path, new_frontmatter, content)
@@ -908,7 +908,7 @@ def _update_dec(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = DecFrontmatter(**fm_data)
             write_dec_file(path, new_frontmatter, spliced)
@@ -935,7 +935,7 @@ def _update_dec(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = DecFrontmatter(**fm_data)
         write_dec_file(path, new_frontmatter, content)
@@ -980,7 +980,7 @@ def _update_feat(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = FeatFrontmatter(**fm_data)
             write_feat_file(path, new_frontmatter, spliced)
@@ -1008,7 +1008,7 @@ def _update_feat(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = FeatFrontmatter(**fm_data)
         write_feat_file(path, new_frontmatter, content)
@@ -1063,7 +1063,7 @@ def _update_sop(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = SopFrontmatter(**fm_data)
             write_sop_file(path, new_frontmatter, spliced)
@@ -1090,7 +1090,7 @@ def _update_sop(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SopFrontmatter(**fm_data)
         write_sop_file(path, new_frontmatter, content)
@@ -1141,7 +1141,7 @@ def _update_vcr(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = VcrFrontmatter(**fm_data)
             write_vcr_file(path, new_frontmatter, spliced)
@@ -1168,7 +1168,7 @@ def _update_vcr(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = VcrFrontmatter(**fm_data)
         write_vcr_file(path, new_frontmatter, content)
@@ -1221,7 +1221,7 @@ def _update_sysrs(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = SysrsFrontmatter(**fm_data)
             write_sysrs_file(path, new_frontmatter, spliced)
@@ -1248,7 +1248,7 @@ def _update_sysrs(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SysrsFrontmatter(**fm_data)
         write_sysrs_file(path, new_frontmatter, content)
@@ -1298,7 +1298,7 @@ def _update_txt(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = TxtFrontmatter(**fm_data)
             write_txt_file(path, new_frontmatter, spliced)
@@ -1325,7 +1325,7 @@ def _update_txt(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = TxtFrontmatter(**fm_data)
         write_txt_file(path, new_frontmatter, content)
@@ -1375,7 +1375,7 @@ def _update_set(
                 message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
                 return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
             now = now_timestamp()
-            fm_data = existing.frontmatter.model_dump()
+            fm_data = existing.frontmatter.model_dump_for_write()
             fm_data["updated"] = now
             new_frontmatter = SetFrontmatter(**fm_data)
             write_set_file(path, new_frontmatter, spliced)
@@ -1402,7 +1402,7 @@ def _update_set(
             return ParseFailureResult(error=failure_error, path=str(failure_path.resolve()), id=id_)
         assert_within(base_dir, path)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SetFrontmatter(**fm_data)
         write_set_file(path, new_frontmatter, content)
@@ -1470,7 +1470,7 @@ def _update_svg(
             pre = stored
             submitted = splice_svg_body(pre, offset, limit, content)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         try:
             with wrap_tool_errors(domain="svg", tool="update", channel=BODY_CHANNEL):

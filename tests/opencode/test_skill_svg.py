@@ -172,6 +172,24 @@ class TestSkillHoldsTheAdoptFlow(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.body)
 
+    def test_the_version_hand_fix_branches_on_the_signatures(self) -> None:
+        # feat-326 ACC-012 (REQ-014): the newer signature asks the user first; adopt_svg refuses such a block
+        for phrase in (
+            "branch on its signature. `written with a newer schema version`: stop and ask the user with the "
+            "`question` tool whether a newer SpecMgr wrote the file",
+            "a newer SpecMgr -- tell the user to upgrade SpecMgr and touch nothing",
+            "a hand edit of the version -- set only the `version:` line to the value the error names",
+            "unsure -- change nothing (`adopt_svg` refuses such a block)",
+            "`not a version in the schema history`",
+            "follow `specmgr://schema-history/svg`",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, self.body)
+        self.assertNotIn("`version is mandatory`", self.body)
+        self.assertLess(
+            self.body.index("`written with a newer schema version`"), self.body.index("set or add only the `version:`")
+        )
+
     def test_the_new_file_case_precedes_the_import_again_case(self) -> None:
         self.assertLess(self.body.index("adopt_svg(path, title)"), self.body.index("adopt_svg(path, id="))
 

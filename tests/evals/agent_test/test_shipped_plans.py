@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -525,12 +526,31 @@ class TestFixtures(unittest.TestCase):
 class TestShippedPlansAgainstTheRealTranscripts(unittest.TestCase):
     """The shipped `seed`, `dec` and `feat` plans against trimmed transcripts of a real run of them."""
 
+    def _transcript_path(self, area: str) -> Path:
+        """The recorded transcript of ``area``; for ``dec`` a copy whose ``version`` results are moved to ``1.1.0``.
+
+        The recorded run predates the ``dec`` schema version bump of feat-326 Phase 170 (``1.0.0`` -> ``1.1.0``,
+        REQ-016), after which the plan expects ``1.1.0`` from a fresh write; a run of today's SpecMgr returns that
+        value. Only the eight ``"version":"1.0.0"`` values of the recorded tool results change; the file stays as
+        recorded.
+        """
+        path = FIXTURES_DIR / f"shipped-{area}.ndjson"
+        if area != "dec":
+            return path
+        text = path.read_text(encoding="utf-8")
+        old, new = '\\"version\\":\\"1.0.0\\"', '\\"version\\":\\"1.1.0\\"'
+        self.assertEqual(text.count(old), 8)
+        tmp = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        result = tmp / path.name
+        result.write_text(text.replace(old, new), encoding="utf-8")
+        return result
+
     def test_every_step_of_the_real_run_matches_and_passes(self) -> None:
         plan_set = plans.load_plan_set(PLANS_DIR)
         seed_values = json.loads((FIXTURES_DIR / "shipped-seed-ids.json").read_text(encoding="utf-8"))
         for area in ("seed", "dec", "feat"):
             with self.subTest(area=area):
-                path = FIXTURES_DIR / f"shipped-{area}.ndjson"
+                path = self._transcript_path(area)
                 plan = plan_set.plan(area)
                 spec = plans.build_calls(plan, None if area == "seed" else seed_values)[0]
                 report = transcript.parse_agent_report(parse_result_event(path).result_text)
@@ -616,7 +636,7 @@ class TestFullOwnership(_PlansCase):
         self.assertEqual(result.problems, [])
         self.assertEqual({kind: items for kind, items in result.unowned.items() if items}, {})
         self.assertEqual(set(owners), registered)
-        self.assertEqual(len(registered), 229)
+        self.assertEqual(len(registered), 230)
 
     def test_each_cross_cutting_area_owns_what_the_design_notes_assign_to_it(self) -> None:
         owners = self.plan_set.owners()

@@ -33,12 +33,21 @@ one instead of writing or raising -- a truly-absent id still raises the
 domain's not-found error -- and nothing is ever written), fixing only
 what the error addresses while preserving the frontmatter
 ``id``/``created``/``status``/``version`` byte-for-byte (the one exception:
-setting the ``version:`` line to the expected value an error that names
-the field ``version`` gives, or adding it when it is missing -- for a
-missing or empty frontmatter, a ``---`` delimited frontmatter block holding
-``version: '<expected>'``; a ``'version'`` only in pydantic's ``input_value``
-echo does not count; ``version`` is the schema version of the document type,
-feat-307) and leaving
+an error that names the field ``version``, branched on its signature
+(feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): ``written with a newer
+schema version`` -- stop and ask the user with the ``question`` tool whether a
+newer SpecMgr wrote the document (newer SpecMgr: upgrade SpecMgr, touch nothing; a
+hand edit: set only the ``version:`` line to the value the error names;
+unsure: change nothing); ``not a version in the schema history`` -- follow
+``specmgr://schema-history/<type>``: set the ``version:`` line to the expected
+value the error names, or add it when it is missing -- for a missing or empty
+frontmatter, a ``---`` delimited frontmatter block holding
+``version: '<expected>'`` --, validate, and convert the body only if that
+fails; a ``'version'`` only in pydantic's ``input_value`` echo does not count;
+``version`` is the schema version of the document type, feat-307; a body
+error about an unknown section may come from a newer SpecMgr: ask before
+removing a section, never delete a reference section only to make
+``validate`` pass) and leaving
 ``updated`` untouched (a repair is not an edit), looping the generic
 ``validate(type, content, full=True)`` tool over the full raw text until
 green, writing the repaired text back to the same path via the host's own

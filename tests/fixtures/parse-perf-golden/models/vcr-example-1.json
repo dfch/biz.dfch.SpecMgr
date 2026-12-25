@@ -1,7 +1,7 @@
 {
  "name": "vcr-example-1",
  "fixture_sha256": "094cc118f7d991201a0ed7ef7dad4413d29dde1e0c59436295878f366396b68e",
- "model_dump_sha256": "7d54cf71efb81c10edc64833d3857453f5f6ebcb7cccb2aa3e0f524a50b2708e",
+ "model_dump_sha256": "5b9f6c1e4924eb932aed88f2d26efbbae35b945058c6e6f1b52a936bd1f5ce0c",
  "render_sha256": "3a508fd1353952fe442a5ec468d28444320f3525bcdd59e3f7723292eebea658",
  "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
  "nodes": [

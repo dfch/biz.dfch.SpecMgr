@@ -77,8 +77,8 @@ and the mandatory ``## Updates`` log) -- it must not carry a YAML
 frontmatter block. The entire frontmatter is built by this tool: a
 fresh id (``uuid.uuid4()``), ``type="txt"``, ``status="draft"``
 (always, never caller-supplied on create), ``created``/``updated`` both
-set to the current timestamp, and ``version`` set to the type's schema
-version ``TxtFrontmatter.SCHEMA_VERSION``.
+set to the current timestamp, and ``version`` set to the type's current schema
+version (the newest entry of its schema history) ``TxtFrontmatter.SCHEMA_VERSION``.
 
 ``content`` is validated by constructing a
 :class:`~biz.dfch.specmgr.txt.models.v1.Txt` from it

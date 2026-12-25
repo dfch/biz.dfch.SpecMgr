@@ -23,6 +23,8 @@ REQ|UC <uuid>: <title>
 ### AC-NNN (Method): <criterion text>
 {free-form description}                  (optional, per AC)
 #### Test Steps                          (optional, per AC)
+## Related Artifacts                     related_artifacts: RelatedArtifacts | None
+### Requirements / ### Decisions / ### Goals / ### Risks / ### Other Artifacts
 ## More Information                      more_information: MoreInformation | None
 {free-form}
 ## Updates                                updates: Updates | None
@@ -32,7 +34,9 @@ REQ|UC <uuid>: <title>
 
 Field declaration order on `Vcr` enforces the markdown order (title ->
 optional comment (inherited) -> Verifies -> Coverage -> Acceptance Criteria
--> optional More Information -> optional Updates), since `models.md`'s
+-> optional Related Artifacts (-> Requirements -> Decisions -> Goals -> Risks
+-> Other Artifacts, feat-326-related-artifacts) -> optional More Information
+-> optional Updates), since `models.md`'s
 `MarkdownStr.from_text` distributes text among declared fields in that same
 order. See `.specmgr/feat/feat-33-vcr/README.md`'s Design Notes for the full
 schema rationale (REQ-001..004).
@@ -53,6 +57,12 @@ from ....models.md import (
     MarkdownSection3,
     MarkdownSection4,
     MarkdownStr,
+    DecisionsBase,
+    GoalsBase,
+    RequirementsBase,
+    RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     alias,
     AliasType,
 )
@@ -338,6 +348,81 @@ class AcceptanceCriteria(MarkdownSection2):
     )
 
 
+class Requirements(RequirementsBase):
+    """`### Requirements` under Related Artifacts -- cross-references to
+    requirements.
+
+    Subclasses the shared `models.md.RequirementsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `vcr` declares and owns its
+    own concrete `Requirements` type (feat-326-related-artifacts).
+    """
+
+
+class Decisions(DecisionsBase):
+    """`### Decisions` under Related Artifacts -- cross-references to
+    decisions.
+
+    Subclasses the shared `models.md.DecisionsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `vcr` declares and owns its
+    own concrete `Decisions` type (feat-326-related-artifacts).
+    """
+
+
+class Goals(GoalsBase):
+    """`### Goals` under Related Artifacts -- cross-references to goals.
+
+    Subclasses the shared `models.md.GoalsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `vcr` declares and owns its
+    own concrete `Goals` type (feat-326-related-artifacts).
+    """
+
+
+class Risks(RisksBase):
+    """`### Risks` under Related Artifacts -- cross-references to risks.
+
+    Subclasses the shared `models.md.RisksBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `vcr` declares and owns its
+    own concrete `Risks` type (feat-326-related-artifacts).
+    """
+
+
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `vcr` declares and
+    owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
+    Optional as a whole; no consistency check is enforced between the
+    sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts, REQ-008) and re-declares every field with
+    `vcr`'s own concrete sub-section classes (a heading derives from the
+    runtime class name).
+    """
+
+    requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
+    decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
+    goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
+    risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
+
+
 class MoreInformation(MarkdownSection2):
     """`## More Information` -- free-form optional supplementary text, no fixed format. Optional."""
 
@@ -519,6 +604,8 @@ class Vcr(MarkdownSection1WithComment):
     acceptance_criteria:
         `## Acceptance Criteria` (>=1 `### AC-NNN (Method): ...` entry).
         Mandatory.
+    related_artifacts:
+        `## Related Artifacts` (feat-326-related-artifacts). Optional.
     more_information:
         `## More Information`. Optional.
     updates:
@@ -529,6 +616,9 @@ class Vcr(MarkdownSection1WithComment):
     coverage: Coverage = Field(description="`## Coverage` section. Mandatory.")
     acceptance_criteria: AcceptanceCriteria = Field(
         description="`## Acceptance Criteria` section (>=1 entry). Mandatory."
+    )
+    related_artifacts: RelatedArtifacts | None = Field(
+        default=None, description="`## Related Artifacts` section. Optional."
     )
     more_information: MoreInformation | None = Field(
         default=None, description="`## More Information` section. Optional."

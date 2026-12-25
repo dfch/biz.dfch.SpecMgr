@@ -23,8 +23,8 @@ A set is a convenience bundle: it lists one or more already-existing
 specmgr artifacts of any (mixed) type, so a design review or a release
 can be navigated from one place. The listed items remain the source of
 truth for their own content -- the set duplicates nothing, and nothing
-in an item ever points back to the set (a set is a reference target for
-no one).
+in an item ever points back to the set. Any document may still name a
+set (`SET <uuid>`), and a set may list another set or itself.
 
 - `# {title}` -- H1, mandatory, free-form.
 - `## Description` -- mandatory, and opaque: any markdown (paragraphs,
@@ -32,9 +32,9 @@ no one).
   is accepted verbatim. Describe what the set bundles and why the items
   belong together here.
 - `## Items` -- mandatory, and the last section of the document: a flat
-   bullet list with at least one item, in any mix of the 12 reference
+   bullet list with at least one item, in any mix of the 15 reference
    tags (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`,
-   `TXT`, `SVG`, `FEAT`). Each bullet is one line:
+   `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`). Each bullet is one line:
   `<TAG> <uuid>: <title>` (the `FEAT` tag carries a `feat-NNN-slug` or
   bare `feat-NNN` id instead of a uuid), where `<title>` is the
   referenced document's own H1. A bullet may be followed by an indented

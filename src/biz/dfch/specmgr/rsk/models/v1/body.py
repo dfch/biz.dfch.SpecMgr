@@ -36,6 +36,8 @@ optional-leading-comment pattern. `Risk` is the top-level H1 container:
 - {tag}
 ## Source                                source: Source
 {origin / authority}
+## Related Artifacts                     related_artifacts: RelatedArtifacts | None
+### Requirements / ### Decisions / ### Goals / ### Risks / ### Other Artifacts
 ## More Information                      more_information: MoreInformation | None
 {free-form}
 ```
@@ -43,8 +45,9 @@ optional-leading-comment pattern. `Risk` is the top-level H1 container:
 Field declaration order on `Risk` enforces the markdown order (title ->
 optional comment (inherited) -> Cause -> Trigger -> Consequence -> Scope ->
 Initial Assessment -> Strategy -> Mitigation -> Residual Assessment ->
-optional Owner -> optional Tags -> Source (mandatory) -> optional More
-Information), since `models.md`'s `MarkdownStr.from_text` distributes text
+optional Owner -> optional Tags -> Source (mandatory) -> optional Related
+Artifacts (-> Requirements -> Decisions -> Goals -> Risks -> Other Artifacts,
+feat-326-related-artifacts) -> optional More Information), since `models.md`'s `MarkdownStr.from_text` distributes text
 among declared fields in that same order. `## Source` is mandatory on every
 `rsk` document (feat-102-133-rsk-tags-source, GitHub issue #102) -- a risk
 must always record where it originated.
@@ -62,6 +65,12 @@ from ....models.md import (
     MarkdownParagraph,
     MarkdownSection1WithComment,
     MarkdownSection2,
+    DecisionsBase,
+    GoalsBase,
+    RequirementsBase,
+    RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     SourceBase,
     alias,
     AliasType,
@@ -176,6 +185,81 @@ class Source(SourceBase):
     """
 
 
+class Requirements(RequirementsBase):
+    """`### Requirements` under Related Artifacts -- cross-references to
+    requirements.
+
+    Subclasses the shared `models.md.RequirementsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `rsk` declares and owns its
+    own concrete `Requirements` type (feat-326-related-artifacts).
+    """
+
+
+class Decisions(DecisionsBase):
+    """`### Decisions` under Related Artifacts -- cross-references to
+    decisions.
+
+    Subclasses the shared `models.md.DecisionsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `rsk` declares and owns its
+    own concrete `Decisions` type (feat-326-related-artifacts).
+    """
+
+
+class Goals(GoalsBase):
+    """`### Goals` under Related Artifacts -- cross-references to goals.
+
+    Subclasses the shared `models.md.GoalsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `rsk` declares and owns its
+    own concrete `Goals` type (feat-326-related-artifacts).
+    """
+
+
+class Risks(RisksBase):
+    """`### Risks` under Related Artifacts -- cross-references to risks.
+
+    Subclasses the shared `models.md.RisksBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `rsk` declares and owns its
+    own concrete `Risks` type (feat-326-related-artifacts).
+    """
+
+
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `rsk` declares and
+    owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
+    Optional as a whole; no consistency check is enforced between the
+    sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts, REQ-008) and re-declares every field with
+    `rsk`'s own concrete sub-section classes (a heading derives from the
+    runtime class name).
+    """
+
+    requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
+    decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
+    goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
+    risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
+
+
 class MoreInformation(MarkdownSection2):
     """`## More Information` -- free-form optional supplementary text, no fixed format. Optional."""
 
@@ -215,6 +299,8 @@ class Risk(MarkdownSection1WithComment):
         `## Tags`. Optional.
     source:
         `## Source`. Mandatory.
+    related_artifacts:
+        `## Related Artifacts` (feat-326-related-artifacts). Optional.
     more_information:
         `## More Information`. Optional.
     """
@@ -234,6 +320,9 @@ class Risk(MarkdownSection1WithComment):
     owner: Owner | None = Field(default=None, description="`## Owner` section. Optional.")
     tags: Tags | None = Field(default=None, description="`## Tags` section. Optional.")
     source: Source = Field(description="`## Source` section. Mandatory.")
+    related_artifacts: RelatedArtifacts | None = Field(
+        default=None, description="`## Related Artifacts` section. Optional."
+    )
     more_information: MoreInformation | None = Field(
         default=None, description="`## More Information` section. Optional."
     )

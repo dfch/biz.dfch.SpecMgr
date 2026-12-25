@@ -111,7 +111,7 @@ def create_tsk(  # pylint: disable=too-many-locals
     built by this tool: a fresh id (``uuid.uuid4()``), ``type="tsk"``,
     ``status="draft"`` (always, never caller-supplied on create),
     ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the type's schema version
+    ``version`` set to the type's current schema version (the newest entry of its schema history)
     ``TskFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a

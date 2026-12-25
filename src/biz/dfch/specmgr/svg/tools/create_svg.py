@@ -5,7 +5,8 @@
 
 ``create_svg`` stores caller-supplied SVG text as a new ``svg`` document, like every
 ``create_<d>``: specmgr owns the frontmatter and writes a fresh specmgr block (status ``draft``,
-``version`` the type's schema version ``SvgFrontmatter.SCHEMA_VERSION``, ``created`` = ``updated`` =
+``version`` the type's current schema version (the newest entry of its schema history)
+``SvgFrontmatter.SCHEMA_VERSION``, ``created`` = ``updated`` =
 now, no ``classification``). ``content`` is the body: one block inside it is removed without
 being read (REQ-012), the root ``title`` comes from the content or from the ``title`` parameter,
 and the composed text is validated in full before anything is written (REQ-005). A content

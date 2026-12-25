@@ -178,7 +178,8 @@
   "specmgr://version"
  ],
  "resource_templates": [
-  "specmgr://i18n/headings/{language}"
+  "specmgr://i18n/headings/{language}",
+  "specmgr://schema-history/{type}"
  ],
  "prompts": [
   {

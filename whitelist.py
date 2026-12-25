@@ -492,3 +492,9 @@ _.StartNamespaceDeclHandler
 # cache, so `src/` itself never needs to. Kept public-in-module so those
 # callers stop reaching into the private cache structure.
 clear_normalization_cache
+
+# --- feat-326-related-artifacts (Phase 140) ----------------------------------
+# `RelatedArtifactsBase.other_artifacts` and each domain's re-declared
+# `RelatedArtifacts.other_artifacts` (`### Other Artifacts`): read only via
+# (de)serialization, like the other `## Related Artifacts` sub-section fields.
+other_artifacts

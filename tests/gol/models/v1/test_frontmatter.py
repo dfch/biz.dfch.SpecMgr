@@ -35,18 +35,21 @@ class TestGolFrontmatter(unittest.TestCase):
         sut = GolFrontmatter(status="accepted")
 
         self.assertEqual(sut.version, GolFrontmatter.SCHEMA_VERSION)
-        self.assertEqual(sut.version, "1.0.0")
+        self.assertEqual(sut.version, "1.1.0")
 
     def test_version_rejects_same_major_with_different_minor_patch(self):
-        """The version must be exactly SCHEMA_VERSION; a hand-changed minor/patch is rejected (feat-307)."""
-        for value in ("1.4.2", "1.0.1", "1.1.0"):
+        """Only a version the schema history lists is accepted; a hand-changed minor/patch is rejected (feat-326)."""
+        for value in ("1.4.2", "1.0.1", "1.2.0", "1.1.1"):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 GolFrontmatter(version=value)
 
-    def test_version_accepts_exactly_the_schema_version(self):
-        """SCHEMA_VERSION is derived from SCHEMA_COMMENT_VERSION and accepted verbatim (feat-307)."""
-        self.assertEqual(GolFrontmatter.SCHEMA_VERSION, "1.0.0")
-        self.assertEqual(GolFrontmatter(version="1.0.0").version, "1.0.0")
+    def test_version_accepts_the_versions_of_the_schema_history(self):
+        """SCHEMA_VERSION 1.1.0 (feat-326 Phase 170) and the older 1.0.0 of its schema history are accepted."""
+        self.assertEqual(GolFrontmatter.SCHEMA_VERSION, "1.1.0")
+        self.assertEqual(GolFrontmatter.accepted_versions(), ("1.1.0", "1.0.0"))
+        for value in ("1.1.0", "1.0.0"):
+            with self.subTest(value=value):
+                self.assertEqual(GolFrontmatter(version=value).version, value)
 
     def test_version_rejects_mismatched_major(self):
         with self.assertRaises(ValidationError):

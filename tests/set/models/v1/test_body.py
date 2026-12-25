@@ -115,14 +115,16 @@ class TestItems(unittest.TestCase):
         self.assertIsNone(sut.items.items[1].notes)
 
     def test_unknown_tag_is_rejected(self) -> None:
-        # SOP is a whole-body domain but not one of the 12 reference tags
+        # ADR is no doc type and so no tag of the shared vocabulary
         with self.assertRaises(ValidationError):
-            Set.from_text(_doc(items="- SOP 00000000-0000-4000-8000-000000000001: S"))
+            Set.from_text(_doc(items="- ADR 00000000-0000-4000-8000-000000000001: S"))
 
-    def test_set_tag_is_rejected(self) -> None:
-        # SET is deliberately not a reference tag (forward references only)
-        with self.assertRaises(ValidationError):
-            Set.from_text(_doc(items="- SET 00000000-0000-4000-8000-000000000001: S"))
+    def test_sop_tsk_and_set_tags_are_accepted(self) -> None:
+        # feat-326 REQ-002: SOP, TSK and SET are reference tags (reverses feat-173 REQ-007 for SET)
+        for tag in ("SOP", "TSK", "SET"):
+            with self.subTest(tag=tag):
+                doc = Set.from_text(_doc(items=f"- {tag} 00000000-0000-4000-8000-000000000001: S"))
+                self.assertEqual(doc.items.items[0].text, f"{tag} 00000000-0000-4000-8000-000000000001: S")
 
     def test_missing_title_is_rejected(self) -> None:
         with self.assertRaises(ValidationError):

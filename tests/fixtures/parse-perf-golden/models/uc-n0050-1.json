@@ -1,7 +1,7 @@
 {
  "name": "uc-n0050-1",
  "fixture_sha256": "000f96f0618cbddc5fefcf126c77451461365c412c95cc1f0711ea24c6505fdb",
- "model_dump_sha256": "e4820a8a46be0864932211676252179dbd2cfe34524528f7e022ca150e6c038e",
+ "model_dump_sha256": "d89b54260711d20cb301266000f5a442a72b3023218c621efb273cc31522c80a",
  "render_sha256": "79335cc675203522f0024f96c1a0f7980c1cd7f72ad756cbc6b85623bc7a3ecf",
  "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
  "nodes": [

@@ -4,7 +4,7 @@ id: deaddead-cafe-cafe-cafe-deaddeadcafe
 status: active
 type: prb
 updated: '2025-08-17T08:14:39.052Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Widget Registry Migration Rollback Failures
@@ -94,6 +94,23 @@ half-migrated state, and no manual recovery is required.
 - `qa_reference.md`: the original requirements-elicitation interview,
   which already anticipated this failure mode in its "Functional
   Suitability" section.
+
+## Related Artifacts
+
+### Goals
+
+- GOL 498ceccf-c13e-4510-9ad2-08a3962ca275: Zero-downtime migration of
+  every widget to WidgetRegistryV2
+
+### Other Artifacts
+
+- TSK 94cad8f4-dbca-4899-8c52-b9a4040c7ac2: Migrate Widgets to the New
+  Registry
+
+- QA e5315761-8d70-4377-abc7-21b1e479c85e: Widget Registry Migration
+  Requirements Elicitation
+
+  The interview that already anticipated this failure mode.
 
 ## More Information
 

@@ -28,14 +28,20 @@ container:
 ## Impact                                        impact: Impact | None
 ## Future State                                  future_state: FutureState
 ## References                                    references: References | None
+## Related Artifacts                             related_artifacts: RelatedArtifacts | None
+### Requirements                                 requirements: Requirements | None
+### Decisions                                    decisions: Decisions | None
+### Goals                                        goals: Goals | None
+### Risks                                        risks: Risks | None
+### Other Artifacts                              other_artifacts: OtherArtifacts | None
 ## More Information                              more_information: MoreInformation | None
 ```
 
 Field declaration order on `Prb`/`CurrentState` enforces markdown order
 (title -> optional comment (inherited) -> `problem_statement` ->
 `current_state` -> `gap` -> `impact` -> `future_state` -> `references` ->
-`more_information`, and within `CurrentState`: `summary` -> `question_1`
-.. `question_7`), since `models.md`'s `MarkdownStr.from_text` distributes
+`related_artifacts` -> `more_information`, and within `CurrentState`:
+`summary` -> `question_1` .. `question_7`), since `models.md`'s `MarkdownStr.from_text` distributes
 text among declared fields in that same order. `problem_statement` is
 declared *first* among `Prb`'s own fields precisely because `comment` is
 *inherited* from `MarkdownSection1WithComment` rather than declared on
@@ -69,6 +75,12 @@ from ....models.md import (
     MarkdownSection1WithComment,
     MarkdownSection2,
     MarkdownSection3,
+    DecisionsBase,
+    GoalsBase,
+    RequirementsBase,
+    RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     alias,
     AliasType,
 )
@@ -283,6 +295,81 @@ class References(MarkdownSection2):
     """
 
 
+class Requirements(RequirementsBase):
+    """`### Requirements` under Related Artifacts -- cross-references to
+    requirements.
+
+    Subclasses the shared `models.md.RequirementsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `prb` declares and owns its
+    own concrete `Requirements` type (feat-326-related-artifacts).
+    """
+
+
+class Decisions(DecisionsBase):
+    """`### Decisions` under Related Artifacts -- cross-references to
+    decisions.
+
+    Subclasses the shared `models.md.DecisionsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `prb` declares and owns its
+    own concrete `Decisions` type (feat-326-related-artifacts).
+    """
+
+
+class Goals(GoalsBase):
+    """`### Goals` under Related Artifacts -- cross-references to goals.
+
+    Subclasses the shared `models.md.GoalsBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `prb` declares and owns its
+    own concrete `Goals` type (feat-326-related-artifacts).
+    """
+
+
+class Risks(RisksBase):
+    """`### Risks` under Related Artifacts -- cross-references to risks.
+
+    Subclasses the shared `models.md.RisksBase`
+    (feat-135-related-artifacts-risks) -- the field declaration and format
+    validator live there; this class exists so `prb` declares and owns its
+    own concrete `Risks` type (feat-326-related-artifacts).
+    """
+
+
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `prb` declares and
+    owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
+    Optional as a whole; no consistency check is enforced between the
+    sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts, REQ-008) and re-declares every field with
+    `prb`'s own concrete sub-section classes (a heading derives from the
+    runtime class name).
+    """
+
+    requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
+    decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
+    goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
+    risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
+
+
 class MoreInformation(MarkdownSection2):
     """`## More Information` -- free-form optional supplementary text, no fixed format. Optional."""
 
@@ -322,6 +409,8 @@ class Prb(MarkdownSection1WithComment):
         `## Future State`. Mandatory.
     references:
         `## References`. Optional.
+    related_artifacts:
+        `## Related Artifacts` (feat-326-related-artifacts). Optional.
     more_information:
         `## More Information`. Optional.
     """
@@ -347,6 +436,9 @@ class Prb(MarkdownSection1WithComment):
     impact: Impact | None = Field(default=None, description="`## Impact` section. Optional.")
     future_state: FutureState = Field(description="`## Future State` section. Mandatory.")
     references: References | None = Field(default=None, description="`## References` section. Optional.")
+    related_artifacts: RelatedArtifacts | None = Field(
+        default=None, description="`## Related Artifacts` section. Optional."
+    )
     more_information: MoreInformation | None = Field(
         default=None, description="`## More Information` section. Optional."
     )

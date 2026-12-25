@@ -42,6 +42,12 @@ sysrs/txt/set/svg, the shared ``WHOLE_BODY_DOMAINS`` source; the packaged exampl
    (``validator_for`` over the schema; no ``$schema`` key, so
    Draft 2020-12).
 
+feat-326 ACC-017 (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): the ``version`` schema of every frontmatter is the
+``enum`` of the versions the type's schema history lists for the current major. With each type's history patched to
+two minors (the current ``M.1.0`` and the older ``M.0.0``), the packaged example at the older ``M.0.0`` passes the
+SDK output-schema validation of the non-raw ``get_<d>`` and of ``parse_<d>`` (both derived after the patch, as a
+bumped type's registration would derive them); the ``enum`` holds both versions.
+
 ``jsonschema`` is already installed (a direct dependency of the ``mcp``
 extra -- the same dependency the SDK's own client validation imports); no
 new dependency is introduced.
@@ -49,9 +55,12 @@ new dependency is introduced.
 
 from __future__ import annotations
 
+import importlib
 import unittest
 from collections.abc import Callable
+from contextlib import ExitStack
 from typing import Any
+from unittest import mock
 
 import jsonschema
 from pydantic import BaseModel
@@ -75,6 +84,8 @@ from biz.dfch.specmgr.tsk.tools.get_tsk import get_tsk
 from biz.dfch.specmgr.txt.tools.get_txt import get_txt
 from biz.dfch.specmgr.uc.tools.get_uc import get_uc
 from biz.dfch.specmgr.vcr.tools.get_vcr import get_vcr
+
+from .models.md._schema_history_fixtures import injected_history
 
 #: The per-domain ``get_<d>`` tool functions (the raw decorated functions --
 #: the ``@mcp.tool()`` decorator returns its argument unchanged), keyed by
@@ -134,6 +145,51 @@ class TestMcpOutputSchemaSatisfiability(unittest.TestCase):
                 # validator_for(output_schema) and runs iter_errors over the
                 # structuredContent -- jsonschema.validate is the same check.
                 jsonschema.validate(structured, meta.output_schema)
+
+
+def _wire_check(test: unittest.TestCase, tool: Callable[..., Any], doc: BaseModel) -> dict[str, Any]:
+    """Validate ``doc`` as ``tool``'s wrapped ``structuredContent`` against its SDK output schema; return the schema."""
+    meta = func_metadata(tool)
+    test.assertIsNotNone(meta.output_schema)
+    assert meta.output_model is not None and meta.output_schema is not None
+    test.assertTrue(meta.wrap_output)
+    structured = meta.output_model.model_validate({"result": doc}).model_dump(mode="json", by_alias=True)
+    jsonschema.validate(structured, meta.output_schema)
+    result: dict[str, Any] = meta.output_schema
+    return result
+
+
+class TestOlderAcceptedVersionSatisfiesTheOutputSchema(unittest.TestCase):
+    """feat-326 ACC-017: a document at an older accepted version passes the SDK validation of get/parse."""
+
+    def test_older_accepted_version_validates_against_get_and_parse_output_schemas(self) -> None:
+        for domain in WHOLE_BODY_DOMAINS:
+            with self.subTest(domain=domain):
+                registered = whole_body_domain(domain)
+                example = read_packaged_text(domain, "example", registered.suffix.removeprefix("."))
+                current_doc = registered.parse_text(example)
+                cls = type(current_doc.frontmatter)
+                major = int(cls.SCHEMA_VERSION.split(".")[0])
+                older, current = f"{major}.0.0", f"{major}.1.0"
+                parse_tool = getattr(
+                    importlib.import_module(f"biz.dfch.specmgr.{domain}.tools.parse_{domain}"), f"parse_{domain}"
+                )
+                with ExitStack() as stack:
+                    if cls.SCHEMA_VERSION == current:
+                        # Bumped in Phase 170 (REQ-016): the real class and history, the example moved back to older.
+                        self.assertEqual(current_doc.frontmatter.version, current)
+                        self.assertEqual(cls.accepted_versions(), (current, older))
+                        example = example.replace(f"\nversion: {current}\n", f"\nversion: {older}\n", 1)
+                    else:
+                        self.assertEqual(current_doc.frontmatter.version, older)
+                        stack.enter_context(mock.patch.object(cls, "SCHEMA_VERSION", current))
+                        stack.enter_context(mock.patch.object(cls, "schema_history", injected_history(current, older)))
+                    doc = registered.parse_text(example)
+                    self.assertEqual(doc.frontmatter.version, older)
+                    for tool in (_GET_TOOLS[domain], parse_tool):
+                        schema = _wire_check(self, tool, doc)
+                        frontmatter_def = schema["$defs"][cls.__name__]
+                        self.assertEqual(frontmatter_def["properties"]["version"]["enum"], [current, older])
 
 
 if __name__ == "__main__":

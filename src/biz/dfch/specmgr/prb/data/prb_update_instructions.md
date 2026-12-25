@@ -30,6 +30,12 @@ frontmatter field other than `version`
 calling `validate`, and hand off as the end of sub-step 4 says (write
 nothing, report the error and the proposed fix, then the `repair` prompt
 and step 1).
+If that error carries `written with a newer schema version`, a newer
+SpecMgr may have written the document: stop at once, before any edit or
+`validate` call, and ask the user with the `question` tool whether a
+newer SpecMgr wrote it. A newer SpecMgr: write nothing and tell the user
+to upgrade SpecMgr. A hand edit of the version: set only the `version:`
+line to the value the error names, as below. Unsure: write nothing.
 For a `version` error, skip the lead-sentence work of sub-steps 2 and 3
 and set or add only the `version:` line (the frontmatter rule at the end
 of sub-step 3):
@@ -71,23 +77,26 @@ of sub-step 3):
    block byte-for-byte unchanged -- `id`, `created`, `status`, `version`,
    and `updated` included: a repair is not an edit. The one exception is
    `version`, the schema version of the document type (not a revision):
-   when an error names the field `version` (`field 'version'`: a wrong,
-   blank or non-string value, or `version is mandatory` for a missing
-   key), set the `version:` line to the expected value the error names,
-   or add `version: '<expected>'` when the key is missing. When the error
-   says the frontmatter is missing or empty, look at the lines above the
-   H1. With no `---` line and no frontmatter key there, add a `---`
-   delimited frontmatter block that holds it at the top. With an empty
-   block -- a `---` line first (after any blank lines), then only blank
-   lines, a comment, `null`, `~` or `{}`, then a second `---` line -- put
-   the `version:` line between the two `---` lines, in place of a `null`,
-   `~` or `{}` line. Otherwise the frontmatter block is damaged, not
-   missing: stop at once, before any edit or `validate` call, and hand off
-   as the end of sub-step 4 says (write nothing, report the error and the
-   proposed fix, then the `repair` prompt and step 1). The proposed fix
-   names what the raw text shows: a missing closing `---` line, a missing
-   opening `---` line above keys such as `id:`, `created:` or `status:`,
-   or a block that is not a YAML mapping.
+   when an error carries `not a version in the schema history` (a wrong,
+   blank or non-string value, or `Found no version key` for a missing
+   key), set the `version:` line to the expected value the error names, or
+   add `version: '<expected>'` when the key is missing;
+   `specmgr://schema-history/prb` holds the conversion steps. An error
+   that carries `written with a newer schema version` is never fixed
+   without the user's answer (see the entry above). When the error ends
+   with `Found no frontmatter` (the frontmatter is missing or empty), look
+   at the lines above the H1. With no `---` line and no frontmatter key
+   there, add a `---` delimited frontmatter block that holds it at the
+   top. With an empty block -- a `---` line first (after any blank lines),
+   then only blank lines, a comment, `null`, `~` or `{}`, then a second
+   `---` line -- put the `version:` line between the two `---` lines, in
+   place of a `null`, `~` or `{}` line. Otherwise the frontmatter block is
+   damaged, not missing: stop at once, before any edit or `validate` call,
+   and hand off as the end of sub-step 4 says (write nothing, report the
+   error and the proposed fix, then the `repair` prompt and step 1). The
+   proposed fix names what the raw text shows: a missing closing `---`
+   line, a missing opening `---` line above keys such as `id:`, `created:`
+   or `status:`, or a block that is not a YAML mapping.
 4. Dry-run the repaired text with
    `validate(type="prb", content=<the full raw file text>, full=True)`
    -- `full=True` because the text includes the frontmatter block, not
@@ -95,15 +104,22 @@ of sub-step 3):
    `errors[].message`; for a `version` error or a body error, apply the
    smallest fix and call `validate` again, until it returns
    `valid: true` or the stop rule below applies. Never fix a body error
-   by deleting or moving lines above the H1.
+   by deleting or moving lines above the H1. A body error about a section
+   the schema does not know may come from a newer SpecMgr: ask the user
+   with the `question` tool before you remove a section, and never delete
+   a reference section only to make `validate` pass.
    The capped message can cut off later frontmatter errors (the `version`
-   error and its expected value included): for a `version` error or a
+   error comes first and can hide them): for a `version` error or a
    body error, fix the first reported error, call `validate` again, and
    repeat until it passes or the stop rule below applies; never guess an
    expected value from a cut-off message. If `validate` then names the
    `problem_statement` field (the body defect the `version` error hid), do
    sub-steps 2 and 3 for it in the same raw text before you call `validate`
    again.
+   If `validate` reports `written with a newer schema version`, stop the
+   loop at once (that call does not count toward the limit below) and ask
+   the user as at the entry of this block; write nothing unless the
+   answer is a hand edit of the version.
    Stop the loop when `validate` reports an error that names a
    frontmatter field other than `version`
    (`frontmatter block, field '<name>'`), with or without `version`; a
@@ -112,8 +128,9 @@ of sub-step 3):
    `validate` call fails with "no frontmatter block was found" -- the
    call raises or returns a tool error, not `valid: false`, since your
    edit left no usable frontmatter block (a `---` line removed or broken, or a
-   block that is not a YAML mapping). A `version` error alone does not stop
-   the loop; the "missing or empty" one is handled at entry only, by the
+   block that is not a YAML mapping). A `version` error with
+   `not a version in the schema history` alone does not stop the loop;
+   the `Found no frontmatter` one is handled at entry only, by the
    sub-step 3 rule that adds or fills a block or stops for a damaged one. Stop
    it too when three `validate` calls in total have returned `valid: false`,
    the calls spent on a `version` error included. The count belongs to one
@@ -175,7 +192,8 @@ now-current-state answers. Show this draft to the user and use the
 ## 7. Optionally revise Impact/Future State/References/More Information
 
 Use the `question` tool to ask whether the user wants to revise
-`## Impact`, `## Future State`, `## References`, or `## More Information`.
+`## Impact`, `## Future State`, `## References`, `## Related Artifacts`,
+or `## More Information`.
 Leave any section the user does not want to change exactly as read in
 step 1.
 
@@ -212,6 +230,21 @@ step 1.
     you are not intentionally changing, or it will be dropped.
     `id`/`type`/`status`/`created`/`version` are preserved automatically
     regardless of what you submit; only `updated` changes.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts` (after `## References`, before
+  `## More Information`; `## References` stays free-form), changed with `update` or `edit`
+  (`type="prb"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="prb", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, active, resolved, cancelled. Mention this as a

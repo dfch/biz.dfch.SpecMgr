@@ -14,9 +14,15 @@ truth and may have been hand-edited since you last saw it.
 If `get_tsk(id)` returns a `ParseFailureResult` (`error`/`path`/`id`),
 the stored file fails to parse -- for example a wrong, blank or missing
 `version` (the schema version of the document type, not a revision).
-Do not work around it: repair the document first with the `repair`
-prompt (`type="tsk"`, `id=$id`), which sets or adds only the
-`version:` line for a `version` error, then start again with step 1.
+If its `error` carries `written with a newer schema version`, stop and
+ask the user with the `question` tool whether a newer SpecMgr wrote the
+document: a newer SpecMgr -- tell the user to upgrade SpecMgr and change
+nothing; a hand edit of the version -- go on with the `repair` prompt
+below; unsure -- change nothing. Otherwise do not work around it: repair
+the document first with the `repair` prompt (`type="tsk"`, `id=$id`),
+which follows `specmgr://schema-history/tsk` for an error that carries
+`not a version in the schema history` and asks before it removes a
+section a newer SpecMgr may have added, then start again with step 1.
 
 ## 2. If no change was specified
 If "Requested change" above says "(not given)", ask the user what they

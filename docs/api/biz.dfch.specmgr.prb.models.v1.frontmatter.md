@@ -34,14 +34,27 @@ status:
     (inherited from the base's ``_default_blank_status_to_draft``
     validator, which runs before this one).
 version:
-    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from
-    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always
-    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)
+    The schema version of this doc type, not a revision of the document. On read it must be one of
+    the versions the type's schema history (``specmgr://schema-history/prb``) lists for the current
+    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes
+    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
+    c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
 All other fields (``id``, ``created``, ``updated``) are inherited
 unchanged from :class:`MarkdownFrontmatter`.
 
 **Methods:**
+
+- `accepted_versions() -> 'tuple[str, ...]'`
+  The versions accepted on read, newest first: the history entries of the current major (REQ-012).
+
+  Raises
+  ------
+  RuntimeError
+      The packaged schema history cannot be loaded (missing, unreadable or breaking the format), or
+      :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
+      history). Both are programming or packaging errors, deliberately not a ``ValueError``, so pydantic does
+      not turn them into a validation error of the document's ``version`` field (feat-326 Phase 190, S1).
 
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 
@@ -185,11 +198,25 @@ unchanged from :class:`MarkdownFrontmatter`.
 
 - `schema(by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}') -> 'Dict[str, Any]'`
 
+- `schema_history() -> 'SchemaHistory | None'`
+  Return the schema history of the doc type (loaded lazily and cached), or ``None`` for the base.
+
 - `schema_json(*, by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}', **dumps_kwargs: 'Any') -> 'str'`
 
 - `update_forward_refs(**localns: 'Any') -> 'None'`
 
 - `validate(value: 'Any') -> 'Self'`
+
+- `accepted_versions() -> 'tuple[str, ...]'`
+  The versions accepted on read, newest first: the history entries of the current major (REQ-012).
+
+  Raises
+  ------
+  RuntimeError
+      The packaged schema history cannot be loaded (missing, unreadable or breaking the format), or
+      :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
+      history). Both are programming or packaging errors, deliberately not a ``ValueError``, so pydantic does
+      not turn them into a validation error of the document's ``version`` field (feat-326 Phase 190, S1).
 
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 
@@ -293,6 +320,13 @@ unchanged from :class:`MarkdownFrontmatter`.
 
   Returns:
       A dictionary representation of the model.
+
+- `model_dump_for_write(self) -> 'dict[str, Any]'`
+  Return :meth:`model_dump` with ``version`` set to :attr:`SCHEMA_VERSION`, the version every write writes.
+
+  A stored document may hold an older accepted version; the write tools build the frontmatter they write and
+  return from this dump, so the returned ``version`` equals the one in the written file (feat-326 Phase 200,
+  G1). A path that writes nothing (``set_status`` with an unchanged status) returns the stored frontmatter.
 
 - `model_dump_json(self, *, indent: 'int | None' = None, ensure_ascii: 'bool' = False, include: 'IncEx | None' = None, exclude: 'IncEx | None' = None, context: 'Any | None' = None, by_alias: 'bool | None' = None, exclude_unset: 'bool' = False, exclude_defaults: 'bool' = False, exclude_none: 'bool' = False, exclude_computed_fields: 'bool' = False, round_trip: 'bool' = False, warnings: "bool | Literal['none', 'warn', 'error']" = True, fallback: 'Callable[[Any], Any] | None' = None, serialize_as_any: 'bool' = False, polymorphic_serialization: 'bool | None' = None) -> 'str'`
   !!! abstract "Usage Documentation"
@@ -444,6 +478,9 @@ unchanged from :class:`MarkdownFrontmatter`.
 - `parse_raw(b: 'str | bytes', *, content_type: 'str | None' = None, encoding: 'str' = 'utf8', proto: 'DeprecatedParseProtocol | None' = None, allow_pickle: 'bool' = False) -> 'Self'`
 
 - `schema(by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}') -> 'Dict[str, Any]'`
+
+- `schema_history() -> 'SchemaHistory | None'`
+  Return the schema history of the doc type (loaded lazily and cached), or ``None`` for the base.
 
 - `schema_json(*, by_alias: 'bool' = True, ref_template: 'str' = '#/$defs/{model}', **dumps_kwargs: 'Any') -> 'str'`
 

@@ -26,10 +26,11 @@ Parameters
 ----------
 type:
     The referenced document's target domain name, lowercase -- one of
-    ``general.tools._references.REFERENCE_TYPES`` (``gol``/``prb``/
-    ``qa``/``uc``/``req``/``rsk``/``dec``/``vcr``/``sysrs``/
-    ``txt``/``feat``; the reference tag itself is the uppercase form
-    of this value).
+    ``general.tools._references.REFERENCE_TYPES``, derived from the
+    shared reference-tag vocabulary ``models.md._reference_tags``
+    (``gol``/``prb``/``qa``/``uc``/``req``/``rsk``/``dec``/``vcr``/
+    ``sysrs``/``txt``/``svg``/``sop``/``tsk``/``set``/``feat``; the
+    reference tag itself is the uppercase form of this value).
 id:
     The referenced document's own specmgr-assigned identifier, as it
     appeared in the source body (lowercased) -- a canonical

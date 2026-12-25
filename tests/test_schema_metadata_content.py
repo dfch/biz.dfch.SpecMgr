@@ -26,15 +26,23 @@ object instance can never equal a string ``enum`` member) -- pinned by
 ``tests/test_mcp_output_schema_satisfiability.py``, and regression-guarded here
 against re-emission (``test_removed_object_node_enums_absent``: the 11 former
 pointers carry NO ``enum`` key).
+
+feat-326 (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2): every one of the 15
+frontmatter ``version`` nodes carries the ``enum`` of the versions the type's
+schema history lists for its current major (no ``const``), in both the
+``docs/`` and the packaged copy; ``version`` is a plain string node, so the
+``enum`` is wire-valid.
 """
 
 from __future__ import annotations
 
+import importlib
 import json
 import unittest
 from typing import cast
 
 from biz.dfch.specmgr._paths import REPO_ROOT
+from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.dec.models.v1 import SCHEMA_COMMENT_VERSION as _DEC_COMMENT
 from biz.dfch.specmgr.dec.models.v1.frontmatter import _ALLOWED_STATUSES as _DEC_STATUSES
 from biz.dfch.specmgr.feat.models.v1 import SCHEMA_COMMENT_VERSION as _FEAT_COMMENT
@@ -65,6 +73,7 @@ from biz.dfch.specmgr.uc.models.v2.frontmatter import _ALLOWED_STATUSES as _UC_S
 from biz.dfch.specmgr.vcr.models.v1 import SCHEMA_COMMENT_VERSION as _VCR_COMMENT
 from biz.dfch.specmgr.vcr.models.v1.body import _AC_ALIAS_PATTERN
 from biz.dfch.specmgr.vcr.models.v1.frontmatter import _ALLOWED_STATUSES as _VCR_STATUSES
+from biz.dfch.specmgr.models.md import MarkdownFrontmatter
 
 
 def _status_pointer(frontmatter_def: str) -> list[str]:
@@ -223,6 +232,39 @@ class TestPackagedCopiesIdentical(unittest.TestCase):
             packaged_path = REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / domain / "data" / f"{domain}_schema.json"
             with self.subTest(domain=domain):
                 self.assertEqual(docs_path.read_bytes(), packaged_path.read_bytes())
+
+
+class TestVersionEnumFromTheSchemaHistory(unittest.TestCase):
+    """feat-326: the ``version`` ``enum`` of every type is its accepted versions, in both schema copies."""
+
+    def test_version_enum_is_the_accepted_versions(self) -> None:
+        classes = {cls.model_fields["type"].default: cls for cls in _frontmatter_classes()}
+        self.assertEqual(set(classes), set(WHOLE_BODY_DOMAINS))
+        for domain in WHOLE_BODY_DOMAINS:
+            cls = classes[domain]
+            for path in (
+                REPO_ROOT / "docs" / f"{domain}_schema.json",
+                REPO_ROOT / "src" / "biz" / "dfch" / "specmgr" / domain / "data" / f"{domain}_schema.json",
+            ):
+                with self.subTest(domain=domain, path=path.name, copy=path.parent.name):
+                    schema = json.loads(path.read_text(encoding="utf-8"))
+                    node = _lookup(schema, ["$defs", cls.__name__, "properties", "version"])
+                    assert isinstance(node, dict)
+                    self.assertEqual(node["enum"], list(cls.accepted_versions()))
+                    self.assertEqual(node["default"], cls.SCHEMA_VERSION)
+                    self.assertEqual(node["type"], "string")
+                    self.assertNotIn("const", node)
+
+
+def _frontmatter_classes() -> list[type[MarkdownFrontmatter]]:
+    """Every concrete ``<Type>Frontmatter`` of the 15 doc types."""
+    result = []
+    for domain in WHOLE_BODY_DOMAINS:
+        package = importlib.import_module(
+            f"biz.dfch.specmgr.{domain}.models.{'v2' if domain in ('uc', 'qa') else 'v1'}"
+        )
+        result.append(getattr(package, f"{domain.capitalize()}Frontmatter"))
+    return result
 
 
 if __name__ == "__main__":

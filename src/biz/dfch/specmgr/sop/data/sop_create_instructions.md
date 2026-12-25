@@ -45,14 +45,26 @@ step 1 if this is genuinely a new SOP.
 - `## Procedure` -- mandatory; an ordered set of `### Step {N}: {name}`
   entries (at least one). Numbers start at 1; leading zeros are
   accepted, gaps are allowed, duplicates are rejected.
-- `## Related Artifacts` -- optional container for up to five `### `
-  cross-reference bullet lists: Requirements, Decisions, Goals, Risks,
-  Sops (each bullet MUST match `<TAG> <uuid>: <title>` -- a
-  space-separated tag, a lowercase 8-4-4-4-12 hex UUID, and a title,
-  e.g. `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`; each
-  sub-list needs at least one item if present; `Decisions` accepts
-  only the `DEC` tag). `### Sops` is a self-cross-reference
-  (related/superseding SOPs), using the same format with the `SOP` tag.
+- `## Related Artifacts` -- optional container for up to six `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts, Sops (each sub-list needs at least one
+  item if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`, `SOP` in
+  `### Sops`), and each of its bullets MUST match `<TAG> <uuid>: <title>`
+  -- a space-separated tag, a lowercase 8-4-4-4-12 hex UUID, and a
+  title, e.g. `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  `### Sops` is a self-cross-reference (related/superseding SOPs) and
+  stays the last sub-section.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
 - `## More Information` -- optional freeform supplementary text.
 - `## Updates` -- optional, and the last section if present: an
   optional leading HTML comment (conventionally "Newest entry first"),

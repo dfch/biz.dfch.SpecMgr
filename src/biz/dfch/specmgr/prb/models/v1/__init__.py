@@ -13,10 +13,13 @@ see ``body.py`` for the full hierarchy.
 from ._util import SCHEMA_COMMENT_VERSION
 from .body import (
     CurrentState,
+    Decisions,
     FutureState,
     Gap,
+    Goals,
     Impact,
     MoreInformation,
+    OtherArtifacts,
     Prb,
     Question1,
     Question2,
@@ -26,6 +29,9 @@ from .body import (
     Question6,
     Question7,
     References,
+    RelatedArtifacts,
+    Requirements,
+    Risks,
     Summary,
 )
 from .document import PrbDocument
@@ -36,10 +42,13 @@ from .summary import PrbSummary
 __all__ = [
     "SCHEMA_COMMENT_VERSION",
     "CurrentState",
+    "Decisions",
     "FutureState",
     "Gap",
+    "Goals",
     "Impact",
     "MoreInformation",
+    "OtherArtifacts",
     "Prb",
     "PrbDocument",
     "PrbFrontmatter",
@@ -52,6 +61,9 @@ __all__ = [
     "Question6",
     "Question7",
     "References",
+    "RelatedArtifacts",
+    "Requirements",
+    "Risks",
     "Summary",
     "parse_prb",
     "parse_prb_body",

@@ -234,7 +234,13 @@ pointer: ``/repair {type} {id}`` with the id derived from the path (the
 ``feat/<id>/README.md`` folder name for ``feat``; the canonical UUID
 embedded in the file name for the others, printed lowercased -- ids are
 case-insensitive on read and lowercase is the canonical form), falling
-back to ``/repair {type}`` when no id can be derived. One summary per
+back to ``/repair {type}`` when no id can be derived. A document written
+with a newer schema version (feat-326 REQ-014, recognised structurally by
+the ``SchemaVersionNewerError`` its version validator raises, never by
+text) stays a failed document (exit 1), followed by an ``upgrade
+SpecMgr`` line and then its repair pointer (feat-326 Phase 190, I3): a
+repair with this SpecMgr could downgrade it, so ``/repair`` is only for a
+version raised by hand. One summary per
 invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 ``linted`` is the number of documents the gate took on (parse
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
@@ -332,6 +338,11 @@ Attributes:
     error:
         The caught exception's own text, verbatim (UTF-8 decode
         failures carry a short ``not valid utf-8: ...`` prefix).
+    newer:
+        The document was written with a newer schema version
+        (feat-326 REQ-014): its failure carries the ``upgrade
+        SpecMgr`` line, followed by the ``/repair`` pointer. Detected
+        structurally (:func:`_is_newer`), never by matching text.
 
 
 ### `_LayoutViolation`
@@ -852,6 +863,21 @@ Returns:
     ``True`` when the path has the ``feat`` folder shape.
 
 
+### `_is_newer(error: 'Exception') -> 'bool'`
+
+Whether ``error`` is the version error of a newer schema version (feat-326 REQ-014).
+
+Structural, never by text: the version validator raises ``SchemaVersionNewerError``, which
+``is_schema_version_newer`` finds in the exception chain of the uncached parse. Imported lazily
+like every other parse-side name of this module.
+
+Args:
+    error: The caught parse failure.
+
+Returns:
+    ``True`` for a newer schema version, else ``False``.
+
+
 ### `_is_valid_sharded_placement(inner: 'tuple[str, ...]') -> 'bool'`
 
 The single valid sharded placement (feat-245 REQ-006): exactly one shape-valid two-letter language dir
@@ -1211,8 +1237,9 @@ parses only, never the listing/cache path) over the given paths
 registered type (``--all``). Reports every layout violation (the
 defect plus the correct path, then the ``mkdir -p`` + ``git mv``
 instruction -- feat-245 Phase 120; Phase 210; Phase 220) and every failing
-``(path, error)`` pair with its repair pointer and one summary:
-``summary: linted=N failed=N skipped=N layout=N``.
+``(path, error)`` pair with its repair pointer (after an ``upgrade SpecMgr``
+line for a document written with a newer schema version, feat-326) and
+one summary: ``summary: linted=N failed=N skipped=N layout=N``.
 
 Exit codes (REQ-008): ``0`` every document parsed (incl. a run where
 every path was skipped, and ``--type T`` against an empty or missing

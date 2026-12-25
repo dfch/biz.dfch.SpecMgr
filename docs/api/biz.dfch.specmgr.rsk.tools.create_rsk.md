@@ -77,7 +77,7 @@ it must not carry a YAML frontmatter block. The entire frontmatter is
 built by this tool: a fresh id (``uuid.uuid4()``), ``type="rsk"``,
 ``status="open"`` (always, never caller-supplied on create -- a risk
 lifecycle starts ``open``), ``created``/``updated`` both set to the
-current timestamp, and ``version`` set to the type's schema version
+current timestamp, and ``version`` set to the type's current schema version (the newest entry of its schema history)
 ``RskFrontmatter.SCHEMA_VERSION``.
 
 ``content`` is validated by constructing a

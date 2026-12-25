@@ -4,7 +4,7 @@ id: deaddead-dead-dead-dead-deaddeaddead
 status: draft
 type: uc
 updated: '2025-02-17T03:27:27.514Z'
-version: 2.0.0
+version: 2.1.0
 ---
 
 # Level 1 Heading is the Name of the Use Case
@@ -98,6 +98,32 @@ Blind text: an optional introductory paragraph describing the extensions below.
 ## Open Issues
 
 - Blind text: an open question not yet resolved.
+
+## Related Artifacts
+
+### Requirements
+
+- REQ 00000000-0000-4000-8000-000000000001: title of the related requirement
+
+### Decisions
+
+- DEC 00000000-0000-4000-8000-000000000002: title of the related decision
+
+### Goals
+
+- GOL 00000000-0000-4000-8000-000000000003: title of the related goal
+
+### Risks
+
+- RSK 00000000-0000-4000-8000-000000000004: title of the related risk
+
+### Other Artifacts
+
+- UC 00000000-0000-4000-8000-000000000005: title of a related artifact of a type without its own sub-section above
+
+  An optional notes paragraph. Any of the 15 reference tags is accepted here, in uppercase; prefer the typed sub-sections above for REQ, DEC, GOL and RSK.
+
+- FEAT feat-0-blind-text: title of a related feature (the full feat-NNN-slug id or the bare feat-NNN id)
 
 ## Related Information
 

@@ -91,7 +91,7 @@ expect = [
   { path = 'id', equals = '{{seed.req_main}}' },
   { path = 'type', equals = 'req' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -167,7 +167,7 @@ expect = [
   { path = 'id', equals = '{{seed.uc_main}}' },
   { path = 'type', equals = 'uc' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '2.0.0' },
+  { path = 'version', equals = '2.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -355,7 +355,7 @@ expect = [
   { path = 'id', equals = '{{seed.prb_main}}' },
   { path = 'type', equals = 'prb' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -400,7 +400,7 @@ expect = [
   { path = 'id', equals = '{{seed.gol_main}}' },
   { path = 'type', equals = 'gol' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -477,7 +477,7 @@ expect = [
   { path = 'id', equals = '{{seed.rsk_main}}' },
   { path = 'type', equals = 'rsk' },
   { path = 'status', equals = 'open' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -562,7 +562,7 @@ expect = [
   { path = 'id', equals = '{{seed.dec_main}}' },
   { path = 'type', equals = 'dec' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -629,7 +629,7 @@ expect = [
   { path = 'id', equals = '{{seed.sop_main}}' },
   { path = 'type', equals = 'sop' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -683,7 +683,7 @@ expect = [
   { path = 'id', equals = '{{seed.vcr_main}}' },
   { path = 'type', equals = 'vcr' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -873,7 +873,7 @@ expect = [
   { path = 'id', equals = '{{seed.set_main}}' },
   { path = 'type', equals = 'set' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
