@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: planning
 type: feat
-updated: '2026-12-25T00:23:47.831Z'
+updated: '2026-12-25T00:40:28.335Z'
 version: 1.0.0
 ---
 
@@ -55,7 +55,7 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 - [x] ACC-013: (REQ-015) `specmgr://schema-history/{type}` returns the history for each of the 15 types and is an error for an unknown type; the format test parses every history file; the completeness test fails for a type whose current version has no entry, and for a type whose explicit constant is not the newest entry of its major (both checked with a monkeypatched version or history); each conversion starts with the set-version-and-validate step.
 - [x] ACC-014: (REQ-016) The nine bumped types report the new version in their schema, templates and examples and write it; every document in `docs/` and `.specmgr/feat/` parses unchanged (`specmgr lint --all`); the archived ADRs at `1.4.0`/`1.6.0` in `docs/archive/` are not linted and their versions are not touched.
 - [ ] ACC-015: (REQ-017) The `[Unreleased]` section holds the amended feat-307 entry and the "Upgrade notes" block; at the release, the GitHub release notes carry the block.
-- [ ] ACC-016: Quality gate: ruff, vulture (`whitelist.py` updated where needed), `reuse lint`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` (no drift after regeneration), `specmgr lint --all` and the full test suite pass; the eval plans under `evals/agent-test/plans/` expect the new versions.
+- [x] ACC-016: Quality gate: ruff, vulture (`whitelist.py` updated where needed), `reuse lint`, `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` (no drift after regeneration), `specmgr lint --all` and the full test suite pass; the eval plans under `evals/agent-test/plans/` expect the new versions.
 - [x] ACC-017: (REQ-012) A non-raw `get_<d>` and a `parse_<d>` of a document at an older accepted version pass the MCP SDK output-schema validation (`tests/test_mcp_output_schema_satisfiability.py` extended), from Phase 100 on.
 
 ### Scope
@@ -171,19 +171,23 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 #### Phase 180: Documentation and quality gate
 
-- [ ] Task 180.100: `CHANGELOG.md`: amend the feat-307 entry in place, add the feature entry and the "Upgrade notes" block (REQ-017); check at the release that the release notes carry it (ACC-015).
-- [ ] Task 180.110: `AGENTS.md` (the `rsk`, `prb`, `uc` and `vcr` bullets gain `## Related Artifacts` in their section lists, the `set` and `txt` bullets' tag vocabulary text, the `general/` bullet's `list_references` tag list), `whitelist.py`; regenerate `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md`, the schemas and the harness bundle.
-- [ ] Task 180.120: Run the full quality gate (ACC-016).
+- [x] Task 180.100: `CHANGELOG.md`: amend the feat-307 entry in place, add the feature entry and the "Upgrade notes" block (REQ-017); check at the release that the release notes carry it (ACC-015). (The release-time check stays open until the release; see ACC-015.)
+- [x] Task 180.110: `AGENTS.md` (the `rsk`, `prb`, `uc` and `vcr` bullets gain `## Related Artifacts` in their section lists, the `set` and `txt` bullets' tag vocabulary text, the `general/` bullet's `list_references` tag list), `whitelist.py`; regenerate `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md`, the schemas and the harness bundle.
+- [x] Task 180.120: Run the full quality gate (ACC-016).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-25**: Phase 170 done (not yet committed): `req`, `gol`, `dec`, `sop`, `rsk`, `prb`, `vcr` and `set` are at schema version `1.1.0` and `uc` at `2.1.0`, each with its schema history entry; the packaged templates and examples, both JSON-schema copies and the eval plans carry the new versions; existing `1.0.0` documents in `docs/` were not touched and still parse (`specmgr lint --all`: 209 linted, 0 failed); ACC-007, ACC-010 (now also on the real bumped types) and ACC-014 met. Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86), 130 (c29520c9), 140 (0839baea), 150 (8cf1b8c2) and 160 (de4694cc) committed; ACC-001 to ACC-014 and ACC-017 met; full test suite green. Next: Phase 180 (documentation and quality gate).
+**As of 2026-12-25**: Implementation complete, ready for review. Phase 180 done (not yet committed): the `[Unreleased]` section of `CHANGELOG.md` holds the amended feat-307 entry, the feat-326 entry and the "Upgrade notes" block, `AGENTS.md` describes the new sections, and the full quality gate is green (ACC-016). Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86), 130 (c29520c9), 140 (0839baea), 150 (8cf1b8c2), 160 (de4694cc) and 170 (89194801) committed. ACC-001 to ACC-014, ACC-016 and ACC-017 met; ACC-015 is met for the `[Unreleased]` part and stays open until the release, when the GitHub release notes must be checked for the "Upgrade notes" block (`scripts/release.sh release-notes` sets them from the whole dated section, which carries the block; simulated on a copy of `CHANGELOG.md`).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T00:40:28.335Z - Phase 180 implemented
+
+Tasks 180.100 to 180.120 done. CHANGELOG (Task 180.100, REQ-017): the `[Unreleased]` feat-307 entry is amended in place (the exact check is now the history-based read rule with the two frozen signatures, the JSON schema carries an `enum` of the accepted versions in place of `const`, `checked_schema_version()` replaces `schema_version_from_token()`, the current versions per type, the list of documents that now fail gains the hand-raised `1.4.0` case); a new `### Upgrade notes` block opens `[Unreleased]` (upgrade every install, MCP servers included, together; new sections, a `set` with `SOP`/`TSK`/`SET` items and a `uc` at `2.1.0` fail in 0.40.0 and older and must not be repaired with such a release; hand-raised versions such as `1.4.0` are reported as newer and set to the current version once the user confirms; path-like `tsk-<uuid>` tokens, with the 17 edges and 3 UNRESOLVED nodes of this repository); the feat-326 entry is the first item of `### Added` (`### Other Artifacts`, `## Related Artifacts` in the four new holders, the tag vocabulary and its completeness rule, the minor bumps, `specmgr://schema-history/{type}`, the signatures and the repair-route advice, `specmgr lint` and `adopt_svg`, templates/prompts/i18n, DEC e8e4dfc1). `scripts/release.sh` (`extract_changelog_section`) carries everything from the dated heading to the next `## ` line into the release notes, so the H3 block is carried; checked by running its awk program over a copy of `CHANGELOG.md` with `[Unreleased]` renamed to a dated section. The release-time half of ACC-015 stays open. AGENTS.md (Task 180.110): the `req` bullet describes `## Related Artifacts` with the typed sub-sections and `### Other Artifacts` and the shared bases; the `gol`, `dec` and `sop` bullets name `### Other Artifacts` (`sop`: before `### Sops`); the `rsk`, `prb`, `uc` and `vcr` bullets name `## Related Artifacts` at its position; the `txt`, `set` and `general/` tag texts already named all 15 tags (Phase 130) and no text states the exact feat-307 rule (Phase 120). `whitelist.py` unchanged (vulture clean). Regenerated the schemas (both copies of all 15 types), `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md` and the harness bundle: no diff. Gate (Task 180.120, ACC-016): `ruff format --check` and `ruff check` clean; `vulture src/ whitelist.py --min-confidence 60` clean; `pytest -n auto -q` 8373 passed, 18 skipped, 21685 subtests passed; `reuse lint` compliant (3658/3658); `scripts/check_notice.py` 10 dependencies listed; `SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat specmgr lint --all` 209 linted, 0 failed, 0 skipped, 0 layout (exit 0); `pre-commit run --files` over the phase's files passed (ruff format, reuse lint-file, specmgr docs test-file count, specmgr lint; every other hook skipped, no matching file). The eval plans under `evals/agent-test/plans/` expect the new versions (Phase 170, verified: no `1.0.0`/`2.0.0` expectation left in the nine bumped plans).
 
 #### 2026-12-25T00:23:47.831Z - Phase 170 implemented
 

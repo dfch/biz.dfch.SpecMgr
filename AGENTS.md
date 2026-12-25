@@ -36,6 +36,16 @@ type or cross-cutting:
   `specmgr://iso29148` resource documents the four kinds, and obligation
   is carried by the requirement statement's phrasing — EARS,
   `specmgr://ears`) (feat-173-req-iso29148-level-set, GitHub issue #173).
+  REQ's optional `## Related Artifacts` holds the optional typed
+  sub-sections `### Requirements`/`### Decisions`/`### Goals`/`### Risks`
+  (each accepts only its own tag) and, last, the optional catch-all
+  `### Other Artifacts` (a `<TAG> <id>: <title>` bullet list accepting any
+  tag of the shared reference-tag vocabulary, `FEAT` with the full
+  `feat-NNN-slug` or the bare `feat-NNN` id, a duplicate `(tag, id)` within
+  the list rejected) — the concrete classes subclass the shared
+  `RelatedArtifactsBase`/`OtherArtifactsBase` of
+  `models/md/common_sections.py`, and `gol`/`dec`/`sop`/`rsk`/`prb`/`uc`/`vcr`
+  carry the same section (feat-326-related-artifacts, GitHub issue #326).
   Its schema lives at `req/models/v1/`, inside
   the domain package itself, not under top-level `models/`.
 - **`uc/`** (Use Cases) — same tools/resources/prompts shape as `req/` but
@@ -135,7 +145,13 @@ type or cross-cutting:
    validation verdict, the execution method) is committed as
    `tests/fixtures/uc-diagrams/buy-goods.sequence.walkthrough.md` alongside
    the pure, comment-free `buy-goods.sequence.walkthrough.puml` (the
-   ACC-001 pinning test's source of truth). Schema at
+   ACC-001 pinning test's source of truth). A v2 use case carries an
+   optional `## Related Artifacts` after `## Open Issues` and before
+   `## Related Information` (the shared section of `req`: typed
+   `### Requirements`/`### Decisions`/`### Goals`/`### Risks` and the
+   catch-all `### Other Artifacts`; `### Related Use Cases` is unchanged;
+   the diagram renderers ignore the section, rulebook §2.12;
+   feat-326-related-artifacts; v1 is untouched). Schema at
    `uc/models/v1/` (legacy) and `uc/models/v2/` (current),
    inside the domain package, not `models/uc/`.
 - **`tsk/`** (Task Lists) — same shape again (`create_tsk`,
@@ -275,7 +291,12 @@ type or cross-cutting:
   section; feat-307, feat-326), dry-run the full raw text with
   `validate(type="prb", full=True)` until valid, write it back with the
   host's file-write tool, confirm with `get_prb(id)`, then proceed)
-  (feat-132-prb-update, feat-248-249-stale-docs). Schema at
+  (feat-132-prb-update, feat-248-249-stale-docs). An optional
+  `## Related Artifacts` (the shared section of `req`: typed
+  `### Requirements`/`### Decisions`/`### Goals`/`### Risks` and the
+  catch-all `### Other Artifacts`) sits after the free-form
+  `## References`, which is unchanged, and before `## More Information`
+  (feat-326-related-artifacts). Schema at
   `prb/models/v1/`, inside the domain package, not top-level `models/`.
 - **`gol/`** (Goal) — same tools/resources/prompts shape as
   `req/`/`prb/` but for high-level business goals (the strategic
@@ -311,7 +332,9 @@ type or cross-cutting:
    `list_gol` for a near-duplicate goal). Its schema lives at
    `gol/models/v1/`, inside the domain package, not top-level
    `models/`. The body mirrors REQ minus the `## Characteristics`
-  and `## Level` sections (see `.specmgr/feat/feat-18-goal/README.md`).
+  and `## Level` sections (see `.specmgr/feat/feat-18-goal/README.md`),
+  including REQ's `## Related Artifacts` with its optional catch-all
+  `### Other Artifacts` (feat-326).
 - **`rsk/`** (Risk) — same tools/resources/prompts shape as
   `req/`/`prb/` but for risk-register entries (the scenario decomposed
   into `## Cause`/`## Trigger`/`## Consequence`, a 5x5 probability/impact
@@ -333,6 +356,9 @@ type or cross-cutting:
   a thin `SourceBase` subclass in `rsk/models/v1/body.py`, each domain
   declaring and owning its own concrete leaf class per the domain-first
   convention, added by `feat-102-133-rsk-tags-source`, GitHub issue #102),
+  an optional `## Related Artifacts` (the shared section of `req`: typed
+  `### Requirements`/`### Decisions`/`### Goals`/`### Risks` and the
+  catch-all `### Other Artifacts`; feat-326-related-artifacts),
   and an optional `## More Information` (free-form))
   (`parse_rsk`, `get_rsk`, `list_rsk`, `get_rsk_example`,
   `get_rsk_template`, `get_rsk_schema`, `create_rsk`); whole-body and line-range updates
@@ -430,6 +456,9 @@ type or cross-cutting:
   module, unlike a document type's own schema, is intentionally
   top-level rather than domain-local. See
   `.specmgr/feat/feat-29-dec-source-roles/README.md` for the full design.
+  `## Related Artifacts` (as in `req`) gains the optional catch-all
+  `### Other Artifacts` after the typed sub-sections
+  (feat-326-related-artifacts).
 - **`sop/`** (Standard Operating Procedure) — same tools/resources/prompts
   shape as `dec/` but for structured, step-by-step operational documents
   with a RASCI-style responsibility assignment and a closed
@@ -475,7 +504,10 @@ type or cross-cutting:
   caller's raw validated body byte-for-byte. `sop` relies on the
   cross-cutting `specmgr://rasci` resource (REQ-011, see `general/`
   below) for the generic RASCI role definitions used by its
-  `## Roles and Responsibilities` section, not a domain-local one.
+  `## Roles and Responsibilities` section, not a domain-local one. Its
+  `## Related Artifacts` (as in `req`, plus `### Sops`) gains the optional
+  catch-all `### Other Artifacts` before `### Sops`, which stays last
+  (feat-326-related-artifacts).
 - **`feat/`** (Feature) — formalizes the ad hoc `.specmgr/feat/<id>/
   README.md` convention (DEC e369ee2e-3353-4f92-991c-6367d76d832e) into a
   real, schema-backed domain, and is the one domain in this codebase whose
@@ -638,7 +670,11 @@ type or cross-cutting:
   heading itself via regex, RSK `Probability`/`Impact`-style; each entry
   optionally carries a free-form `description` paragraph and/or a
   `#### Test Steps` numbered procedure; a `model_validator` rejects
-  duplicate `AC-NNN` numbers), plus optional `## More Information`/
+  duplicate `AC-NNN` numbers), plus an optional `## Related Artifacts`
+  directly after `## Acceptance Criteria` (the shared section of `req`:
+  typed `### Requirements`/`### Decisions`/`### Goals`/`### Risks` and the
+  catch-all `### Other Artifacts`; feat-326-related-artifacts) and optional
+  `## More Information`/
    `## Updates` (`create_vcr`, `parse_vcr`, `list_vcr`, `get_vcr`,
    `get_vcr_example`, `get_vcr_template`, `get_vcr_schema`); whole-body and line-range updates go through the
    generic `update` tool in `general/tools/` (`type="vcr"`), status
