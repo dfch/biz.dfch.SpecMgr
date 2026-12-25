@@ -19,7 +19,7 @@ No change needed; the version is updated on the next write. A document at `1.0.0
 ### Conversion
 
 1. Set only the `version` line to the current version of this type (the newest entry of this history) and run `validate(full=True)` on the whole document. If it is valid, the conversion is done; convert the body only if it is not.
-2. From `1.0.0`, setting the version is the whole conversion: the value to set is `1.1.0`; the line to change is the frontmatter `version:` line. Change no other line of the frontmatter.
+2. From `1.0.0`, setting the version is the whole conversion: the value to set is the version of the newest entry of this history; the line to change is the frontmatter `version:` line. Change no other line of the frontmatter.
 3. Adding `## Related Artifacts` is optional and not part of the conversion; add it only when the document has references to record, at the position above, as `get_rsk_template`/`get_rsk_example` show.
 
 ## 1.0.0

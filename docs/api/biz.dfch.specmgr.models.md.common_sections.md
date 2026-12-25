@@ -4322,7 +4322,8 @@ the tag is uppercase, `FEAT` takes the full `feat-NNN-slug` or the bare
 pair appears at most once in the list (the id compared as spelled, so a
 bare and a full `FEAT` id of one feature are two pairs). A rejected item
 is named by its 1-based position and its first
-`OTHER_ARTIFACTS_ITEM_PREFIX_CHARS` characters, followed by the accepted
+`OTHER_ARTIFACTS_ITEM_PREFIX_CHARS` characters (quoted, the quoted text
+cut to `OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS`), followed by the accepted
 tags (never the regex), so the error fits the 300-character
 `ValidateResult` cap.
 

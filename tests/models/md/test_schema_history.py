@@ -26,6 +26,7 @@ from biz.dfch.specmgr.models.md import schema_history as module
 from biz.dfch.specmgr.models.md.schema_history import (
     CONVERSION_FIRST_STEP,
     ENTRY_SECTIONS,
+    LITERAL_VERSION_TO_SET,
     load_schema_history,
     parse_schema_history,
     parse_schema_version,
@@ -104,13 +105,24 @@ class TestPackagedHistories(unittest.TestCase):
                     )
                 )
                 self.assertIn(
-                    f"the value to set is `{newest.version}`; the line to change is the frontmatter `version:` line",
+                    "the value to set is the version of the newest entry of this history; the line to change is the "
+                    "frontmatter `version:` line",
                     newest.sections["Conversion"],
                 )
+                self.assertNotIn(f"`{newest.version}`", newest.sections["Conversion"])
                 self.assertIn(
                     "The value to set is the version of the newest entry of this history", older.sections["Conversion"]
                 )
                 self.assertNotIn(f"The value to set is `{older.version}`", older.sections["Conversion"])
+
+    def test_no_conversion_names_a_literal_version_to_set(self) -> None:
+        """Phase 190 (D3): every entry of every packaged history names the newest entry, never a literal value."""
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                for entry in _frontmatter_cls(doc_type).schema_history().entries:
+                    conversion = entry.sections["Conversion"]
+                    self.assertIsNone(LITERAL_VERSION_TO_SET.search(conversion), (entry.version, conversion))
+                    self.assertIn("the version of the newest entry of this history", conversion)
 
     def test_uc_and_qa_describe_the_v1_to_v2_conversion(self) -> None:
         for doc_type, marker in (("uc", "3a1."), ("qa", "> **<d>.<NNNN>**: <question>")):
@@ -159,11 +171,38 @@ class TestParseSchemaHistory(unittest.TestCase):
             "empty section": "# T\n\n" + good.replace("What Changed of 1.0.0.", ""),
             "text before sub-heading": "# T\n\n" + good.replace("## 1.0.0\n", "## 1.0.0\n\nstray\n"),
             "conversion without first step": "# T\n\n" + entry_text("1.0.0", conversion_first_step="1. Do it."),
+            # Phase 190 (D3): a literal version to set
+            "literal value to set": "# T\n\n"
+            + good.replace(CONVERSION_FIRST_STEP, CONVERSION_FIRST_STEP + "\n2. The value to set is `1.0.0`."),
+            "literal set to": "# T\n\n"
+            + good.replace(CONVERSION_FIRST_STEP, CONVERSION_FIRST_STEP + "\n2. Set the version line to 1.0.0."),
             "h1 inside": "# T\n\n" + good + "\n# Another\n",
         }
         for name, text in cases.items():
             with self.subTest(case=name), self.assertRaises(ValueError):
                 parse_schema_history(text, source="case.md")
+
+    def test_a_source_version_is_no_literal_to_set(self) -> None:
+        """Phase 190 (D3): naming the version a document comes from (``From `1.0.0`, setting the version ...``) is
+        allowed; only a literal value to set is rejected."""
+        text = history_text("1.0.0").replace(
+            CONVERSION_FIRST_STEP,
+            CONVERSION_FIRST_STEP + "\n2. From `1.0.0`, setting the version is the whole conversion: the value to set "
+            "is the version of the newest entry of this history.",
+        )
+        self.assertEqual(parse_schema_history(text).versions, ("1.0.0",))
+        with self.assertRaises(ValueError) as caught:
+            parse_schema_history(text.replace("the version of the newest entry of this history", "`1.0.0`"), "x.md")
+        self.assertIn("names a literal version to set", str(caught.exception))
+
+    def test_entry_sections_are_read_only(self) -> None:
+        """Phase 190 (S2): the parsed history is cached and shared process-wide, so its sections cannot change."""
+        entry = load_schema_history("biz.dfch.specmgr.req", "req_schema_history.md").entries[0]
+        with self.assertRaises(TypeError):
+            entry.sections["Conversion"] = "changed"  # type: ignore[index]
+        with self.assertRaises(TypeError):
+            del entry.sections["Conversion"]  # type: ignore[attr-defined]
+        self.assertTrue(entry.sections["Conversion"].startswith(CONVERSION_FIRST_STEP))
 
     def test_the_error_names_the_source(self) -> None:
         with self.assertRaises(ValueError) as caught:

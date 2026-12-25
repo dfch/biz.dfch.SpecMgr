@@ -46,8 +46,8 @@ rejects, it never strips content) and the text set (root `title` and root
   (the schema version of the document type, not a revision). In both
   cases check it with `validate(type="svg", full=True)`, and do not call
   `adopt_svg` -- this keeps `status` and `classification`. The capped
-  `validate` message can cut off later frontmatter errors (an `id` error
-  comes before the `version` error): fix the first reported error, call
+  `validate` message can cut off later frontmatter errors (the `version`
+  error comes first and can hide them): fix the first reported error, call
   `validate` again, and repeat until it passes; never guess an expected
   value from a cut-off message.
 - **You never commit.**

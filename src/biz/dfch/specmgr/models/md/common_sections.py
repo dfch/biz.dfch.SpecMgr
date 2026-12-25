@@ -420,6 +420,11 @@ _OTHER_ARTIFACTS_PATTERN = build_reference_item_pattern()
 #: whole item does not fit the 300-character `ValidateResult` cap next to the wrapping and the tag list).
 OTHER_ARTIFACTS_ITEM_PREFIX_CHARS = 40
 
+#: The longest the quoted (``repr``) prefix in an `### Other Artifacts` error label may be: the 40 characters plus
+#: the two quotes. Escaping (a backslash, a control character) can make ``repr`` up to four times longer than the
+#: text, so the quoted text is cut to this length and the ellipsis appended (feat-326 Phase 190, G2).
+OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS = OTHER_ARTIFACTS_ITEM_PREFIX_CHARS + 2
+
 #: The position of the first item: positions in an `### Other Artifacts` error are 1-based.
 _FIRST_ITEM_POSITION = 1
 
@@ -433,8 +438,11 @@ def _other_artifacts_item_label(position: int, text: str) -> str:
     assert isinstance(text, str), type(text)
 
     prefix = text[:OTHER_ARTIFACTS_ITEM_PREFIX_CHARS]
-    ellipsis = _ITEM_PREFIX_ELLIPSIS if len(text) > OTHER_ARTIFACTS_ITEM_PREFIX_CHARS else ""
-    result = f"item {position} {prefix!r}{ellipsis}"
+    quoted = repr(prefix)
+    cut = len(text) > OTHER_ARTIFACTS_ITEM_PREFIX_CHARS or len(quoted) > OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS
+    quoted = quoted[:OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS]
+    ellipsis = _ITEM_PREFIX_ELLIPSIS if cut else ""
+    result = f"item {position} {quoted}{ellipsis}"
     return result
 
 
@@ -452,7 +460,8 @@ class OtherArtifactsBase(MarkdownSection3):
     pair appears at most once in the list (the id compared as spelled, so a
     bare and a full `FEAT` id of one feature are two pairs). A rejected item
     is named by its 1-based position and its first
-    `OTHER_ARTIFACTS_ITEM_PREFIX_CHARS` characters, followed by the accepted
+    `OTHER_ARTIFACTS_ITEM_PREFIX_CHARS` characters (quoted, the quoted text
+    cut to `OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS`), followed by the accepted
     tags (never the regex), so the error fits the 300-character
     `ValidateResult` cap.
 

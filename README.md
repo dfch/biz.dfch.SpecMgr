@@ -669,14 +669,17 @@ To resolve the cross-references an artifact already carries, see
 
 ## Referencing Artifacts
 
-specmgr documents cross-reference each other via `<TYPE> <uuid>` lines
+specmgr documents cross-reference each other via `<TYPE> <id>` lines
 in the structured locations (VCR's `## Verifies`, SYSRS's per-section
-bullet lists, DEC's `## Related Artifacts`) and — anywhere in free-form
+bullet lists, the `## Related Artifacts` section of REQ, GOL, DEC, SOP,
+RSK, PRB, UC and VCR) and — anywhere in free-form
 prose — via any of the 15 reference tags, one per document type
 (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`,
 `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT` tag carrying a feature's
-own id (the full `feat-NNN-slug` or the bare `feat-NNN` number; the
-structured locations above remain uuid-only). The tag is
+own id (the full `feat-NNN-slug` or the bare `feat-NNN` number). In the
+structured locations the id is a uuid, except in the `### Other Artifacts`
+sub-section of `## Related Artifacts`, which accepts every tag, `FEAT`
+with its `feat-NNN-slug` or `feat-NNN` id included. The tag is
 case-insensitive and may be joined to its id by a dash, so a path-like
 token such as `tsk-<uuid>` in prose counts as a reference too. The
 `list_references` MCP tool resolves those references: point your

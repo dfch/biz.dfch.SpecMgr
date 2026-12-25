@@ -343,8 +343,9 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
 
     def test_version_plus_other_field_stops_at_entry(self):
         """A wrong ``version`` and a wrong ``status``: the ``get_<d>(id)`` error names both fields, so it enters the
-        block and the entry-time stop applies; the capped ``validate`` message shows ``status`` first, so the
-        sub-step 4 stop category applies to it too."""
+        block and the entry-time stop applies; the capped ``validate`` message shows ``version`` first (feat-326
+        Phase 190, G1), and once the ``version`` line is fixed it names ``status``, so the sub-step 4 stop category
+        applies too."""
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
                 text = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: 1.0.1\n", 1)
@@ -353,10 +354,13 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 self.assertRegex(seen, _VERSION_FIELD)
                 self.assertRegex(seen, _OTHER_FIELD)
                 checked = _validate_message(doc_type, text)
-                self.assertRegex(checked, _OTHER_FIELD)
-                match = _OTHER_FIELD.search(checked)
                 version = _VERSION_FIELD.search(checked)
-                self.assertTrue(version is None or match.start() < version.start(), checked)  # type: ignore[union-attr]
+                self.assertIsNotNone(version, checked)
+                match = _OTHER_FIELD.search(checked)
+                self.assertTrue(match is None or version.start() < match.start(), checked)  # type: ignore[union-attr]
+                fixed = _validate_message(doc_type, text.replace("\nversion: 1.0.1\n", "\nversion: 1.1.0\n", 1))
+                self.assertRegex(fixed, _OTHER_FIELD)
+                self.assertNotRegex(fixed, _VERSION_FIELD)
 
     def test_missing_closing_delimiter_meets_the_damaged_block_guard(self):
         """A frontmatter without its closing ``---`` gives the "missing or empty" ``version`` error, while the raw text

@@ -4,7 +4,7 @@ created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
 status: review
 type: feat
-updated: '2026-12-25T01:48:43.581+01:00'
+updated: '2026-12-25T07:04:23.731Z'
 version: 1.0.0
 ---
 
@@ -175,15 +175,38 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 - [x] Task 180.110: `AGENTS.md` (the `rsk`, `prb`, `uc` and `vcr` bullets gain `## Related Artifacts` in their section lists, the `set` and `txt` bullets' tag vocabulary text, the `general/` bullet's `list_references` tag list), `whitelist.py`; regenerate `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md`, the schemas and the harness bundle.
 - [x] Task 180.120: Run the full quality gate (ACC-016).
 
+#### Phase 190: Review fixes
+
+- [x] Task 190.100: G1: report a newer-version error first on the capped channels when it comes with another frontmatter error (declare `version` first in `MarkdownFrontmatter`, or else a "fix the first error, validate again" note in every signature-branch route text); pin it with a hand-raised version plus a bad status on `validate(full=True)` for `sysrs`.
+- [x] Task 190.110: G2: cap the escaped prefix the `### Other Artifacts` error label quotes; worst-case tests with a backslash-heavy and a control-character prefix on the capped channels.
+- [x] Task 190.120: G3: the prose pin of `tests/test_reference_tag_lists.py` accepts `and`/`or` as the final separator, the planted stale list covers it; fix every real list it then flags.
+- [x] Task 190.130: G4: `adopt_svg` with the newer-version failure already in the DocCache, and a warm-cache case of `TestLintNewerSchemaVersion`.
+- [x] Task 190.140: D1: the `README.md` paragraph names `## Related Artifacts` in the eight types and the FEAT ids `### Other Artifacts` accepts.
+- [x] Task 190.150: D2: the amended feat-307 `CHANGELOG.md` entry points up to the feat-326 entry.
+- [x] Task 190.160: D3: conversion step 2 of the 1.1.0/2.1.0 entries and of the single 1.0.0 entries of `tsk`, `sysrs`, `txt`, `svg`, `feat` names "the version of the newest entry of this history", never a literal; a format check that no `### Conversion` names a literal version to set.
+- [x] Task 190.170: D4: Current Status shows the real state.
+- [x] Task 190.180: D5: DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 to `accepted` with `set_status`, with a dated Updates entry.
+- [x] Task 190.190: S1: `accepted_versions()` raises `RuntimeError` for every history load failure; a test that a broken packaged history is not reported as a document `version` error.
+- [x] Task 190.200: S2: `SchemaHistoryEntry.sections` is immutable; a test.
+- [x] Task 190.210: I1: shorten the no-frontmatter history message for a margin under 300 characters on the capped channels; amend the frozen text in DEC e8e4dfc1 with an Updates note; pin the margin.
+- [x] Task 190.220: I2: move the repository-specific numbers out of the `CHANGELOG.md` Upgrade notes into the Phase 190 Updates entry.
+- [x] Task 190.230: I3: `specmgr lint` prints the `upgrade SpecMgr` line and then the `/repair` pointer for a newer-version failure; tests and the `AGENTS.md` lint paragraph.
+- [x] Task 190.240: I4: DEC e8e4dfc1 gains `### Other Artifacts` with the FEAT feat-326-related-artifacts reference; `list_references` resolves it.
+- [x] Task 190.250: Run the full quality gate.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-25**: Implementation complete, ready for review. Phase 180 done (not yet committed): the `[Unreleased]` section of `CHANGELOG.md` holds the amended feat-307 entry, the feat-326 entry and the "Upgrade notes" block, `AGENTS.md` describes the new sections, and the full quality gate is green (ACC-016). Phases 100 (628f310f), 110 (cb7f6ae8), 120 (f8cbfb86), 130 (c29520c9), 140 (0839baea), 150 (8cf1b8c2), 160 (de4694cc) and 170 (89194801) committed. ACC-001 to ACC-014, ACC-016 and ACC-017 met; ACC-015 is met for the `[Unreleased]` part and stays open until the release, when the GitHub release notes must be checked for the "Upgrade notes" block (`scripts/release.sh release-notes` sets them from the whole dated section, which carries the block; simulated on a copy of `CHANGELOG.md`).
+**As of 2026-12-25**: All phases 100 to 180 committed (628f310f, cb7f6ae8, f8cbfb86, c29520c9, 0839baea, 8cf1b8c2, de4694cc, 89194801, edcfc1dc), status `review`, PR #329 open. Phase 190 (the review fixes of the post-implementation feat-reviewer review of 2026-12-25, approved by the owner) implemented and staged, not yet committed: G1 to G4, D1 to D5, S1, S2 and I1 to I4; S3 (follow-up issue) and S4 (next agent-test run) deferred. DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 is `accepted`. ACC-001 to ACC-014, ACC-016 and ACC-017 met; ACC-015 is met for the `[Unreleased]` part and stays open until the release, when the GitHub release notes must be checked for the "Upgrade notes" block.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T07:04:23.731Z - Phase 190 implemented (review fixes)
+
+Tasks 190.100 to 190.250 done, staged, not committed. G1: `version` is now the first field of `MarkdownFrontmatter` (subclasses that redeclare it keep the position), so pydantic validates and reports it first; a newer-version error that comes with another frontmatter error now leads the capped message (pinned on `validate(full=True)` for `sysrs` with `1.4.0`/`2.0.0` plus `status: bogus`, padded and unpadded). The capped-message notes of the repair routes (`general_repair_instructions.md`, `general_repair_svg_instructions.md`, `req`/`prb` update instructions, `svg_rules.md`, `doc-repairer`, `/repair`, the `repair` and `specmgr-svg` skills) said the `version` error could be cut off; they now say it comes first and can hide later errors; the `test_version_plus_other_field_stops_at_entry` test checks the new order (and that the fixed version line shows the `status` error). JSON schemas, YAML dumps (sorted keys) and goldens are unchanged; the API docs list the fields in the new order. G2: the quoted item prefix of an `### Other Artifacts` error is cut to `OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS` (42) with the ellipsis; worst cases with 120 backslashes and 120 control characters run on every capped channel of the eight holders. G3: the prose pin accepts `and`/`or` (optionally after a comma) as the final separator; the planted cases cover it; no real list was flagged. G4: `adopt_svg` with the newer failure already in the read cache (`get_svg` first, EN and `de`), and a warm-cache lint case (`get_req` twice, then two lint runs in one process). D1: the `README.md` Referencing Artifacts paragraph names `## Related Artifacts` in the eight types and the FEAT ids of `### Other Artifacts`. D2: the feat-307 CHANGELOG entry points up to the feat-326 entry. D3: conversion step 2 of every history entry with a literal (the nine new top entries and the single entries of `qa`, `tsk`, `sysrs`, `txt`, `svg`, `feat`) says "the version of the newest entry of this history"; `parse_schema_history` rejects a `### Conversion` that names a literal version to set (`LITERAL_VERSION_TO_SET`), with format tests and a check over every packaged history. D4: Current Status. D5: DEC e8e4dfc1 `draft -> proposed -> accepted` (the dec state machine allows only `proposed`/`rejected` from `draft`) with a dated Updates entry. S1: `accepted_versions()` wraps every history load failure (`ValueError`/`OSError`) in a `RuntimeError`; tests with a missing history file and a broken packaged `req` history on the model and on `validate`. S2: `SchemaHistoryEntry.sections` is a `MappingProxyType`; a test. I1: the missing-frontmatter text reads `add a top '---' block with version` (three characters shorter), ends at character 297 on `parse_sysrs`, pinned with the margin; the DEC paragraph and its Updates entry record the amendment. I2: the repository numbers left the CHANGELOG Upgrade notes; for the record, in this repository the full reference graph gains 17 edges and 3 `UNRESOLVED` nodes with the `SOP`/`TSK`/`SET` tags: the id of an archived SOP named in prose (for example in the feat-46 README) and two `tsk-<uuid>` path tokens in TSK 1b36c754-2a57-431f-b0c5-98bcfa2dc535. I3: `specmgr lint` prints the `upgrade SpecMgr` line and then the `/repair` pointer; tests, the `lint.py` docstrings, AGENTS.md and the CHANGELOG entry updated. I4: DEC e8e4dfc1 gains `### Other Artifacts` with the FEAT reference (now at `1.1.0`); `list_references` resolves it (run in-process, see Decisions Made); `test_repository_documents` names the DEC as the one repository document with the section. Deferred: S3 (becomes a follow-up issue) and S4 (needs the next agent-test run). Quality gate green: ruff format/check, vulture, pytest, regenerated schemas/docs/MCP docs/harness bundle (second run no diff), `specmgr lint --all`, `reuse lint`, pre-commit over the staged files.
 
 #### 2026-12-25T00:40:28.335Z - Phase 180 implemented
 
@@ -244,6 +267,11 @@ Plan created from the analysis of the existing cross-reference sections in every
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T07:04:23.731Z - Phase 190 implementation decisions
+
+G1 took the reordering, not the route-text fallback: pydantic keeps a parent's field position for a redeclared field, the YAML writer sorts keys and the generated JSON schemas are unchanged, so only the error order and the API docs' field order changed. The one text consequence: the route texts said the capped message can cut off the `version` error; they now say it comes first and can hide later errors (the "fix the first reported error" loop stays). I3: the `upgrade SpecMgr` line itself said "do not repair it with this SpecMgr", which contradicts a `/repair` pointer directly below it; it now reads `upgrade SpecMgr: written with a newer schema version; /repair only if the version was raised by hand` (the `repair` prompt asks the user in that case). I1: the new text is `add a top '---' block with version` (3 characters shorter, end at 297). D5 and I4: the specmgr MCP server attached to this session runs an older SpecMgr (it wrote `version: 1.0.0` and then could not find DEC e8e4dfc1 once it held `### Other Artifacts`), so after the first `edit` through it, the DEC edits, both `set_status` calls and the `list_references` check ran in-process through the same generic tool functions of this worktree. Observed, not changed: `edit` returns the loaded frontmatter with `updated` bumped, so its returned `version` can be the older accepted version while the file gets `SCHEMA_VERSION`.
+
 
 #### 2026-12-25T00:23:47.831Z - Phase 170 implementation decisions
 

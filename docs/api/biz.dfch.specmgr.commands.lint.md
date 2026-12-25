@@ -238,8 +238,9 @@ back to ``/repair {type}`` when no id can be derived. A document written
 with a newer schema version (feat-326 REQ-014, recognised structurally by
 the ``SchemaVersionNewerError`` its version validator raises, never by
 text) stays a failed document (exit 1), followed by an ``upgrade
-SpecMgr`` line in place of the pointer: a repair with this SpecMgr could
-downgrade it. One summary per
+SpecMgr`` line and then its repair pointer (feat-326 Phase 190, I3): a
+repair with this SpecMgr could downgrade it, so ``/repair`` is only for a
+version raised by hand. One summary per
 invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 ``linted`` is the number of documents the gate took on (parse
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
@@ -340,7 +341,7 @@ Attributes:
     newer:
         The document was written with a newer schema version
         (feat-326 REQ-014): its failure carries the ``upgrade
-        SpecMgr`` line in place of the ``/repair`` pointer. Detected
+        SpecMgr`` line, followed by the ``/repair`` pointer. Detected
         structurally (:func:`_is_newer`), never by matching text.
 
 
@@ -1236,7 +1237,7 @@ parses only, never the listing/cache path) over the given paths
 registered type (``--all``). Reports every layout violation (the
 defect plus the correct path, then the ``mkdir -p`` + ``git mv``
 instruction -- feat-245 Phase 120; Phase 210; Phase 220) and every failing
-``(path, error)`` pair with its repair pointer (an ``upgrade SpecMgr``
+``(path, error)`` pair with its repair pointer (after an ``upgrade SpecMgr``
 line for a document written with a newer schema version, feat-326) and
 one summary: ``summary: linted=N failed=N skipped=N layout=N``.
 

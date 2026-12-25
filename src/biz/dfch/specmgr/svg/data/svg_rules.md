@@ -472,8 +472,9 @@ edited by hand: in the raw file, set or add only the `version:` line in
 the block to the expected value the error names, change nothing else, and
 check the file with `validate(type="svg", full=True)` until it passes; do
 not call `adopt_svg`, so `status` and `classification` are kept. The
-capped `validate` message can cut off later frontmatter errors (an `id`
-error comes before the `version` error): fix the first reported error,
+capped `validate` message can cut off later frontmatter errors (the
+`version` error comes first and can hide them): fix the first reported
+error,
 call `validate` again, and repeat until it passes; never guess an
 expected value from a cut-off message. If `validate` then names another
 block defect, the recovery below applies to it.

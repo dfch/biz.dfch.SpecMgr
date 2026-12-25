@@ -149,7 +149,7 @@ read and the write-back must be host-native.
    apply the smallest fix per step 3, and call it again -- until
    `valid: true`. The message is capped: when it reports several
    frontmatter errors, it can cut off the later ones (the `version` error
-   and its expected value included), so fix the first reported error, call
+   comes first and can hide them), so fix the first reported error, call
    `validate` again, and repeat until it passes; never guess an expected
    value from a cut-off message.
 5. **Write back.** Write the `validate`-green text to the **same** `path`

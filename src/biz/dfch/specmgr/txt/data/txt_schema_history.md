@@ -19,5 +19,5 @@ A document written by SpecMgr 0.40.0 or older may have no `version` key, or a re
 ### Conversion
 
 1. Set only the `version` line to the current version of this type (the newest entry of this history) and run `validate(full=True)` on the whole document. If it is valid, the conversion is done; convert the body only if it is not.
-2. The value to set is `1.0.0`; the line to change is the frontmatter `version:` line. Change no other line of the frontmatter.
+2. The value to set is the version of the newest entry of this history; the line to change is the frontmatter `version:` line. Change no other line of the frontmatter.
 3. If `validate` still reports an error, it is a body error that has nothing to do with the version: fix it as the error says, compare with `get_txt_template`/`get_txt_example`, and validate again until the document is valid.

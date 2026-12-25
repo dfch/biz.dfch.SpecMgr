@@ -200,12 +200,15 @@ class MarkdownFrontmatter(BaseModel):
 
     model_config = ConfigDict(json_schema_extra=_add_version_schema)
 
+    # ``version`` is declared first so pydantic validates, and reports, it before every other field: a
+    # newer-version error then leads a combined error message and survives the 300-character cap of the
+    # capped channels (feat-326 Phase 190, G1). Subclasses that redeclare it keep this position.
+    version: str = SCHEMA_VERSION
     id: str | None = None
     type: str
     created: str | None = Field(default=None, json_schema_extra={"pattern": _DATE_TIME_PATTERN.pattern})
     updated: str | None = Field(default=None, json_schema_extra={"pattern": _DATE_TIME_PATTERN.pattern})
     status: str = DEFAULT_STATUS
-    version: str = SCHEMA_VERSION
     classification: str | None = None
 
     @field_validator("type")
@@ -251,11 +254,18 @@ class MarkdownFrontmatter(BaseModel):
         Raises
         ------
         RuntimeError
+            The packaged schema history cannot be loaded (missing, unreadable or breaking the format), or
             :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
-            history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
-            validation error of a document).
+            history). Both are programming or packaging errors, deliberately not a ``ValueError``, so pydantic does
+            not turn them into a validation error of the document's ``version`` field (feat-326 Phase 190, S1).
         """
-        history = cls.schema_history()
+        try:
+            history = cls.schema_history()
+        except (ValueError, OSError) as ex:
+            raise RuntimeError(
+                f"{cls.__name__}: the packaged schema history cannot be loaded ({type(ex).__name__}: {ex}); "
+                "this is a packaging error of SpecMgr, not an error of the document"
+            ) from ex
         if history is None:
             result: tuple[str, ...] = (cls.SCHEMA_VERSION,)
             return result

@@ -100,7 +100,7 @@ propagate: repair it, or report it clearly.
      reference section only to make `validate` pass.
   4. **Validate loop**: `validate(type="<type>", content=<full raw text>, full=True)` until `valid: true`.
      The capped message can cut off later frontmatter errors (the `version`
-     error and its expected value included): fix the first reported error,
+     error comes first and can hide them): fix the first reported error,
      call `validate` again, and repeat until it passes; never guess an
      expected value from a cut-off message.
   5. **Write back**: the green text to the same `path` via your own host

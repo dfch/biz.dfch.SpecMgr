@@ -195,8 +195,8 @@ class TestParseVcr(unittest.TestCase):
             parse_vcr(text)
 
         self.assertIn(
-            "not a version in the schema history: expected '1.1.0', specmgr://schema-history/vcr; add a '---' block "
-            "with version on top, validate, convert if invalid. Found no frontmatter",
+            "not a version in the schema history: expected '1.1.0', specmgr://schema-history/vcr; add a top '---' block "
+            "with version, validate, convert if invalid. Found no frontmatter",
             str(caught.exception),
         )
 

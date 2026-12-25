@@ -17,7 +17,8 @@ in the format test):
   version matching :data:`SCHEMA_VERSION_PATTERN` (``<major>.<minor>.0``, no patch level);
 - each entry holds exactly the sub-headings :data:`ENTRY_SECTIONS`, in that order, each with non-empty text;
 - the ``### Conversion`` text of every entry starts with :data:`CONVERSION_FIRST_STEP` (set only ``version``
-  to the current value and run ``validate(full=True)``; convert the body only if that fails);
+  to the current value and run ``validate(full=True)``; convert the body only if that fails) and names no literal
+  version to set (:data:`LITERAL_VERSION_TO_SET`);
 - headings inside a fenced code block are text, not structure.
 
 The loader is standard-library only and lives in the models layer, because the frontmatter validator needs
@@ -31,13 +32,16 @@ from __future__ import annotations
 
 import re
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib import resources
 from importlib.resources.abc import Traversable
+from types import MappingProxyType
 
 __all__ = [
     "CONVERSION_FIRST_STEP",
     "ENTRY_SECTIONS",
+    "LITERAL_VERSION_TO_SET",
     "SCHEMA_VERSION_PATTERN",
     "SchemaHistory",
     "SchemaHistoryEntry",
@@ -64,6 +68,11 @@ CONVERSION_FIRST_STEP = (
     "only if it is not."
 )
 
+#: A ``### Conversion`` step that names a literal version to set (``the value to set is `1.1.0```, ``set the
+#: version to `2.0.0```). Forbidden (feat-326 Phase 190, D3): the value to set is always the version of the newest
+#: entry of the history, so an entry stays right when a newer one is added above it.
+LITERAL_VERSION_TO_SET = re.compile(r"(?i)\b(?:value to set is|set\b[^.;\n]*?\bto)\s+`?\d+\.\d+\.\d+")
+
 #: The subdirectory of a domain package that holds its packaged data.
 _DATA_DIR = "data"
 
@@ -80,11 +89,12 @@ class SchemaHistoryEntry:
     version:
         The schema version the entry describes, e.g. ``"1.1.0"``.
     sections:
-        The text of each sub-heading of :data:`ENTRY_SECTIONS` (stripped), keyed by the sub-heading.
+        The text of each sub-heading of :data:`ENTRY_SECTIONS` (stripped), keyed by the sub-heading. A read-only
+        mapping: the parsed history is cached and shared process-wide (feat-326 Phase 190, S2).
     """
 
     version: str
-    sections: dict[str, str]
+    sections: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -207,7 +217,13 @@ def parse_schema_history(text: str, source: str = "schema history") -> SchemaHis
                 f"{source}: entry {version!r}, '### Conversion' must start with the set-version-and-validate "
                 f"step: {CONVERSION_FIRST_STEP!r}"
             )
-        entries.append(SchemaHistoryEntry(version=version, sections=texts))
+        literal = LITERAL_VERSION_TO_SET.search(texts["Conversion"])
+        if literal is not None:
+            raise ValueError(
+                f"{source}: entry {version!r}, '### Conversion' names a literal version to set ({literal.group(0)!r}); "
+                "name 'the version of the newest entry of this history' instead"
+            )
+        entries.append(SchemaHistoryEntry(version=version, sections=MappingProxyType(texts)))
 
     for number, line, fenced in lines[1:]:
         heading = None if fenced else _HEADING.match(line)

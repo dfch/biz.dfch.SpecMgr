@@ -86,6 +86,9 @@ _VARIANT = "de"
 #: The expected ``version`` of the ``sysrs`` documents of the ACC-003 and missing-frontmatter tests.
 _SYSRS_EXPECTED = SysrsFrontmatter.SCHEMA_VERSION
 
+#: The margin the missing-frontmatter text keeps to the 300-character cap of ``parse_sysrs`` (Phase 190, I1).
+_NO_FRONTMATTER_MARGIN = 3
+
 #: The text a history-signature value message carries up to (and including) ``Found ``.
 _HISTORY_PREFIX = (
     "not a version in the schema history: expected {expected!r}, specmgr://schema-history/{doc_type}; "
@@ -394,6 +397,26 @@ class TestVersionMessageUnderTheCap(_TempRootsTestCase):
                     for message in self._capped_messages(f"version: '{found}'\n", pad):
                         self.assertIn(version_newer_message(_SYSRS_EXPECTED, found), message)
 
+    def test_newer_signature_leads_a_combined_frontmatter_error(self) -> None:
+        """feat-326 Phase 190 (G1): a hand-raised ``version`` plus a bad ``status`` (a field declared before
+        ``version`` until G1) still shows the complete newer signature within the cap: ``version`` is validated, and
+        reported, first."""
+        for pad in (False, True):
+            for found in ("1.4.0", "2.0.0"):
+                with self.subTest(found=found, pad=pad):
+                    text = self._text(f"version: '{found}'\n", pad)
+                    text, count = re.subn(r"^status: .*$", "status: bogus", text, count=1, flags=re.M)
+                    self.assertEqual(count, 1)
+                    validated = validate(type="sysrs", content=text, full=True)
+                    self.assertFalse(validated.valid)
+                    message = validated.errors[0].message
+                    self.assertIn("2 validation errors", message)
+                    self.assertLessEqual(len(message), 300 + len("... (truncated)"))
+                    self.assertIn(version_newer_message(_SYSRS_EXPECTED, found), message)
+                    self.assertIn(VERSION_NEWER_SIGNATURE, message)
+                    status_at = message.find("field 'status'")  # -1 when the cap cut it off
+                    self.assertTrue(status_at == -1 or message.index("field 'version'") < status_at, message)
+
     def test_worst_case_wrapping_is_measured(self) -> None:
         """The wrapping in front of the validator text is at most 144 characters (``parse_sysrs``, three-digit
         line), so a 150-character text ends at 294 (DEC e8e4dfc1 budget)."""
@@ -492,6 +515,9 @@ class TestMissingVersionAndFrontmatter(_TempRootsTestCase):
         parsed = parse_sysrs(str(path))
         self.assertIsInstance(parsed, ValidateResult)
         self.assertIn(f"sysrs frontmatter block, field 'version': Value error, {expected}", parsed.errors[0].message)
+        # Phase 190 (I1): the text ends three characters before the 300-character cap, not at it
+        end = parsed.errors[0].message.index(expected) + len(expected)
+        self.assertLessEqual(end, 300 - _NO_FRONTMATTER_MARGIN, parsed.errors[0].message)
 
         got = get_sysrs(created.id)
         self.assertIsInstance(got, ParseFailureResult)

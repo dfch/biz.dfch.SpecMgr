@@ -31,11 +31,9 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
 - The new reference tags `SOP`, `TSK` and `SET` also match path-like tokens
   such as `tsk-<uuid>` or `sop-<uuid>` (the scanner is case-insensitive and
   accepts a dash), as `dec-<uuid>` already does; a token that points at a
-  deleted document shows as an unresolved reference. In this repository
-  the full reference graph gains 17 edges and 3 `UNRESOLVED` nodes: the id
-  of an archived SOP named in prose (for example in the feat-46 README)
-  and two `tsk-<uuid>` path tokens in TSK
-  1b36c754-2a57-431f-b0c5-98bcfa2dc535.
+  deleted document shows as an unresolved reference. Check the reference
+  graph of your documents after the upgrade for new edges and new
+  `UNRESOLVED` nodes.
 
 ### Added
 
@@ -102,8 +100,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     `validate` pass.
   - `specmgr lint` reports a document with the newer signature as failed
     (exit 1) with the line `upgrade SpecMgr: written with a newer schema
-    version; do not repair it with this SpecMgr` in place of the `/repair`
-    pointer, and `adopt_svg` with an `id` whose stored block fails with the
+    version; /repair only if the version was raised by hand` before the
+    `/repair` pointer, and `adopt_svg` with an `id` whose stored block fails with the
     newer signature writes nothing and returns `ValidateResult(valid=False)`
     with the signature message (both detected structurally, through
     `SchemaVersionNewerError`).
@@ -241,7 +239,7 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2). Each of the 15 document types
   declares its current `SCHEMA_VERSION` explicitly (`uc` `2.1.0`, `qa`
   `2.0.0`, `sysrs`/`tsk`/`txt`/`svg`/`feat` `1.0.0`, every other type
-  `1.1.0`, see the feat-326 entry below) and names its packaged schema
+  `1.1.0`, see the feat-326 entry above) and names its packaged schema
   history (`<domain>/data/<d>_schema_history.md`, served as
   `specmgr://schema-history/<type>`). A schema version is `MAJOR.MINOR.0`
   (no patch level); the versions accepted on read are exactly the entries

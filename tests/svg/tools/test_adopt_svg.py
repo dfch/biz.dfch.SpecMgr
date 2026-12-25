@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import importlib
+import itertools
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -227,26 +228,32 @@ class TestAdoptSvgAgain(TempDocsTestCase):
         return result
 
     def test_a_stored_block_with_a_newer_version_is_refused_and_left_unchanged(self) -> None:
-        """feat-326 ACC-012: a block written with a newer schema version may come from a newer SpecMgr."""
-        for language in ("en", "de"):
-            for version in ("1.4.0", "2.0.0"):
-                with self.subTest(language=language, version=version):
-                    created = self.create()
-                    if language != "en":
-                        variant = create_svg(PLAIN_BODY, id=created.id, language=language)
-                        assert isinstance(variant, SvgFrontmatter), variant
-                    [stored] = [path for path in self.stored_files(language) if created.id in path.name]
-                    before = self._set_stored_version(stored, version)
+        """feat-326 ACC-012: a block written with a newer schema version may come from a newer SpecMgr.
 
-                    result = adopt_svg(str(self.source_file(_REGENERATED_BODY)), id=created.id, language=language)
+        ``warm`` (Phase 190, G4): the failure is already in the read cache (a ``get_svg`` before ``adopt_svg``), whose
+        reconstructed failure has no exception chain; the newer case is still recognised."""
+        for language, version, warm in itertools.product(("en", "de"), ("1.4.0", "2.0.0"), (False, True)):
+            with self.subTest(language=language, version=version, warm=warm):
+                created = self.create()
+                if language != "en":
+                    variant = create_svg(PLAIN_BODY, id=created.id, language=language)
+                    assert isinstance(variant, SvgFrontmatter), variant
+                [stored] = [path for path in self.stored_files(language) if created.id in path.name]
+                before = self._set_stored_version(stored, version)
+                if warm:
+                    cached = get_svg(created.id, language=language)
+                    assert isinstance(cached, ParseFailureResult), cached
+                    self.assertIn("written with a newer schema version", cached.error)
 
-                    assert isinstance(result, ValidateResult), result
-                    self.assertFalse(result.valid)
-                    self.assertIn("written with a newer schema version", result.errors[0].message)
-                    self.assertIn(f"Found '{version}'", result.errors[0].message)
-                    self.assertLessEqual(len(result.errors[0].message), 320)
-                    self.assertEqual(stored.read_bytes(), before)
-                    stored.unlink()
+                result = adopt_svg(str(self.source_file(_REGENERATED_BODY)), id=created.id, language=language)
+
+                assert isinstance(result, ValidateResult), result
+                self.assertFalse(result.valid)
+                self.assertIn("written with a newer schema version", result.errors[0].message)
+                self.assertIn(f"Found '{version}'", result.errors[0].message)
+                self.assertLessEqual(len(result.errors[0].message), 320)
+                self.assertEqual(stored.read_bytes(), before)
+                stored.unlink()
 
     def test_a_stored_block_with_an_unlisted_version_still_gets_a_fresh_block(self) -> None:
         """feat-326: only the newer case is refused; a history-signature block is imported again as before."""

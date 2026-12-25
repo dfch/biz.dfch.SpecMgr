@@ -45,9 +45,10 @@ unchanged from :class:`MarkdownFrontmatter`.
   Raises
   ------
   RuntimeError
+      The packaged schema history cannot be loaded (missing, unreadable or breaking the format), or
       :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
-      history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
-      validation error of a document).
+      history). Both are programming or packaging errors, deliberately not a ``ValueError``, so pydantic does
+      not turn them into a validation error of the document's ``version`` field (feat-326 Phase 190, S1).
 
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 
@@ -206,9 +207,10 @@ unchanged from :class:`MarkdownFrontmatter`.
   Raises
   ------
   RuntimeError
+      The packaged schema history cannot be loaded (missing, unreadable or breaking the format), or
       :attr:`SCHEMA_VERSION` is not the newest history entry of its major (the constant drifted from the
-      history; a programming error, deliberately not a ``ValueError``, so pydantic does not turn it into a
-      validation error of a document).
+      history). Both are programming or packaging errors, deliberately not a ``ValueError``, so pydantic does
+      not turn them into a validation error of the document's ``version`` field (feat-326 Phase 190, S1).
 
 - `construct(_fields_set: 'set[str] | None' = None, **values: 'Any') -> 'Self'`
 

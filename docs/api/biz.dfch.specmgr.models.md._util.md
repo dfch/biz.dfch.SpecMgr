@@ -123,5 +123,6 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2.
 Return the validator text for a document read with a missing or empty frontmatter (history case).
 
 A ``version:`` line alone, without the ``---`` delimiters, is not a frontmatter block, so the text tells
-the reader to add the whole block. Frozen by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2.
+the reader to add the whole block. Frozen by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (shortened by three
+characters in feat-326 Phase 190, I1, for a margin under the 300-character cap).
 

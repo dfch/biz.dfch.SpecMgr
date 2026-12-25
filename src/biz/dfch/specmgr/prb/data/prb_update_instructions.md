@@ -109,7 +109,7 @@ of sub-step 3):
    with the `question` tool before you remove a section, and never delete
    a reference section only to make `validate` pass.
    The capped message can cut off later frontmatter errors (the `version`
-   error and its expected value included): for a `version` error or a
+   error comes first and can hide them): for a `version` error or a
    body error, fix the first reported error, call `validate` again, and
    repeat until it passes or the stop rule below applies; never guess an
    expected value from a cut-off message. If `validate` then names the

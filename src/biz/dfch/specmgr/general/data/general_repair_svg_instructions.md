@@ -34,8 +34,9 @@ resource). Decide from the `error` of step 1 which part is broken:
   in the block or the body. In step 4 `content` is the complete raw text of
   the file, with `type="svg"` and `full=True`; if `validate` then names
   another block defect, follow the next case. The capped `validate` message
-  can cut off a later error and its expected value: fix the first reported
-  error, call `validate` again, and repeat until it passes; never guess an
+  can cut off a later error (the `version` error comes first and can hide
+  it): fix the first reported error, call `validate` again, and repeat
+  until it passes; never guess an
   expected value from a cut-off message.
 - **A missing or invalid block** -- every other `error` that says the file
   has no specmgr block, or names the specmgr block, its frontmatter or a

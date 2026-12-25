@@ -239,8 +239,9 @@ back to ``/repair {type}`` when no id can be derived. A document written
 with a newer schema version (feat-326 REQ-014, recognised structurally by
 the ``SchemaVersionNewerError`` its version validator raises, never by
 text) stays a failed document (exit 1), followed by an ``upgrade
-SpecMgr`` line in place of the pointer: a repair with this SpecMgr could
-downgrade it. One summary per
+SpecMgr`` line and then its repair pointer (feat-326 Phase 190, I3): a
+repair with this SpecMgr could downgrade it, so ``/repair`` is only for a
+version raised by hand. One summary per
 invocation: ``summary: linted=N failed=N skipped=N layout=N``, where
 ``linted`` is the number of documents the gate took on (parse
 attempted), ``failed`` the subset that failed to parse, ``skipped`` the
@@ -494,7 +495,7 @@ class _Failure:
         newer:
             The document was written with a newer schema version
             (feat-326 REQ-014): its failure carries the ``upgrade
-            SpecMgr`` line in place of the ``/repair`` pointer. Detected
+            SpecMgr`` line, followed by the ``/repair`` pointer. Detected
             structurally (:func:`_is_newer`), never by matching text.
     """
 
@@ -1737,10 +1738,10 @@ def _derive_id(doc_type: str, path: Path, reg: _RegistryBacked) -> str | None:
     return result
 
 
-#: The line printed in place of the ``/repair`` pointer for a document written with a newer schema version
-#: (feat-326 REQ-014): a repair with this SpecMgr could downgrade it; the error line above it says what to do
-#: when the version was raised by hand.
-_UPGRADE_LINE = "  upgrade SpecMgr: written with a newer schema version; do not repair it with this SpecMgr"
+#: The line printed before the ``/repair`` pointer for a document written with a newer schema version
+#: (feat-326 REQ-014, Phase 190 I3): a repair with this SpecMgr could downgrade it, so the pointer is for a
+#: version raised by hand only (the ``repair`` prompt asks the user first).
+_UPGRADE_LINE = "  upgrade SpecMgr: written with a newer schema version; /repair only if the version was raised by hand"
 
 
 def _is_newer(error: Exception) -> bool:
@@ -1884,7 +1885,7 @@ def lint(
     registered type (``--all``). Reports every layout violation (the
     defect plus the correct path, then the ``mkdir -p`` + ``git mv``
     instruction -- feat-245 Phase 120; Phase 210; Phase 220) and every failing
-    ``(path, error)`` pair with its repair pointer (an ``upgrade SpecMgr``
+    ``(path, error)`` pair with its repair pointer (after an ``upgrade SpecMgr``
     line for a document written with a newer schema version, feat-326) and
     one summary: ``summary: linted=N failed=N skipped=N layout=N``.
 
@@ -2105,7 +2106,9 @@ def lint(
             typer.echo(line)
     for failure in failures:
         typer.echo(f"✗ {failure.path} ({failure.doc_type}): {failure.error}")
-        typer.echo(_UPGRADE_LINE if failure.newer else _repair_pointer(failure, reg))
+        if failure.newer:
+            typer.echo(_UPGRADE_LINE)
+        typer.echo(_repair_pointer(failure, reg))
     linted = len(items) + len(pre_failures)
     typer.echo(f"summary: linted={linted} failed={len(failures)} skipped={skipped} layout={len(layout_violations)}")
     if layout_violations:

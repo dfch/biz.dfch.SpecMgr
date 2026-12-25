@@ -259,6 +259,26 @@ class TestCappedValidateLoop(unittest.TestCase):
         text = _flat(read_packaged_text("general", "repair_instructions", "md"))
         self._assert_loop(text[text.index("## 4. Loop the generic `validate` tool") : text.index("## 5. ")])
 
+    def test_version_error_comes_first_wording(self) -> None:
+        """feat-326 Phase 190 (G1): ``version`` is validated first, so no text says a later error hides it."""
+        texts = {
+            "repair_instructions": read_packaged_text("general", "repair_instructions", "md"),
+            "repair_svg_instructions": read_packaged_text("general", "repair_svg_instructions", "md"),
+            "update_req": _prompt("req", "update_req", "update_req"),
+            "update_prb": _prompt("prb", "update_prb", "update_prb"),
+            "svg_rules": read_packaged_text("svg", "rules", "md"),
+            "repair skill": _repo_text(".opencode/skill/repair/SKILL.md"),
+            "doc-repairer": _repo_text(".opencode/agent/doc-repairer.md"),
+            "repair command": _repo_text(".opencode/command/repair.md"),
+            "specmgr-svg": _repo_text(".opencode/skill/specmgr-svg/SKILL.md"),
+        }
+        for name, raw in texts.items():
+            with self.subTest(text=name):
+                text = _flat(raw)
+                self.assertIn("the `version` error comes first", text)
+                self.assertNotIn("its expected value included", text)
+                self.assertNotIn("comes before the `version` error", text)
+
     def test_host_files(self) -> None:
         for relative in (
             ".opencode/skill/repair/SKILL.md",
@@ -282,7 +302,7 @@ class TestCappedValidateLoop(unittest.TestCase):
         for name, text in texts.items():
             with self.subTest(text=name):
                 self._assert_loop(text)
-                self.assertIn("an `id` error comes before the `version` error", text)
+                self.assertIn("the `version` error comes first and can hide them", text)
 
 
 class TestRepairStepInUpdatePrompts(unittest.TestCase):
@@ -600,7 +620,7 @@ class TestAgentsMdSites(unittest.TestCase):
             "checked on read against the versions the `feat` schema history lists, `specmgr://schema-history/feat`",
             "`specmgr://schema-history/{type}` — the resource template serving each whole-body type's packaged "
             "schema history",
-            "with an `upgrade SpecMgr` line in place of the pointer",
+            "with an `upgrade SpecMgr` line before the pointer (`/repair` only for a version raised by hand)",
         ):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(phrase, self.text)

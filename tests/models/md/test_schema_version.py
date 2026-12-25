@@ -28,14 +28,20 @@ from __future__ import annotations
 
 import ast
 import importlib
+import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 from typing import ClassVar, Literal
+from unittest import mock
 
 from pydantic import Field, ValidationError
 
 from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
+from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from biz.dfch.specmgr.general.tools.validate import validate
 from biz.dfch.specmgr.models.md import MarkdownFrontmatter, checked_schema_version
+from biz.dfch.specmgr.models.md import schema_history as schema_history_module
 from biz.dfch.specmgr.models.md._util import (
     VERSION_HISTORY_SIGNATURE,
     VERSION_NEWER_SIGNATURE,
@@ -44,6 +50,7 @@ from biz.dfch.specmgr.models.md._util import (
     version_newer_message,
     version_no_frontmatter_message,
 )
+from biz.dfch.specmgr.models.md.schema_history import reset_schema_history_cache
 
 from ._schema_history_fixtures import injected_history
 
@@ -292,6 +299,49 @@ class TestTwoMinorHistory(unittest.TestCase):
             _DriftedFrontmatter.model_json_schema()
 
 
+class _MissingHistoryFrontmatter(MarkdownFrontmatter):
+    """A test-only frontmatter whose packaged schema history file does not exist (Phase 190, S1)."""
+
+    type: Literal["tst"] = "tst"  # type: ignore[assignment]
+    SCHEMA_HISTORY_FILE: ClassVar[tuple[str, str] | None] = ("biz.dfch.specmgr.req", "nope_schema_history.md")
+
+
+class TestBrokenPackagedHistory(unittest.TestCase):
+    """feat-326 Phase 190 (S1): a missing or broken packaged history is a packaging error (``RuntimeError``), never
+    reported as an error of the document's ``version`` field."""
+
+    def setUp(self) -> None:
+        reset_schema_history_cache()
+        self.addCleanup(reset_schema_history_cache)
+
+    def _assert_runtime_error(self, validate_call: Callable[[], object]) -> None:
+        with self.assertRaises(RuntimeError) as caught:
+            validate_call()
+        self.assertNotIsInstance(caught.exception, ValidationError)
+        self.assertIn("the packaged schema history cannot be loaded", str(caught.exception))
+        self.assertIn("not an error of the document", str(caught.exception))
+        self.assertNotIn(VERSION_HISTORY_SIGNATURE, str(caught.exception))
+
+    def test_a_missing_history_file(self) -> None:
+        self._assert_runtime_error(
+            lambda: _MissingHistoryFrontmatter.model_validate({"type": "tst", "version": "1.0.0"}, context=_READ)
+        )
+        self._assert_runtime_error(_MissingHistoryFrontmatter.model_json_schema)
+
+    def test_a_broken_packaged_history_of_a_real_type(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            broken = Path(tmp) / "req_schema_history.md"
+            broken.write_text("no H1, no entry\n", encoding="utf-8")
+            with mock.patch.object(schema_history_module, "schema_history_path", return_value=broken):
+                cls = _frontmatter_cls("req")
+                self._assert_runtime_error(lambda: cls.model_validate({"version": cls.SCHEMA_VERSION}, context=_READ))
+                example = read_packaged_text("req", "example")
+                # the generic `validate` reports document errors as `valid: false`; this one is not one of them
+                self._assert_runtime_error(lambda: validate(type="req", content=example, full=True))
+        # a failed load is never cached: with the packaged file back, the same text is valid
+        self.assertTrue(validate(type="req", content=read_packaged_text("req", "example"), full=True).valid)
+
+
 class TestFrozenTexts(unittest.TestCase):
     """The texts frozen by DEC e8e4dfc1 and the REQ-013 budget of 150 characters (signature, fix, short value)."""
 
@@ -313,8 +363,8 @@ class TestFrozenTexts(unittest.TestCase):
         )
         self.assertEqual(
             version_no_frontmatter_message("1.0.0", "sysrs"),
-            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/sysrs; add a '---' "
-            "block with version on top, validate, convert if invalid. Found no frontmatter",
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/sysrs; add a top '---' "
+            "block with version, validate, convert if invalid. Found no frontmatter",
         )
 
     def test_budget_of_a_short_value(self) -> None:

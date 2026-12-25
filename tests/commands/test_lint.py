@@ -114,6 +114,7 @@ from typer.testing import CliRunner
 from biz.dfch.specmgr.cli import app
 from biz.dfch.specmgr.feat.tools._cache import read_feat_dirty
 from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
+from biz.dfch.specmgr.general.models import ParseFailureResult
 from biz.dfch.specmgr.general.models.heading_table import load_heading_table
 from biz.dfch.specmgr.general.tools._doc_cache import DocCache
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
@@ -126,6 +127,8 @@ from biz.dfch.specmgr.general.tools._domains import (
 )
 from biz.dfch.specmgr.general.tools._language_guard import LANGUAGE_AWARE_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
+from biz.dfch.specmgr.req.tools._cache import reset_req_cache
+from biz.dfch.specmgr.req.tools.get_req import get_req
 from tests import conftest
 from tests._shell_lines import logical_line_spans, logical_lines
 
@@ -704,11 +707,13 @@ class TestLintWholeBodyFailure(_LintTestBase):
 
 class TestLintNewerSchemaVersion(_LintTestBase):
     """feat-326 ACC-012 (REQ-014): a document written with a newer schema version stays a failed document (exit 1),
-    and its ``/repair`` pointer is replaced by the ``upgrade SpecMgr`` line -- detected structurally (the
+    and its ``/repair`` pointer follows the ``upgrade SpecMgr`` line (Phase 190, I3) -- detected structurally (the
     ``SchemaVersionNewerError`` of the version validator), so a version from the schema history (or a body error)
     keeps the ``/repair`` pointer."""
 
-    _UPGRADE = "\n  upgrade SpecMgr: written with a newer schema version; do not repair it with this SpecMgr\n"
+    _UPGRADE = (
+        "\n  upgrade SpecMgr: written with a newer schema version; /repair only if the version was raised by hand\n"
+    )
 
     def _versioned(self, doc_type: str, version: str) -> tuple[str, str]:
         text = _healthy_whole_body_text(doc_type)
@@ -729,9 +734,34 @@ class TestLintNewerSchemaVersion(_LintTestBase):
 
                 self.assertEqual(result.exit_code, 1, result.output)
                 self.assertIn("written with a newer schema version", result.stdout)
-                self.assertIn(self._UPGRADE, result.stdout)
-                self.assertNotIn("repair via:", result.stdout)
+                self._assert_upgrade_then_pointer(result.stdout, doc_type, doc_id)
                 self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
+
+    def _assert_upgrade_then_pointer(self, stdout: str, doc_type: str, doc_id: str) -> None:
+        """The ``upgrade SpecMgr`` line, directly followed by the ``/repair`` pointer (Phase 190, I3)."""
+        # an id that is no canonical UUID (the packaged ``uc`` example's) gives the id-less pointer
+        pointer = f"/repair {doc_type} {doc_id}" if re.fullmatch(r"[0-9a-f-]{36}", doc_id) else f"/repair {doc_type}"
+        self.assertIn(f"{self._UPGRADE}  repair via: {pointer}\n", stdout)
+        self.assertEqual(stdout.count("upgrade SpecMgr:"), 1, stdout)
+
+    def test_warm_caches_keep_the_upgrade_line(self):
+        """Phase 190 (G4): the newer case is still recognised with every cache warm -- the document's failure
+        already in its domain's read cache (``get_req`` first), and a first lint run in the same process."""
+        text, doc_id = self._versioned("req", "1.4.0")
+        path = self._write(f"docs/req/en/{doc_id[:2]}/{doc_id}-newer.md", text)
+        reset_req_cache()
+        self.addCleanup(reset_req_cache)
+        with mock.patch.dict("os.environ", {DOCS_DIR_ENV_VAR: str(self.tmp / "docs")}):
+            cached = get_req(doc_id)
+            self.assertIsInstance(cached, ParseFailureResult)
+            self.assertIsInstance(get_req(doc_id), ParseFailureResult)  # served from the cache
+            for run in ("first", "warm"):
+                with self.subTest(run=run):
+                    result = self._invoke(str(path))
+
+                    self.assertEqual(result.exit_code, 1, result.output)
+                    self._assert_upgrade_then_pointer(result.stdout, "req", doc_id)
+                    self.assertIn("summary: linted=1 failed=1 skipped=0 layout=0", result.stdout)
 
     def test_history_signature_keeps_the_repair_pointer(self):
         text, doc_id = self._versioned("req", "1.0.1")
@@ -752,7 +782,7 @@ class TestLintNewerSchemaVersion(_LintTestBase):
         result = self._invoke(str(newer_path), str(broken_path))
 
         self.assertEqual(result.exit_code, 1, result.output)
-        self.assertIn(self._UPGRADE, result.stdout)
+        self._assert_upgrade_then_pointer(result.stdout, "req", newer_id)
         self.assertIn("\n  repair via: /repair req\n", result.stdout)
         self.assertIn("summary: linted=2 failed=2 skipped=0 layout=0", result.stdout)
 

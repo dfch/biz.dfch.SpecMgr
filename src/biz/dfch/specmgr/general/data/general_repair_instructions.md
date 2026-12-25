@@ -121,8 +121,8 @@ While it returns `valid: false`, read the enriched `errors[].message`
 (field path, 1-based line, cause/fix hint), apply the smallest fix under
 step 3's rules, and call `validate` again. Repeat until it returns
 `valid: true`. The `validate` message is capped: when it reports several
-frontmatter errors, it can cut off the later ones (the `version` error and
-its expected value included), so fix the first reported error, call
+frontmatter errors, it can cut off the later ones (the `version` error
+comes first and can hide them), so fix the first reported error, call
 `validate` again, and repeat until it passes; never guess an expected
 value from a cut-off message.
 

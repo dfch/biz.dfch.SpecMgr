@@ -193,8 +193,8 @@ class TestParseTxt(unittest.TestCase):
             parse_txt(text)
 
         self.assertIn(
-            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/txt; add a '---' block "
-            "with version on top, validate, convert if invalid. Found no frontmatter",
+            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/txt; add a top '---' block "
+            "with version, validate, convert if invalid. Found no frontmatter",
             str(caught.exception),
         )
 

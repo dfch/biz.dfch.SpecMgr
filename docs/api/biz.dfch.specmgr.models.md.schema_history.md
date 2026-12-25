@@ -16,7 +16,8 @@ in the format test):
   version matching :data:`SCHEMA_VERSION_PATTERN` (``<major>.<minor>.0``, no patch level);
 - each entry holds exactly the sub-headings :data:`ENTRY_SECTIONS`, in that order, each with non-empty text;
 - the ``### Conversion`` text of every entry starts with :data:`CONVERSION_FIRST_STEP` (set only ``version``
-  to the current value and run ``validate(full=True)``; convert the body only if that fails);
+  to the current value and run ``validate(full=True)``; convert the body only if that fails) and names no literal
+  version to set (:data:`LITERAL_VERSION_TO_SET`);
 - headings inside a fenced code block are text, not structure.
 
 The loader is standard-library only and lives in the models layer, because the frontmatter validator needs
@@ -53,7 +54,8 @@ Attributes
 version:
     The schema version the entry describes, e.g. ``"1.1.0"``.
 sections:
-    The text of each sub-heading of :data:`ENTRY_SECTIONS` (stripped), keyed by the sub-heading.
+    The text of each sub-heading of :data:`ENTRY_SECTIONS` (stripped), keyed by the sub-heading. A read-only
+    mapping: the parsed history is cached and shared process-wide (feat-326 Phase 190, S2).
 
 
 ## Functions

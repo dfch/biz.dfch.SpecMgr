@@ -44,7 +44,11 @@ from biz.dfch.specmgr.models.md import OtherArtifactsBase, RelatedArtifactsBase
 from biz.dfch.specmgr.models.md._reference_tags import (
     reference_tag_list,
 )
-from biz.dfch.specmgr.models.md.common_sections import OTHER_ARTIFACTS_ITEM_PREFIX_CHARS
+from biz.dfch.specmgr.models.md.common_sections import (
+    OTHER_ARTIFACTS_ITEM_PREFIX_CHARS,
+    OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS,
+    _other_artifacts_item_label,
+)
 from biz.dfch.specmgr.req.models.v1 import parse_req
 from biz.dfch.specmgr.sop.models.v1 import parse_sop
 
@@ -145,10 +149,13 @@ def _with_other_artifacts(doc_type: str, text: str, items: str) -> str:
 
 
 def _item_label(position: int, text: str) -> str:
-    """The REQ-006 item label: the 1-based position and the first 40 characters."""
+    """The REQ-006 item label: the 1-based position and the first 40 characters, quoted; the quoted text cut to
+    42 characters, since escaping can make it up to four times longer (Phase 190, G2)."""
     prefix = text[:OTHER_ARTIFACTS_ITEM_PREFIX_CHARS]
-    ellipsis = "..." if len(text) > OTHER_ARTIFACTS_ITEM_PREFIX_CHARS else ""
-    result = f"item {position} {prefix!r}{ellipsis}"
+    quoted = repr(prefix)
+    cut = len(text) > OTHER_ARTIFACTS_ITEM_PREFIX_CHARS or len(quoted) > OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS
+    ellipsis = "..." if cut else ""
+    result = f"item {position} {quoted[:OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS]}{ellipsis}"
     return result
 
 
@@ -158,12 +165,20 @@ def _format_error(position: int, text: str) -> str:
     return result
 
 
-def _worst_items() -> tuple[str, str]:
-    """``(items, expected validator text)`` of the REQ-006 worst case: a malformed 200-character item at 100."""
+#: The malformed item texts of the worst cases: a 200-character title, and (Phase 190, G2) a prefix whose quoted
+#: form escapes every character -- backslashes (two characters each) and control characters (four each).
+_WORST_BAD_TEXTS = {
+    "long title": f"REQ {_UUID_A} {_WORST_TITLE}",
+    "backslashes": "REQ " + "\\" * 120 + _WORST_TITLE,
+    "control characters": "REQ " + "\x01\x1b\x7f" * 40 + _WORST_TITLE,
+}
+
+
+def _worst_items(bad_text: str = _WORST_BAD_TEXTS["long title"]) -> tuple[str, str]:
+    """``(items, expected validator text)`` of the REQ-006 worst case: the malformed ``bad_text`` item at 100."""
     valid = "".join(
         f"- TXT 00000000-0000-4000-8000-{index:012d}: Item {index}\n" for index in range(_WORST_POSITION - 1)
     )
-    bad_text = f"REQ {_UUID_A} {_WORST_TITLE}"
     result = (valid + f"- {bad_text}\n", _format_error(_WORST_POSITION, bad_text))
     return result
 
@@ -335,6 +350,22 @@ class TestOtherArtifactsRejects(unittest.TestCase):
         self.assertEqual(_item_label(1, "UC x"), "item 1 'UC x'")
         self.assertTrue(_item_label(2, "A" * 41).endswith("'" + "A" * 40 + "'..."))
 
+    def test_the_quoted_prefix_is_capped_however_it_escapes(self) -> None:
+        """Phase 190 (G2): escaping never makes the quoted prefix longer than 42 characters plus the ellipsis."""
+        for name, text in {
+            "backslashes": "\\" * 60,
+            "control characters": "\x01" * 60,
+            "short escaped": "\\" * 30,
+            "plain": "A" * 40,
+        }.items():
+            with self.subTest(name=name):
+                label = _other_artifacts_item_label(100, text)
+                self.assertEqual(label, _item_label(100, text))
+                quoted = label.removeprefix("item 100 ").removesuffix("...")
+                self.assertLessEqual(len(quoted), OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS)
+                self.assertEqual(label.endswith("..."), len(repr(text[:40])) > 42 or len(text) > 40)
+        self.assertEqual(_other_artifacts_item_label(1, "A" * 40), "item 1 '" + "A" * 40 + "'")
+
 
 class TestWorstCaseFitsTheCap(unittest.TestCase):
     """REQ-006: the worst-case error fits the 300-character cap on every capped channel."""
@@ -350,7 +381,11 @@ class TestWorstCaseFitsTheCap(unittest.TestCase):
         self.addCleanup(_reset_caches)
 
     def test_every_capped_channel(self) -> None:
-        items, expected = _worst_items()
+        for case, bad_text in _WORST_BAD_TEXTS.items():
+            with self.subTest(case=case):
+                self._every_capped_channel(*_worst_items(bad_text))
+
+    def _every_capped_channel(self, items: str, expected: str) -> None:
         for doc_type in _TYPES:
             with self.subTest(doc_type=doc_type):
                 example = _example(doc_type)
@@ -389,8 +424,12 @@ class TestWorstCaseFitsTheCap(unittest.TestCase):
                         _assert_fits(self, message, expected)
 
     def test_every_capped_channel_of_the_new_holders(self) -> None:
-        """The same worst case in the `## Related Artifacts` of `rsk`, `prb`, `uc` and `vcr` (REQ-008)."""
-        items, expected = _worst_items()
+        """The same worst cases in the `## Related Artifacts` of `rsk`, `prb`, `uc` and `vcr` (REQ-008)."""
+        for case, bad_text in _WORST_BAD_TEXTS.items():
+            with self.subTest(case=case):
+                self._every_capped_channel_of_the_new_holders(*_worst_items(bad_text))
+
+    def _every_capped_channel_of_the_new_holders(self, items: str, expected: str) -> None:
         for doc_type, following in _NEW_HOLDERS.items():
             with self.subTest(doc_type=doc_type):
                 example = _example(doc_type)
@@ -432,6 +471,10 @@ class TestWorstCaseFitsTheCap(unittest.TestCase):
 class TestExistingDocumentsParseUnchanged(unittest.TestCase):
     """REQ-007: every document of the four types in `docs/` parses unchanged; the packaged ones show the section."""
 
+    #: The repository documents written with `### Other Artifacts` after the feature (Phase 190, I4: the DEC of the
+    #: feature names the FEAT); every other document parses without it, as before.
+    _WITH_OTHER_ARTIFACTS = frozenset({"e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2"})
+
     def test_repository_documents(self) -> None:
         for doc_type in _TYPES:
             paths = sorted((_REPO_ROOT / "docs" / doc_type).rglob("*.md"))
@@ -440,6 +483,9 @@ class TestExistingDocumentsParseUnchanged(unittest.TestCase):
                 with self.subTest(path=str(path.relative_to(_REPO_ROOT))):
                     document = _PARSE[doc_type](path.read_text(encoding="utf-8"))
                     related = document.body.related_artifacts
+                    if document.frontmatter.id in self._WITH_OTHER_ARTIFACTS:
+                        self.assertIsNotNone(related.other_artifacts)
+                        continue
                     self.assertTrue(related is None or related.other_artifacts is None)
 
     def test_packaged_example_and_template(self) -> None:

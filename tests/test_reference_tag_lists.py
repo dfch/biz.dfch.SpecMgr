@@ -52,8 +52,16 @@ _TAG_GROUP = "|".join(sorted(_TAGS, key=len, reverse=True))
 #: An alternation of tags in a string: ``TAG|TAG|...``, bounded so a longer word is not a tag.
 _ALTERNATION = re.compile(rf"(?<![A-Za-z0-9_])(?:{_TAG_GROUP})(?:\|(?:{_TAG_GROUP}))+(?![A-Za-z0-9_])")
 
-#: A prose run of tags: tags separated by ``/``, ``,`` or ``|`` (backticks removed first).
-_PROSE_RUN = re.compile(rf"\b(?:{_TAG_GROUP})(?:\s*[/,|]\s*(?:{_TAG_GROUP}))+\b")
+#: The separators of a prose run: ``/``, ``,`` or ``|``; and ``and``/``or`` (optionally after a comma) as the final
+#: one (``..., SVG and FEAT``; Phase 190, G3).
+_PROSE_SEPARATOR = r"\s*[/,|]\s*"
+_PROSE_FINAL_SEPARATOR = r",?\s+(?:and|or)\s+"
+
+#: A prose run of tags (backticks removed first): tags separated by :data:`_PROSE_SEPARATOR`, the last one
+#: optionally by :data:`_PROSE_FINAL_SEPARATOR`.
+_PROSE_RUN = re.compile(
+    rf"\b(?:{_TAG_GROUP})(?:{_PROSE_SEPARATOR}(?:{_TAG_GROUP}))*(?:{_PROSE_FINAL_SEPARATOR}(?:{_TAG_GROUP}))?\b"
+)
 
 
 def _assigned_names(tree: ast.AST) -> dict[int, str]:
@@ -112,7 +120,7 @@ def prose_tag_runs(text: str) -> list[tuple[str, ...]]:
     flat = " ".join(text.replace("`", "").split())
     result: list[tuple[str, ...]] = []
     for match in _PROSE_RUN.finditer(flat):
-        run = tuple(re.split(r"\s*[/,|]\s*", match.group(0)))
+        run = tuple(re.split(rf"{_PROSE_FINAL_SEPARATOR}|{_PROSE_SEPARATOR}", match.group(0)))
         if ("FEAT" in run and len(run) >= 5) or len(run) >= 12:
             result.append(run)
     return result
@@ -189,6 +197,19 @@ class TestProseTagListsAreTheVocabulary(unittest.TestCase):
         )
         self.assertEqual(prose_tag_runs("``GOL``/``PRB``/``QA``/``UC``/``FEAT``"), [("GOL", "PRB", "QA", "UC", "FEAT")])
         self.assertEqual(prose_tag_runs("like REQ/UC/TSK/QA/PRB, and Like DEC/GOL, FEAT has"), [])
+        # Phase 190 (G3): ``and``/``or`` as the final separator, with or without a comma before it.
+        stale = ("GOL", "PRB", "QA", "UC", "REQ", "RSK", "DEC", "VCR", "SYSRS", "TXT", "SVG", "FEAT")
+        self.assertEqual(
+            prose_tag_runs(
+                "the tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG` and\n`FEAT`"
+            ),
+            [stale],
+        )
+        self.assertEqual(prose_tag_runs("GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG, or FEAT"), [stale])
+        self.assertEqual(
+            prose_tag_runs("``GOL``, ``PRB``, ``QA``, ``UC`` or ``FEAT``"), [("GOL", "PRB", "QA", "UC", "FEAT")]
+        )
+        self.assertEqual(prose_tag_runs("REQ, DEC and GOL or FEAT"), [])
 
 
 if __name__ == "__main__":

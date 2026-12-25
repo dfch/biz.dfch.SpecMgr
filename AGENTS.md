@@ -2279,8 +2279,9 @@ extras onto every consumer of the base library.
   repair pointer (whole-body domains `/repair {type} {id}`, the id derived
   from the path — the folder name for feat, the file-name UUID for the
   others — falling back to `/repair {type}`; a document written with a newer
-  schema version stays failed, exit 1, with an `upgrade SpecMgr` line in
-  place of the pointer, recognised structurally by the
+  schema version stays failed, exit 1, with an `upgrade SpecMgr` line
+  before the pointer (`/repair` only for a version raised by hand),
+  recognised structurally by the
   `SchemaVersionNewerError` of the version validator, feat-326), plus — for
   a misplaced docs-domain file (missing language dir, missing shard dir,
   non-hex shard, or deeper than one shard level) — a blocking layout

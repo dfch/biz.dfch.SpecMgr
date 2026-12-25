@@ -104,8 +104,8 @@ class TestParseUc(unittest.TestCase):
             parse_uc(text)
 
         self.assertIn(
-            "not a version in the schema history: expected '2.1.0', specmgr://schema-history/uc; add a '---' block "
-            "with version on top, validate, convert if invalid. Found no frontmatter",
+            "not a version in the schema history: expected '2.1.0', specmgr://schema-history/uc; add a top '---' block "
+            "with version, validate, convert if invalid. Found no frontmatter",
             str(caught.exception),
         )
 

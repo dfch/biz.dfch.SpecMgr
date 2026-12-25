@@ -2,10 +2,10 @@
 classification: null
 created: '2026-12-24T21:46:33.998+01:00'
 id: e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2
-status: draft
+status: accepted
 type: dec
-updated: '2026-12-24T21:46:39.724+01:00'
-version: 1.0.0
+updated: '2026-12-25T07:59:59.598+01:00'
+version: 1.1.0
 ---
 
 # Schema versions accepted from the schema history, frozen version error signatures, and every doc type a reference tag
@@ -37,9 +37,9 @@ The exact validator texts are frozen here. Routes match the signatures by substr
 - Newer signature `written with a newer schema version`, full text: `written with a newer schema version: upgrade SpecMgr, edit nothing; if raised by hand, ask the user, then set this line to '<expected>'. Found <found>`
 - History signature `not a version in the schema history`, for a value: `not a version in the schema history: expected '<expected>', specmgr://schema-history/<type>; set only this line, validate, convert if invalid. Found <found>`
 - History signature, for a missing key: `not a version in the schema history: expected '<expected>', specmgr://schema-history/<type>; add only this line, validate, convert if invalid. Found no version key`
-- History signature, for a missing or empty frontmatter: `not a version in the schema history: expected '<expected>', specmgr://schema-history/<type>; add a '---' block with version on top, validate, convert if invalid. Found no frontmatter`
+- History signature, for a missing or empty frontmatter: `not a version in the schema history: expected '<expected>', specmgr://schema-history/<type>; add a top '---' block with version, validate, convert if invalid. Found no frontmatter`
 
-For a short found value (`'1.1.0'`, `'1.0.1'`) and the longest type name (`sysrs`) the newer text is 145 characters and the history text for a value 150, within the budget of 150. The wrapping in front of the validator text is at most 144 characters (`parse_sysrs`, three-digit line number), so signature, fix and a short found value end at character 294 at the latest and survive the 300-character cap of `validate`/`parse_<d>`/`create_<d>` and the capped channels of `update`/`edit`; the missing-frontmatter text has no line number in its wrapping and ends at character 300. `get_<d>`/`list_<d>` carry the uncapped text.
+For a short found value (`'1.1.0'`, `'1.0.1'`) and the longest type name (`sysrs`) the newer text is 145 characters and the history text for a value 150, within the budget of 150. The wrapping in front of the validator text is at most 144 characters (`parse_sysrs`, three-digit line number), so signature, fix and a short found value end at character 294 at the latest and survive the 300-character cap of `validate`/`parse_<d>`/`create_<d>` and the capped channels of `update`/`edit`; the missing-frontmatter text has no line number in its wrapping and ends at character 297 (amended by the review fix of FEAT feat-326-related-artifacts Phase 190, see Updates). `get_<d>`/`list_<d>` carry the uncapped text.
 
 ### Consequences
 
@@ -83,6 +83,10 @@ GitHub issue #326 (https://github.com/dfch/biz.dfch.SpecMgr/issues/326), tracked
 - DEC 112b6498-078b-4a59-88b8-8ffb7a5041b3: Convert the 12 per-domain schema resources to `get_<d>_schema` tools (background: why the schema history stays a resource)
 - DEC bc5e18ad-6bbf-4265-bae4-3e34984a2d29: Generic base frontmatter model for markdown document types (background, amended by DEC c9bd618f)
 
+### Other Artifacts
+
+- FEAT feat-326-related-artifacts: Related Artifacts for more types, every type a reference tag, minor schema versions with a schema history
+
 ## More Information
 
 FEAT feat-173-req-iso29148-level-set carries a note that its REQ-007 is reversed by this DEC. The schema history format (an H1, then one `## <version>` entry per version, newest first, each with `### What Changed`, `### Sections Introduced`, `### Existing Documents` and `### Conversion`, every conversion starting with the step that sets only `version` to the current value and runs `validate(full=True)`) is defined in `models/md/schema_history.py` and FEAT feat-326-related-artifacts REQ-015.
@@ -90,6 +94,10 @@ FEAT feat-173-req-iso29148-level-set carries a note that its REQ-007 is reversed
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25T06:59:18.227Z - Accepted by the owner; missing-frontmatter text shortened
+
+The owner accepted this DEC after the post-implementation review of FEAT feat-326-related-artifacts (2026-12-25), and the status is now `accepted`. The review fix of Phase 190 (I1) amended the owner-accepted frozen text for a missing or empty frontmatter: `add a '---' block with version on top` became `add a top '---' block with version`, three characters shorter, so the text ends at character 297 on the capped channels instead of exactly at the 300-character cap. The signature `not a version in the schema history` and the found value `Found no frontmatter` are unchanged. `### Other Artifacts` now names the implementing FEAT.
 
 ### 2026-12-24T21:46:33.998+01:00 - Created
 
