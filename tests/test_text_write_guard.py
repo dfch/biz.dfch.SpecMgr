@@ -11,9 +11,10 @@ one ``<path>:<line>: <problem>; write text through
 biz.dfch.specmgr._textio.write_text_lf`` line per finding:
 
 * (a) any call of an attribute named ``write_text``;
-* (b) a call of ``open``, ``io.open``, ``codecs.open`` or ``os.fdopen`` whose
-  mode (the second positional argument or ``mode=``) is a text write mode or
-  is present but not a string literal; a call without a mode is a read;
+* (b) a call of ``open``, ``builtins.open``, ``io.open``, ``codecs.open`` or
+  ``os.fdopen`` whose mode (the second positional argument or ``mode=``) is a
+  text write mode or is present but not a string literal; a call without a
+  mode is a read;
 * (c) a call of any other ``.open(...)`` attribute with the same mode rule, the
   mode being the first positional argument or ``mode=`` (``Path.open``);
 * (d) a call of ``tempfile.NamedTemporaryFile``/``TemporaryFile``/
@@ -23,11 +24,29 @@ biz.dfch.specmgr._textio.write_text_lf`` line per finding:
   ``NamedTemporaryFile``/``TemporaryFile``, the second (after ``max_size``)
   for ``SpooledTemporaryFile``;
 * (e) ``print(...)`` with a ``file=`` keyword other than ``sys.stdout`` or
-  ``sys.stderr``.
+  ``sys.stderr``;
+* (f) any call of ``io.TextIOWrapper`` (or ``_io.TextIOWrapper``), whatever its
+  arguments: it is a newline-translation layer over a handle. A read-only use
+  is conceivable, but the guard cannot tell it from a write by its arguments,
+  so it fails closed.
+
+A string literal is a mode only when it is non-empty and every character is
+one of ``rwxabt+U`` (the characters ``open`` accepts). Any other literal (for
+example ``"data.txt"`` in ``zipfile``'s ``.open(name)``) is not a mode and is
+treated as no mode, under rules (b), (c) and (d) alike: a real text-write mode
+never holds another character, and a call that passes such a literal where
+``open``/``tempfile`` expect the mode raises ``ValueError`` before it writes.
+A mode that is present but not a string literal still fails closed.
 
 Names are resolved through the module's imports (``import io as x``,
-``from tempfile import NamedTemporaryFile as y``, ``from io import open``).
-``_textio.py`` is exempt by its path. ``write_bytes`` and binary modes pass.
+``from tempfile import NamedTemporaryFile as y``, ``from io import open``,
+``from builtins import open as o``). No module is exempt: ``_textio.py`` is
+scanned like any other and passes because it writes bytes.
+``write_bytes`` and binary modes pass.
+
+Known limit: ``logging.FileHandler`` (and its subclasses) opens a text-mode
+file, but it is not flagged; log files are not specmgr documents, and ``src/``
+creates none.
 
 The guard runs over ``src/`` without exceptions (ACC-003): every finding
 fails it.
@@ -42,7 +61,7 @@ from pathlib import Path
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _SRC_DIR = _REPO_ROOT / "src"
 
-#: The repo-relative path of the helper module, exempt from the guard.
+#: The repo-relative path of the helper module, scanned like every other module.
 _TEXTIO_PATH = "src/biz/dfch/specmgr/_textio.py"
 
 #: The fix that every finding names.
@@ -64,7 +83,10 @@ _FILE_KEYWORD = "file"
 _PRINT = "print"
 
 #: The callables of rule (b), resolved, with the index of their positional mode argument.
-_OPEN_FUNCTIONS: dict[str, int] = {"open": 1, "io.open": 1, "codecs.open": 1, "os.fdopen": 1}
+_OPEN_FUNCTIONS: dict[str, int] = {"open": 1, "builtins.open": 1, "io.open": 1, "codecs.open": 1, "os.fdopen": 1}
+
+#: The newline-translation layers of rule (f), resolved, flagged whatever their arguments.
+_TEXT_WRAPPERS = frozenset({"io.TextIOWrapper", "_io.TextIOWrapper"})
 
 #: The positional mode index of rule (c) (``Path.open(mode="r", ...)``).
 _ATTRIBUTE_OPEN_MODE_INDEX = 0
@@ -78,6 +100,9 @@ _TEMPFILE_FUNCTIONS: dict[str, int] = {
 
 #: The ``file=`` targets of ``print`` that are console output, resolved (rule e).
 _CONSOLE_STREAMS = frozenset({"sys.stdout", "sys.stderr"})
+
+#: The characters a mode literal may hold; a literal with any other character is not a mode.
+_MODE_CHARACTERS = frozenset("rwxabt+U")
 
 #: The mode characters that make an ``open`` mode a write.
 _WRITE_MODE_CHARACTERS = frozenset("wax+")
@@ -147,36 +172,52 @@ def _string_literal(node: ast.expr) -> str | None:
     return None
 
 
+def _is_mode(value: str) -> bool:
+    """Whether the literal ``value`` is a mode: non-empty, and every character one of ``rwxabt+U``.
+
+    Any other literal (``"data.txt"``, ``"x.tar"``, ``"http://x"``, ``""``) is
+    not a mode, and the rules treat it as no mode.
+    """
+    result = value != "" and set(value) <= _MODE_CHARACTERS
+    return result
+
+
 def _open_mode_problem(mode: ast.expr | None) -> str | None:
-    """The problem with an ``open``-style mode (``None`` when the call reads or writes binary)."""
+    """The problem with an ``open``-style mode (``None`` when the call reads, writes binary or has no mode)."""
     if mode is None:
         return None
     value = _string_literal(mode)
     if value is None:
         return "mode is not a string literal"
+    if not _is_mode(value):
+        return None
     if _BINARY_MODE_CHARACTER not in value and _WRITE_MODE_CHARACTERS & set(value):
         return f"text write mode {value!r}"
     return None
 
 
 def _tempfile_mode_problem(mode: ast.expr | None) -> str | None:
-    """The problem with a ``tempfile`` mode (``None`` when absent, the binary default, or binary)."""
+    """The problem with a ``tempfile`` mode (``None`` when absent or not a mode, the binary default, or binary)."""
     if mode is None:
         return None
     value = _string_literal(mode)
     if value is None:
         return "mode is not a string literal"
+    if not _is_mode(value):
+        return None
     if _BINARY_MODE_CHARACTER not in value:
         return f"text mode {value!r}"
     return None
 
 
 def _call_problem(call: ast.Call, aliases: dict[str, str]) -> str | None:
-    """The problem with ``call`` under rules (a) to (e) of REQ-004, ``None`` when it passes."""
+    """The problem with ``call`` under rules (a) to (f) of REQ-004, ``None`` when it passes."""
     function = call.func
     if isinstance(function, ast.Attribute) and function.attr == _WRITE_TEXT:
         return f"call of {_WRITE_TEXT}()"
     name = _qualified_name(function, aliases)
+    if name in _TEXT_WRAPPERS:
+        return f"call of {name}(), a newline-translation layer"
     if name in _OPEN_FUNCTIONS:
         problem = _open_mode_problem(_mode_argument(call, _OPEN_FUNCTIONS[name]))
         return None if problem is None else f"call of {name}() with {problem}"
@@ -197,10 +238,8 @@ def scan_text_writes(source: str, path: str) -> list[tuple[int, str]]:
     """Every text write in ``source`` (the module at repo-relative ``path``), as ``(line, diagnostic)``.
 
     Each diagnostic reads ``<path>:<line>: <problem>; write text through
-    biz.dfch.specmgr._textio.write_text_lf``. ``_textio.py`` itself is exempt.
+    biz.dfch.specmgr._textio.write_text_lf``. No path is exempt.
     """
-    if path == _TEXTIO_PATH:
-        return []
     tree = ast.parse(source, filename=path)
     aliases = _import_aliases(tree)
     result = [
@@ -268,6 +307,16 @@ class TestScannerFlags(unittest.TestCase):
         self.assert_flagged('from codecs import open as copen\ncopen(p, "w")\n', "call of codecs.open()")
         self.assert_flagged('from os import fdopen as f\nf(fd, mode="a")\n', "call of os.fdopen()")
 
+    def test_b_builtins_open_resolves_like_open(self) -> None:
+        self.assert_flagged(
+            'import builtins\nbuiltins.open(p, "w")\n', "call of builtins.open() with text write mode 'w'"
+        )
+        self.assert_flagged('import builtins\nbuiltins.open(p, mode="a")\n', "call of builtins.open()")
+        self.assert_flagged(
+            'from builtins import open as o\no(p, "w")\n', "call of builtins.open() with text write mode"
+        )
+        self.assert_flagged("import builtins\nbuiltins.open(p, mode)\n", "mode is not a string literal")
+
     def test_c_attribute_open_mode_positional(self) -> None:
         self.assert_flagged('path.open("w", encoding="utf-8")\n', "call of .open() with text write mode 'w'")
 
@@ -278,6 +327,11 @@ class TestScannerFlags(unittest.TestCase):
         self.assert_flagged("path.open(mode)\n", "call of .open() with mode is not a string literal")
         self.assert_flagged("path.open(*arguments)\n", "mode is not a string literal")
         self.assert_flagged("path.open(**options)\n", "mode is not a string literal")
+        self.assert_flagged("archive.open(name)\n", "call of .open() with mode is not a string literal")
+
+    def test_c_mode_literal_is_still_a_mode(self) -> None:
+        self.assert_flagged('archive.open("w")\n', "call of .open() with text write mode 'w'")
+        self.assert_flagged('archive.open("wU+")\n', "text write mode 'wU+'")
 
     def test_d_tempfile_text_modes(self) -> None:
         self.assert_flagged(
@@ -302,6 +356,22 @@ class TestScannerFlags(unittest.TestCase):
             'from tempfile import NamedTemporaryFile as y\ny("w+")\n', "call of tempfile.NamedTemporaryFile()"
         )
         self.assert_flagged('import tempfile as t\nt.TemporaryFile("w")\n', "call of tempfile.TemporaryFile()")
+
+    def test_f_text_io_wrapper_whatever_its_arguments(self) -> None:
+        self.assert_flagged(
+            'import io\nio.TextIOWrapper(handle, encoding="utf-8", newline="\\n")\n',
+            "call of io.TextIOWrapper(), a newline-translation layer",
+        )
+        self.assert_flagged("import io\nio.TextIOWrapper(handle)\n", "call of io.TextIOWrapper()")
+        self.assert_flagged("import io as x\nx.TextIOWrapper(handle)\n", "call of io.TextIOWrapper()")
+        self.assert_flagged("from io import TextIOWrapper as W\nW(handle)\n", "call of io.TextIOWrapper()")
+        self.assert_flagged("from io import TextIOWrapper\nTextIOWrapper(sys.stdin.buffer)\n", "io.TextIOWrapper()")
+        self.assert_flagged("import _io\n_io.TextIOWrapper(handle)\n", "call of _io.TextIOWrapper()")
+
+    def test_textio_path_is_not_exempt(self) -> None:
+        result = _scan('open(p, "w", encoding="utf-8", newline="\\n")\n', _TEXTIO_PATH)
+
+        self.assertEqual([f"{_TEXTIO_PATH}:1: call of open() with text write mode 'w'; {_FIX}"], result)
 
     def test_e_print_to_a_file(self) -> None:
         self.assert_flagged("print(text, file=handle)\n", "call of print() with a file=")
@@ -362,8 +432,28 @@ class TestScannerPasses(unittest.TestCase):
         self.assert_passes("import sys\nprint(text, file=sys.stdout)\n")
         self.assert_passes("from sys import stderr\nprint(text, file=stderr)\n")
 
-    def test_textio_itself_is_exempt(self) -> None:
-        self.assert_passes('path.write_text(text, encoding="utf-8")\n', _TEXTIO_PATH)
+    def test_builtins_open_read_and_binary(self) -> None:
+        self.assert_passes('import builtins\nbuiltins.open(p, "rb")\n')
+        self.assert_passes("import builtins\nbuiltins.open(p)\n")
+        self.assert_passes('from builtins import open as o\no(p, "rb")\n')
+        self.assert_passes("from builtins import open as o\no(p)\n")
+
+    def test_literal_that_is_not_a_mode(self) -> None:
+        for source in (
+            'archive.open("data.txt")\n',
+            'archive.open("x.tar")\n',
+            'webbrowser.open("http://x")\n',
+            'archive.open("")\n',
+            'open(p, "data.txt")\n',
+            'import tempfile\ntempfile.NamedTemporaryFile("data")\n',
+        ):
+            with self.subTest(source):
+                self.assert_passes(source)
+
+    def test_logging_file_handler_is_a_known_limit(self) -> None:
+        # Not flagged by design: log files are not specmgr documents (module docstring, AGENTS.md).
+        self.assert_passes('import logging\nlogging.FileHandler("specmgr.log")\n')
+        self.assert_passes('from logging import FileHandler\nFileHandler("specmgr.log", mode="w")\n')
 
     def test_write_text_mentioned_in_a_string_or_comment(self) -> None:
         self.assert_passes('"""Calls path.write_text(text)."""\n# path.write_text(text)\nx = "write_text"\n')
@@ -388,8 +478,11 @@ class TestSrcTextWrites(unittest.TestCase):
 
         self.assertEqual([], findings, "text writes outside _textio:\n" + "\n".join(findings))
 
-    def test_textio_module_exists_and_is_exempt(self) -> None:
-        self.assertTrue((_REPO_ROOT / _TEXTIO_PATH).is_file())
+    def test_textio_module_is_scanned_and_writes_bytes(self) -> None:
+        textio = _REPO_ROOT / _TEXTIO_PATH
+
+        self.assertTrue(textio.is_file())
+        self.assertEqual([], scan_text_writes(textio.read_text(encoding="utf-8"), _TEXTIO_PATH))
 
 
 if __name__ == "__main__":

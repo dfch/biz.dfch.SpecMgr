@@ -15,10 +15,9 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
-from typing import Any
 
 
-def import_roots(node: Any, package: str) -> list[str]:
+def import_roots(node: ast.AST, package: str) -> list[str]:
     """Top-level package(s) of every module ``node`` imports (``[]`` when not an import node).
 
     Dotted imports resolve by their top-level package; relative imports

@@ -1458,10 +1458,14 @@ leaves is harmless. It is stdlib-only for the same `[cli]`-only reason as
 writes binary only. Binary data is written with `write_bytes`; stderr output
 uses `typer.echo(err=True)` or `print(file=sys.stderr)`. The AST guard
 `tests/test_text_write_guard.py` scans `src/` (imports resolved) and fails
-on any `.write_text(...)` call, a text-mode `open`/`io.open`/`codecs.open`/
-`os.fdopen` or `.open(...)` (a mode that is not a literal fails closed), a
-text-mode `tempfile` file and `print(file=...)` other than stdout/stderr;
-`_textio.py` is the only exemption. `tests/test_textio.py` pins the bytes
+on any `.write_text(...)` call, a text-mode `open`/`builtins.open`/`io.open`/
+`codecs.open`/`os.fdopen` or `.open(...)` (a mode that is not a literal fails
+closed; a literal holding a character outside `rwxabt+U`, such as
+`zipfile`'s `.open("data.txt")`, is no mode), a text-mode `tempfile` file,
+`print(file=...)` other than stdout/stderr, and any `io.TextIOWrapper` call;
+no module is exempt (`_textio.py` passes because it writes bytes).
+`logging.FileHandler` is a known limit, not flagged: log files are not
+specmgr documents. `tests/test_textio.py` pins the bytes
 and the stdlib-only import graph, `tests/test_line_endings_e2e.py` the bytes
 on disk after the tools and commands. The `svg` writer keeps its temporary
 file plus `os.replace`; only the temporary file is written through the

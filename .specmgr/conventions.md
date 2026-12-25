@@ -379,8 +379,8 @@ write_text_lf(Path("out.md"), text)
 # Path("out.md").write_text(text, encoding="utf-8")
 ```
 
-`tests/test_text_write_guard.py` scans `src/` (AST) and fails on any other text write;
-`_textio.py` itself is the only exemption.
+`tests/test_text_write_guard.py` scans `src/` (AST) and fails on any other text write, including
+`io.TextIOWrapper`; no module is exempt (`_textio.py` passes because it writes bytes).
 
 ### Test Framework
 
