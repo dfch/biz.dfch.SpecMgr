@@ -94,16 +94,16 @@ Two character-level rules apply to all content the renderers emit:
   in-message line break). Note content keeps literal newlines (multi-line notes are
   native).
 
-**§2.4 amended 2026-12-25 (feat-331-line-endings Phase 115, REQ-008 — CR in
-single-line content):** single-line escaping first turns a `\r\n` pair and a lone
+**§2.4 amended 2026-12-25 (feat-331-line-endings Phases 115 and 130, REQ-008 — CR
+in single-line content):** single-line escaping first turns a `\r\n` pair and a lone
 `\r` in the content into a newline, then emits every newline as the two-character
 `\n`, so the rendered text holds no CR and a CR cannot break the line. Every
-single-line emission whose content can carry a newline uses it: message text,
-marker-line text, the actor and participant declaration labels, edge labels, and
-the unresolvable-reference note (§2.8). The `@startuml` title line, the usecase
-titles and the `alt` conditions come from markdown headings, which hold no
-newline, and keep quote sanitisation only. Text without CR or LF renders
-byte-identically, so the goldens are unchanged.
+single-line context uses it: message text, marker-line text, the `@startuml` title
+line, the actor, participant and usecase declaration labels (usecase titles), edge
+labels, the unresolvable-reference note (§2.8) and the `alt` conditions. Content
+without CR or LF renders byte-identically, so the goldens are unchanged; a
+soft-wrapped actor paragraph or `Related Use Cases` bullet, whose newline was
+previously emitted raw, now renders as the `\n` escape this section always required.
 
 ### 2.5 Per-UC usecase diagram
 

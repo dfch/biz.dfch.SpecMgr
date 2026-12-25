@@ -1447,8 +1447,13 @@ text)`, the only way code in `src/` writes text: it turns every `\r\n` and
 lone `\r` into `\n`, encodes the whole text as UTF-8 before the file is
 opened and writes it with `Path.write_bytes`, so every written file has LF
 line endings on every platform and an encoding failure (a lone surrogate,
-which `validate` accepts) raises `UnicodeEncodeError` without touching an
-existing file. It is stdlib-only for the same `[cli]`-only reason as
+which `validate` accepts) raises `UnicodeEncodeError` before the file is
+opened: an existing file keeps its bytes and a create writes no document.
+A writer that creates a directory first must encode before it does, as
+`feat`'s `write_feat_file` does for the `<base>/<id>/` folder (a leftover
+empty folder would make a retry with the same id fail with
+`FileExistsError`); an empty shard directory a sharded domain's create
+leaves is harmless. It is stdlib-only for the same `[cli]`-only reason as
 `_envregistry` (the CLI commands call it); `plantuml/` stays import-free and
 writes binary only. Binary data is written with `write_bytes`; stderr output
 uses `typer.echo(err=True)` or `print(file=sys.stderr)`. The AST guard

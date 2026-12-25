@@ -410,7 +410,7 @@ def render_uc_diagram(use_case: UseCase) -> str:
     title = str(use_case.text).strip()
     names = _distinct_actor_labels(use_case)
 
-    lines: list[str] = [f"@startuml {_sanitize(title)}", ""]
+    lines: list[str] = [f"@startuml {_single_line(title)}", ""]
     aliases: dict[str, str] = {}
     for index, name in enumerate(names, start=1):
         alias = name if _BARE_ALIAS_PATTERN.match(name) else f"actor{index}"
@@ -418,7 +418,7 @@ def render_uc_diagram(use_case: UseCase) -> str:
         lines.append(_declaration_actor_line(name, alias))
 
     stereotype = _level_stereotype(use_case)
-    usecase_line = f'usecase "{_sanitize(title)}" as uc'
+    usecase_line = f'usecase "{_single_line(title)}" as uc'
     if stereotype is not None:
         usecase_line += f" {stereotype}"
     lines.append(usecase_line)
@@ -612,7 +612,7 @@ def render_use_case_package(documents: list[PackageDocument]) -> str:
         assigned_aliases.add(alias)
         usecase_aliases[doc_id] = alias
         stereotype = _level_stereotype(use_case)
-        node_line = f'usecase "{_sanitize(title)}" as {alias}'
+        node_line = f'usecase "{_single_line(title)}" as {alias}'
         if stereotype is not None:
             node_line += f" {stereotype}"
         lines.append(node_line)
@@ -733,7 +733,7 @@ def render_uc_sequence_skeleton(use_case: UseCase) -> str:
     # guarantees it)
     anchor = participants[0].alias
 
-    lines: list[str] = [f"@startuml {_sanitize(title)}", ""]
+    lines: list[str] = [f"@startuml {_single_line(title)}", ""]
     for participant in participants:
         lines.append(_declaration_line(participant))
     lines.append("")
@@ -828,7 +828,7 @@ def _extension_fragment(
     extension_ref = reference_match.group(1)
     condition = reference_match.group(2)
 
-    fragment: list[str] = [f"alt {_sanitize(condition)}"]
+    fragment: list[str] = [f"alt {_single_line(condition)}"]
     has_message = False
     for ordinal, item in enumerate(extension.items, start=1):
         extent = str(item).rstrip("\n")

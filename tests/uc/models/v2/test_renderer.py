@@ -590,5 +590,59 @@ class TestSingleLineEmissions(unittest.TestCase):
         self.assertIn('actor "Bank\\nwrap" as p3', skeleton)
 
 
+class TestHeadingSourcedSingleLineEmissions(unittest.TestCase):
+    """D2 (feat-331, Task 130.110): the five heading-sourced single-line emissions -- the two
+    `@startuml` titles, the two usecase declarations and the `alt` condition -- go through
+    `_single_line`, so a CR or an LF in their input stays on one line. A parsed heading holds
+    neither (mdformat turns `&#13;` into a raw CR, which fails the parser's precondition, and the
+    heading text is its first line), so the heading text is patched on the model class."""
+
+    _TITLE = "Buy\r\nGo\rods\nnow"
+    _ESCAPED = "Buy\\nGo\\nods\\nnow"
+
+    def _patch_title(self):
+        use_case = _example_use_case()
+        self.enterContext(
+            mock.patch.object(type(use_case), "text", new_callable=mock.PropertyMock, return_value=self._TITLE)
+        )
+        return use_case
+
+    def test_usecase_diagram_title_and_declaration(self):
+        rendered = render_uc_diagram(self._patch_title())
+
+        self.assertNotIn("\r", rendered)
+        lines = rendered.split("\n")
+        self.assertEqual(lines[0], f"@startuml {self._ESCAPED}")
+        self.assertIn(f'usecase "{self._ESCAPED}" as uc <<summary>>', lines)
+        self.assertTrue(S.check_structure(rendered, S.MODE_STANDALONE).ok)
+
+    def test_package_usecase_declaration(self):
+        rendered = render_use_case_package([PackageDocument(id="x", use_case=self._patch_title())])
+
+        self.assertNotIn("\r", rendered)
+        self.assertIn(f'usecase "{self._ESCAPED}" as uc1 <<summary>>', rendered.split("\n"))
+        self.assertTrue(S.check_structure(rendered, S.MODE_STANDALONE).ok)
+
+    def test_sequence_skeleton_title(self):
+        rendered = render_uc_sequence_skeleton(self._patch_title())
+
+        self.assertNotIn("\r", rendered)
+        self.assertEqual(rendered.split("\n")[0], f"@startuml {self._ESCAPED}")
+
+    def test_alt_condition(self):
+        """The `alt` condition: the extension heading regex has no DOTALL, so only a CR can reach the
+        condition; it becomes the `\\n` escape. An LF in the condition goes through the same helper."""
+        use_case = _example_use_case()
+        extension_type = type(use_case.extensions.extensions[0])
+        with mock.patch.object(
+            extension_type, "text", new_callable=mock.PropertyMock, return_value="Extension 3a. Out\rof\r\rstock"
+        ):
+            rendered = render_uc_sequence_skeleton(use_case)
+
+        self.assertNotIn("\r", rendered)
+        self.assertIn("alt Out\\nof\\n\\nstock", rendered.split("\n"))
+        self.assertEqual(_single_line("Out\nof\r\nstock"), "Out\\nof\\nstock")
+
+
 if __name__ == "__main__":
     unittest.main()

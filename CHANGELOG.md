@@ -213,7 +213,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - An `update` (or any write) with text holding a lone surrogate, which
     `validate` accepts, no longer empties the stored document: the text is
     encoded before the file is opened, so the write fails with
-    `UnicodeEncodeError` and the file keeps its bytes.
+    `UnicodeEncodeError`, an existing file keeps its bytes, and a create
+    leaves no new document. `create_feat` encodes before it creates the
+    feature folder, so it leaves no empty `<id>/` folder and a corrected
+    retry with the same id succeeds; a sharded domain's create may leave an
+    empty shard directory, which is harmless.
   - The PlantUML renderers (reference graph and UC diagrams) escape a CR in
     a single-line emission (a title, a label, a note) as the two-character
     `\n`, like an LF, so a CR in the diagram title override (`specmgr
@@ -221,6 +225,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     breaks the `@startuml` line or makes `--check` report a permanent diff.
     Both rulebooks (`specmgr://uc/plantuml` §2.4, `specmgr://reference-graph`
     §5.1) record the rule as a dated amendment note.
+  - The UC renderers now apply the frozen §2.4 single-line escape to every
+    single-line context: the actor, participant and usecase declarations,
+    the edge labels, the unresolvable-reference note, the `@startuml` titles
+    and the `alt` conditions. A soft-wrapped primary or secondary actor
+    paragraph or `Related Use Cases` bullet used to emit a raw newline that
+    broke the PlantUML line; it is now the two-character `\n`. So a usecase,
+    package or sequence-skeleton diagram committed from such a UC changes,
+    and `specmgr diagram uc --check` reports it until it is regenerated.
 
 - The local pre-commit hooks, the `reuse lint` step of `scripts/release.sh
   precheck` (and its manual fallback in the release SOP), and the developer

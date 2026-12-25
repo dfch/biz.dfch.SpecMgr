@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: review
 type: feat
-updated: '2026-12-25T15:05:34.040+01:00'
+updated: '2026-12-25T15:17:23.223+01:00'
 version: 1.0.0
 ---
 
@@ -35,9 +35,9 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 
 - REQ-003: All text writes in `src/` go through one shared helper, `write_text_lf(path, text)`, in the new top-level private module `biz.dfch.specmgr._textio`. It normalizes the line endings (REQ-001), encodes the whole text as UTF-8 and only then writes it with `Path.write_bytes`, so no newline translation layer is involved and an encoding failure (for example a lone surrogate, which `validate` accepts) raises `UnicodeEncodeError` before the target file is opened, leaving an existing file unchanged. (`Path.write_text` truncates the file first and then raises, so an `update` with such a body empties the stored document today.) The module imports the standard library only (no `biz.dfch.specmgr.*`, no third-party import), so it is importable in a `[cli]`-only install (the `_envregistry` precedent).
 
-- REQ-004: A test scans the Python modules under `src/` (AST) and fails, with one `<path>:<line>: <problem>; write text through biz.dfch.specmgr._textio.write_text_lf` line per finding, on (a) any call of an attribute named `write_text`; (b) a call of `open`, `io.open`, `codecs.open` or `os.fdopen` whose mode (the second positional argument or the `mode=` keyword) is a string literal containing `w`, `a`, `x` or `+` without `b`, or is present but not a string literal (fail closed), a call without a mode being a read that passes; (c) a call of any other `.open(...)` attribute with the same mode rule, the mode being the first positional argument or the `mode=` keyword (the `Path.open` signature); (d) a call of `tempfile.NamedTemporaryFile`, `tempfile.TemporaryFile` or `tempfile.SpooledTemporaryFile` whose mode (the first positional argument or the `mode=` keyword) is present and is not a binary string literal, a call without a mode using the binary default `w+b` and passing; (e) `print(...)` with a `file=` keyword, except `file=sys.stdout` and `file=sys.stderr` (console output, out of scope). Names are resolved through the module's imports (`import io as x`, `from tempfile import NamedTemporaryFile as y`, `from io import open`), as `tests/models/md/test_render_cache.py` resolves `mdformat`. `_textio.py` is exempt by its path. `write_bytes` and binary modes pass everywhere. Accepted false positives, none of which exist in `src/` today: `webbrowser.open`/`os.open` with a non-literal second argument, and `zipfile`'s `.open(name, "w")`, which writes binary without a `b`.
+- REQ-004: A test scans the Python modules under `src/` (AST) and fails, with one `<path>:<line>: <problem>; write text through biz.dfch.specmgr._textio.write_text_lf` line per finding, on (a) any call of an attribute named `write_text`; (b) a call of `open`, `io.open`, `codecs.open` or `os.fdopen` whose mode (the second positional argument or the `mode=` keyword) is a string literal containing `w`, `a`, `x` or `+` without `b`, or is present but not a string literal (fail closed), a call without a mode being a read that passes; (c) a call of any other `.open(...)` attribute with the same mode rule, the mode being the first positional argument or the `mode=` keyword (the `Path.open` signature); (d) a call of `tempfile.NamedTemporaryFile`, `tempfile.TemporaryFile` or `tempfile.SpooledTemporaryFile` whose mode (the first positional argument of `NamedTemporaryFile` and `TemporaryFile`, the second positional argument of `SpooledTemporaryFile(max_size, mode)`, or the `mode=` keyword) is present and is not a binary string literal, a call without a mode using the binary default `w+b` and passing; (e) `print(...)` with a `file=` keyword, except `file=sys.stdout` and `file=sys.stderr` (console output, out of scope). Names are resolved through the module's imports (`import io as x`, `from tempfile import NamedTemporaryFile as y`, `from io import open`), as `tests/models/md/test_render_cache.py` resolves `mdformat`. `_textio.py` is exempt by its path. `write_bytes` and binary modes pass everywhere. Accepted false positives, none of which exist in `src/` today: rule (c) reads the first positional argument of every `.open(...)` attribute that does not resolve to a rule (b) callable, so `os.open(path, flags)`, `webbrowser.open(url)` and `zipfile`'s `.open(name, "w")` (which writes binary without a `b`) are flagged whenever that first argument is not a string literal, or is a literal holding `w`, `a`, `x` or `+` without `b`. (Amended 2026-12-25, Phase 130: this sentence and the `SpooledTemporaryFile` mode position of rule (d) now match the implemented guard.)
 
-- REQ-005: The change is byte-neutral for text without CR, whatever its source: every file written from such text is byte-identical to what 0.40.0 writes on Linux, so every existing golden, fixture and drift check passes unchanged. The only change on Linux is deliberate: text that carries `\r\n` or a lone `\r` is now written with `\n` (REQ-001), and PlantUML labels escape a CR (REQ-008).
+- REQ-005: The change is byte-neutral for text without CR, whatever its source: every file written from such text is byte-identical to what 0.40.0 writes on Linux, so every existing golden, fixture and drift check passes unchanged. The only change on Linux is deliberate: text that carries `\r\n` or a lone `\r` is now written with `\n` (REQ-001), and PlantUML labels escape a CR (REQ-008). Amended 2026-12-25 (Phase 130): routing the UC renderer's single-line emissions through `_single_line` (REQ-008) also changes the output for text with an LF and no CR: a soft-wrapped primary or secondary actor paragraph or `Related Use Cases` bullet, whose newline the actor and participant declarations, the edge labels and the unresolvable-reference note used to emit raw (breaking the PlantUML line, against the frozen UC rulebook §2.4), now renders as the two-character `\n`. A diagram committed from such a UC changes, and `specmgr diagram uc --check` reports it until it is regenerated; `CHANGELOG.md` records this.
 
 - REQ-006: The svg writer keeps its temporary-file-then-`os.replace` atomic write; only the write of the temporary file goes through the helper.
 
@@ -182,15 +182,31 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 - [x] Task 120.120: Run `specmgr docs` and the full quality gate: ruff, vulture, pytest, the `mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` (ACC-006).
 
+#### Phase 130: Post-Review Fixes
+
+- [x] Task 130.100: Record the UC LF-escape output change (D1): CHANGELOG `[Unreleased]` entry and a REQ-005 amendment.
+
+- [x] Task 130.110: Route the five heading-sourced UC emissions through `_single_line` and reword the UC rulebook §2.4 amendment note (D2).
+
+- [x] Task 130.120: Correct REQ-004 (d)'s `SpooledTemporaryFile` mode position and the accepted false-positive wording (D3).
+
+- [x] Task 130.130: Create the feature folder in `write_feat_file` only after the text is encoded, with a `create_feat` lone-surrogate test whose retry with the same id succeeds; align the CHANGELOG and AGENTS.md wording (G1).
+
+- [x] Task 130.140: Run `specmgr docs` and the full quality gate.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-25**: Implementation complete, ready for review. Phases 100, 110, 115 and 120 done: every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green, including `specmgr lint --all`. ACC-001 to ACC-008 are met.
+**As of 2026-12-25**: Post-review fixes done (Phase 130), ready for review. Phases 100, 110, 115, 120 and 130 done: the UC LF-escape output change is recorded in REQ-005 and `CHANGELOG.md`, every UC single-line context goes through `_single_line`, REQ-004 matches the implemented guard, and `create_feat` leaves no folder behind when the text cannot be encoded. Earlier phases: every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green, including `specmgr lint --all`. ACC-001 to ACC-008 are met.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T14:17:03.467Z - Phase 130 done: post-review fixes
+
+D1: `CHANGELOG.md` `[Unreleased]` (the feat-331 Fixed entry) records that the UC renderers now apply the frozen §2.4 escape to soft-wrapped text too, so a diagram committed from such a UC changes and `specmgr diagram uc --check` reports it; REQ-005 is amended to name this LF change. D2: the two `@startuml` titles, the two usecase declarations and the `alt` condition in `uc/models/v2/renderer.py` go through `_single_line`; the UC rulebook §2.4 amendment note now says every single-line context uses it (no frozen text changed); `TestHeadingSourcedSingleLineEmissions` in `tests/uc/models/v2/test_renderer.py` checks the five sites with CR and LF input (heading text patched on the model class, since a parsed heading holds neither; the `alt` regex lets only a CR through), and fails with the former `_sanitize` routing. D3: REQ-004 (d) names the `SpooledTemporaryFile(max_size, mode)` position and the accepted false positives describe rule (c)'s first-argument reading. G1: `feat/tools/_write.write_feat_file` encodes the composed text before it creates `<base>/<id>/`; `TestCreateFeatUnencodableBody` checks that `create_feat` with a lone surrogate raises `UnicodeEncodeError`, leaves no folder and that a retry with the same id succeeds (fails before the fix). `set_feat_id` and the generic `update`/`edit`/`set_status`/`set_classification` feat adapters write into an existing folder and behave as before. The 14 sharded domains create their shard (and language) directory in `sharded_doc_path`/`sharded_variant_path` before the write; an EN create gets a fresh uuid and a variant create guards by an id scan of the files, so the empty shard directory left by a failed create is harmless (feat-245 Phase 180) and is not changed. `AGENTS.md` and `CHANGELOG.md` say that a failed write leaves an existing file unchanged and, for a create, no new document. Gate green: ruff format/check, vulture, license headers, `specmgr docs` (only `docs/api/biz.dfch.specmgr.feat.tools._write.md`), `mcp-docs`/`schema`/`harness-bundle` without diff, full pytest (8266 passed, 18 skipped; nothing under `tests/fixtures/` changed), `specmgr lint` of this README.
 
 #### 2026-12-25T13:53:40.372Z - Phase 120 done: end-to-end byte tests and documentation
 
@@ -227,6 +243,14 @@ Feature plan created from GitHub issue #331. Owner decisions: always write LF (n
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T14:17:03.467Z - write_feat_file encodes before it creates the folder (G1)
+
+`write_feat_file` composes the text, calls `text.encode("utf-8")` as a pre-check and only then creates `<base>/<id>/` and calls `write_text_lf`. A lone surrogate therefore raises `UnicodeEncodeError` before anything exists on disk, so `create_feat` leaves no empty folder that would make a corrected retry with the same id fail with `FileExistsError`. The text is encoded twice; that cost is negligible next to the parse, and it keeps `write_text_lf` the only text writer (the AST guard) and its signature unchanged, rather than adding a directory option to the shared helper or removing the folder again after a failure. The sharded domains keep creating the shard directory first: a leftover empty shard directory never blocks a retry.
+
+#### 2026-12-25T14:17:03.467Z - Every UC single-line context goes through _single_line (supersedes the Task 115.110 table)
+
+Supersedes the per-emission result of the 2026-12-25T13:17:20.847Z entry: the `@startuml` titles (usecase diagram and sequence skeleton), the usecase declarations (usecase diagram and package) and the `alt` condition now go through `_single_line` as well, so no single-line emission uses `_sanitize` alone. Their heading input holds no CR or LF, so the output is unchanged (no golden changed); the reason is consistency with the frozen §2.4 bullet, which lists usecase titles among the single-line contexts, and the reworded §2.4 amendment note, which no longer says that these contexts keep quote sanitisation only.
 
 #### 2026-12-25T13:21:47.732Z - ACC-008 end-to-end case uses the title override
 
