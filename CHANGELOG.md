@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-25
+
 ### Added
 
 - **REUSE compliance, an SPDX listing on every release, and a checked
@@ -262,6 +264,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its proposed fix, and repairs the document first with the `repair`
   prompt, then starts again with step 1 (feat-306-update-recovery-exit,
   GitHub issue #306).
+
+### Security
+
+- `uv.lock` transitive entry bumped to resolve 2 Dependabot security
+  alerts (lock-only change — no manifest or code change): `docutils`
+  0.23 → 0.23.2 (GHSA-c3cf-rq9c-2hg9, high, TeX injection in the LaTeX
+  writer through image URIs; GHSA-v94f-35v7-v735, medium, XSS in the HTML
+  writers through unescaped image alt text; both fixed in 0.23.1).
 
 ## [0.40.0] - 2026-12-12
 
