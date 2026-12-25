@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
-status: planning
+status: review
 type: feat
-updated: '2026-12-25T00:40:28.335Z'
+updated: '2026-12-25T01:48:43.581+01:00'
 version: 1.0.0
 ---
 
