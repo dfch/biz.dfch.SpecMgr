@@ -1158,7 +1158,11 @@ type or cross-cutting:
     content-validation failure, always returning
     `{valid: bool, errors: list[{message: str}]}`, only raising
     `ValueError` for a `full`/content-shape mismatch or an unsupported
-    `type` (the four generic mutation tools' non-raising branches, above,
+    `type` — the one exception is a packaging error of SpecMgr itself, a
+    packaged schema history that cannot be loaded, which raises a plain
+    `RuntimeError` on every channel (`validate`, `parse_<d>`, `get_<d>`,
+    `list_<d>`, the schema tool and resource, `specmgr lint`), never a
+    document error (feat-326 Phase 190/200) (the four generic mutation tools' non-raising branches, above,
     cover content-validation and existing-document-parse-failure only —
     their caller-usage `ValueError`s still raise); `find_related`, the generic cross-domain semantic-similarity
     search for the documents most related to an existing document, given

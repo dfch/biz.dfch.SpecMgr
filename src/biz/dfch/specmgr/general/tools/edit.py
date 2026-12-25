@@ -405,7 +405,7 @@ def _edit_req(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = ReqFrontmatter(**fm_data)
         write_req_file(path, new_frontmatter, edited)
@@ -451,7 +451,7 @@ def _edit_uc(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = UcFrontmatter(**fm_data)
         write_uc_file(path, new_frontmatter, edited)
@@ -497,7 +497,7 @@ def _edit_tsk(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = TskFrontmatter(**fm_data)
         write_tsk_file(path, new_frontmatter, edited)
@@ -543,7 +543,7 @@ def _edit_qa(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = QaFrontmatter(**fm_data)
         write_qa_file(path, new_frontmatter, edited)
@@ -589,7 +589,7 @@ def _edit_prb(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = PrbFrontmatter(**fm_data)
         write_prb_file(path, new_frontmatter, edited)
@@ -635,7 +635,7 @@ def _edit_gol(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = GolFrontmatter(**fm_data)
         write_gol_file(path, new_frontmatter, edited)
@@ -681,7 +681,7 @@ def _edit_rsk(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = RskFrontmatter(**fm_data)
         write_rsk_file(path, new_frontmatter, edited)
@@ -728,7 +728,7 @@ def _edit_dec(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = DecFrontmatter(**fm_data)
         write_dec_file(path, new_frontmatter, edited)
@@ -767,7 +767,7 @@ def _edit_feat(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = FeatFrontmatter(**fm_data)
         write_feat_file(path, new_frontmatter, edited)
@@ -813,7 +813,7 @@ def _edit_sop(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SopFrontmatter(**fm_data)
         write_sop_file(path, new_frontmatter, edited)
@@ -859,7 +859,7 @@ def _edit_vcr(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = VcrFrontmatter(**fm_data)
         write_vcr_file(path, new_frontmatter, edited)
@@ -905,7 +905,7 @@ def _edit_sysrs(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SysrsFrontmatter(**fm_data)
         write_sysrs_file(path, new_frontmatter, edited)
@@ -951,7 +951,7 @@ def _edit_txt(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = TxtFrontmatter(**fm_data)
         write_txt_file(path, new_frontmatter, edited)
@@ -997,7 +997,7 @@ def _edit_set(
             message = snippet(str(ex), max_chars=_MAX_VALIDATE_ERROR_CHARS)
             return ValidateResult(valid=False, errors=[ValidationErrorEntry(message=message)])
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         new_frontmatter = SetFrontmatter(**fm_data)
         write_set_file(path, new_frontmatter, edited)
@@ -1044,7 +1044,7 @@ def _edit_svg(
             return stored
         edited = _match_and_replace(stored, old_str, new_str, replace_all)
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["updated"] = now
         try:
             with wrap_tool_errors(domain="svg", tool="edit", channel=BODY_CHANNEL):

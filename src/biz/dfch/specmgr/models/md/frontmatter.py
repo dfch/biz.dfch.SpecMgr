@@ -278,6 +278,16 @@ class MarkdownFrontmatter(BaseModel):
             )
         return result
 
+    def model_dump_for_write(self) -> dict[str, Any]:
+        """Return :meth:`model_dump` with ``version`` set to :attr:`SCHEMA_VERSION`, the version every write writes.
+
+        A stored document may hold an older accepted version; the write tools build the frontmatter they write and
+        return from this dump, so the returned ``version`` equals the one in the written file (feat-326 Phase 200,
+        G1). A path that writes nothing (``set_status`` with an unchanged status) returns the stored frontmatter.
+        """
+        result = self.model_dump() | {"version": type(self).SCHEMA_VERSION}
+        return result
+
     @classmethod
     def _doc_type_name(cls) -> str:
         """The doc type for the schema history URI: the ``type`` field's default (``"<type>"`` on the base)."""

@@ -321,6 +321,13 @@ unchanged from :class:`MarkdownFrontmatter`.
   Returns:
       A dictionary representation of the model.
 
+- `model_dump_for_write(self) -> 'dict[str, Any]'`
+  Return :meth:`model_dump` with ``version`` set to :attr:`SCHEMA_VERSION`, the version every write writes.
+
+  A stored document may hold an older accepted version; the write tools build the frontmatter they write and
+  return from this dump, so the returned ``version`` equals the one in the written file (feat-326 Phase 200,
+  G1). A path that writes nothing (``set_status`` with an unchanged status) returns the stored frontmatter.
+
 - `model_dump_json(self, *, indent: 'int | None' = None, ensure_ascii: 'bool' = False, include: 'IncEx | None' = None, exclude: 'IncEx | None' = None, context: 'Any | None' = None, by_alias: 'bool | None' = None, exclude_unset: 'bool' = False, exclude_defaults: 'bool' = False, exclude_none: 'bool' = False, exclude_computed_fields: 'bool' = False, round_trip: 'bool' = False, warnings: "bool | Literal['none', 'warn', 'error']" = True, fallback: 'Callable[[Any], Any] | None' = None, serialize_as_any: 'bool' = False, polymorphic_serialization: 'bool | None' = None) -> 'str'`
   !!! abstract "Usage Documentation"
       [`model_dump_json`](../concepts/serialization.md#json-mode)

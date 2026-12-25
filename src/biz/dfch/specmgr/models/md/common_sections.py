@@ -421,8 +421,9 @@ _OTHER_ARTIFACTS_PATTERN = build_reference_item_pattern()
 OTHER_ARTIFACTS_ITEM_PREFIX_CHARS = 40
 
 #: The longest the quoted (``repr``) prefix in an `### Other Artifacts` error label may be: the 40 characters plus
-#: the two quotes. Escaping (a backslash, a control character) can make ``repr`` up to four times longer than the
-#: text, so the quoted text is cut to this length and the ellipsis appended (feat-326 Phase 190, G2).
+#: the two quotes. Escaping makes ``repr`` longer than the text (a backslash becomes 2 characters, a non-printable
+#: character up to 10, e.g. ``\U000e0001``), so the quoted text is cut to this fixed length and the ellipsis appended,
+#: which bounds the label whatever the text holds (feat-326 Phase 190, G2; comment corrected in Phase 200, S1).
 OTHER_ARTIFACTS_ITEM_QUOTED_MAX_CHARS = OTHER_ARTIFACTS_ITEM_PREFIX_CHARS + 2
 
 #: The position of the first item: positions in an `### Other Artifacts` error are 1-based.

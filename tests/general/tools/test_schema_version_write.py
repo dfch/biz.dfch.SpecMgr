@@ -18,6 +18,8 @@
   version stays. Since Phase 170 the nine bumped types (``req``, ``gol``, ``dec``, ``sop``, ``rsk``, ``prb``,
   ``vcr``, ``set`` ``1.0.0`` -> ``1.1.0``, ``uc`` ``2.0.0`` -> ``2.1.0``) run these checks on their real classes and
   packaged histories, nothing patched (the real-document half of ACC-010); the other six are still patched.
+- feat-326 Phase 200 (G1): the frontmatter each of those four write tools (and ``set_feat_id``) returns carries the
+  version it wrote, not the stored older one; ``set_status`` with an unchanged status returns the stored version.
 """
 
 from __future__ import annotations
@@ -278,6 +280,8 @@ class TestOlderAcceptedVersionMovesToTheCurrentVersion(_TempRootsTestCase):
             unchanged = set_status(id=doc_id, type=doc_type, status=_create(doc_type), **lang)
             self.assertNotIsInstance(unchanged, (ValidateResult, ParseFailureResult), unchanged)
             self.assertEqual(_version_on_disk(path), older)
+            # nothing written: the stored frontmatter, with the stored version, comes back
+            self.assertEqual(unchanged.version, older)
         body = _body(doc_type) if language == "en" else _variant_body(doc_type)
         old_str, new_str = _edit_pair(doc_type, body)
         status = sorted(_STATUS_TRANSITIONS_BY_TYPE[doc_type][_create(doc_type)])[0]
@@ -295,6 +299,23 @@ class TestOlderAcceptedVersionMovesToTheCurrentVersion(_TempRootsTestCase):
                 outcome = step()
                 self.assertNotIsInstance(outcome, (ValidateResult, ParseFailureResult), (name, outcome))
                 self.assertEqual(_version_on_disk(path), current)
+                # Phase 200, G1: the returned frontmatter carries the version the write put on disk
+                returned = outcome.frontmatter if name == "update" else outcome
+                self.assertEqual(returned.version, _version_on_disk(path))
+
+    def test_set_feat_id_returns_the_written_version(self) -> None:
+        """Phase 200, G1: ``set_feat_id`` on a stored older accepted version returns the version it wrote."""
+        created = _tool("feat", "create")(_body("feat"))
+        self.assertNotIsInstance(created, ValidateResult, created)
+        cls = _frontmatter_cls("feat")
+        with (
+            mock.patch.object(cls, "SCHEMA_VERSION", "1.1.0"),
+            mock.patch.object(cls, "schema_history", injected_history("1.1.0", "1.0.0")),
+        ):
+            self._set_version_on_disk(self.stored_path("feat", created.id), "1.0.0")
+            renamed = set_feat_id(id=created.id, new_id="feat-999-renamed")
+            self.assertEqual(_version_on_disk(self.stored_path("feat", "feat-999-renamed")), "1.1.0")
+            self.assertEqual(renamed.version, "1.1.0")
 
 
 for _doc_type in WHOLE_BODY_DOMAINS:

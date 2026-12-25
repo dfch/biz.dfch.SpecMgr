@@ -390,7 +390,7 @@ def _set_status_req(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="req", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -438,7 +438,7 @@ def _set_status_uc(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="uc", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -486,7 +486,7 @@ def _set_status_tsk(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="tsk", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -534,7 +534,7 @@ def _set_status_qa(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="qa", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -583,7 +583,7 @@ def _set_status_prb(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="prb", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -631,7 +631,7 @@ def _set_status_gol(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="gol", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -679,7 +679,7 @@ def _set_status_rsk(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="rsk", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -731,7 +731,7 @@ def _set_status_dec(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="dec", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -773,7 +773,7 @@ def _set_status_feat(id_: str, status: str) -> FeatFrontmatter | ParseFailureRes
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="feat", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -824,7 +824,7 @@ def _set_status_sop(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="sop", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -871,7 +871,7 @@ def _set_status_vcr(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="vcr", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -920,7 +920,7 @@ def _set_status_sysrs(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="sysrs", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -971,7 +971,7 @@ def _set_status_txt(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="txt", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -1022,7 +1022,7 @@ def _set_status_set(
         raw_body = frontmatter.loads(path.read_text(encoding="utf-8")).content  # type: ignore[union-attr]
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="set", tool="set_status", channel=FRONTMATTER_CHANNEL):
@@ -1072,7 +1072,7 @@ def _set_status_svg(
             return transition_result
 
         now = now_timestamp()
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["status"] = status
         fm_data["updated"] = now
         with wrap_tool_errors(domain="svg", tool="set_status", channel=FRONTMATTER_CHANNEL):
