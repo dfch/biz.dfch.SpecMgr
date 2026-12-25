@@ -492,9 +492,3 @@ _.StartNamespaceDeclHandler
 # cache, so `src/` itself never needs to. Kept public-in-module so those
 # callers stop reaching into the private cache structure.
 clear_normalization_cache
-
-# --- feat-331-line-endings (Phase 100, temporary) ---------------------------
-# `_textio.write_text_lf`: the shared LF text writer. Phase 100 adds it with its
-# tests only; Phase 110 moves the 26 `write_text` sites of `src/` to it, after
-# which `src/` calls it and Task 110.140/110.150 removes this entry.
-write_text_lf

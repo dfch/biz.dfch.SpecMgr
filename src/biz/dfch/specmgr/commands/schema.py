@@ -34,6 +34,7 @@ import typer
 from pydantic.json_schema import GenerateJsonSchema
 
 from .._paths import DOCS_DIR
+from .._textio import write_text_lf
 from ..dec.models.v1 import SCHEMA_COMMENT_VERSION as DEC_SCHEMA_COMMENT_VERSION
 from ..dec.models.v1.document import DecDocument
 from ..feat.models.v1 import SCHEMA_COMMENT_VERSION as FEAT_SCHEMA_COMMENT_VERSION
@@ -409,7 +410,7 @@ def schema(
         new_content = generate()
         old_content = output_path.read_text(encoding="utf-8") if output_path.exists() else None
 
-        output_path.write_text(new_content, encoding="utf-8")
+        write_text_lf(output_path, new_content)
 
         if old_content != new_content:
             changed = True

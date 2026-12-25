@@ -12,7 +12,10 @@ validation, only formatting.
 Unlike the MCP tool, which always writes the formatted result to disk when it
 differs from the original, this command supports ``--dry-run``/``-d`` to show
 the formatted result on the console (via `rich.markdown.Markdown`) without
-writing anything back to disk.
+writing anything back to disk. A write goes through
+`_textio.write_text_lf`, so a written file has LF line endings only; an
+already formatted file with CRLF line endings (read with universal newlines)
+is not written and keeps them (feat-331).
 
 Exit code carries the "did anything change" signal in both modes:
 

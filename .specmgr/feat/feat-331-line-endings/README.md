@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: planning
 type: feat
-updated: '2026-12-25T13:43:45.740+01:00'
+updated: '2026-12-25T13:59:29.512+01:00'
 version: 1.0.0
 ---
 
@@ -152,17 +152,17 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### Phase 110: Migrate the Write Sites
 
-- [ ] Task 110.100: Move the 14 per-domain `_write.py` writers to the helper.
+- [x] Task 110.100: Move the 14 per-domain `_write.py` writers to the helper.
 
-- [ ] Task 110.110: Move `svg/tools/_write.write_svg_file` to the helper, keep the atomic replace, update its module docstring.
+- [x] Task 110.110: Move `svg/tools/_write.write_svg_file` to the helper, keep the atomic replace, update its module docstring.
 
-- [ ] Task 110.120: Move the `general/tools/mdformat.py` MCP tool to the helper.
+- [x] Task 110.120: Move the `general/tools/mdformat.py` MCP tool to the helper.
 
-- [ ] Task 110.130: Move the CLI commands to the helper: `commands/docs.py` (3 sites), `commands/diagram.py` (2), and `commands/{coverage_badge,harness_bundle,mcp_docs,mdformat,schema}.py` (1 each).
+- [x] Task 110.130: Move the CLI commands to the helper: `commands/docs.py` (3 sites), `commands/diagram.py` (2), and `commands/{coverage_badge,harness_bundle,mcp_docs,mdformat,schema}.py` (1 each).
 
-- [ ] Task 110.140: Empty the guard's baseline and remove it, so the guard runs without exceptions (ACC-003).
+- [x] Task 110.140: Empty the guard's baseline and remove it, so the guard runs without exceptions (ACC-003).
 
-- [ ] Task 110.150: Run `specmgr docs` and the phase quality gate: ruff, vulture, pytest.
+- [x] Task 110.150: Run `specmgr docs` and the phase quality gate: ruff, vulture, pytest.
 
 #### Phase 115: CR in PlantUML Labels
 
@@ -186,11 +186,15 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 ### Current Status
 
-**As of 2026-12-25**: Phase 100 done. `_textio.write_text_lf` exists with its byte tests and import-graph pin, and the REQ-004 guard runs over `src/` with a baseline of the 26 known `write_text` sites. Next: Phase 110 migrates the sites, empties the baseline and removes the temporary `write_text_lf` entry from `whitelist.py`.
+**As of 2026-12-25**: Phases 100 and 110 done. All 26 text-write sites in `src/` call `_textio.write_text_lf`, and the REQ-004 guard runs over `src/` without a baseline (ACC-003). Next: Phase 115 escapes CR in the PlantUML `_single_line` helpers (REQ-008).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T12:59:12.186Z - Phase 110 done: write sites migrated
+
+Moved the 26 `write_text` sites to `write_text_lf` (relative imports `from ..._textio`/`from .._textio`, as the call sites import `_envregistry`): the 14 per-domain `_write.py` writers (docstring note on LF added), `svg/tools/_write.write_svg_file` (temporary file plus `os.replace` and the `finally` unlink unchanged; module docstring updated), the `mdformat` MCP tool and the `specmgr mdformat` command (write-only-when-changed kept; docstrings say a formatted CRLF file is not written), and `commands/{docs,diagram,coverage_badge,harness_bundle,mcp_docs,schema}.py`. `grep -rn "write_text(" src/` finds nothing. Removed `_BASELINE`, `_KNOWN_SITE_COUNT` and `test_baseline_lists_the_known_sites` from `tests/test_text_write_guard.py` (the guard now requires zero findings) and the temporary `write_text_lf` entry from `whitelist.py`. No existing test patched `Path.write_text` at a migrated site. `specmgr docs` changed only the `docs/api/` pages of the edited docstrings; `mcp-docs`, `schema` and `harness-bundle` produced no diff. Gate green: ruff format/check, vulture, full pytest (8237 passed, 18 skipped; one fewer test, the removed baseline test).
 
 #### 2026-12-25T12:43:26.120Z - Phase 100 done: shared helper and guard baseline
 

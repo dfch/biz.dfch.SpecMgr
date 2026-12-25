@@ -52,6 +52,8 @@ from typing import Any
 
 import typer
 
+from .._textio import write_text_lf
+
 #: The exact top-level directory names under ``.opencode/`` whose markdown
 #: files the bundle carries (singular names; exact match, nothing else
 #: under ``.opencode/`` is bundled).
@@ -238,7 +240,7 @@ def harness_bundle() -> None:
     output_path = repo_root / _BUNDLE_RELPATH
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_text(text, encoding="utf-8")
+        write_text_lf(output_path, text)
     except (UnicodeDecodeError, OSError) as error:
         typer.echo(
             f"error: {error} -- the bundle output path {output_path} is unwritable or "

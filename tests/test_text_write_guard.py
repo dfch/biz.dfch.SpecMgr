@@ -29,18 +29,14 @@ Names are resolved through the module's imports (``import io as x``,
 ``from tempfile import NamedTemporaryFile as y``, ``from io import open``).
 ``_textio.py`` is exempt by its path. ``write_bytes`` and binary modes pass.
 
-Until Phase 110 migrates them, the 26 known ``write_text`` sites are an
-explicit baseline, counted per (path, stripped line text). The guard fails on
-any finding the baseline does not cover, on a listed site that appears more
-often than counted, and on a listed site that no longer appears as often as
-counted, so the baseline can only shrink.
+The guard runs over ``src/`` without exceptions (ACC-003): every finding
+fails it.
 """
 
 from __future__ import annotations
 
 import ast
 import unittest
-from collections import Counter
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -88,48 +84,6 @@ _WRITE_MODE_CHARACTERS = frozenset("wax+")
 
 #: The mode character that makes a mode binary.
 _BINARY_MODE_CHARACTER = "b"
-
-#: The ``write_text`` sites that Phase 110 migrates, as ``(repo-relative path, stripped line text) -> count``.
-#: Phase 110 empties and removes this baseline (Task 110.140).
-_BASELINE: dict[tuple[str, str], int] = {
-    **{
-        (f"src/biz/dfch/specmgr/{domain}/tools/_write.py", 'path.write_text(text, encoding="utf-8")'): 1
-        for domain in (
-            "dec",
-            "feat",
-            "gol",
-            "prb",
-            "qa",
-            "req",
-            "rsk",
-            "set",
-            "sop",
-            "sysrs",
-            "tsk",
-            "txt",
-            "uc",
-            "vcr",
-        )
-    },
-    ("src/biz/dfch/specmgr/svg/tools/_write.py", 'temporary.write_text(text, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/general/tools/mdformat.py", 'file_path.write_text(formatted_text, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/docs.py", 'page_path.write_text(markdown, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/docs.py", 'index_path.write_text(index_markdown, encoding="utf-8")'): 1,
-    (
-        "src/biz/dfch/specmgr/commands/docs.py",
-        'generated_md_path.write_text(generate_generated_md(), encoding="utf-8")',
-    ): 1,
-    ("src/biz/dfch/specmgr/commands/diagram.py", 'path.write_text(artifacts[name], encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/diagram.py", 'path.write_text(diagram_text, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/coverage_badge.py", 'output_path.write_text(svg_content, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/harness_bundle.py", 'output_path.write_text(text, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/mcp_docs.py", 'output_path.write_text(generate_mcp_docs(), encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/mdformat.py", 'path.write_text(formatted_text, encoding="utf-8")'): 1,
-    ("src/biz/dfch/specmgr/commands/schema.py", 'output_path.write_text(new_content, encoding="utf-8")'): 1,
-}
-
-#: The number of known ``write_text`` sites the plan's survey found (the Overview of feat-331).
-_KNOWN_SITE_COUNT = 26
 
 
 def _import_aliases(tree: ast.Module) -> dict[str, str]:
@@ -415,41 +369,24 @@ class TestScannerPasses(unittest.TestCase):
         self.assert_passes('"""Calls path.write_text(text)."""\n# path.write_text(text)\nx = "write_text"\n')
 
 
-def _src_findings() -> list[tuple[str, int, str, str]]:
-    """Every finding over ``src/``, as ``(path, line, stripped line text, diagnostic)``."""
-    result: list[tuple[str, int, str, str]] = []
+def _src_findings() -> list[str]:
+    """Every finding over ``src/``, as its diagnostic line."""
+    result: list[str] = []
     for module in sorted(_SRC_DIR.rglob("*.py")):
         path = module.relative_to(_REPO_ROOT).as_posix()
         source = module.read_text(encoding="utf-8")
-        lines = source.splitlines()
-        for line, diagnostic in scan_text_writes(source, path):
-            result.append((path, line, lines[line - 1].strip(), diagnostic))
+        for _, diagnostic in scan_text_writes(source, path):
+            result.append(diagnostic)
     return result
 
 
 class TestSrcTextWrites(unittest.TestCase):
-    """REQ-004 over ``src/``: no text write outside ``_textio`` beyond the shrinking Phase 100 baseline."""
+    """REQ-004 over ``src/``: no text write outside ``_textio``, without exceptions (ACC-003)."""
 
-    def test_baseline_lists_the_known_sites(self) -> None:
-        self.assertEqual(_KNOWN_SITE_COUNT, sum(_BASELINE.values()))
-
-    def test_no_text_write_outside_the_baseline(self) -> None:
+    def test_no_text_write_outside_textio(self) -> None:
         findings = _src_findings()
-        counts = Counter((path, text) for path, _, text, _ in findings)
 
-        unexpected = [
-            diagnostic
-            for path, _, text, diagnostic in findings
-            if counts[(path, text)] > _BASELINE.get((path, text), 0)
-        ]
-        stale = [
-            f"{path}: {text!r} listed {count} time(s), found {counts[(path, text)]}; shrink the baseline"
-            for (path, text), count in _BASELINE.items()
-            if counts[(path, text)] < count
-        ]
-
-        self.assertEqual([], unexpected, "text writes outside the baseline:\n" + "\n".join(unexpected))
-        self.assertEqual([], stale, "baseline entries that no longer match:\n" + "\n".join(stale))
+        self.assertEqual([], findings, "text writes outside _textio:\n" + "\n".join(findings))
 
     def test_textio_module_exists_and_is_exempt(self) -> None:
         self.assertTrue((_REPO_ROOT / _TEXTIO_PATH).is_file())

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import frontmatter
 
+from ..._textio import write_text_lf
 from ..models.v2 import QaFrontmatter
 
 __all__ = ["write_qa_file"]
@@ -36,6 +37,10 @@ def write_qa_file(path: Path, frontmatter_: QaFrontmatter, content: str) -> None
     library, not specially handled here: its ``YAMLHandler`` strips trailing
     whitespace from ``content`` when serializing, so the written body may
     differ from ``content`` by trailing whitespace only, never in substance.
+
+    The file is written through :func:`~biz.dfch.specmgr._textio.write_text_lf`,
+    so it has LF line endings only: every ``\\r\\n`` and lone ``\\r`` becomes
+    ``\\n`` (feat-331).
 
     Parameters
     ----------
@@ -54,4 +59,4 @@ def write_qa_file(path: Path, frontmatter_: QaFrontmatter, content: str) -> None
     text = frontmatter.dumps(post)
     if not text.endswith("\n"):
         text += "\n"
-    path.write_text(text, encoding="utf-8")
+    write_text_lf(path, text)
