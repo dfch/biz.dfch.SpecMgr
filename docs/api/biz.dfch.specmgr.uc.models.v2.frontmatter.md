@@ -37,10 +37,10 @@ status:
     the base's `_default_blank_status_to_draft` validator, which runs
     before this one).
 version:
-    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION`
-    (`2.0.0`, derived from `SCHEMA_COMMENT_VERSION = "v2"`), not a
-    revision of the document. Mandatory on read; always written by
-    SpecMgr. DO NOT CHANGE! (feat-307, DEC
+    The schema version of this doc type, not a revision of the document. On read it must be one of
+    the versions the type's schema history (``specmgr://schema-history/uc``) lists for the current
+    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes
+    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
     c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
 All other fields (`id`, `created`, `updated`) are inherited

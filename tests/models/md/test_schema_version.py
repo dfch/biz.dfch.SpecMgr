@@ -7,8 +7,9 @@ DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, feat-326).
 - feat-326 REQ-012: ``checked_schema_version`` (the replacement of feat-307's ``schema_version_from_token``) accepts
   an explicit ``<major>.<minor>.0`` version whose major is the major of the ``vN`` token and rejects every malformed
   token, malformed version and major mismatch (tested directly, and at class definition, where a mismatch fails at
-  import); each of the 15 ``<Type>Frontmatter`` classes declares ``SCHEMA_VERSION`` (uc and qa ``2.0.0``, all
-  others ``1.0.0``), names its schema history, and its ``version`` default equals it.
+  import); each of the 15 ``<Type>Frontmatter`` classes declares ``SCHEMA_VERSION`` (since feat-326 Phase 170:
+  req, gol, dec, sop, rsk, prb, vcr and set ``1.1.0``, uc ``2.1.0``, qa ``2.0.0``, all others ``1.0.0``), names its
+  schema history, and its ``version`` default equals it.
 - ACC-010 (model side), with a test-only frontmatter class whose history lists two minors of one major: both
   versions parse; a constant that is not the newest entry of its major fails when the history is loaded; the
   schema ``enum`` equals the history versions of the current major (for uc/qa without ``1.0.0``).
@@ -51,6 +52,26 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 
 #: The doc types whose model package is ``v2``; every other doc type is ``v1``.
 _V2_TYPES = frozenset({"uc", "qa"})
+
+#: The accepted versions of every doc type, newest first (the history entries of the current major; the first is
+#: ``SCHEMA_VERSION``). feat-326 Phase 170 (REQ-016) bumped nine types by one minor; the other six are unchanged.
+_ACCEPTED_VERSIONS: dict[str, tuple[str, ...]] = {
+    "req": ("1.1.0", "1.0.0"),
+    "uc": ("2.1.0", "2.0.0"),
+    "tsk": ("1.0.0",),
+    "qa": ("2.0.0",),
+    "prb": ("1.1.0", "1.0.0"),
+    "gol": ("1.1.0", "1.0.0"),
+    "rsk": ("1.1.0", "1.0.0"),
+    "dec": ("1.1.0", "1.0.0"),
+    "sop": ("1.1.0", "1.0.0"),
+    "feat": ("1.0.0",),
+    "vcr": ("1.1.0", "1.0.0"),
+    "sysrs": ("1.0.0",),
+    "txt": ("1.0.0",),
+    "set": ("1.1.0", "1.0.0"),
+    "svg": ("1.0.0",),
+}
 
 #: The names removed by feat-307 (REQ-006) and feat-326 (REQ-012).
 _REMOVED_NAMES = frozenset(
@@ -136,7 +157,7 @@ class TestPerTypeSchemaVersion(unittest.TestCase):
                 cls = _frontmatter_cls(doc_type)
                 token = _models(doc_type).SCHEMA_COMMENT_VERSION
                 self.assertEqual(checked_schema_version(cls.SCHEMA_VERSION, token), cls.SCHEMA_VERSION)
-                self.assertEqual(cls.SCHEMA_VERSION, "2.0.0" if doc_type in _V2_TYPES else "1.0.0")
+                self.assertEqual(cls.SCHEMA_VERSION, _ACCEPTED_VERSIONS[doc_type][0])
 
     def test_every_type_names_its_packaged_history(self) -> None:
         for doc_type in WHOLE_BODY_DOMAINS:
@@ -145,7 +166,7 @@ class TestPerTypeSchemaVersion(unittest.TestCase):
                 self.assertEqual(
                     cls.SCHEMA_HISTORY_FILE, (f"biz.dfch.specmgr.{doc_type}", f"{doc_type}_schema_history.md")
                 )
-                self.assertEqual(cls.accepted_versions(), (cls.SCHEMA_VERSION,))
+                self.assertEqual(cls.accepted_versions(), _ACCEPTED_VERSIONS[doc_type])
 
     def test_version_default_equals_schema_version(self) -> None:
         for doc_type in WHOLE_BODY_DOMAINS:
@@ -160,9 +181,13 @@ class TestPerTypeSchemaVersion(unittest.TestCase):
             cls = _frontmatter_cls(doc_type)
             kwargs = {"id": "0f3a9c1e-5b7d-4e2a-9c41-7d1e2f3a4b5c"} if doc_type == "svg" else {}
             self.assertEqual(cls.model_validate({**kwargs, "version": cls.SCHEMA_VERSION}).version, cls.SCHEMA_VERSION)
-            newer = "3.0.0" if doc_type in _V2_TYPES else "2.0.0"
+            for accepted in _ACCEPTED_VERSIONS[doc_type]:
+                with self.subTest(doc_type=doc_type, accepted=accepted):
+                    self.assertEqual(cls.model_validate({**kwargs, "version": accepted}).version, accepted)
+            major, current_minor = (int(part) for part in cls.SCHEMA_VERSION.split(".")[:2])
+            newer = f"{major + 1}.0.0"
             older = "1.0.0" if doc_type in _V2_TYPES else "0.1.0"
-            minor = "2.1.0" if doc_type in _V2_TYPES else "1.1.0"
+            minor = f"{major}.{current_minor + 1}.0"
             cases = {
                 newer: VERSION_NEWER_SIGNATURE,
                 minor: VERSION_NEWER_SIGNATURE,
@@ -187,7 +212,7 @@ class TestPerTypeSchemaVersion(unittest.TestCase):
                 cls = _frontmatter_cls(doc_type)
                 schema = cls.model_json_schema()
                 self.assertEqual(schema["properties"]["version"]["default"], cls.SCHEMA_VERSION)
-                self.assertEqual(schema["properties"]["version"]["enum"], [cls.SCHEMA_VERSION])
+                self.assertEqual(schema["properties"]["version"]["enum"], list(_ACCEPTED_VERSIONS[doc_type]))
                 self.assertNotIn("const", schema["properties"]["version"])
                 self.assertEqual(schema["required"], ["id", "version"] if doc_type == "svg" else ["version"])
                 if doc_type in _V2_TYPES:

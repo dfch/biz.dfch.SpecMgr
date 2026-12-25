@@ -4,7 +4,7 @@ id: deaddead-goal-goal-goal-deaddeadgoal
 status: accepted
 type: gol
 updated: '2025-07-22T15:49:27.918Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Competitive Engines in Consumer Vehicles

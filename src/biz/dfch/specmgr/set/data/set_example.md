@@ -4,7 +4,7 @@ id: deaddead-c0de-c0de-c0de-deaddeadc0de
 status: review
 type: set
 updated: '2026-04-28T16:05:44.120Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Engine Thermal Management Bundle

@@ -456,14 +456,14 @@ class TestReqPrbRecoveryOnRealErrors(unittest.TestCase):
         for doc_type, prompt, broken, defect in self._CASES:
             trigger_text = _registered_prompt(prompt)
             text = broken()
-            self.assertIn("version: 1.0.0\n", text)
+            self.assertIn("version: 1.1.0\n", text)
             fixed = validate(type=doc_type, content=text, full=True)
             self.assertFalse(fixed.valid)
             self.assertIn(defect, fixed.errors[0].message)
             self.assertNotIn("field 'version'", fixed.errors[0].message)
             for case, line in self._VERSION_DEFECTS:
                 with self.subTest(doc_type=doc_type, case=case):
-                    broken_text = text.replace("version: 1.0.0\n", line, 1)
+                    broken_text = text.replace("version: 1.1.0\n", line, 1)
                     first = validate(type=doc_type, content=broken_text, full=True)
                     self.assertFalse(first.valid)
                     self.assertIn("field 'version'", first.errors[0].message)

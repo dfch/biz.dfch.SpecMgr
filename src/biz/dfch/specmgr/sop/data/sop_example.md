@@ -4,7 +4,7 @@ id: c4e7b8a3-1f2d-4e9c-8b6a-3d5f7e9c1a2b
 status: active
 type: sop
 updated: '2025-04-27T14:39:07.916Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # New Employee IT Account Provisioning

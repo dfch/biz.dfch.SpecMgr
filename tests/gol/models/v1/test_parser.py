@@ -123,7 +123,7 @@ class TestParseGol(unittest.TestCase):
             parse_gol(text)
 
         self.assertIn(
-            "not a version in the schema history: expected '1.0.0', specmgr://schema-history/gol; add a '---' block "
+            "not a version in the schema history: expected '1.1.0', specmgr://schema-history/gol; add a '---' block "
             "with version on top, validate, convert if invalid. Found no frontmatter",
             str(caught.exception),
         )

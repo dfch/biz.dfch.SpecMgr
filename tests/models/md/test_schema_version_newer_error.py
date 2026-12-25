@@ -80,7 +80,7 @@ class TestSchemaVersionNewerError(unittest.TestCase):
 
     def test_detected_through_the_tool_wrapping(self) -> None:
         domain = whole_body_domain("req")
-        text = read_packaged_text("req", "example").replace("version: 1.0.0", "version: 1.4.0", 1)
+        text = read_packaged_text("req", "example").replace("version: 1.1.0", "version: 1.4.0", 1)
         with self.assertRaises(ValidationError) as caught:
             with wrap_tool_errors(domain="req", tool="validate"):
                 domain.parse_text(text)

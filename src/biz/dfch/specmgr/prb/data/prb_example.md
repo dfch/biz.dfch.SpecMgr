@@ -4,7 +4,7 @@ id: deaddead-cafe-cafe-cafe-deaddeadcafe
 status: active
 type: prb
 updated: '2025-08-17T08:14:39.052Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Widget Registry Migration Rollback Failures

@@ -4,7 +4,7 @@ id: deadbeef-dead-dead-dead-deadbeefdead
 status: draft
 type: dec
 updated: '2025-04-14T16:38:05.221Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Level 1 Heading is the Title of the Decision

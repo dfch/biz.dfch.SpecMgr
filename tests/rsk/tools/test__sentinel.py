@@ -63,6 +63,12 @@ class TestSentinelRskTextParsesSuccessfully(unittest.TestCase):
         self.assertIn(f"\nversion: {RskFrontmatter.SCHEMA_VERSION}\n", _SENTINEL_RSK_TEXT)
         self.assertEqual(_SENTINEL_RSK_DOCUMENT.frontmatter.version, RskFrontmatter.SCHEMA_VERSION)
 
+    def test_version_is_the_bumped_schema_version(self) -> None:
+        # feat-326 Phase 170 (REQ-016): rsk moved to 1.1.0; the sentinel follows without a change of its own.
+        self.assertEqual(RskFrontmatter.SCHEMA_VERSION, "1.1.0")
+        self.assertIn("\nversion: 1.1.0\n", _SENTINEL_RSK_TEXT)
+        self.assertEqual(_SENTINEL_RSK_DOCUMENT.frontmatter.version, "1.1.0")
+
     def test_version_follows_a_changed_schema_version(self) -> None:
         # A hand-typed version would make the reloaded sentinel fail to parse under a changed SCHEMA_VERSION. The
         # schema history is patched too: the constant must be its newest entry (feat-326 REQ-012).

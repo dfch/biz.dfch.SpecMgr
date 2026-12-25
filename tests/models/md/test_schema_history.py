@@ -6,7 +6,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
 
 - Every packaged ``<domain>/data/<d>_schema_history.md`` of the 15 doc types parses, lists its entries newest first,
   has an entry for the type's current ``SCHEMA_VERSION`` (the newest entry of its major) and starts every
-  ``### Conversion`` with the set-version-and-validate step; ``uc``/``qa`` describe their v1 -> v2 conversion.
+  ``### Conversion`` with the set-version-and-validate step; ``uc``/``qa`` describe their v1 -> v2 conversion; the
+  nine types bumped in Phase 170 carry the new minor entry (ACC-014).
 - The parser rejects every broken format: no H1, no entry, a version that breaks the grammar, entries not newest
   first or duplicated, a missing, extra, reordered or empty sub-heading, text before the first sub-heading, a
   conversion that does not start with the first step; headings inside a fenced code block are text.
@@ -36,6 +37,20 @@ from ._schema_history_fixtures import entry_text, history_text
 
 _V2_TYPES = frozenset({"uc", "qa"})
 
+#: The doc types bumped by one minor in feat-326 Phase 170 (REQ-016) and the text that names what the new entry
+#: introduced.
+_BUMPED_TYPES: dict[str, str] = {
+    "req": "`### Other Artifacts`",
+    "uc": "`## Related Artifacts`",
+    "prb": "`## Related Artifacts`",
+    "gol": "`### Other Artifacts`",
+    "rsk": "`## Related Artifacts`",
+    "dec": "`### Other Artifacts`",
+    "sop": "`### Other Artifacts`",
+    "vcr": "`## Related Artifacts`",
+    "set": "`SOP`, `TSK` and `SET`",
+}
+
 
 def _frontmatter_cls(doc_type: str) -> type[MarkdownFrontmatter]:
     package = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.models.{'v2' if doc_type in _V2_TYPES else 'v1'}")
@@ -62,21 +77,49 @@ class TestPackagedHistories(unittest.TestCase):
                     self.assertEqual(list(entry.sections), list(ENTRY_SECTIONS))
                     self.assertTrue(entry.sections["Conversion"].startswith(CONVERSION_FIRST_STEP))
 
-    def test_phase_100_histories_list_exactly_the_current_version(self) -> None:
+    def test_histories_list_the_expected_versions(self) -> None:
+        """Phase 100 gave every type one entry; Phase 170 (REQ-016) added one minor to nine types."""
         for doc_type in WHOLE_BODY_DOMAINS:
             with self.subTest(doc_type=doc_type):
                 cls = _frontmatter_cls(doc_type)
-                self.assertEqual(cls.schema_history().versions, ("2.0.0",) if doc_type in _V2_TYPES else ("1.0.0",))
+                base = "2.0.0" if doc_type in _V2_TYPES else "1.0.0"
+                bumped = "2.1.0" if doc_type in _V2_TYPES else "1.1.0"
+                expected = (bumped, base) if doc_type in _BUMPED_TYPES else (base,)
+                self.assertEqual(cls.schema_history().versions, expected)
+                self.assertEqual(cls.SCHEMA_VERSION, expected[0])
+
+    def test_phase_170_entries_describe_the_minor_bump(self) -> None:
+        """ACC-014: the new entry of each bumped type names its section, needs no change and converts by the version
+        line alone; the older entry tells the reader to set the newest version, not its own."""
+        for doc_type, introduced in _BUMPED_TYPES.items():
+            with self.subTest(doc_type=doc_type):
+                history = _frontmatter_cls(doc_type).schema_history()
+                newest, older = history.entries
+                self.assertIn("feat-326", newest.sections["What Changed"])
+                self.assertIn(introduced, newest.sections["What Changed"])
+                self.assertIn(introduced, newest.sections["Sections Introduced"])
+                self.assertTrue(
+                    newest.sections["Existing Documents"].startswith(
+                        "No change needed; the version is updated on the next write."
+                    )
+                )
+                self.assertIn(
+                    f"the value to set is `{newest.version}`; the line to change is the frontmatter `version:` line",
+                    newest.sections["Conversion"],
+                )
+                self.assertIn(
+                    "The value to set is the version of the newest entry of this history", older.sections["Conversion"]
+                )
+                self.assertNotIn(f"The value to set is `{older.version}`", older.sections["Conversion"])
 
     def test_uc_and_qa_describe_the_v1_to_v2_conversion(self) -> None:
         for doc_type, marker in (("uc", "3a1."), ("qa", "> **<d>.<NNNN>**: <question>")):
             with self.subTest(doc_type=doc_type):
-                conversion = _frontmatter_cls(doc_type).schema_history().entries[0].sections["Conversion"]
+                (entry,) = [e for e in _frontmatter_cls(doc_type).schema_history().entries if e.version == "2.0.0"]
+                conversion = entry.sections["Conversion"]
                 self.assertIn("convert the v1 body", conversion)
                 self.assertIn(marker, conversion)
-                self.assertIn(
-                    "1.0.0", _frontmatter_cls(doc_type).schema_history().entries[0].sections["Existing Documents"]
-                )
+                self.assertIn("1.0.0", entry.sections["Existing Documents"])
 
 
 class TestParseSchemaHistory(unittest.TestCase):

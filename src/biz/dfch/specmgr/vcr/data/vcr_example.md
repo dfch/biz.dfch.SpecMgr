@@ -4,7 +4,7 @@ id: 5e9c1a2b-3d4f-4b6a-8e91-7c2f5a1d9b3e
 status: progress
 type: vcr
 updated: '2025-03-14T19:23:51.078Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # API Key Revocation Latency Verification

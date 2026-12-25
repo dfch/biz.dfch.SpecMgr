@@ -40,18 +40,21 @@ class TestSopFrontmatter(unittest.TestCase):
         sut = SopFrontmatter(status="active")
 
         self.assertEqual(sut.version, SopFrontmatter.SCHEMA_VERSION)
-        self.assertEqual(sut.version, "1.0.0")
+        self.assertEqual(sut.version, "1.1.0")
 
     def test_version_rejects_same_major_with_different_minor_patch(self) -> None:
         """Only a version the schema history lists is accepted; a hand-changed minor/patch is rejected (feat-326)."""
-        for value in ("1.4.2", "1.0.1", "1.1.0"):
+        for value in ("1.4.2", "1.0.1", "1.2.0", "1.1.1"):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 SopFrontmatter(version=value)
 
-    def test_version_accepts_exactly_the_schema_version(self) -> None:
-        """SCHEMA_VERSION, the newest entry of the schema history, is accepted (feat-307, feat-326)."""
-        self.assertEqual(SopFrontmatter.SCHEMA_VERSION, "1.0.0")
-        self.assertEqual(SopFrontmatter(version="1.0.0").version, "1.0.0")
+    def test_version_accepts_the_versions_of_the_schema_history(self) -> None:
+        """SCHEMA_VERSION 1.1.0 (feat-326 Phase 170) and the older 1.0.0 of its schema history are accepted."""
+        self.assertEqual(SopFrontmatter.SCHEMA_VERSION, "1.1.0")
+        self.assertEqual(SopFrontmatter.accepted_versions(), ("1.1.0", "1.0.0"))
+        for value in ("1.1.0", "1.0.0"):
+            with self.subTest(value=value):
+                self.assertEqual(SopFrontmatter(version=value).version, value)
 
     def test_version_rejects_mismatched_major(self) -> None:
         with self.assertRaises(ValidationError):

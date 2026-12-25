@@ -152,7 +152,7 @@ expect = [
   { path = 'id', regex = '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' },
   { path = 'type', equals = 'gol' },
   { path = 'status', equals = 'draft' },
-  { path = 'version', equals = '1.0.0' },
+  { path = 'version', equals = '1.1.0' },
   { path = 'classification', is_null = true },
 ]
 
@@ -373,7 +373,7 @@ expect = [
   { is_error = false },
   { path = 'frontmatter.status', equals = 'proposed' },
   { path = 'frontmatter.classification', equals = 'internal' },
-  { path = 'frontmatter.version', equals = '1.0.0' },
+  { path = 'frontmatter.version', equals = '1.1.0' },
 ]
 
 [[step]]

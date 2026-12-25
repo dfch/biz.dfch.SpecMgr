@@ -82,15 +82,18 @@ class TestUcFrontmatter(unittest.TestCase):
         self.assertIsNone(frontmatter.updated)
 
     def test_version_defaults_to_current_schema_version(self) -> None:
-        """`version` defaults to the uc schema version, derived from `SCHEMA_COMMENT_VERSION` "v2" (feat-307)."""
+        """`version` defaults to the uc schema version, `2.1.0` since feat-326 Phase 170 (major from "v2")."""
         frontmatter = UcFrontmatter()
         self.assertEqual(frontmatter.version, UcFrontmatter.SCHEMA_VERSION)
-        self.assertEqual(frontmatter.version, "2.0.0")
+        self.assertEqual(frontmatter.version, "2.1.0")
 
-    def test_version_rejects_every_value_but_the_schema_version(self) -> None:
-        """Only "2.0.0" is in the schema history; the former shared "1.0.0" and a hand-changed minor/patch fail."""
-        self.assertEqual(UcFrontmatter(version="2.0.0").version, "2.0.0")
-        for value in ("1.0.0", "1.4.2", "2.0.1", "2.4.2", "3.0.0"):
+    def test_version_rejects_every_value_but_the_schema_history_versions(self) -> None:
+        """Only "2.1.0" and "2.0.0" are in the schema history; the former shared "1.0.0" and others fail."""
+        self.assertEqual(UcFrontmatter.accepted_versions(), ("2.1.0", "2.0.0"))
+        for value in ("2.1.0", "2.0.0"):
+            with self.subTest(value=value):
+                self.assertEqual(UcFrontmatter(version=value).version, value)
+        for value in ("1.0.0", "1.4.2", "2.0.1", "2.1.1", "2.2.0", "2.4.2", "3.0.0"):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 UcFrontmatter(version=value)
 

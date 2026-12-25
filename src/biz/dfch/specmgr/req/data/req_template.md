@@ -4,7 +4,7 @@ id: deaddead-dead-dead-dead-deaddeaddead
 status: draft
 type: req
 updated: '2025-01-20T03:27:27.459Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Level 1 Heading is the Title of the Requirement

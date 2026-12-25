@@ -47,6 +47,7 @@ from typer.testing import CliRunner
 from biz.dfch.specmgr.cli import app
 from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
 from biz.dfch.specmgr.general.models import ParseFailureResult, ValidateResult
+from biz.dfch.specmgr.general.resources.schema_history import frontmatter_class
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
 from biz.dfch.specmgr.general.tools._domains import WHOLE_BODY_DOMAINS
 from biz.dfch.specmgr.general.tools._packaged_data import read_packaged_text
@@ -103,18 +104,40 @@ _NEWER_CASES = frozenset({"newer-minor", "newer-major"})
 _VERSION_LINE = re.compile(r"^version:[^\n]*\n", re.M)
 
 
+#: The ``SCHEMA_VERSION`` of every doc type (feat-326 Phase 170: ``req``, ``gol``, ``dec``, ``sop``, ``rsk``,
+#: ``prb``, ``vcr``, ``set`` ``1.1.0``, ``uc`` ``2.1.0``; ``qa`` ``2.0.0``; every other type ``1.0.0``). Literal on
+#: purpose, so a bump must touch this table; ``test_table_equals_the_classes`` keeps it equal to the classes.
+_SCHEMA_VERSIONS: dict[str, str] = {
+    "req": "1.1.0",
+    "uc": "2.1.0",
+    "tsk": "1.0.0",
+    "qa": "2.0.0",
+    "prb": "1.1.0",
+    "gol": "1.1.0",
+    "rsk": "1.1.0",
+    "dec": "1.1.0",
+    "sop": "1.1.0",
+    "feat": "1.0.0",
+    "vcr": "1.1.0",
+    "sysrs": "1.0.0",
+    "txt": "1.0.0",
+    "set": "1.1.0",
+    "svg": "1.0.0",
+}
+
+
 def _expected(doc_type: str) -> str:
     """The ``SCHEMA_VERSION`` of ``doc_type``."""
-    result = "2.0.0" if doc_type in _V2_TYPES else "1.0.0"
+    result = _SCHEMA_VERSIONS[doc_type]
     return result
 
 
 def _cases(doc_type: str) -> list[tuple[str, str | None]]:
     """``(case, replacement version line)``; ``None`` removes the line (the missing-key case)."""
-    major = 2 if doc_type in _V2_TYPES else 1
+    major, minor = (int(part) for part in _expected(doc_type).split(".")[:2])
     result = [
         ("wrong", "version: 1.0.1\n"),
-        ("newer-minor", f"version: {major}.1.0\n"),
+        ("newer-minor", f"version: {major}.{minor + 1}.0\n"),
         ("newer-major", f"version: {major + 1}.0.0\n"),
         ("older-major", f"version: {major - 1}.0.0\n"),
         ("malformed", "version: 1.1\n"),
@@ -162,6 +185,16 @@ def _edit_old_str(doc_type: str, body: str) -> str:
         return "<title>"
     result = next(line for line in body.splitlines() if line.startswith("# "))
     return result
+
+
+class TestSchemaVersionTable(unittest.TestCase):
+    """The literal ``_SCHEMA_VERSIONS`` table equals the ``SCHEMA_VERSION`` of every registry type (feat-326)."""
+
+    def test_table_equals_the_classes(self) -> None:
+        self.assertEqual(tuple(_SCHEMA_VERSIONS), WHOLE_BODY_DOMAINS)
+        for doc_type in WHOLE_BODY_DOMAINS:
+            with self.subTest(doc_type=doc_type):
+                self.assertEqual(frontmatter_class(doc_type).SCHEMA_VERSION, _SCHEMA_VERSIONS[doc_type])
 
 
 class _TempRootsTestCase(unittest.TestCase):

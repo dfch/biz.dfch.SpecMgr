@@ -4,7 +4,7 @@ id: deadbeef-dead-dead-dead-deadbeefdead
 status: draft
 type: sop
 updated: '2025-05-14T19:58:32.271Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Level 1 Heading is the Title of the Standard Operating Procedure

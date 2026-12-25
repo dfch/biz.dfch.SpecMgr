@@ -91,10 +91,10 @@ class UcFrontmatter(MarkdownFrontmatter):
         the base's `_default_blank_status_to_draft` validator, which runs
         before this one).
     version:
-        The schema version of this doc type, exactly :attr:`SCHEMA_VERSION`
-        (`2.0.0`, derived from `SCHEMA_COMMENT_VERSION = "v2"`), not a
-        revision of the document. Mandatory on read; always written by
-        SpecMgr. DO NOT CHANGE! (feat-307, DEC
+        The schema version of this doc type, not a revision of the document. On read it must be one of
+        the versions the type's schema history (``specmgr://schema-history/uc``) lists for the current
+        major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes
+        :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
         c9bd618f-8cf6-4edf-a759-fd81da4c4919)
 
     All other fields (`id`, `created`, `updated`) are inherited
@@ -107,7 +107,7 @@ class UcFrontmatter(MarkdownFrontmatter):
     #: ``SCHEMA_COMMENT_VERSION`` at import, and it must be the newest entry of its major in the schema
     #: history (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2). ``version`` must be a version
     #: the history lists for this major.
-    SCHEMA_VERSION: ClassVar[str] = checked_schema_version("2.0.0", SCHEMA_COMMENT_VERSION)
+    SCHEMA_VERSION: ClassVar[str] = checked_schema_version("2.1.0", SCHEMA_COMMENT_VERSION)
 
     #: The packaged schema history of this doc type (``<package>/data/<file name>``), loaded lazily on the
     #: first validation; it lists the accepted versions (feat-326 REQ-012/REQ-015).

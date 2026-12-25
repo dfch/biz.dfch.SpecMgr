@@ -97,7 +97,7 @@ _FIX_NOT_MAPPING = "a block that is not a YAML mapping"
 _FIX_SENTENCE = "The proposed fix names what the raw text shows:"
 
 #: The ``version:`` line the recovery block sets or adds for the packaged examples.
-_VERSION_LINE = "version: '1.0.0'"
+_VERSION_LINE = "version: '1.1.0'"
 
 _PROMPTS = {"req": update_req, "prb": update_prb}
 
@@ -233,7 +233,7 @@ class TestNewerSignatureInRecoveryBlocks(unittest.TestCase):
         for doc_type in _PROMPTS:
             for version in ("1.4.0", "2.0.0"):
                 with self.subTest(doc_type=doc_type, version=version):
-                    text = _example(doc_type).replace("\nversion: 1.0.0\n", f"\nversion: {version}\n", 1)
+                    text = _example(doc_type).replace("\nversion: 1.1.0\n", f"\nversion: {version}\n", 1)
                     for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
                         self.assertRegex(message, _VERSION_FIELD)
                         self.assertIn("written with a newer schema version", message)
@@ -243,7 +243,7 @@ class TestNewerSignatureInRecoveryBlocks(unittest.TestCase):
 def _example(doc_type: str) -> str:
     """The packaged example of ``doc_type``, a valid document."""
     result = read_packaged_text(doc_type, "example", "md")
-    assert "\nversion: 1.0.0\n" in result
+    assert "\nversion: 1.1.0\n" in result
     return result
 
 
@@ -335,7 +335,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         """A wrong ``version`` names only the field ``version``: no stop category applies."""
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
-                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                text = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: 1.0.1\n", 1)
                 for message in (_get_error(doc_type, text), _validate_message(doc_type, text)):
                     self.assertRegex(message, _VERSION_FIELD)
                     self.assertNotRegex(message, _OTHER_FIELD)
@@ -347,7 +347,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         sub-step 4 stop category applies to it too."""
         for doc_type in _PROMPTS:
             with self.subTest(doc_type=doc_type):
-                text = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: 1.0.1\n", 1)
+                text = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: 1.0.1\n", 1)
                 text = _with_status(text, "bogus")
                 seen = _get_error(doc_type, text)
                 self.assertRegex(seen, _VERSION_FIELD)
@@ -375,7 +375,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 above_h1 = broken[: broken.index("\n# ")]
                 self.assertTrue(broken.startswith("---\n"))
                 self.assertRegex(above_h1, re.compile(r"^id: ", re.M))
-                stacked = _validate_message(doc_type, "---\nversion: '1.0.0'\n---\n" + broken)
+                stacked = _validate_message(doc_type, "---\nversion: '1.1.0'\n---\n" + broken)
                 self.assertNotRegex(stacked, _OTHER_FIELD)
                 self.assertNotRegex(stacked, _VERSION_FIELD)
                 self.assertNotIn(_YAML_ERROR, stacked)
@@ -394,7 +394,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                 above_h1 = body[: body.index("# ")]
                 self.assertFalse(body.startswith("---"))
                 self.assertNotRegex(above_h1, re.compile(r"^(id|created|status): ", re.M))
-                self.assertTrue(validate(type=doc_type, content="---\nversion: '1.0.0'\n---\n" + body, full=True).valid)
+                self.assertTrue(validate(type=doc_type, content="---\nversion: '1.1.0'\n---\n" + body, full=True).valid)
 
     def test_no_usable_block_raises_in_validate(self):
         """E1 (Phase 140): every text without a usable frontmatter block gives the "missing or empty" error from
@@ -429,7 +429,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
         for doc_type, prompt in _PROMPTS.items():
             with self.subTest(doc_type=doc_type):
                 text = _example(doc_type)
-                edited = text.replace("\nversion: 1.0.0\n---\n", "\nversion: '1.0.0'\n", 1)
+                edited = text.replace("\nversion: 1.1.0\n---\n", "\nversion: '1.1.0'\n", 1)
                 self.assertNotEqual(text, edited)
                 message = _validate_message(doc_type, edited)
                 self.assertTrue(message.startswith(_RAISED), message)
@@ -449,7 +449,7 @@ class TestStopCategoriesOnRealErrors(unittest.TestCase):
                     self.assertIn(_YAML_ERROR, message)
                     self.assertNotRegex(message, _VERSION_FIELD)
                     self.assertNotRegex(message, _OTHER_FIELD)
-                own_edit = _example(doc_type).replace("\nversion: 1.0.0\n", "\nversion: '1.0.0\n", 1)
+                own_edit = _example(doc_type).replace("\nversion: 1.1.0\n", "\nversion: '1.1.0\n", 1)
                 message = _validate_message(doc_type, own_edit)
                 self.assertIn(_YAML_ERROR, message)
                 self.assertNotRegex(message, _VERSION_FIELD)
@@ -530,7 +530,7 @@ class TestMissingOrEmptyPathsOnRealErrors(unittest.TestCase):
             "no opening": (text[len("---\n") :], _FIX_NO_OPENING),
             "keys only": (text[len("---\n") : end - len("---\n")] + text[end:], _FIX_NO_OPENING),
             "list": ("---\n- a\n- b\n---\n" + body, _FIX_NOT_MAPPING),
-            "scalar": ("---\nversion '1.0.0'\n---\n" + body, _FIX_NOT_MAPPING),
+            "scalar": ("---\nversion '1.1.0'\n---\n" + body, _FIX_NOT_MAPPING),
         }
         return result
 

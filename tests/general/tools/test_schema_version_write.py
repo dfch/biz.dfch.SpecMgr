@@ -6,7 +6,7 @@
 - ACC-004: a document written by any SpecMgr write tool (``create_<type>``, ``update``, ``edit``, ``set_status``,
   ``set_classification``, ``adopt_svg``, ``set_feat_id``), on the EN path and on a variant path (``de``; ``feat`` is
   always English), has ``version`` equal to the ``SCHEMA_VERSION`` of its type; the frontmatter returned by
-  ``create_<type>`` equals the one on disk (uc and qa ``2.0.0``). These tests check the bytes on disk; they do not
+  ``create_<type>`` equals the one on disk (the type's current version). These tests check the bytes on disk; they do not
   depend on how the write path gets the value.
 - The write override of Task 110.100 (defence in depth): ``write_<type>_file`` and svg's ``frontmatter_text`` write
   the type's ``SCHEMA_VERSION`` even for an object that holds another value (built without validation).
@@ -15,7 +15,9 @@
   its major (the current ``M.1.0`` and the older ``M.0.0``), a stored document at the older version parses, every
   write tool (``update``, ``edit``, ``set_status`` with a status change, ``set_classification``; EN and a ``de``
   variant) writes the current version, and ``set_status`` with an unchanged status writes nothing, so the older
-  version stays. Phase 170 repeats the write checks on the real bumped types.
+  version stays. Since Phase 170 the nine bumped types (``req``, ``gol``, ``dec``, ``sop``, ``rsk``, ``prb``,
+  ``vcr``, ``set`` ``1.0.0`` -> ``1.1.0``, ``uc`` ``2.0.0`` -> ``2.1.0``) run these checks on their real classes and
+  packaged histories, nothing patched (the real-document half of ACC-010); the other six are still patched.
 """
 
 from __future__ import annotations
@@ -220,6 +222,11 @@ class TestMdformatKeepsTheVersion(_TempRootsTestCase):
         self.assertIn("- item", text)  # it did format the body
 
 
+#: The doc types bumped by feat-326 Phase 170 (REQ-016): their packaged history lists the current ``M.1.0`` and the
+#: older ``M.0.0``, so ACC-010's write checks run on the real classes, without patching.
+_BUMPED_TYPES = frozenset({"req", "gol", "dec", "sop", "rsk", "prb", "vcr", "set", "uc"})
+
+
 def _frontmatter_cls(doc_type: str) -> type:
     """The ``<Type>Frontmatter`` class of ``doc_type``."""
     package = importlib.import_module(f"biz.dfch.specmgr.{doc_type}.models.{'v2' if doc_type in _V2_TYPES else 'v1'}")
@@ -250,8 +257,12 @@ class TestOlderAcceptedVersionMovesToTheCurrentVersion(_TempRootsTestCase):
             targets.append((_VARIANT, self.stored_path(doc_type, created.id, _VARIANT)))
         cls = _frontmatter_cls(doc_type)
         with ExitStack() as stack:
-            stack.enter_context(mock.patch.object(cls, "SCHEMA_VERSION", current))
-            stack.enter_context(mock.patch.object(cls, "schema_history", injected_history(current, older)))
+            if doc_type in _BUMPED_TYPES:
+                # Phase 170: the real class and its packaged history, nothing patched.
+                self.assertEqual(cls.SCHEMA_VERSION, current)
+            else:
+                stack.enter_context(mock.patch.object(cls, "SCHEMA_VERSION", current))
+                stack.enter_context(mock.patch.object(cls, "schema_history", injected_history(current, older)))
             self.assertEqual(cls.accepted_versions(), (current, older))
             for language, path in targets:
                 self._check(doc_type, created.id, language, path, older, current)

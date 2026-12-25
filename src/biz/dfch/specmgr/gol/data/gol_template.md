@@ -4,7 +4,7 @@ id: deaddead-goal-goal-goal-deaddeadgoal
 status: draft
 type: gol
 updated: '2025-07-19T22:07:45.861Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Level 1 Heading is the Title of the Goal

@@ -4,7 +4,7 @@ id: deadbeef-dead-dead-dead-deadbeefdead
 status: open
 type: rsk
 updated: '2025-10-18T11:03:56.834Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Level 1 Heading is the Title of the Risk

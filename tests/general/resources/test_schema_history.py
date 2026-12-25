@@ -125,7 +125,7 @@ class TestBrokenHistoryIsAnError(unittest.TestCase):
 
     def test_a_current_version_without_an_entry_is_an_error(self) -> None:
         cls = frontmatter_class("req")
-        with mock.patch.object(cls, "SCHEMA_VERSION", "1.1.0"):
+        with mock.patch.object(cls, "SCHEMA_VERSION", "1.2.0"):
             with self.assertRaises(RuntimeError) as caught:
                 schema_history("req")
 
@@ -133,11 +133,11 @@ class TestBrokenHistoryIsAnError(unittest.TestCase):
 
     def test_a_constant_that_is_not_the_newest_entry_of_its_major_is_an_error(self) -> None:
         cls = frontmatter_class("dec")
-        with mock.patch.object(cls, "schema_history", injected_history("1.1.0", "1.0.0")):
+        with mock.patch.object(cls, "schema_history", injected_history("1.2.0", "1.1.0", "1.0.0")):
             with self.assertRaises(RuntimeError) as caught:
                 schema_history("dec")
 
-        self.assertIn("'1.0.0' is not the newest schema history entry", str(caught.exception))
+        self.assertIn("'1.1.0' is not the newest schema history entry", str(caught.exception))
 
 
 if __name__ == "__main__":

@@ -171,13 +171,19 @@ class TestOlderAcceptedVersionSatisfiesTheOutputSchema(unittest.TestCase):
                 cls = type(current_doc.frontmatter)
                 major = int(cls.SCHEMA_VERSION.split(".")[0])
                 older, current = f"{major}.0.0", f"{major}.1.0"
-                self.assertEqual(current_doc.frontmatter.version, older)
                 parse_tool = getattr(
                     importlib.import_module(f"biz.dfch.specmgr.{domain}.tools.parse_{domain}"), f"parse_{domain}"
                 )
                 with ExitStack() as stack:
-                    stack.enter_context(mock.patch.object(cls, "SCHEMA_VERSION", current))
-                    stack.enter_context(mock.patch.object(cls, "schema_history", injected_history(current, older)))
+                    if cls.SCHEMA_VERSION == current:
+                        # Bumped in Phase 170 (REQ-016): the real class and history, the example moved back to older.
+                        self.assertEqual(current_doc.frontmatter.version, current)
+                        self.assertEqual(cls.accepted_versions(), (current, older))
+                        example = example.replace(f"\nversion: {current}\n", f"\nversion: {older}\n", 1)
+                    else:
+                        self.assertEqual(current_doc.frontmatter.version, older)
+                        stack.enter_context(mock.patch.object(cls, "SCHEMA_VERSION", current))
+                        stack.enter_context(mock.patch.object(cls, "schema_history", injected_history(current, older)))
                     doc = registered.parse_text(example)
                     self.assertEqual(doc.frontmatter.version, older)
                     for tool in (_GET_TOOLS[domain], parse_tool):

@@ -4,7 +4,7 @@ id: deadbeef-risk-risk-risk-deadbeefrisk
 status: open
 type: rsk
 updated: '2025-10-16T20:19:11.708Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Untrusted File Uploads Parsed by an Unmaintained Parser Library
