@@ -4,7 +4,7 @@ created: '2026-12-25T07:52:59.242+01:00'
 id: 7cd46dd3-3d30-4755-a60d-4f5945704d45
 status: draft
 type: txt
-updated: '2026-12-25T08:20:41.386+01:00'
+updated: '2026-12-25T09:49:45.230+01:00'
 version: 1.0.0
 ---
 
@@ -185,8 +185,10 @@ Steps:
    (`git rebase --onto <new base> <old base> <branch>`), force-push the
    remote ones; every other clone and worktree on `dev`:
    `git fetch origin && git reset --hard origin/dev`.
-6. Amend the documents (next section) in one follow-up commit on `dev`,
-   with the old -> new SHA map recorded in this TXT.
+6. Amend the documents (next section) in one follow-up commit on `dev`:
+   run the SHA replacement script (feature records included), edit the
+   policy text by hand, add the old -> new SHA map to this TXT, verify
+   (no old SHA left outside this TXT, full test suite, `specmgr lint`).
 7. Resume the release: PR #330's head follows `dev`; poll
    `gh pr checks 330` until green, then (maintainer go-ahead)
    `scripts/release.sh pr-merge 0.41.0`, `tag-push`, `publish-wait`,
@@ -213,19 +215,102 @@ each one is amended in the follow-up commit:
 - Feature READMEs: feat-240, feat-248-249-stale-docs, feat-273, feat-275,
   feat-277, feat-286, feat-288, feat-297, feat-298, feat-306, feat-307,
   feat-318, feat-322, feat-325, feat-327, feat-63-refine.
-- Feature records (decide per file: update, or keep as a historical
-  record and rely on the SHA map in this TXT):
-  feat-277 `2026-12-02-29f731a7-area-harness.json`,
-  `2026-12-04-a48d43c3-area-harness.json` (the SHA is also in the file
-  name); feat-286 `bin/128-10-01-verify-all-docs.py`,
-  `bin/129-13-01-verify-mutations.py`,
-  `bin/131-13-01-verify-sound-memoization.py` and 10 files under
-  `results/` (`491b051d`, the measured baseline).
-- This TXT (all SHAs above).
+- Feature records, **rewritten too** (maintainer decision 2026-12-25):
+  the rewrite changes messages only, so each new commit has the
+  identical tree and the new SHA names the same measured code — the
+  substitution relabels, it does not falsify a measurement.
+  - feat-286 `bin/128-10-01-verify-all-docs.py`,
+    `bin/129-13-01-verify-mutations.py`,
+    `bin/131-13-01-verify-sound-memoization.py`: `--old-ref` defaults to
+    `491b051d` (a `git` ref); **required** update, since the old commit
+    is unreachable after the rewrite and the scripts would fail without
+    an explicit `--old-ref`.
+  - feat-286 `results/` (10 files): `491b051d` as the recorded baseline.
+  - feat-277 `2026-12-02-29f731a7-area-harness.json` (full SHA in
+    `"ref"`, short SHA in two `detail` strings) and
+    `2026-12-04-a48d43c3-area-harness.json` (short SHA in two `detail`
+    strings): the SHA is also in the file name, so both are renamed
+    (`git mv`) and the links in the feat-277 README follow. The other
+    feat-277 records (`2189c0d3`, `e6f2afed`) are outside the range.
+- This TXT is **excluded** from the substitution: it keeps the old SHAs
+  as the historical record and gains the full old -> new SHA map
+  (`.git/filter-repo/commit-map`, every changed row: 42 in the dry run,
+  more once `dev` has moved, since every later commit — these TXT
+  commits included — descends from `9365f156`) in the follow-up commit.
 
 Most-cited SHAs: `491b051d` (52 refs, 20 files), `286a8bae` (22),
 `29f731a7` (16), `c93ac0ce` (15), `a48d43c3` (13), `9365f156` (11),
 `b34f373b` (11).
+
+### SHA replacement script
+
+Run in the rewritten clone, at its repository root, after the rewrite
+(step 6 of the plan); arguments: the commit map, then the paths to
+exclude (this TXT). It replaces every SHA of a changed commit at the
+length it is written (7..40 hex; a token preceded by `-` or followed by
+`-<hex>` is skipped, so UUID segments are never touched), handles the
+dated `YYYY-MM-DD-<sha>-area-*` record names (in file names and in the
+text that links them) with a dedicated rule, and reports an ambiguous
+prefix instead of guessing.
+
+```python
+"""Replace abbreviated/full SHAs of rewritten commits in tracked files; rename SHA-named records."""
+
+import re, subprocess, sys
+from pathlib import Path
+
+commit_map, *excluded = sys.argv[1:]
+pairs = [line.split() for line in Path(commit_map).read_text().splitlines()[1:]]
+pairs = [(old, new) for old, new in pairs if old != new]
+token = re.compile(r"(?<![0-9A-Za-z-])[0-9a-f]{7,40}(?![0-9A-Za-z]|-[0-9a-f])")
+record_name = re.compile(r"(?<=\d{4}-\d{2}-\d{2}-)[0-9a-f]{7,40}(?=-area-)")
+ambiguous = set()
+
+
+def mapped(match: re.Match) -> str:
+    text = match.group(0)
+    hits = [new for old, new in pairs if old.startswith(text)]
+    if len(hits) > 1:
+        ambiguous.add(text)
+    return hits[0][: len(text)] if len(hits) == 1 else text
+
+
+files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout.split("\0")
+changed = 0
+for name in filter(None, files):
+    if name in excluded:
+        continue
+    path = Path(name)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (UnicodeDecodeError, FileNotFoundError):
+        continue
+    result = record_name.sub(mapped, token.sub(mapped, text))
+    if result != text:
+        path.write_bytes(result.encode("utf-8"))
+        changed += 1
+    new_name = record_name.sub(mapped, path.name)
+    if new_name != path.name:
+        subprocess.run(["git", "mv", name, str(path.with_name(new_name))], check=True)
+        print(f"renamed {name} -> {new_name}")
+print(f"files changed: {changed}; ambiguous tokens: {sorted(ambiguous)}")
+```
+
+Invocation (keep the script outside the clone; `-I` so nothing from the
+clone is imported):
+`python3 -I /path/to/replace_shas.py .git/filter-repo/commit-map docs/txt/en/7c/7cd46dd3-3d30-4755-a60d-4f5945704d45-v0-41-0-release-blocked-claude-co-author-trailer-in-squash-c.md`
+
+Dry run on 2026-12-25 (dev at `16350a64`, rewrite as above): 35 files
+changed (164 lines), 2 renames
+(`29f731a7` -> `30b074e5`, `a48d43c3` -> `3b82eea4` in that dry run),
+no ambiguous token. A `git grep -F` of the 7-character prefixes of all
+42 old SHAs afterwards finds only one coincidental substring inside a
+`render_sha256` value of feat-286 `results/mutation-verify-3.json`,
+correctly left untouched (not a SHA token). The real run produces other
+new SHAs if `dev` has moved; repeat this verification then, plus the
+full test suite, `specmgr lint` on every changed document and the
+policy-text edits (AGENTS.md, CHANGELOG.md, feat-297), which are prose
+and done by hand.
 
 ## Alternatives considered (not executed)
 
@@ -239,12 +324,13 @@ Most-cited SHAs: `491b051d` (52 refs, 20 files), `286a8bae` (22),
    or skipped") and to the release protocol ("never merge a red PR");
    not an option.
 
-## State at stop (2026-12-25 08:20 +01:00)
+## State at stop (2026-12-25 09:48 +01:00)
 
 - Stages complete: `resolve` (0.41.0), `precheck` (all green; deleted 3
   stale `origin` branches: `feat-245`, `feat-248-249-stale-docs`,
   `feat-253-md-line-offset`), `bump`, `changelog`, `commit-push`.
-- `dev == origin/dev == c2ab8b81` (this TXT), preceded by `6ae1d85e`
+- `dev == origin/dev` at the commit of this TXT revision, preceded by
+  `16350a64` and `c2ab8b81` (earlier revisions of this TXT), `6ae1d85e`
   (release commit touching `pyproject.toml`, `uv.lock`, `CHANGELOG.md`)
   and `c0d56057` (`uv.lock` revision 3 -> 5 normalization).
 - `origin/main == 484d3938` (v0.40.0). PR #330 open and red (one failed
@@ -265,6 +351,17 @@ Most-cited SHAs: `491b051d` (52 refs, 20 files), `286a8bae` (22),
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 09:48:45.857+01:00 - Benchmark and test records are rewritten too; added the tested SHA replacement script
+
+The maintainer decided that the feature records (feat-286 benchmark
+scripts and results, feat-277 agent-test results) are rewritten like
+every other document, not kept with stale SHAs. The rewrite changes
+messages only, so every new commit has the identical tree: the new SHA
+names the same measured code. Added the replacement script (driven by
+`.git/filter-repo/commit-map`, every SHA length, the two record renames),
+tested on a dry-run rewrite: 35 files changed, 2 renames, no ambiguous
+token, no old SHA left outside this TXT.
 
 ### 2026-12-25 08:19:52.986+01:00 - Decided a full history rewrite of all Claude trailers, deferred to a dedicated session
 
