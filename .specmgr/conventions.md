@@ -349,6 +349,39 @@ def load_file(path: str) -> str:
     return result
 ```
 
+### Writing Files
+
+Every file that code in `src/` writes from text must have LF line endings only, on every platform
+(feat-331-line-endings, GitHub issue #331):
+
+- Write text only through `biz.dfch.specmgr._textio.write_text_lf(path, text)`. It turns every
+  `\r\n` and lone `\r` into `\n`, encodes the whole text as UTF-8 and then writes it with
+  `Path.write_bytes`, so no newline translation applies and an encoding failure (a lone surrogate)
+  raises `UnicodeEncodeError` before the file is opened, which leaves an existing file unchanged.
+- Never call `Path.write_text`, a text-mode `open(..., "w")`/`Path.open("w")`, a text-mode
+  `tempfile` file or `print(..., file=<file>)` in `src/`.
+- Write binary data with `Path.write_bytes` (or a binary mode).
+- Console output is not a file: write stderr output with `typer.echo(..., err=True)` or
+  `print(..., file=sys.stderr)`.
+- `plantuml/` stays import-free (no `biz.dfch.specmgr.*` import), so it cannot call the helper; it
+  writes binary only (`NamedTemporaryFile` without a mode, the binary default `w+b`).
+
+```python
+from pathlib import Path
+
+from biz.dfch.specmgr._textio import write_text_lf
+
+
+# ✓ LF on every platform, nothing written if the text cannot be encoded
+write_text_lf(Path("out.md"), text)
+
+# ✗ CRLF on Windows, and the file is truncated before an encoding failure
+# Path("out.md").write_text(text, encoding="utf-8")
+```
+
+`tests/test_text_write_guard.py` scans `src/` (AST) and fails on any other text write;
+`_textio.py` itself is the only exemption.
+
 ### Test Framework
 
 **Requirement:** Use `unittest` for all test cases and follow a consistent structure.
@@ -528,3 +561,5 @@ These conventions were chosen to:
   file layout, structure-only header) — feat-185-uc-diagrams Phase 140
 - **2026-12-23:** Added the two-line SPDX license header convention (AGPL-3.0-only) —
   feat-322-license
+- **2026-12-25:** Added the "Writing Files" convention (text only through `write_text_lf`, LF on
+  every platform) — feat-331-line-endings

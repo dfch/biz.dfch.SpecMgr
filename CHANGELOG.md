@@ -196,6 +196,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Every file specmgr writes has LF line endings, on every platform**
+  (feat-331-line-endings, GitHub issue #331). On Windows the writers stored
+  CRLF, since `Path.write_text` without `newline=` translates every `\n` to
+  `os.linesep`; text submitted with `\r\n` or a lone `\r` (the `content` of
+  `create_<d>`, `update` and `create_svg`, `edit`'s `new_str`) was stored
+  byte for byte on every platform. Every text write (the 15 domain writers,
+  the `mdformat` MCP tool and the CLI generators) now goes through the new
+  private helper `biz.dfch.specmgr._textio.write_text_lf`, which turns
+  `\r\n` and a lone `\r` into `\n`, encodes the text as UTF-8 and writes
+  bytes. A file stored with CRLF becomes LF the next time specmgr writes it;
+  `mdformat` (tool and command) still writes only when the formatting
+  changes, so an already formatted CRLF file stays as it is. The `svg`
+  writer keeps its temporary file and `os.replace`. An AST test
+  (`tests/test_text_write_guard.py`) rejects any other text write in `src/`.
+  - An `update` (or any write) with text holding a lone surrogate, which
+    `validate` accepts, no longer empties the stored document: the text is
+    encoded before the file is opened, so the write fails with
+    `UnicodeEncodeError` and the file keeps its bytes.
+  - The PlantUML renderers (reference graph and UC diagrams) escape a CR in
+    a single-line emission (a title, a label, a note) as the two-character
+    `\n`, like an LF, so a CR in the diagram title override (`specmgr
+    diagram refs --title`, `get_reference_diagram(title=...)`) no longer
+    breaks the `@startuml` line or makes `--check` report a permanent diff.
+    Both rulebooks (`specmgr://uc/plantuml` §2.4, `specmgr://reference-graph`
+    §5.1) record the rule as a dated amendment note.
+
 - The local pre-commit hooks, the `reuse lint` step of `scripts/release.sh
   precheck` (and its manual fallback in the release SOP), and the developer
   commands in `README.md`/`AGENTS.md`/`CONTRIBUTING.md` that run a tool from

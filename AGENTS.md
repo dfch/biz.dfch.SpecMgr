@@ -1163,7 +1163,9 @@ type or cross-cutting:
     source document's reference neighbourhood as the deterministic
     PlantUML component diagram of the frozen `specmgr://reference-graph`
     rulebook — one node per artifact (label = the document title,
-    truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` label limit, default 40),
+    truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` label limit, default 40;
+    a CR or LF in a label or title is emitted as the two-character `\n`
+    escape, as in the UC renderer, feat-331),
     a stereotype + colour per artifact type (the frozen 16-entry palette),
     nodes grouped into per-domain curly `component "TYPE" { … }` domain
     groups, one label-free edge per unique reference (`{src} --> {dst}`,
@@ -1438,6 +1440,27 @@ default check), the shared read-site scanner `tests/_env_scan.py` (feat-
 126's drift test runs on it too, on the registry-aware discovery pattern),
 and the `specmgr://config` golden at `tests/fixtures/config-golden/`
 (byte-identity across the migration).
+
+A second top-level **private module**, `biz.dfch.specmgr/_textio.py`
+(feat-331-line-endings, GitHub issue #331), holds `write_text_lf(path,
+text)`, the only way code in `src/` writes text: it turns every `\r\n` and
+lone `\r` into `\n`, encodes the whole text as UTF-8 before the file is
+opened and writes it with `Path.write_bytes`, so every written file has LF
+line endings on every platform and an encoding failure (a lone surrogate,
+which `validate` accepts) raises `UnicodeEncodeError` without touching an
+existing file. It is stdlib-only for the same `[cli]`-only reason as
+`_envregistry` (the CLI commands call it); `plantuml/` stays import-free and
+writes binary only. Binary data is written with `write_bytes`; stderr output
+uses `typer.echo(err=True)` or `print(file=sys.stderr)`. The AST guard
+`tests/test_text_write_guard.py` scans `src/` (imports resolved) and fails
+on any `.write_text(...)` call, a text-mode `open`/`io.open`/`codecs.open`/
+`os.fdopen` or `.open(...)` (a mode that is not a literal fails closed), a
+text-mode `tempfile` file and `print(file=...)` other than stdout/stderr;
+`_textio.py` is the only exemption. `tests/test_textio.py` pins the bytes
+and the stdlib-only import graph, `tests/test_line_endings_e2e.py` the bytes
+on disk after the tools and commands. The `svg` writer keeps its temporary
+file plus `os.replace`; only the temporary file is written through the
+helper. See `.specmgr/conventions.md` ("Writing Files").
 
 `server.py`'s own module docstring is the single most authoritative,
 currently-maintained list of every resource/tool/prompt this MCP server

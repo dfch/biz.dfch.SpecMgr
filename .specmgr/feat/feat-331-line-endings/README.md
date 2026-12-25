@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: planning
 type: feat
-updated: '2026-12-25T14:22:12.199+01:00'
+updated: '2026-12-25T14:54:01.921+01:00'
 version: 1.0.0
 ---
 
@@ -47,21 +47,21 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `biz.dfch.specmgr._textio` exists with `write_text_lf`, and a test pins its import graph to the standard library, reusing `_import_roots` from `tests/test_envregistry.py` (moved to a shared test helper if needed) rather than a third copy of that logic.
+- [x] ACC-001: `biz.dfch.specmgr._textio` exists with `write_text_lf`, and a test pins its import graph to the standard library, reusing `_import_roots` from `tests/test_envregistry.py` (moved to a shared test helper if needed) rather than a third copy of that logic.
 
-- [ ] ACC-002: Unit tests compare the bytes on disk with the expected bytes for LF, CRLF, lone CR and mixed input, for text with and without a final line break, for an empty text and for non-ASCII text: the result is the UTF-8 encoding of the text with every `\r\n` and lone `\r` replaced by `\n`. A text with a lone surrogate raises `UnicodeEncodeError`, and an existing target file keeps its bytes. Since the helper writes bytes, the result does not depend on the platform, and the tests need no patching.
+- [x] ACC-002: Unit tests compare the bytes on disk with the expected bytes for LF, CRLF, lone CR and mixed input, for text with and without a final line break, for an empty text and for non-ASCII text: the result is the UTF-8 encoding of the text with every `\r\n` and lone `\r` replaced by `\n`. A text with a lone surrogate raises `UnicodeEncodeError`, and an existing target file keeps its bytes. Since the helper writes bytes, the result does not depend on the platform, and the tests need no patching.
 
-- [ ] ACC-003: All 26 sites call the helper, and the REQ-004 guard passes over `src/` without exceptions, the two `plantuml/` `NamedTemporaryFile(prefix=..., suffix=..., delete=False)` calls included. The guard's scanner function is tested on synthetic source strings (the `test_import_roots_flags_non_stdlib_and_resolves_relative_imports` precedent), without changing `src/`: one flagged case per rule of REQ-004, with the fix text in the message (mode as positional argument and as keyword, a non-literal mode, aliased imports, a bare `NamedTemporaryFile` imported from `tempfile`), and passing cases for `write_bytes`, binary modes, a read-mode and a mode-less `open`, a mode-less `NamedTemporaryFile`, `print(file=sys.stderr)` and `_textio.py` itself.
+- [x] ACC-003: All 26 sites call the helper, and the REQ-004 guard passes over `src/` without exceptions, the two `plantuml/` `NamedTemporaryFile(prefix=..., suffix=..., delete=False)` calls included. The guard's scanner function is tested on synthetic source strings (the `test_import_roots_flags_non_stdlib_and_resolves_relative_imports` precedent), without changing `src/`: one flagged case per rule of REQ-004, with the fix text in the message (mode as positional argument and as keyword, a non-literal mode, aliased imports, a bare `NamedTemporaryFile` imported from `tempfile`), and passing cases for `write_bytes`, binary modes, a read-mode and a mode-less `open`, a mode-less `NamedTemporaryFile`, `print(file=sys.stderr)` and `_textio.py` itself.
 
-- [ ] ACC-004: End-to-end tests check the bytes on disk (`read_bytes()`), not a read surface, which normalizes anyway: (a) `create_txt` and `update` with content that carries `\r\n` and a lone `\r`, `update` of a document stored with CRLF, and `edit` with a `new_str` that carries `\r\n` each leave LF only, and the document still parses; (b) `update` with a body holding a lone surrogate fails, and the stored file keeps its bytes; (c) `create_svg` with CRLF content leaves LF only; (d) the `mdformat` MCP tool and the `specmgr mdformat` command write a CRLF file that is not yet formatted with LF, and leave an already formatted CRLF file byte-unchanged, the tool reporting `changed` false and the command exiting 0; (e) one CLI generator (`specmgr schema` or `specmgr docs` into a temporary directory) writes LF only.
+- [x] ACC-004: End-to-end tests check the bytes on disk (`read_bytes()`), not a read surface, which normalizes anyway: (a) `create_txt` and `update` with content that carries `\r\n` and a lone `\r`, `update` of a document stored with CRLF, and `edit` with a `new_str` that carries `\r\n` each leave LF only, and the document still parses; (b) `update` with a body holding a lone surrogate fails, and the stored file keeps its bytes; (c) `create_svg` with CRLF content leaves LF only; (d) the `mdformat` MCP tool and the `specmgr mdformat` command write a CRLF file that is not yet formatted with LF, and leave an already formatted CRLF file byte-unchanged, the tool reporting `changed` false and the command exiting 0; (e) one CLI generator (`specmgr schema` or `specmgr docs` into a temporary directory) writes LF only.
 
-- [ ] ACC-005: The svg test of ACC-004 also checks REQ-006: no temporary file is left in the directory after a successful write, and when the write of the temporary file fails (the helper patched to raise), the old file is unchanged and no temporary file is left.
+- [x] ACC-005: The svg test of ACC-004 also checks REQ-006: no temporary file is left in the directory after a successful write, and when the write of the temporary file fails (the helper patched to raise), the old file is unchanged and no temporary file is left.
 
-- [ ] ACC-006: The full test suite, the `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` pass on Linux, with no golden or fixture re-recorded except the rulebook pins of the REQ-008 amendment notes, if the rulebook tests pin those texts.
+- [x] ACC-006: The full test suite, the `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` pass on Linux, with no golden or fixture re-recorded except the rulebook pins of the REQ-008 amendment notes, if the rulebook tests pin those texts.
 
-- [ ] ACC-007: AGENTS.md (a short paragraph next to the `_envregistry` one) and `.specmgr/conventions.md` (a "Writing files" rule) say what REQ-007 asks, and `CHANGELOG.md` `[Unreleased]` records the fix under "Fixed" with a reference to issue #331, naming the lone-surrogate data loss and the PlantUML CR escape too.
+- [x] ACC-007: AGENTS.md (a short paragraph next to the `_envregistry` one) and `.specmgr/conventions.md` (a "Writing files" rule) say what REQ-007 asks, and `CHANGELOG.md` `[Unreleased]` records the fix under "Fixed" with a reference to issue #331, naming the lone-surrogate data loss and the PlantUML CR escape too.
 
-- [ ] ACC-008: Unit tests of both `_single_line` helpers cover `\r\n`, a lone `\r` and `\n` (each becomes the two-character `\n`), and an end-to-end test renders the reference diagram of a source document with `specmgr diagram refs <type> <id> --title $'T\r1\r\n2'`: the written file has no CR byte, its `@startuml` line is `@startuml T\n1\n2` on one line, `specmgr diagram refs ... --check` reports no diff right after the write, and `specmgr plantuml-check` (structure-only) passes on it. A test checks every single-line emission of the UC renderer that Task 115.110 routes through `_single_line` with a CR and an LF in its input.
+- [x] ACC-008: Unit tests of both `_single_line` helpers cover `\r\n`, a lone `\r` and `\n` (each becomes the two-character `\n`), and an end-to-end test renders the reference diagram of a source document with `specmgr diagram refs <type> <id> --title $'T\r1\r\n2'`: the written file has no CR byte, its `@startuml` line is `@startuml T\n1\n2` on one line, `specmgr diagram refs ... --check` reports no diff right after the write, and `specmgr plantuml-check` (structure-only) passes on it. A test checks every single-line emission of the UC renderer that Task 115.110 routes through `_single_line` with a CR and an LF in its input.
 
 ### Scope
 
@@ -176,21 +176,25 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### Phase 120: End-to-End Tests and Documentation
 
-- [ ] Task 120.100: Add the end-to-end tests that read the bytes on disk (ACC-004), including the lone-surrogate `update`, the `edit` CRLF case and the formatted-CRLF no-write case, and the svg atomic-write test (ACC-005).
+- [x] Task 120.100: Add the end-to-end tests that read the bytes on disk (ACC-004), including the lone-surrogate `update`, the `edit` CRLF case and the formatted-CRLF no-write case, and the svg atomic-write test (ACC-005).
 
-- [ ] Task 120.110: Update AGENTS.md, `.specmgr/conventions.md` and `CHANGELOG.md` `[Unreleased]` (ACC-007).
+- [x] Task 120.110: Update AGENTS.md, `.specmgr/conventions.md` and `CHANGELOG.md` `[Unreleased]` (ACC-007).
 
-- [ ] Task 120.120: Run `specmgr docs` and the full quality gate: ruff, vulture, pytest, the `mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` (ACC-006).
+- [x] Task 120.120: Run `specmgr docs` and the full quality gate: ruff, vulture, pytest, the `mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` (ACC-006).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-25**: Phases 100 and 110 done. Phase 115 done: both `_single_line` helpers escape CR, the UC renderer routes its LF-capable single-line emissions through `_single_line`, both rulebooks have the dated amendment note, and the ACC-008 tests are in place, with the end-to-end case using the `--title` override (owner decision). Next: Phase 120, the end-to-end byte tests and the documentation.
+**As of 2026-12-25**: Implementation complete, ready for review. Phases 100, 110, 115 and 120 done: every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green, including `specmgr lint --all`. ACC-001 to ACC-008 are met.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T13:53:40.372Z - Phase 120 done: end-to-end byte tests and documentation
+
+Added `tests/test_line_endings_e2e.py` (15 tests, every check on `read_bytes()`): `create_txt`, whole-body and range `update`, `update` of a document stored with CRLF (both modes) and `edit` with `\r\n`/lone `\r` leave LF only and the document parses (ACC-004 a); `update` with a lone surrogate raises `UnicodeEncodeError` and the stored bytes are unchanged (b); `create_svg` and `update(type="svg")` with CRLF content leave LF only and no temporary file, and with `_write.write_text_lf` patched to write a partial temporary file and raise `OSError`, the old file is unchanged and no temporary file is left (c, ACC-005); the `mdformat` tool and `specmgr mdformat` write an unformatted CRLF file with LF and leave a formatted CRLF file byte-unchanged (`False`, exit 0; a test pins that the input really is formatted) (d); `specmgr schema --output-dir <tmp>` writes LF only (e). With the old `write_text` behaviour restored in `_textio.py`, 6 of the 15 tests fail (the CR-carrying create/update/edit cases, the lone surrogate and both svg CRLF cases); the others pass either way, since their text reaches the writer as LF (a universal-newline read, the range splice) or is checked for no write at all. Documentation: an AGENTS.md paragraph after the `_envregistry` one plus a CR note at `get_reference_diagram`, a "Writing Files" section in `.specmgr/conventions.md`, and a "Fixed" entry in `CHANGELOG.md` `[Unreleased]`. Gate green: ruff format/check, vulture, license headers, `reuse lint`, `specmgr docs` (only the test-file count, 582 to 583), `mcp-docs`/`schema`/`harness-bundle` without diff, full pytest (8261 passed, 18 skipped; nothing under `tests/fixtures/` changed), `specmgr lint --all` (linted=210, failed=0). Finding: the lone-surrogate `update` reaches the caller as a raised `UnicodeEncodeError` (over MCP an `is_error` result with the codec message), not as a `ValidateResult`; production code is unchanged.
 
 #### 2026-12-25T13:21:47.732Z - Phase 115 done: ACC-008 end-to-end test on the title override
 
