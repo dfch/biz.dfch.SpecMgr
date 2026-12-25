@@ -245,14 +245,16 @@ def _sanitize(text: str) -> str:
 def _single_line(text: str) -> str:
     """Quote sanitisation + single-line escaping (rulebook §5.1, the UC rulebook §2.4 conventions).
 
-    An embedded ``"`` becomes ``#quot;`` and a literal newline becomes the
-    two-character sequence ``\\n`` (PlantUML's in-message line break), so
-    the text emits on exactly one line (the ``@startuml`` title line and
-    every component label).
+    An embedded ``"`` becomes ``#quot;``, a ``\\r\\n`` pair and a lone
+    ``\\r`` become a newline (rulebook §5.1 amendment note, feat-331), and
+    every newline becomes the two-character sequence ``\\n`` (PlantUML's
+    in-message line break), so the text emits on exactly one line (the
+    ``@startuml`` title line and every component label) and the rendered
+    text holds no CR.
     """
     assert isinstance(text, str), type(text)
 
-    result = _sanitize(text).replace("\n", "\\n")
+    result = _sanitize(text).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
     return result
 
 

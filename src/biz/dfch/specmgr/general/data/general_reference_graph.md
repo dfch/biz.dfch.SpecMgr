@@ -580,6 +580,15 @@ which runs the identical gates locally with zero repo changes.
   literal newline in the title text is emitted as the two-character
   sequence `\n` (UC rulebook §2.4 single-line escape).
 
+**§5.1 amended 2026-12-25 (feat-331-line-endings Phase 115, REQ-008 — CR in
+labels):** the single-line escape, applied to the title and to every
+component label (before truncation, §5.2), first turns a `\r\n` pair and a
+lone `\r` into a newline, then emits every newline as the two-character
+sequence `\n` (UC rulebook §2.4, amended the same date). A CR in the
+text, for example in a caller-supplied `title` override (§2.2), would
+otherwise break the `@startuml` or `component "..."` line; the rendered
+text now holds no CR. Text without CR or LF renders byte-identically.
+
 ### 5.2 Label truncation (`SPECMGR_DIAGRAM_MAX_TITLE`)
 
 - `SPECMGR_DIAGRAM_MAX_TITLE` — an int, default 40, read by the shared

@@ -149,9 +149,11 @@ def _sanitize(text: str) -> str:
 
 def _single_line(text: str) -> str:
     """Single-line escaping for one-PlantUML-line content (rulebook §2.4):
-    sanitise, then emit literal newlines as the two-character ``\\n``."""
+    sanitise, turn a ``\\r\\n`` pair and a lone ``\\r`` into a newline (§2.4
+    amendment note, feat-331), then emit every newline as the two-character
+    ``\\n``, so the content stays on one line and holds no CR."""
     assert isinstance(text, str), type(text)
-    result = _sanitize(text).replace("\n", "\\n")
+    result = _sanitize(text).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
     return result
 
 
@@ -381,7 +383,7 @@ def _declaration_line(participant: _Participant) -> str:
     if participant.alias == participant.label:
         result = f"{participant.keyword} {participant.label}"
     else:
-        result = f'{participant.keyword} "{_sanitize(participant.label)}" as {participant.alias}'
+        result = f'{participant.keyword} "{_single_line(participant.label)}" as {participant.alias}'
     return result
 
 
@@ -435,7 +437,7 @@ def _declaration_actor_line(name: str, alias: str) -> str:
     if alias == name:
         result = f"actor {name}"
     else:
-        result = f'actor "{_sanitize(name)}" as {alias}'
+        result = f'actor "{_single_line(name)}" as {alias}'
     return result
 
 
@@ -537,17 +539,17 @@ def _edge_line(kind: str, this_alias: str, target_alias: str, label: str) -> str
     if kind == "superordinate":
         edge = f"{target_alias} ..> {this_alias}"
         if label:
-            edge += f" : {_sanitize(label)}"
+            edge += f" : {_single_line(label)}"
         return edge
     if kind == "extend":
         edge = f"{target_alias} ..> {this_alias} : <<extend>>"
         if label:
-            edge += f" {_sanitize(label)}"
+            edge += f" {_single_line(label)}"
         return edge
     # include (Subordinate: or the frozen default)
     edge = f"{this_alias} ..> {target_alias} : <<include>>"
     if label:
-        edge += f" {_sanitize(label)}"
+        edge += f" {_single_line(label)}"
     return edge
 
 
@@ -661,7 +663,9 @@ def render_use_case_package(documents: list[PackageDocument]) -> str:
                     lines.append(_edge_line(kind, this_alias, target_alias, labels[index]))
                 else:
                     # the §2.8 unresolvable note — one per reference, never a failure
-                    lines.append(f'note bottom of {this_alias}: Unresolved UC reference: "{_sanitize(labels[index])}"')
+                    lines.append(
+                        f'note bottom of {this_alias}: Unresolved UC reference: "{_single_line(labels[index])}"'
+                    )
 
     lines.append("")
     lines.append("@enduml")

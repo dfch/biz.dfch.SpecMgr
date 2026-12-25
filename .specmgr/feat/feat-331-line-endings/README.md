@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: planning
 type: feat
-updated: '2026-12-25T13:59:29.512+01:00'
+updated: '2026-12-25T14:22:12.199+01:00'
 version: 1.0.0
 ---
 
@@ -16,7 +16,7 @@ version: 1.0.0
 
 On Windows, specmgr 0.40.0 writes documents with CRLF line endings, even when the input has LF. The writers call `Path.write_text(text, encoding="utf-8")` without `newline=`, so Python translates every `\n` to `os.linesep` (`\r\n` on Windows). Git stores LF, so the working copy shows "CRLF will be replaced by LF" warnings, and under WSL 2 the files can show as modified.
 
-There is a second source of CR: text that reaches a writer without a universal-newline read. The `content` of `create_<d>`, `update` and `create_svg`, and `edit`'s `new_str`, may carry `\r\n` or a lone `\r`; `validate` accepts such a body, and the writers store it byte for byte (on Windows a submitted `\r\n` becomes `\r\r\n`, which every later read returns as two line breaks). Generated text can carry CR too: an svg root `title` such as `<title>A&#13;B</title>` is valid, XML decodes it to a real U+000D, and the PlantUML label helpers pass that CR through, which breaks the emitted PlantUML line.
+There is a second source of CR: text that reaches a writer without a universal-newline read. The `content` of `create_<d>`, `update` and `create_svg`, and `edit`'s `new_str`, may carry `\r\n` or a lone `\r`; `validate` accepts such a body, and the writers store it byte for byte (on Windows a submitted `\r\n` becomes `\r\r\n`, which every later read returns as two line breaks). Generated text can carry CR too: the diagram title override (`specmgr diagram refs --title`, `get_reference_diagram(title=...)`) is emitted as given, and the PlantUML label helpers pass a CR in it through, which breaks the emitted PlantUML line. An svg root `title` such as `<title>A&#13;B</title>` does not: the svg parser whitespace-normalizes the root title, so `&#13;` arrives as a space.
 
 The survey of `src/` finds 26 `write_text(` call sites in 23 files and no other text-write form (no `open(..., "w")`, `Path.open("w")`, `io.open`, `os.fdopen`, `codecs.open`, `json.dump`, `print(file=...)`, `TextIOWrapper` or `mkstemp`; the only `open` is a read in `commands/docs.py`; the only `tempfile` users, `plantuml/backends.py` and `plantuml/url.py`, call `NamedTemporaryFile` without a mode, which is binary). Every path argument at the 26 sites is a `Path`:
 
@@ -61,7 +61,7 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 
 - [ ] ACC-007: AGENTS.md (a short paragraph next to the `_envregistry` one) and `.specmgr/conventions.md` (a "Writing files" rule) say what REQ-007 asks, and `CHANGELOG.md` `[Unreleased]` records the fix under "Fixed" with a reference to issue #331, naming the lone-surrogate data loss and the PlantUML CR escape too.
 
-- [ ] ACC-008: Unit tests of both `_single_line` helpers cover `\r\n`, a lone `\r` and `\n` (each becomes the two-character `\n`), and an end-to-end test renders the reference diagram of an svg whose root `title` is `A&#13;B`: the `component` line holds `A\nB` on one line, `specmgr plantuml-check` (structure-only) passes on it, and `specmgr diagram refs ... --check` reports no diff right after the write. A test checks every single-line emission of the UC renderer that Task 115.110 routes through `_single_line` with a CR and an LF in its input.
+- [ ] ACC-008: Unit tests of both `_single_line` helpers cover `\r\n`, a lone `\r` and `\n` (each becomes the two-character `\n`), and an end-to-end test renders the reference diagram of a source document with `specmgr diagram refs <type> <id> --title $'T\r1\r\n2'`: the written file has no CR byte, its `@startuml` line is `@startuml T\n1\n2` on one line, `specmgr diagram refs ... --check` reports no diff right after the write, and `specmgr plantuml-check` (structure-only) passes on it. A test checks every single-line emission of the UC renderer that Task 115.110 routes through `_single_line` with a CR and an LF in its input.
 
 ### Scope
 
@@ -124,7 +124,7 @@ Consequences of the normalization, all harmless:
 - Frontmatter values: a CR inside a frontmatter value (for example a `classification` set with `set_classification`) is never written raw, since PyYAML's `safe_dump` emits such a string double-quoted with `\r` escaped (checked: `classification: "tab\tand\r\nbreaks"` holds no CR byte), so the normalization cannot change a value. The existing svg round-trip test of a `classification` with `\r\n` (`tests/svg/tools/test_set_status_classification_svg.py`) must stay green unchanged and pins this.
 - `edit`: the feat-159 CRLF pin (`tests/general/tools/test_edit.py`, at the `_match_and_replace` unit level) stays valid; reads already give LF, and after this feature the bytes on disk agree with them.
 
-PlantUML labels (REQ-008): `_single_line` today escapes only `\n` (`general/models/reference_graph.py`, `uc/models/v2/renderer.py`), so a CR in a title, which XML decodes from `&#13;` in an svg root `title`, is emitted raw and breaks the `component "..."` or `@startuml` line. Today `specmgr diagram --check` reports a permanent diff for such a file, because it compares a universal-newline read with the raw render. Without REQ-008 the helper would turn that raw CR into an LF in the middle of the line, which breaks it just as well. The fix normalizes CR to `\n` inside `_single_line` before the existing `\n` escape, so the rendered text has no CR and the write needs no normalization. The UC renderer emits several single-line contexts through `_sanitize` only (usecase and actor declarations, edge labels, `alt` conditions, `@startuml` titles), although UC rulebook §2.4 requires single-line escaping for declaration labels, usecase titles and edge labels; Task 115.110 checks which of these inputs can carry CR or LF and routes those through `_single_line`. Escaping is applied before truncation, as today.
+PlantUML labels (REQ-008): `_single_line` today escapes only `\n` (`general/models/reference_graph.py`, `uc/models/v2/renderer.py`), so a CR in the diagram title override (`specmgr diagram refs --title`, `get_reference_diagram(title=...)`), which is emitted as given, breaks the `@startuml` line (an svg root `title` cannot bring one in: the svg parser whitespace-normalizes it, so `&#13;` arrives as a space). Today `specmgr diagram refs --check` reports a permanent diff for such a file, because it compares a universal-newline read with the raw render. Without REQ-008 the helper would turn that raw CR into an LF in the middle of the line, which breaks it just as well. The fix normalizes CR to `\n` inside `_single_line` before the existing `\n` escape, so the rendered text has no CR and the write needs no normalization. The UC renderer emits several single-line contexts through `_sanitize` only (usecase and actor declarations, edge labels, `alt` conditions, `@startuml` titles), although UC rulebook §2.4 requires single-line escaping for declaration labels, usecase titles and edge labels; Task 115.110 checks which of these inputs can carry CR or LF and routes those through `_single_line`. Escaping is applied before truncation, as today.
 
 The module lives at the top level, not in `general/tools/`, for the same reason as `_envregistry.py`: `general/tools/__init__.py` imports every `@mcp.tool()` module (and so `mcp`), and the CLI commands must work in a `[cli]`-only install. `plantuml/` is import-free (no `biz.dfch.specmgr.*` import), so it can never call the helper; it writes binary only (its `NamedTemporaryFile` calls take no mode, so the default `w+b` applies), and the guard passes them.
 
@@ -166,13 +166,13 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### Phase 115: CR in PlantUML Labels
 
-- [ ] Task 115.100: Make both `_single_line` helpers turn `\r\n` and a lone `\r` into `\n` before the existing `\n` escape, and update their docstrings (REQ-008).
+- [x] Task 115.100: Make both `_single_line` helpers turn `\r\n` and a lone `\r` into `\n` before the existing `\n` escape, and update their docstrings (REQ-008).
 
-- [ ] Task 115.110: Check every single-line emission of the UC renderer that uses `_sanitize` only (the `@startuml` titles, participant, actor and usecase declarations, edge labels, the unresolved-reference note, `alt` conditions); route those whose input can carry CR or LF through `_single_line`, and record the result per emission in Decisions Made.
+- [x] Task 115.110: Check every single-line emission of the UC renderer that uses `_sanitize` only (the `@startuml` titles, participant, actor and usecase declarations, edge labels, the unresolved-reference note, `alt` conditions); route those whose input can carry CR or LF through `_single_line`, and record the result per emission in Decisions Made.
 
-- [ ] Task 115.120: Add a dated amendment note on the CR rule to UC rulebook §2.4 (`uc/data/uc_plantuml.md`) and reference-graph rulebook §5.1 (`general/data/general_reference_graph.md`); update the rulebook tests if they pin those texts.
+- [x] Task 115.120: Add a dated amendment note on the CR rule to UC rulebook §2.4 (`uc/data/uc_plantuml.md`) and reference-graph rulebook §5.1 (`general/data/general_reference_graph.md`); update the rulebook tests if they pin those texts.
 
-- [ ] Task 115.130: Add the label tests of ACC-008, run `specmgr docs` and the phase quality gate: ruff, vulture, pytest, and the existing UC and reference-graph golden tests unchanged.
+- [x] Task 115.130: Add the label tests of ACC-008, run `specmgr docs` and the phase quality gate: ruff, vulture, pytest, and the existing UC and reference-graph golden tests unchanged.
 
 #### Phase 120: End-to-End Tests and Documentation
 
@@ -186,11 +186,19 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 ### Current Status
 
-**As of 2026-12-25**: Phases 100 and 110 done. All 26 text-write sites in `src/` call `_textio.write_text_lf`, and the REQ-004 guard runs over `src/` without a baseline (ACC-003). Next: Phase 115 escapes CR in the PlantUML `_single_line` helpers (REQ-008).
+**As of 2026-12-25**: Phases 100 and 110 done. Phase 115 done: both `_single_line` helpers escape CR, the UC renderer routes its LF-capable single-line emissions through `_single_line`, both rulebooks have the dated amendment note, and the ACC-008 tests are in place, with the end-to-end case using the `--title` override (owner decision). Next: Phase 120, the end-to-end byte tests and the documentation.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T13:21:47.732Z - Phase 115 done: ACC-008 end-to-end test on the title override
+
+Added `test_cr_in_the_title_override_stays_on_the_startuml_line` to `TestDiagramRefsPlantumlCheck` in `tests/commands/test_diagram_refs.py` (the 2-node-cycle req registry in isolated `SPECMGR_DOCS_DIR`/`SPECMGR_FEAT_DIR`, every `SPECMGR_PLANTUML_*` unset). `specmgr diagram refs req <id> --title $'T\r1\r\n2'` writes a file with no CR byte whose first line is `@startuml T\n1\n2`; `--check` right after exits 0 `(unchanged)`, and `specmgr plantuml-check` exits 0 at the structure-only floor. With the pre-fix `_single_line` the test fails. ACC-008, the Overview and the "PlantUML labels (REQ-008)" Design Notes paragraph now name the title override as the CR source, since the svg parser whitespace-normalizes an svg root `title`. Gate green: ruff format/check, vulture, license headers, `specmgr docs` (no further change), full pytest; nothing under `tests/fixtures/` changed.
+
+#### 2026-12-25T13:17:20.847Z - Phase 115 partly done: CR escape, ACC-008 end-to-end case blocked
+
+Both `_single_line` helpers (`general/models/reference_graph.py`, `uc/models/v2/renderer.py`) now turn `\r\n` and a lone `\r` into `\n` before the existing `\n` escape, and their docstrings say so. The UC renderer routes the actor and participant declarations, the three package edge kinds and the unresolvable-reference note through `_single_line`. The `@startuml` titles, usecase declarations and `alt` conditions keep `_sanitize` (see Decisions Made). There is a dated amendment note in UC rulebook §2.4 and reference-graph rulebook §5.1. No rulebook test pins those texts. Tests added: `_single_line` unit tests for both helpers (`\r\n`, lone `\r`, `\n`), a reference-graph render with a CR in the title and a label, and UC emission tests with CR and LF (the helper-level emissions, the package edge and note with a patched label walk, a parsed soft-wrapped document). Gate green: ruff format/check, vulture, license headers, full pytest (8245 passed, 18 skipped). The UC and reference-graph goldens are unchanged, with nothing under `tests/fixtures/` modified. `specmgr docs` changed only the two `docs/api/` pages, and `mcp-docs` and `harness-bundle` produced no diff. Task 115.130 is open: an svg root `title` of `A&#13;B` renders as `A B`, because the svg parser whitespace-normalizes the title, so the ACC-008 end-to-end case cannot hold `A\nB`. Before the fix, `specmgr diagram refs ... --title $'T\r1'` reproduces the broken `@startuml` line and the permanent `--check` diff, and after the fix it passes.
 
 #### 2026-12-25T12:59:12.186Z - Phase 110 done: write sites migrated
 
@@ -215,6 +223,24 @@ Feature plan created from GitHub issue #331. Owner decisions: always write LF (n
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T13:21:47.732Z - ACC-008 end-to-end case uses the title override
+
+Owner decision: the ACC-008 end-to-end test renders a reference diagram with a CR in the `--title` override instead of an svg whose root `title` is `A&#13;B`. The svg parser whitespace-normalizes the root title (`svg/models/v1/_text.normalize_text`), so `&#13;` reaches the renderer as a space and that case could never hold `A\nB`. The title override is emitted as given, is a real way for a CR to reach `_single_line`, and before the fix it produced the broken `@startuml` line and the permanent `--check` diff. This corrects the svg premise of the 2026-12-25 11:57:16.129Z entry.
+
+#### 2026-12-25T13:17:20.847Z - UC single-line emissions routed by input (Task 115.110)
+
+mdformat decodes `&#10;` to a space and `&#13;` to a raw CR, and a raw CR fails the parser's mdformat precondition. So a parseable UC document never brings a CR to the renderer, and an LF arrives only through a paragraph or a list item (a soft wrap), never through a heading. Result per emission:
+
+- `@startuml` title (usecase diagram and sequence skeleton): `_sanitize` kept. The input is the H1, a single-line heading.
+- usecase declaration (usecase diagram and package): `_sanitize` kept. The input is the H1.
+- participant declaration (sequence skeleton): routed through `_single_line`. The label comes from the primary actor paragraph or a secondary actor list item, both of which can carry an LF.
+- actor declaration (usecase diagram and package): routed. Same input as the participant declaration.
+- edge labels (superordinate, extend, include): routed. The label comes from a `Related Use Cases` list item.
+- unresolvable-reference note: routed. Same input as the edge labels.
+- `alt` condition: `_sanitize` kept. The input is the `### Extension Na.` heading.
+
+Routing is byte-neutral for text without CR or LF, so the goldens are unchanged.
 
 #### 2026-12-25T12:43:26.120Z - Guard mode positions follow the real signatures
 

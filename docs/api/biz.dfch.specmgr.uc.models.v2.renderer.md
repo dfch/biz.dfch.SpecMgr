@@ -212,7 +212,9 @@ The longest cleaned participant label that is a word-boundary prefix of ``text``
 ### `_single_line(text: 'str') -> 'str'`
 
 Single-line escaping for one-PlantUML-line content (rulebook §2.4):
-sanitise, then emit literal newlines as the two-character ``\n``.
+sanitise, turn a ``\r\n`` pair and a lone ``\r`` into a newline (§2.4
+amendment note, feat-331), then emit every newline as the two-character
+``\n``, so the content stays on one line and holds no CR.
 
 
 ### `_system_label(use_case: 'UseCase') -> 'str'`

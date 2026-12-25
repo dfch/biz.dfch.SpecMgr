@@ -148,6 +148,24 @@ class TestSanitisationAndTruncation(unittest.TestCase):
         self.assertEqual(_single_line('He said "hi"\nnext'), "He said #quot;hi#quot;\\nnext")
         self.assertEqual(_single_line("plain"), "plain")
 
+    def test_single_line_escapes_cr_lf_and_lone_cr(self):
+        # REQ-008/ACC-008 (feat-331): `\r\n`, a lone `\r` and `\n` each become the two-character `\n`
+        self.assertEqual(_single_line("A\r\nB"), "A\\nB")
+        self.assertEqual(_single_line("A\rB"), "A\\nB")
+        self.assertEqual(_single_line("A\nB"), "A\\nB")
+        self.assertEqual(_single_line('"A"\r\n\rB\n'), "#quot;A#quot;\\n\\nB\\n")
+        self.assertNotIn("\r", _single_line("A\r\rB\r\n"))
+
+    def test_cr_in_title_and_label_stays_on_one_line(self):
+        # REQ-008 (feat-331): a CR in the title or a node label never breaks its PlantUML line
+        node = GraphNode("req", _A, "Left\rRight")
+        graph = ReferenceGraph(title="T\r\n1", nodes=(node,), edges=())
+        rendered = render_reference_graph(graph)
+        self.assertNotIn("\r", rendered)
+        self.assertEqual(rendered.split("\n")[0], "@startuml T\\n1")
+        self.assertIn(f'component "Left\\nRight" as [REQ-{_A}] <<REQ>>', rendered.split("\n"))
+        self.assertTrue(check_structure(rendered, MODE_STANDALONE).ok)
+
     def test_truncation_word_boundary_cut(self):
         label = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota"  # 50 chars
         self.assertEqual(_truncate(label, 40), "Alpha Beta Gamma Delta Epsilon Zeta…")
