@@ -97,7 +97,7 @@ this, though: every other domain's ``list_<d>.py`` module defines its own
 same-named ``_to_summary``/``_to_failed_summary`` functions, so
 ``vulture``'s name-based matching already treats these names as used
 across the whole scanned tree (confirmed via
-``uv run --frozen vulture src/ whitelist.py --min-confidence 60``).
+``uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60``).
 
 **feat-200-list (GitHub issue #200), Task 100.110: the optional ``glob``
 parameter.** This tool now takes an optional, case-insensitive ``glob``

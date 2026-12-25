@@ -88,8 +88,10 @@ instead.
      and return a summary once the phase is done or if it hits a blocker.
 4. **Verify.** When the subagent returns, independently confirm the work:
    inspect `git diff`/`git status`, re-run the quality gate commands yourself
-   (`uv run --frozen ruff format --check`, `uv run --frozen ruff check`,
-   `uv run --frozen vulture ...`, the `unittest` suite, and any
+   (`uv run --frozen --all-extras ruff format --check`,
+   `uv run --frozen --all-extras ruff check`,
+   `uv run --frozen --all-extras vulture ...`,
+   `uv run --frozen --all-extras pytest -n auto`, and any
    `specmgr docs`/`specmgr schema` drift checks the phase
    touches). Never take "tests pass" on trust — run them.
 5. **Correct or accept.** If verification fails, resume the same subagent

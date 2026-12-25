@@ -140,8 +140,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     (case-insensitive); other co-authors and other mentions of the word
     (`CLAUDE.md`, prose) pass. `.pre-commit-config.yaml` now declares
     `default_install_hook_types: [pre-commit, pre-push, commit-msg]`;
-    existing clones re-run `uv run --frozen pre-commit install` once (from
-    the main checkout, since worktrees share `.git/hooks/`).
+    existing clones re-run `uv run --frozen --all-extras pre-commit install`
+    once (from the main checkout, since worktrees share `.git/hooks/`).
   - `scripts/check-commit-messages.sh <revision range>` runs the
     commit-msg hooks over the message of every commit in a range, names
     each failing commit, prints a `checked: N, failed: M` summary and
@@ -192,8 +192,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     now also breaks `.git/hooks/pre-push`. `git push --no-verify`
     bypasses the hook.
   - **Action required for existing clones:** run
-    `uv run --frozen pre-commit install` once again, from the main
-    checkout (not a worktree), to install the pre-push hook.
+    `uv run --frozen --all-extras pre-commit install` once again, from
+    the main checkout (not a worktree), to install the pre-push hook.
 
 - The repository-only pre-release agent acceptance test `evals/agent-test/`
   (feat-277-agent-test, GitHub issue #277), started by hand with
@@ -336,6 +336,30 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   `--all-extras` does not install extras). `CONTRIBUTING.md` now runs the
   tests with `pytest`, like CI. `tests/test_pre_commit_all_extras.py` checks
   every uv call of a local hook against the rule.
+
+- The remaining repository commands that run a tool from an extra use
+  `uv run --frozen --all-extras` too (feat-327-all-extras-followups, GitHub
+  issue #327): the `pre-commit install` instructions in `README.md`,
+  `AGENTS.md` and `.pre-commit-config.yaml`, the pre-commit call of
+  `scripts/check-commit-messages.sh`, the steps of SOP 1e6d965c and SOP
+  f772476e, the comment in `REUSE.toml`, the harness agents
+  `phase-implementer` and `phase-orchestrator` (which now run the tests with
+  `pytest`), the hints of `specmgr coverage-badge`, which now names the
+  `pytest` command of the hook, and the vulture command quoted in the source
+  docstrings. The CI paragraph of `AGENTS.md` says CI runs the tests with
+  `pytest`, not `unittest`, and `CONTRIBUTING.md` no longer lists `unittest`
+  as a prerequisite. `tests/test_pre_commit_all_extras.py` now checks every
+  command hook (every `language` except `pygrep` and `fail`), `bash -c`
+  scripts included, and reads every `uv`/`uvx` shell word as a call, wherever
+  it stands (also behind a script, after `;` or after `python -m`), except
+  the value of a uv option; it reads the uv options from a closed allowlist
+  (uv 0.13.4, pinned in `uv.lock`), rejects an option that is not on it as
+  unknown and skips the rest of that call, rejects a hook that undoes the
+  install (`--no-sync`, `--no-extra`, `--only-dev`, `--only-group`,
+  `--no-group`, `--no-project`, or the text `UV_NO_SYNC` or `UV_NO_PROJECT`),
+  rejects `--script` and `--gui-script`, which run outside the project, and
+  rejects the text `UV_ISOLATED`, which runs uv in an isolated environment,
+  outside the project's environment.
 
 - The YAML frontmatter of `.opencode/agent/doc-repairer.md` (mixed
   indentation in the folded `description`) and of the `specmgr-set` and

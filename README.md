@@ -833,7 +833,7 @@ uv sync --all-extras
 ### Install pre-commit hooks (one-time)
 
 ```bash
-uv run --frozen pre-commit install
+uv run --frozen --all-extras pre-commit install
 ```
 
 `uv sync` only installs Python dependencies into the venv — it never
@@ -856,10 +856,10 @@ cannot be resolved, the working tree is swept as it is. The CI job
 authoritative gate.
 
 Existing clones installed before the pre-push or commit-msg hook existed
-run `uv run --frozen pre-commit install` once again to get them. The hooks
-directory is shared by every git worktree of a clone, so run it from the
-main checkout, not from a worktree (a hook pointing at a deleted worktree's
-venv breaks every commit and push). Known limitations of the local
+run `uv run --frozen --all-extras pre-commit install` once again to get
+them. The hooks directory is shared by every git worktree of a clone, so
+run it from the main checkout, not from a worktree (a hook pointing at a
+deleted worktree's venv breaks every commit and push). Known limitations of the local
 pre-push check (CI covers each of them): only one ref of a push is
 checked, the first one (in the order git passes the refs, not the
 command-line order) that is not a deletion and has something new to check,

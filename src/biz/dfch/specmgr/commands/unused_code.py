@@ -6,9 +6,9 @@
 Thin, friendlier wrapper around ``vulture`` with two modes:
 
 * **Default** -- scans ``--src`` (plus ``--whitelist``, if it exists) and reports every
-  unreferenced symbol vulture finds, exactly like the enforced pre-commit hook/CI step
-  (``uv run --frozen vulture src/ whitelist.py --min-confidence 60``), just without having to
-  remember that invocation.
+  unreferenced symbol vulture finds, exactly like the enforced pre-commit hook
+  (``uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60``), just without
+  having to remember that invocation.
 * **``--test``/``-t``** -- reports symbols vulture only considers "used" because the test suite
   references them, never production code itself. Vulture treats any reference to a name across
   every path it scans as "used", regardless of whether that reference lives in production code

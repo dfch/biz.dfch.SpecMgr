@@ -38,7 +38,8 @@ jobs:
 
     - name: Install dependencies
       # pre-commit is part of the locked `dev` extra (pyproject.toml); the
-      # script runs it with `uv run --frozen`.
+      # script runs it with `uv run --frozen --all-extras`, and `dev`
+      # already includes every other extra, so that installs nothing more.
       run: uv sync --frozen --python 3.13.13 --extra dev
 
     - name: Check the commit messages

@@ -1951,7 +1951,7 @@ documentation in `docs/`:
 
 ```bash
 uv sync --all-extras                                                   # install deps
-uv run --frozen pre-commit install                                     # one-time (from the main checkout): enable the pre-commit + pre-push + commit-msg hooks
+uv run --frozen --all-extras pre-commit install                        # one-time (from the main checkout): enable the pre-commit + pre-push + commit-msg hooks
 scripts/check-commit-messages.sh origin/dev..HEAD                     # check commit messages of a range for a Co-authored-by Claude trailer (same check as CI, feat-297)
 uv run --frozen --all-extras ruff format --check && uv run --frozen --all-extras ruff check  # lint (enforced)
 uv run --frozen --all-extras pylint $(git ls-files '*.py')             # lint (advisory only; CI runs it with `|| true`)
@@ -2035,9 +2035,10 @@ locally via pre-commit hook, not just CI") If a commit is blocked by a dangling
 or stale `INSTALL_PYTHON` pointer in the shared `.git/hooks/pre-commit` (e.g. it
 points at a deleted worktree venv and the hook aborts with `` `pre-commit` not
 found ``), treat this as a true error and stop — do not attempt auto-repair from
-within a worktree; ask the user to re-run `uv run --frozen pre-commit install`
-in the main repo (`~/src/biz.dfch.SpecMgr`, the `dev` branch) to restore the
-canonical pointer. The same holds for `.git/hooks/pre-push`, which carries the
+within a worktree; ask the user to re-run
+`uv run --frozen --all-extras pre-commit install` in the main repo
+(`~/src/biz.dfch.SpecMgr`, the `dev` branch) to restore the canonical
+pointer. The same holds for `.git/hooks/pre-push`, which carries the
 same pointer: a stale one breaks every push, to any branch, until the reinstall
 from the main checkout; `git push --no-verify` is the emergency bypass. The same
 holds for `.git/hooks/commit-msg` (a stale pointer breaks every commit).
@@ -2116,9 +2117,10 @@ the per-user Claude Code setting `attribution.commit = ""` keeps the trailer
 out in the first place. The same check runs server-side:
 `scripts/check-commit-messages.sh <revision range>` runs the commit-msg hooks
 of `.pre-commit-config.yaml` over the message of every commit in the range
-(via `uv run --frozen pre-commit`; prints `::error::` with short SHA, subject
-and hook output per failing commit, then `checked: N, failed: M`; exit 1 on
-any failure, an invalid range fails too), and the workflow
+(via `uv run --frozen --all-extras pre-commit`; prints `::error::` with short
+SHA, subject and hook output per failing commit, then
+`checked: N, failed: M`; exit 1 on any failure, an invalid range fails too),
+and the workflow
 `.github/workflows/commit-messages.yml` ("Commit messages") calls it on every
 pull request (`base..head`) and on every push to `dev`/`main`
 (`before..after`, or only the pushed commit for a new branch). The push check
@@ -2126,9 +2128,9 @@ covers the message of a squash-merge commit, which copies the branch commits'
 messages and which the pull request check never sees. The existing history
 on `dev` (e.g. `c93ac0ce`, `9365f156`, which carry such trailers) is never in
 a checked range and is not rewritten. Existing clones get the commit-msg hook
-only by running `uv run --frozen pre-commit install` once again, from the
-main checkout (`~/src/biz.dfch.SpecMgr`, `dev`), since `.git/hooks/` is
-shared by every worktree.
+only by running `uv run --frozen --all-extras pre-commit install` once
+again, from the main checkout (`~/src/biz.dfch.SpecMgr`, `dev`), since
+`.git/hooks/` is shared by every worktree.
 
 The in-tree spec artifacts are checked for parseability at change scope and
 at full-corpus scope (closing the former gap of no validate-equivalent check
@@ -2181,7 +2183,8 @@ Test" runs the same sweep on every push to `dev` and is the authoritative gate;
 pre-push hook still runs. Because `.git/hooks/` is shared by every worktree,
 the pre-push hook is installed for all of them; the branch test makes it a
 no-op except for a push to `dev`. Existing clones get it only by running
-`uv run --frozen pre-commit install` once again, from the main checkout.
+`uv run --frozen --all-extras pre-commit install` once again, from the
+main checkout.
 Known limitations of the local hook (CI covers each of them):
 
 - pre-commit checks one ref per push: in the order git passes the refs to
@@ -2479,9 +2482,9 @@ extras onto every consumer of the base library.
 ## CI / Release
 
 - Branches: `dev` (default, feature work) → `main` (stable) → tag.
-- `.github/workflows/ci.yml`: ruff + pylint (`|| true`) + vulture + unittest
-  run on matrix 3.11/3.12/3.13 via `uv sync --frozen --all-extras` (unit
-  tests run via `pytest`/`pytest-xdist`, `-n auto`, not raw `unittest`), but
+- `.github/workflows/ci.yml`: ruff + pylint (`|| true`) + vulture + the tests
+  run on matrix 3.11/3.12/3.13 via `uv sync --frozen --all-extras` (CI runs
+  the tests with `pytest`/`pytest-xdist`, `-n auto`, not `unittest`), but
   the generated-documentation drift checks (`specmgr docs`, `specmgr
   mcp-docs`, `specmgr schema`, `specmgr harness-bundle`) run **only on Python
   3.13** (pinned, since different Python versions generate different
