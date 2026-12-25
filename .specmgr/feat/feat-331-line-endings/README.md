@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
-status: planning
+status: review
 type: feat
-updated: '2026-12-25T14:54:01.921+01:00'
+updated: '2026-12-25T15:05:34.040+01:00'
 version: 1.0.0
 ---
 
