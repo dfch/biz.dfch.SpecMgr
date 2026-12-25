@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: planning
 type: feat
-updated: '2026-12-25T12:49:52.910+01:00'
+updated: '2026-12-25T12:59:42.723+01:00'
 version: 1.0.0
 ---
 
@@ -16,48 +16,52 @@ version: 1.0.0
 
 On Windows, specmgr 0.40.0 writes documents with CRLF line endings, even when the input has LF. The writers call `Path.write_text(text, encoding="utf-8")` without `newline=`, so Python translates every `\n` to `os.linesep` (`\r\n` on Windows). Git stores LF, so the working copy shows "CRLF will be replaced by LF" warnings, and under WSL 2 the files can show as modified.
 
-There is a second source of CR: text that reaches a writer over MCP is never read from a file, so it is not normalized by a universal-newline read. The `content` of `create_<d>`, `update` and `create_svg`, and `edit`'s `new_str`, may carry `\r\n` or a lone `\r`; `validate` accepts such a body, and the writers store it byte for byte. On Windows such a body becomes `\r\r\n` today.
+There is a second source of CR: text that reaches a writer without a universal-newline read. The `content` of `create_<d>`, `update` and `create_svg`, and `edit`'s `new_str`, may carry `\r\n` or a lone `\r`; `validate` accepts such a body, and the writers store it byte for byte (on Windows a submitted `\r\n` becomes `\r\r\n`, which every later read returns as two line breaks). Generated text can carry CR too: an svg root `title` such as `<title>A&#13;B</title>` is valid, XML decodes it to a real U+000D, and the PlantUML label helpers pass that CR through, which breaks the emitted PlantUML line.
 
-The survey of `src/` finds 26 `write_text(` call sites in 23 files and no other text-write form (no `open(..., "w")`, `Path.open("w")`, `io.open`, `os.fdopen`, `codecs.open`, `json.dump`, `print(file=...)` or text-mode `tempfile`; the only `tempfile` users, `plantuml/backends.py` and `plantuml/url.py`, write binary):
+The survey of `src/` finds 26 `write_text(` call sites in 23 files and no other text-write form (no `open(..., "w")`, `Path.open("w")`, `io.open`, `os.fdopen`, `codecs.open`, `json.dump`, `print(file=...)`, `TextIOWrapper` or `mkstemp`; the only `open` is a read in `commands/docs.py`; the only `tempfile` users, `plantuml/backends.py` and `plantuml/url.py`, call `NamedTemporaryFile` without a mode, which is binary). Every path argument at the 26 sites is a `Path`:
 
 - 14 per-domain writers, one site each: `{dec,feat,gol,prb,qa,req,rsk,set,sop,sysrs,tsk,txt,uc,vcr}/tools/_write.py` (`feat`'s also serves `set_feat_id` through `write_feat_file`).
 - `svg/tools/_write.py` (1, the temporary file of `write_svg_file`).
 - `general/tools/mdformat.py` (1, the `mdformat` MCP tool).
 - `commands/docs.py` (3), `commands/diagram.py` (2), and one each in `commands/{coverage_badge,harness_bundle,mcp_docs,mdformat,schema}.py`.
 
-This feature makes every file that specmgr writes contain LF line endings only, on every platform and for every input, through one shared, stdlib-only helper that encodes the text itself and writes bytes, and adds an AST guard so that no new text write can bypass it.
+This feature makes every file that specmgr writes contain LF line endings only, on every platform and for every input, through one shared, stdlib-only helper that encodes the text before it touches the file and writes bytes; it makes the PlantUML label helpers keep a CR from breaking a single-line emission; and it adds an AST guard so that no new text write can bypass the helper.
 
 ### Requirements
 
-- REQ-001: Every file that specmgr writes from text (MCP tools and CLI commands) contains LF line endings only, on every platform, whatever `os.linesep` is and whatever line endings the submitted text carries: the helper replaces every `\r\n` and every lone `\r` with `\n` before it writes.
+- REQ-001: Every file that specmgr writes from text (MCP tools and CLI commands) contains LF line endings only, on every platform, whatever `os.linesep` is and whatever line endings the text carries, whether submitted or generated: the helper replaces every `\r\n` and every lone `\r` with `\n` before it writes.
 
 - REQ-002: The policy is "always LF": a file that has CRLF line endings on disk is written with LF the next time specmgr writes it; specmgr does not detect or keep the existing line ending. A path that writes nothing does not count as a write: the `mdformat` MCP tool and the `specmgr mdformat` command write only when the formatted text differs from the text read (read with universal newlines), so an already formatted CRLF file stays CRLF.
 
-- REQ-003: All text writes in `src/` go through one shared helper, `write_text_lf(path, text)`, in the new top-level private module `biz.dfch.specmgr._textio`. It normalizes the line endings (REQ-001), encodes the text as UTF-8 and writes it with `Path.write_bytes`, so no newline translation layer is involved. The module imports the standard library only (no `biz.dfch.specmgr.*`, no third-party import), so it is importable in a `[cli]`-only install (the `_envregistry` precedent).
+- REQ-003: All text writes in `src/` go through one shared helper, `write_text_lf(path, text)`, in the new top-level private module `biz.dfch.specmgr._textio`. It normalizes the line endings (REQ-001), encodes the whole text as UTF-8 and only then writes it with `Path.write_bytes`, so no newline translation layer is involved and an encoding failure (for example a lone surrogate, which `validate` accepts) raises `UnicodeEncodeError` before the target file is opened, leaving an existing file unchanged. (`Path.write_text` truncates the file first and then raises, so an `update` with such a body empties the stored document today.) The module imports the standard library only (no `biz.dfch.specmgr.*`, no third-party import), so it is importable in a `[cli]`-only install (the `_envregistry` precedent).
 
-- REQ-004: A test scans the Python modules under `src/` (AST) and fails, with one `<path>:<line>: <problem>; write text through biz.dfch.specmgr._textio.write_text_lf` line per finding, on: any call of an attribute named `write_text`; a call of `open`, `io.open`, `codecs.open`, `os.fdopen` or any `.open(...)` attribute whose mode is a string literal containing `w`, `a`, `x` or `+` without `b`, or whose mode is not a string literal (fail closed; a call without a mode argument is a read and passes); a call of `tempfile.NamedTemporaryFile`, `tempfile.TemporaryFile` or `tempfile.SpooledTemporaryFile` whose mode is not a binary string literal; and `print(...)` with a `file=` keyword. `_textio.py` is exempt by its path. `write_bytes` and binary modes pass everywhere.
+- REQ-004: A test scans the Python modules under `src/` (AST) and fails, with one `<path>:<line>: <problem>; write text through biz.dfch.specmgr._textio.write_text_lf` line per finding, on (a) any call of an attribute named `write_text`; (b) a call of `open`, `io.open`, `codecs.open` or `os.fdopen` whose mode (the second positional argument or the `mode=` keyword) is a string literal containing `w`, `a`, `x` or `+` without `b`, or is present but not a string literal (fail closed), a call without a mode being a read that passes; (c) a call of any other `.open(...)` attribute with the same mode rule, the mode being the first positional argument or the `mode=` keyword (the `Path.open` signature); (d) a call of `tempfile.NamedTemporaryFile`, `tempfile.TemporaryFile` or `tempfile.SpooledTemporaryFile` whose mode (the first positional argument or the `mode=` keyword) is present and is not a binary string literal, a call without a mode using the binary default `w+b` and passing; (e) `print(...)` with a `file=` keyword, except `file=sys.stdout` and `file=sys.stderr` (console output, out of scope). Names are resolved through the module's imports (`import io as x`, `from tempfile import NamedTemporaryFile as y`, `from io import open`), as `tests/models/md/test_render_cache.py` resolves `mdformat`. `_textio.py` is exempt by its path. `write_bytes` and binary modes pass everywhere. Accepted false positives, none of which exist in `src/` today: `webbrowser.open`/`os.open` with a non-literal second argument, and `zipfile`'s `.open(name, "w")`, which writes binary without a `b`.
 
-- REQ-005: The change is byte-neutral for text without CR: every file written from such text is byte-identical to what 0.40.0 writes on Linux, so every existing golden, fixture and drift check passes unchanged. The only change on Linux is deliberate: submitted text that carries `\r\n` or a lone `\r` is now written with `\n`.
+- REQ-005: The change is byte-neutral for text without CR, whatever its source: every file written from such text is byte-identical to what 0.40.0 writes on Linux, so every existing golden, fixture and drift check passes unchanged. The only change on Linux is deliberate: text that carries `\r\n` or a lone `\r` is now written with `\n` (REQ-001), and PlantUML labels escape a CR (REQ-008).
 
 - REQ-006: The svg writer keeps its temporary-file-then-`os.replace` atomic write; only the write of the temporary file goes through the helper.
 
-- REQ-007: The rule is documented where contributors look first: AGENTS.md and `.specmgr/conventions.md` say that text is written only through `write_text_lf` and binary data through `write_bytes`, and that `plantuml/` stays import-free and therefore writes binary only.
+- REQ-007: The rule is documented where contributors look first: AGENTS.md and `.specmgr/conventions.md` say that text is written only through `write_text_lf` and binary data through `write_bytes`, that stderr output uses `typer.echo(err=True)` or `print(file=sys.stderr)`, and that `plantuml/` stays import-free and therefore writes binary only.
+
+- REQ-008: Wherever the PlantUML renderers emit content on a single PlantUML line, a CR cannot break the line: the `_single_line` helpers in `general/models/reference_graph.py` and `uc/models/v2/renderer.py` first turn `\r\n` and a lone `\r` into `\n` and then emit every `\n` as the two-character `\n` escape. Every single-line emission of the UC renderer whose input can carry CR or LF goes through `_single_line`, as UC rulebook §2.4 already requires for declaration labels, usecase titles and edge labels. The two frozen rulebooks (`specmgr://uc/plantuml` §2.4, `specmgr://reference-graph` §5.1) record the CR rule as a dated amendment note.
 
 ### Acceptance Criteria
 
 - [ ] ACC-001: `biz.dfch.specmgr._textio` exists with `write_text_lf`, and a test pins its import graph to the standard library, reusing `_import_roots` from `tests/test_envregistry.py` (moved to a shared test helper if needed) rather than a third copy of that logic.
 
-- [ ] ACC-002: Unit tests compare the bytes on disk with the expected bytes for LF, CRLF, lone CR and mixed input, for text with and without a final line break, for an empty text and for non-ASCII text: the result is the UTF-8 encoding of the text with every `\r\n` and lone `\r` replaced by `\n`. Since the helper writes bytes, the result does not depend on the platform, and the tests need no patching.
+- [ ] ACC-002: Unit tests compare the bytes on disk with the expected bytes for LF, CRLF, lone CR and mixed input, for text with and without a final line break, for an empty text and for non-ASCII text: the result is the UTF-8 encoding of the text with every `\r\n` and lone `\r` replaced by `\n`. A text with a lone surrogate raises `UnicodeEncodeError`, and an existing target file keeps its bytes. Since the helper writes bytes, the result does not depend on the platform, and the tests need no patching.
 
-- [ ] ACC-003: All 26 sites call the helper, and the REQ-004 guard passes over `src/`. The guard's scanner function is tested on synthetic source strings (the `test_import_roots_flags_non_stdlib_and_resolves_relative_imports` precedent), without changing `src/`: one case per pattern of REQ-004 is flagged, with the fix text in the message, and `write_bytes`, binary modes, a read-mode `open` and `_textio.py` itself pass.
+- [ ] ACC-003: All 26 sites call the helper, and the REQ-004 guard passes over `src/` without exceptions, the two `plantuml/` `NamedTemporaryFile(prefix=..., suffix=..., delete=False)` calls included. The guard's scanner function is tested on synthetic source strings (the `test_import_roots_flags_non_stdlib_and_resolves_relative_imports` precedent), without changing `src/`: one flagged case per rule of REQ-004, with the fix text in the message (mode as positional argument and as keyword, a non-literal mode, aliased imports, a bare `NamedTemporaryFile` imported from `tempfile`), and passing cases for `write_bytes`, binary modes, a read-mode and a mode-less `open`, a mode-less `NamedTemporaryFile`, `print(file=sys.stderr)` and `_textio.py` itself.
 
-- [ ] ACC-004: One end-to-end test per writer family checks that the file on disk has LF only: a domain writer (`create_txt` and `update` with content that carries `\r\n` and a lone `\r`; `update` of a document stored with CRLF), the svg writer (`create_svg` with CRLF content), the `mdformat` MCP tool and the `specmgr mdformat` command (a CRLF file that is not yet formatted), and one CLI generator (`specmgr schema` or `specmgr docs` into a temporary directory). After each write the document still parses, and `get_<d>(raw=True)` returns text without CR.
+- [ ] ACC-004: End-to-end tests check the bytes on disk (`read_bytes()`), not a read surface, which normalizes anyway: (a) `create_txt` and `update` with content that carries `\r\n` and a lone `\r`, `update` of a document stored with CRLF, and `edit` with a `new_str` that carries `\r\n` each leave LF only, and the document still parses; (b) `update` with a body holding a lone surrogate fails, and the stored file keeps its bytes; (c) `create_svg` with CRLF content leaves LF only; (d) the `mdformat` MCP tool and the `specmgr mdformat` command write a CRLF file that is not yet formatted with LF, and leave an already formatted CRLF file byte-unchanged, the tool reporting `changed` false and the command exiting 0; (e) one CLI generator (`specmgr schema` or `specmgr docs` into a temporary directory) writes LF only.
 
 - [ ] ACC-005: The svg test of ACC-004 also checks REQ-006: no temporary file is left in the directory after a successful write, and when the write of the temporary file fails (the helper patched to raise), the old file is unchanged and no temporary file is left.
 
-- [ ] ACC-006: The full test suite, the `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` pass on Linux, with no golden or fixture re-recorded.
+- [ ] ACC-006: The full test suite, the `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` drift checks and `specmgr lint --all` pass on Linux, with no golden or fixture re-recorded except the rulebook pins of the REQ-008 amendment notes, if the rulebook tests pin those texts.
 
-- [ ] ACC-007: AGENTS.md (a short paragraph next to the `_envregistry` one) and `.specmgr/conventions.md` (a "Writing files" rule) say what REQ-007 asks, and `CHANGELOG.md` `[Unreleased]` records the fix under "Fixed" with a reference to issue #331.
+- [ ] ACC-007: AGENTS.md (a short paragraph next to the `_envregistry` one) and `.specmgr/conventions.md` (a "Writing files" rule) say what REQ-007 asks, and `CHANGELOG.md` `[Unreleased]` records the fix under "Fixed" with a reference to issue #331, naming the lone-surrogate data loss and the PlantUML CR escape too.
+
+- [ ] ACC-008: Unit tests of both `_single_line` helpers cover `\r\n`, a lone `\r` and `\n` (each becomes the two-character `\n`), and an end-to-end test renders the reference diagram of an svg whose root `title` is `A&#13;B`: the `component` line holds `A\nB` on one line, `specmgr plantuml-check` (structure-only) passes on it, and `specmgr diagram refs ... --check` reports no diff right after the write. A test checks every single-line emission of the UC renderer that Task 115.110 routes through `_single_line` with a CR and an LF in its input.
 
 ### Scope
 
@@ -66,6 +70,8 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 - The new top-level private module `biz.dfch.specmgr._textio` with `write_text_lf`, with the SPDX header and docstrings.
 
 - Moving the 26 text-write sites in `src/` (see the Overview) to the helper; `set_feat_id` is covered through `write_feat_file`.
+
+- The CR escape of the two `_single_line` helpers, routing the UC renderer's single-line emissions through `_single_line` where their input can carry CR or LF, and the dated amendment notes in the two rulebooks (REQ-008).
 
 - The AST guard test, the helper tests and the end-to-end tests of the acceptance criteria.
 
@@ -77,11 +83,13 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 
 - Keeping or detecting the existing line ending of a file (REQ-002 decides "always LF").
 
-- The read side: reads keep `Path.read_text()` with universal newlines, which already reads CRLF as LF. Validation is unchanged too: `validate` and the content checks of the write tools still accept text with CR, which the write then normalizes.
+- The read side: reads keep `Path.read_text()` with universal newlines, which already reads CRLF as LF. Validation is unchanged too: `validate` and the content checks of the write tools still accept text with CR, which the write then normalizes, and still accept a lone surrogate, which the write now rejects without damage.
 
 - Console and stream output: `typer.echo`/`print` to stdout or stderr (for example `specmgr mdformat --dry-run` and `specmgr plantuml-encode`) and the MCP stdio transport. On Windows `sys.stdout` translates line endings too, but these are not files that specmgr writes.
 
 - `tests/` and `evals/`: the guard scans `src/` only, and the text writes without `newline=` in `evals/` (for example `evals/agent-test/agent_test/environment.py` and `evals/c4-skills/c4_skills/runner.py`) are not changed. `scripts/` has no text writes.
+
+- Other PlantUML escapes: only CR is added to the single-line escaping; other control characters in labels are not handled.
 
 - A Windows CI job (the matrix stays Ubuntu-only); the byte-level helper tests and the guard cover the defect.
 
@@ -100,25 +108,29 @@ Helper sketch:
 ```python
 def write_text_lf(path: Path, text: str) -> None:
     """Write ``text`` to ``path`` as UTF-8 with LF line endings only, on every platform."""
-    result = text.replace("\r\n", "\n").replace("\r", "\n")
-    path.write_bytes(result.encode("utf-8"))
+    data = text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    path.write_bytes(data)
 ```
 
-Why normalize CR, not only stop the translation: a universal-newline read already gives `\n` only, but text submitted over MCP (`create_<d>`, `update`, `edit`, `create_svg`) is never read from a file, and `validate` accepts a body with `\r\n` (checked: `validate(type="txt", full=True)` returns `valid=True`, and the frontmatter serializer keeps the `\r\n`). Without the normalization such a file would get an LF frontmatter and a CRLF body, and `edit`'s byte-exact `old_str` match would depend on how the text was submitted.
+The order matters: the text is encoded before the file is opened. `Path.write_text` opens (and truncates) the file first and encodes while writing, so a lone surrogate, which `validate` accepts in a body sent as JSON `"\ud800"`, empties the stored document today. A later refactor to `open(..., "w", newline="\n")` would bring that back; ACC-002 and ACC-004 pin the order.
+
+Why normalize CR, not only stop the translation: every read surface already returns `\n` only (the universal-newline `read_text` of `DocCache` and the svg reader, and `str.splitlines()` in the range-mode splice), so the tools see no difference. What changes is the bytes on disk: they no longer depend on how the text arrived, git sees no CRLF, and on Windows a submitted `\r\n` no longer becomes `\r\r\n`, which every read returns as two line breaks.
 
 Consequences of the normalization, all harmless:
 
-- The `DocCache` entry that a write warms is keyed by a content hash. When the written bytes differ from the validated text (submitted CR only), the next read misses once and parses again; it never returns a stale result.
+- `DocCache`: no writer fills the cache with the text it was given; every writer reads the file back from disk (`read_<d>(path)`, the universal-newline `read_text` in `general/tools/_doc_cache.py`), so the cache always sees the normalized bytes. There is no extra miss.
 - Markdown: CommonMark reads `\r\n`, `\r` and `\n` as the same line ending, so the parse of the written file equals the parse of the validated text.
 - svg: rule `attribute-line-break` rejects a literal CR inside attribute values only; a CR in character data or between elements is accepted, which is why `_lines.line_breaks` counts `CRLF`, `CR` and `LF` as one line break each. After normalization, line numbers in the stored file can differ from those of the validated composed text, but the XML meaning is unchanged, since XML normalizes line endings when it parses. A file read from disk has no CR and is written unchanged.
 - Frontmatter values: a CR inside a frontmatter value (for example a `classification` set with `set_classification`) is never written raw, since PyYAML's `safe_dump` emits such a string double-quoted with `\r` escaped (checked: `classification: "tab\tand\r\nbreaks"` holds no CR byte), so the normalization cannot change a value. The existing svg round-trip test of a `classification` with `\r\n` (`tests/svg/tools/test_set_status_classification_svg.py`) must stay green unchanged and pins this.
-- `edit`: the feat-159 CRLF pin (`tests/general/tools/test_edit.py`, at the `_match_and_replace` unit level) stays valid; after this feature, a body that specmgr wrote never holds CR, so an `old_str` with LF line endings matches it.
+- `edit`: the feat-159 CRLF pin (`tests/general/tools/test_edit.py`, at the `_match_and_replace` unit level) stays valid; reads already give LF, and after this feature the bytes on disk agree with them.
 
-The module lives at the top level, not in `general/tools/`, for the same reason as `_envregistry.py`: `general/tools/__init__.py` imports every `@mcp.tool()` module (and so `mcp`), and the CLI commands must work in a `[cli]`-only install. `plantuml/` is import-free (no `biz.dfch.specmgr.*` import), so it can never call the helper; it writes binary only today, so the guard and the import-free pin do not conflict.
+PlantUML labels (REQ-008): `_single_line` today escapes only `\n` (`general/models/reference_graph.py`, `uc/models/v2/renderer.py`), so a CR in a title, which XML decodes from `&#13;` in an svg root `title`, is emitted raw and breaks the `component "..."` or `@startuml` line. Today `specmgr diagram --check` reports a permanent diff for such a file, because it compares a universal-newline read with the raw render. Without REQ-008 the helper would turn that raw CR into an LF in the middle of the line, which breaks it just as well. The fix normalizes CR to `\n` inside `_single_line` before the existing `\n` escape, so the rendered text has no CR and the write needs no normalization. The UC renderer emits several single-line contexts through `_sanitize` only (usecase and actor declarations, edge labels, `alt` conditions, `@startuml` titles), although UC rulebook §2.4 requires single-line escaping for declaration labels, usecase titles and edge labels; Task 115.110 checks which of these inputs can carry CR or LF and routes those through `_single_line`. Escaping is applied before truncation, as today.
 
-The guard follows the `tests/models/md/test_render_cache.py` precedent (an AST scan of `src/` so that only `_markdown._render` calls `mdformat.text`). A static scan cannot know whether a receiver is a `Path`, so it matches by name and mode (REQ-004) and fails closed on a mode that is not a literal.
+The module lives at the top level, not in `general/tools/`, for the same reason as `_envregistry.py`: `general/tools/__init__.py` imports every `@mcp.tool()` module (and so `mcp`), and the CLI commands must work in a `[cli]`-only install. `plantuml/` is import-free (no `biz.dfch.specmgr.*` import), so it can never call the helper; it writes binary only (its `NamedTemporaryFile` calls take no mode, so the default `w+b` applies), and the guard passes them.
 
-Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr._textio.md` page and a `docs/GENERATED.md` entry (as `_envregistry` has), the new test files change the test-file count that the `specmgr-docs-test-count` hook checks, and docstring edits change `docs/api/`. The pre-commit hooks block a commit with stale generated files, so `specmgr docs` runs in every phase, before its commit.
+The guard follows the `tests/models/md/test_render_cache.py` precedent (an AST scan of `src/` that resolves imports, so that only `_markdown._render` calls `mdformat.text`). A static scan cannot know whether a receiver is a `Path`, so it matches by name, argument position and mode (REQ-004) and fails closed on a mode that is present but not a literal.
+
+Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr._textio.md` page, as `_envregistry` has; `docs/GENERATED.md` lists only modules inside the package directories, so there it is only the test-file count that changes, which the `specmgr-docs-test-count` hook checks. Docstring edits change `docs/api/`. The pre-commit hooks block a commit with stale generated files, so `specmgr docs` runs in every phase, before its commit.
 
 ### Related Decisions
 
@@ -130,13 +142,13 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### Phase 100: Shared Helper and Guard Baseline
 
-- [ ] Task 100.100: Add `src/biz/dfch/specmgr/_textio.py` with `write_text_lf` (SPDX header, docstrings, type hints per `.specmgr/conventions.md`).
+- [ ] Task 100.100: Add `src/biz/dfch/specmgr/_textio.py` with `write_text_lf` (SPDX header, docstrings, type hints per `.specmgr/conventions.md`), encoding before writing.
 
-- [ ] Task 100.110: Add the helper byte tests (ACC-002) and the import-graph pin (ACC-001), sharing `_import_roots` with `tests/test_envregistry.py`.
+- [ ] Task 100.110: Add the helper byte tests, including the lone-surrogate case (ACC-002), and the import-graph pin (ACC-001), sharing `_import_roots` with `tests/test_envregistry.py`.
 
-- [ ] Task 100.120: Add the AST guard (REQ-004) with its synthetic-source scanner tests (ACC-003) and an explicit baseline allowlist of exactly the 26 known sites (path and line content), so the suite stays green in this phase; the test also fails when a listed site no longer exists, so the baseline can only shrink.
+- [ ] Task 100.120: Add the AST guard (REQ-004) with its synthetic-source scanner tests (ACC-003) and an explicit baseline of exactly the 26 known `write_text` sites, kept as a count per (path, stripped line text), so the suite stays green in this phase; the test also fails when a listed site no longer exists or appears more often than counted, so the baseline can only shrink. The two `plantuml/` `NamedTemporaryFile` calls pass the rule and are not in the baseline.
 
-- [ ] Task 100.130: Run `specmgr docs` (new module page, `GENERATED.md` entry and test-file count) and the phase quality gate: ruff, vulture, pytest.
+- [ ] Task 100.130: Run `specmgr docs` (the new module's `docs/api/` page and the test-file count in `docs/GENERATED.md`) and the phase quality gate: ruff, vulture, pytest.
 
 #### Phase 110: Migrate the Write Sites
 
@@ -148,13 +160,23 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 - [ ] Task 110.130: Move the CLI commands to the helper: `commands/docs.py` (3 sites), `commands/diagram.py` (2), and `commands/{coverage_badge,harness_bundle,mcp_docs,mdformat,schema}.py` (1 each).
 
-- [ ] Task 110.140: Empty the guard's baseline allowlist and remove it, so the guard runs without exceptions (ACC-003).
+- [ ] Task 110.140: Empty the guard's baseline and remove it, so the guard runs without exceptions (ACC-003).
 
 - [ ] Task 110.150: Run `specmgr docs` and the phase quality gate: ruff, vulture, pytest.
 
+#### Phase 115: CR in PlantUML Labels
+
+- [ ] Task 115.100: Make both `_single_line` helpers turn `\r\n` and a lone `\r` into `\n` before the existing `\n` escape, and update their docstrings (REQ-008).
+
+- [ ] Task 115.110: Check every single-line emission of the UC renderer that uses `_sanitize` only (the `@startuml` titles, participant, actor and usecase declarations, edge labels, the unresolved-reference note, `alt` conditions); route those whose input can carry CR or LF through `_single_line`, and record the result per emission in Decisions Made.
+
+- [ ] Task 115.120: Add a dated amendment note on the CR rule to UC rulebook §2.4 (`uc/data/uc_plantuml.md`) and reference-graph rulebook §5.1 (`general/data/general_reference_graph.md`); update the rulebook tests if they pin those texts.
+
+- [ ] Task 115.130: Add the label tests of ACC-008, run `specmgr docs` and the phase quality gate: ruff, vulture, pytest, and the existing UC and reference-graph golden tests unchanged.
+
 #### Phase 120: End-to-End Tests and Documentation
 
-- [ ] Task 120.100: Add the end-to-end LF tests per writer family (ACC-004) and the svg atomic-write test (ACC-005).
+- [ ] Task 120.100: Add the end-to-end tests that read the bytes on disk (ACC-004), including the lone-surrogate `update`, the `edit` CRLF case and the formatted-CRLF no-write case, and the svg atomic-write test (ACC-005).
 
 - [ ] Task 120.110: Update AGENTS.md, `.specmgr/conventions.md` and `CHANGELOG.md` `[Unreleased]` (ACC-007).
 
@@ -164,11 +186,15 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 ### Current Status
 
-**As of 2026-12-25**: Planning. The plan is drafted from GitHub issue #331 and a survey of the 26 text-write sites in `src/`, and revised after a refinement review; no implementation has started.
+**As of 2026-12-25**: Planning. The plan is drafted from GitHub issue #331 and a survey of the 26 text-write sites in `src/`, and revised after two refinement reviews; no implementation has started.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25 11:57:16.129Z - Revised after second refinement review
+
+Applied the findings of the focused second review. The guard's `tempfile` rule now passes a call without a mode (the default `w+b`), so the two `plantuml/` calls do not fail it (E1). REQ-004 names the argument position of the mode per callable, requires import alias resolution and exempts `print` to stdout/stderr (G3, I1). The baseline counts lines per file (I2). REQ-003, ACC-002 and ACC-004 pin that the helper encodes before it opens the file, which also fixes today's data loss on a lone surrogate (G1). ACC-004 checks the bytes on disk, adds the `edit` CRLF case and the formatted-CRLF no-write case (G2, I3). The cache and `edit` notes are corrected (D1, D2), REQ-005 covers generated text (D3), and the `GENERATED.md` claim is corrected (D4). New REQ-008, ACC-008 and Phase 115 escape a CR in PlantUML labels, by owner decision.
 
 #### 2026-12-25 11:48:32.631Z - Revised after refinement review
 
@@ -182,9 +208,13 @@ Feature plan created from GitHub issue #331. Owner decisions: always write LF (n
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-25 11:57:16.129Z - Escape CR in PlantUML labels within this feature
+
+Owner decision: the CR that an svg root `title` can carry (`&#13;`) is handled here rather than as a follow-up. The `_single_line` helpers of both renderers turn CR into the `\n` escape, so the rendered text has no CR and the single-line PlantUML emissions stay intact; without this, the write normalization would turn a raw CR in a label into a line break in the middle of the line.
+
 #### 2026-12-25 11:48:32.631Z - Normalize CR and write bytes
 
-The helper replaces `\r\n` and a lone `\r` with `\n` and writes the UTF-8 bytes with `write_bytes`. Text submitted over MCP is never read through a universal-newline read, so stopping the newline translation alone would still store CRLF bodies; normalizing makes the result independent of how the text arrived. Writing bytes removes the translation layer, so the behaviour is the same on every platform and the tests are plain byte comparisons. This changes bytes on Linux only for submitted text that carries CR (REQ-005).
+The helper replaces `\r\n` and a lone `\r` with `\n` and writes the UTF-8 bytes with `write_bytes`. Text submitted over MCP is never read through a universal-newline read, so stopping the newline translation alone would still store CRLF bodies; normalizing makes the result independent of how the text arrived. Writing bytes removes the translation layer, so the behaviour is the same on every platform and the tests are plain byte comparisons. This changes bytes on Linux only for text that carries CR (REQ-005).
 
 #### 2026-12-25 11:02:49.986Z - Always LF through one shared helper
 
@@ -193,6 +223,8 @@ The writers always write LF, rather than keep the line ending a file already has
 ### Related PRs / Commits
 
 - [Issue #331](https://github.com/dfch/biz.dfch.SpecMgr/issues/331): Writers produce CRLF line endings on Windows (missing newline= in write_text).
+
+- `525ec71b`: docs(feat-331): plan LF line endings for every writer (issue #331).
 
 ### More Information
 
