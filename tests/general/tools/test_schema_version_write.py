@@ -20,6 +20,7 @@
   packaged histories, nothing patched (the real-document half of ACC-010); the other six are still patched.
 - feat-326 Phase 200 (G1): the frontmatter each of those four write tools (and ``set_feat_id``) returns carries the
   version it wrote, not the stored older one; ``set_status`` with an unchanged status returns the stored version.
+- feat-326 Phase 210: the same for ``adopt_svg`` imported again (G1) and for ``update`` in range mode (G2).
 """
 
 from __future__ import annotations
@@ -292,6 +293,8 @@ class TestOlderAcceptedVersionMovesToTheCurrentVersion(_TempRootsTestCase):
             "set_classification": lambda: set_classification(
                 id=doc_id, type=doc_type, classification="internal", **lang
             ),
+            # Phase 210, G2: a one-line range replace, so the range-mode write path runs on an older version too
+            "update range": lambda: self._update_one_line(doc_type, doc_id, lang),
         }
         for name, step in steps.items():
             with self.subTest(language=language, step=name):
@@ -300,8 +303,48 @@ class TestOlderAcceptedVersionMovesToTheCurrentVersion(_TempRootsTestCase):
                 self.assertNotIsInstance(outcome, (ValidateResult, ParseFailureResult), (name, outcome))
                 self.assertEqual(_version_on_disk(path), current)
                 # Phase 200, G1: the returned frontmatter carries the version the write put on disk
-                returned = outcome.frontmatter if name == "update" else outcome
+                returned = outcome.frontmatter if name.startswith("update") else outcome
                 self.assertEqual(returned.version, _version_on_disk(path))
+
+    def _update_one_line(self, doc_type: str, doc_id: str, lang: dict[str, Any]) -> Any:
+        """``update`` in range mode: the stored body line with the H1 (or root title) replaced by an extended one."""
+        raw = _tool(doc_type, "get")(doc_id, raw=True, **lang)
+        self.assertIsInstance(raw, str, raw)
+        lines = raw.split("\n")
+        pattern = _SVG_TITLE if doc_type == "svg" else _H1
+        index = next(i for i, line in enumerate(lines) if pattern.search(line))
+        match = pattern.search(lines[index])
+        assert match is not None
+        old_str, new_str = _edit_pair(doc_type, match.group(0))
+        result = update(
+            id=doc_id,
+            type=doc_type,
+            content=lines[index].replace(old_str, new_str),
+            offset=index + 1,
+            limit=1,
+            **lang,
+        )
+        # range mode returns the before/after snippet (whole-body mode returns None)
+        self.assertIsNotNone(getattr(result, "snippet", None), result)
+        return result
+
+    def test_adopt_svg_returns_the_written_version(self) -> None:
+        """Phase 210, G1: ``adopt_svg`` again on a stored older accepted version returns the version it wrote."""
+        source = self.docs_root.parent / "source.svg"
+        source.write_text(PLAIN_BODY, encoding="utf-8")
+        adopted = adopt_svg(str(source))
+        self.assertNotIsInstance(adopted, ValidateResult, adopted)
+        stored = Path(adopted.path)
+        with (
+            mock.patch.object(SvgFrontmatter, "SCHEMA_VERSION", "1.1.0"),
+            mock.patch.object(SvgFrontmatter, "schema_history", injected_history("1.1.0", "1.0.0")),
+        ):
+            self._set_version_on_disk(stored, "1.0.0")
+            again = adopt_svg(str(source), id=adopted.frontmatter.id)
+            self.assertNotIsInstance(again, ValidateResult, again)
+            self.assertEqual(Path(again.path), stored)
+            self.assertEqual(_version_on_disk(stored), "1.1.0")
+            self.assertEqual(again.frontmatter.version, _version_on_disk(stored))
 
     def test_set_feat_id_returns_the_written_version(self) -> None:
         """Phase 200, G1: ``set_feat_id`` on a stored older accepted version returns the version it wrote."""

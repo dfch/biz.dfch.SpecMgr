@@ -262,7 +262,8 @@ def _stored_state(
     -------
     tuple[Path | None, SvgFrontmatter, str | None, Exception | None]
         ``(path, frontmatter, title, newer)``: for a stored document that parses, its path, its
-        frontmatter with ``updated`` bumped, its title and ``None``; for a stored file that does
+        frontmatter with ``updated`` bumped and ``version`` set to the schema version (the version the write
+        writes), its title and ``None``; for a stored file that does
         not parse, its path, a fresh frontmatter with ``id_``, the title it still gives (or
         ``None``) and, when its block was written with a newer schema version, that parse error
         (else ``None``); for a variant that does not exist yet, ``None``, a fresh frontmatter,
@@ -292,7 +293,11 @@ def _stored_state(
         result_absent = (None, _fresh_frontmatter(id_), None, None)
         return result_absent
     assert_within(base_dir, path)
-    frontmatter_ = doc.frontmatter.model_copy(update={"updated": now_timestamp()})
+    # The returned frontmatter carries the version the write puts on disk, the type's schema version, not an older
+    # accepted one the stored block may hold (feat-326 Phase 210, G1).
+    frontmatter_ = doc.frontmatter.model_copy(
+        update={"updated": now_timestamp(), "version": type(doc.frontmatter).SCHEMA_VERSION}
+    )
     result = (path, frontmatter_, doc.title, None)
     return result
 

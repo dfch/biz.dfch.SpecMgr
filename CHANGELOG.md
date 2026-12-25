@@ -107,14 +107,15 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     `SchemaVersionNewerError`).
   - A packaged schema history that cannot be loaded (a packaging error of
     SpecMgr, not of a document) raises a plain `RuntimeError` on every
-    channel (`validate`, `parse_<type>`, `get_<type>`, `list_<type>`, the
-    schema tool and resource, `specmgr lint`) and is never reported as a
-    `version` error of the document.
-  - The write tools `update`, `edit`, `set_status`, `set_classification`
-    and `set_feat_id` return the frontmatter with the version they wrote,
-    so a document stored at an older accepted version returns the current
-    version, as in the file (`set_status` with an unchanged status writes
-    nothing and returns the stored version).
+    read and write channel, e.g. `validate`, `parse_<type>`, `get_<type>`,
+    `list_<type>`, `create_<type>`, `update`, `edit`, `set_status`,
+    `set_classification`, the schema tool and resource and `specmgr lint`,
+    and is never reported as a `version` error of the document.
+  - The write tools `update`, `edit`, `set_status`, `set_classification`,
+    `set_feat_id` and `adopt_svg` return the frontmatter with the version
+    they wrote, so a document stored at an older accepted version returns
+    the current version, as in the file (`set_status` with an unchanged
+    status writes nothing and returns the stored version).
   - Templates, examples and the `create_<type>`/`update_<type>` prompts of
     the eight section types show and explain the section; the `de`/`fr`
     heading tables map `Weitere Artefakte`/`Autres artefacts`, and

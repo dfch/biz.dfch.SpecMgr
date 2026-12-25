@@ -1158,13 +1158,15 @@ type or cross-cutting:
     content-validation failure, always returning
     `{valid: bool, errors: list[{message: str}]}`, only raising
     `ValueError` for a `full`/content-shape mismatch or an unsupported
-    `type` — the one exception is a packaging error of SpecMgr itself, a
-    packaged schema history that cannot be loaded, which raises a plain
-    `RuntimeError` on every channel (`validate`, `parse_<d>`, `get_<d>`,
-    `list_<d>`, the schema tool and resource, `specmgr lint`), never a
-    document error (feat-326 Phase 190/200) (the four generic mutation tools' non-raising branches, above,
+    `type` (the four generic mutation tools' non-raising branches, above,
     cover content-validation and existing-document-parse-failure only —
-    their caller-usage `ValueError`s still raise); `find_related`, the generic cross-domain semantic-similarity
+    their caller-usage `ValueError`s still raise); the one exception is a
+    packaging error of SpecMgr itself, a packaged schema history that
+    cannot be loaded, which raises a plain `RuntimeError` on every read and
+    write channel, e.g. `validate`, `parse_<d>`, `get_<d>`, `list_<d>`,
+    `create_<d>`, `update`, `edit`, `set_status`, `set_classification`, the
+    schema tool and resource and `specmgr lint`, and is never reported as a
+    document error (feat-326 Phase 190/200/210); `find_related`, the generic cross-domain semantic-similarity
     search for the documents most related to an existing document, given
      its `type`/`id`, across every whole-body domain, ranked by cosine
      similarity of local sentence
@@ -1601,7 +1603,10 @@ so no route deletes a reference section only to make `validate` pass. The
 svg repair route keys on `field 'version'`, never on a `'version'` in
 pydantic's `input_value` echo of the whole frontmatter. Every SpecMgr write
 writes `SCHEMA_VERSION` whatever the frontmatter object holds, so an older
-accepted version moves to the current one on the next write. There is no
+accepted version moves to the current one on the next write, and the write
+tools also return that version (`update`, `edit`, `set_status`,
+`set_classification`, `set_feat_id`, `adopt_svg`), while `set_status` with
+an unchanged status writes nothing and returns the stored one. There is no
 migration tool: a broken `version` is fixed by hand (only that line), which
 is the one frontmatter exception the `repair` workflow and the req/prb
 recovery flows allow; never bump `version` by hand. The former
