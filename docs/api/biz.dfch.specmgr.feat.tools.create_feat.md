@@ -37,7 +37,7 @@ Create and write a new feature document.
 built by this tool: ``type="feat"``, ``status="planning"`` (always,
 never caller-supplied on create -- `feat`'s own default lifecycle
 state), ``created``/``updated`` both set to the current timestamp, and
-``version`` set to the type's schema version
+``version`` set to the type's current schema version (the newest entry of its schema history)
 ``FeatFrontmatter.SCHEMA_VERSION``.
 
 The document's ``feat-NNN-slug`` id (see this module's docstring) comes

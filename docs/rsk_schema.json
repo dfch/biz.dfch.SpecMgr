@@ -13,6 +13,44 @@
       "title": "Consequence",
       "type": "object"
     },
+    "Decisions": {
+      "description": "`### Decisions` under Related Artifacts -- cross-references to\ndecisions.\n\nSubclasses the shared `models.md.DecisionsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `rsk` declares and owns its\nown concrete `Decisions` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `DEC <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Decisions",
+      "type": "object"
+    },
+    "Goals": {
+      "description": "`### Goals` under Related Artifacts -- cross-references to goals.\n\nSubclasses the shared `models.md.GoalsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `rsk` declares and owns its\nown concrete `Goals` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `GOL <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Goals",
+      "type": "object"
+    },
     "Impact": {
       "description": "`### Impact {1..5}` under `## Initial/Residual Assessment` -- the impact coordinate of the 5x5 matrix.\n\nA leaf H3 section: the value lives in the heading itself (e.g.\n`### Impact 3`), constrained by the regex `@alias` above and enforced by\n`match_alias` (`re.fullmatch`) at parse time -- a missing value digit\n(`### Impact`), an out-of-range digit (`### Impact 6`), or a misspelled\nheading word all fail the parse eagerly. Any body text under the heading\nis absorbed into the leaf like every other leaf `MarkdownSection` (it is\nnot part of the value).\n\nParameters\n----------\nvalue:\n    Computed. The 1..5 impact value carried by the heading (e.g. `3`\n    for `### Impact 3`). Never stored separately -- derived from the\n    retained heading text.",
       "pattern": "^Impact [1-5]$",
@@ -91,6 +129,25 @@
       "title": "MoreInformation",
       "type": "object"
     },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `rsk` declares and\nowns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
+      "type": "object"
+    },
     "Owner": {
       "description": "`## Owner` -- single-line value naming the responsible person/role. Optional.",
       "properties": {
@@ -110,6 +167,92 @@
       "pattern": "^Probability [1-5]$",
       "properties": {},
       "title": "Probability",
+      "type": "object"
+    },
+    "RelatedArtifacts": {
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts, REQ-008) and re-declares every field with\n`rsk`'s own concrete sub-section classes (a heading derives from the\nruntime class name).",
+      "properties": {
+        "decisions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Decisions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Decisions` sub-section. Optional."
+        },
+        "goals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Goals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Requirements"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Requirements` sub-section. Optional."
+        },
+        "risks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Risks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Risks` sub-section. Optional."
+        }
+      },
+      "title": "RelatedArtifacts",
+      "type": "object"
+    },
+    "Requirements": {
+      "description": "`### Requirements` under Related Artifacts -- cross-references to\nrequirements.\n\nSubclasses the shared `models.md.RequirementsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `rsk` declares and owns its\nown concrete `Requirements` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `REQ <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Requirements",
       "type": "object"
     },
     "ResidualAssessment": {
@@ -132,7 +275,7 @@
       "type": "object"
     },
     "Risk": {
-      "description": "The `rsk` body: a single H1 section with the fields below.\n\nThe H1 heading text is free-form. `comment` is inherited from\n`MarkdownSection1WithComment` (see its own docstring) -- not redeclared\nhere.\n\nParameters\n----------\ncomment:\n    Optional explanatory HTML comment (`<!-- ... -->`) preceding `cause`.\n    Inherited from `MarkdownSection1WithComment`.\ncause:\n    `## Cause`. Mandatory.\ntrigger:\n    `## Trigger`. Mandatory.\nconsequence:\n    `## Consequence`. Mandatory.\nscope:\n    `## Scope`. Mandatory, at least one entry.\ninitial_assessment:\n    `## Initial Assessment` (5x5, before mitigation). Mandatory.\nstrategy:\n    `## Strategy` (TARA 4-value closed set). Mandatory.\nmitigation:\n    `## Mitigation`. Mandatory.\nresidual_assessment:\n    `## Residual Assessment` (5x5, after mitigation). Mandatory.\nowner:\n    `## Owner`. Optional.\ntags:\n    `## Tags`. Optional.\nsource:\n    `## Source`. Mandatory.\nmore_information:\n    `## More Information`. Optional.",
+      "description": "The `rsk` body: a single H1 section with the fields below.\n\nThe H1 heading text is free-form. `comment` is inherited from\n`MarkdownSection1WithComment` (see its own docstring) -- not redeclared\nhere.\n\nParameters\n----------\ncomment:\n    Optional explanatory HTML comment (`<!-- ... -->`) preceding `cause`.\n    Inherited from `MarkdownSection1WithComment`.\ncause:\n    `## Cause`. Mandatory.\ntrigger:\n    `## Trigger`. Mandatory.\nconsequence:\n    `## Consequence`. Mandatory.\nscope:\n    `## Scope`. Mandatory, at least one entry.\ninitial_assessment:\n    `## Initial Assessment` (5x5, before mitigation). Mandatory.\nstrategy:\n    `## Strategy` (TARA 4-value closed set). Mandatory.\nmitigation:\n    `## Mitigation`. Mandatory.\nresidual_assessment:\n    `## Residual Assessment` (5x5, after mitigation). Mandatory.\nowner:\n    `## Owner`. Optional.\ntags:\n    `## Tags`. Optional.\nsource:\n    `## Source`. Mandatory.\nrelated_artifacts:\n    `## Related Artifacts` (feat-326-related-artifacts). Optional.\nmore_information:\n    `## More Information`. Optional.",
       "properties": {
         "cause": {
           "$ref": "#/$defs/Cause",
@@ -186,6 +329,18 @@
           "default": null,
           "description": "`## Owner` section. Optional."
         },
+        "related_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RelatedArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`## Related Artifacts` section. Optional."
+        },
         "residual_assessment": {
           "$ref": "#/$defs/ResidualAssessment",
           "description": "`## Residual Assessment` section (5x5, after mitigation). Mandatory."
@@ -233,8 +388,27 @@
       "title": "Risk",
       "type": "object"
     },
+    "Risks": {
+      "description": "`### Risks` under Related Artifacts -- cross-references to risks.\n\nSubclasses the shared `models.md.RisksBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `rsk` declares and owns its\nown concrete `Risks` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `RSK <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Risks",
+      "type": "object"
+    },
     "RskFrontmatter": {
-      "description": "Risk frontmatter: `MarkdownFrontmatter` narrowed for the ``rsk`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"rsk\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"rsk\"] = \"rsk\"``, so a document\n    omitting ``type`` entirely still parses as a risk document.\nstatus:\n    One of ``\"open\"``, ``\"mitigating\"``, ``\"accepted\"``, ``\"occurred\"``,\n    ``\"closed\"``, ``\"dropped\"``. Narrows the base's free-form ``str``\n    field to this closed six-value set; absent/blank defaults to\n    ``\"open\"`` (``_default_blank_status_to_open`` below, which runs\n    before the base's ``_default_blank_status_to_draft``).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Risk frontmatter: `MarkdownFrontmatter` narrowed for the ``rsk`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"rsk\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"rsk\"] = \"rsk\"``, so a document\n    omitting ``type`` entirely still parses as a risk document.\nstatus:\n    One of ``\"open\"``, ``\"mitigating\"``, ``\"accepted\"``, ``\"occurred\"``,\n    ``\"closed\"``, ``\"dropped\"``. Narrows the base's free-form ``str``\n    field to this closed six-value set; absent/blank defaults to\n    ``\"open\"`` (``_default_blank_status_to_open`` below, which runs\n    before the base's ``_default_blank_status_to_draft``).\nversion:\n    The schema version of this doc type, not a revision of the document. On read it must be one of\n    the versions the type's schema history (``specmgr://schema-history/rsk``) lists for the current\n    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes\n    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -306,8 +480,11 @@
           "title": "Updated"
         },
         "version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "default": "1.1.0",
+          "enum": [
+            "1.1.0",
+            "1.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }

@@ -49,12 +49,24 @@ step 1 if this is genuinely a new decision.
   grouping/filtering decisions.
 - `## Source` -- mandatory prose: the origin/authority of this
   decision, e.g. an issue, a meeting, or a stakeholder request.
-- `## Related Artifacts` -- optional container for up to four `### `
-  cross-reference bullet lists: Requirements, Decisions, Goals, Risks
-  (each bullet MUST match `<TAG> <uuid>: <title>` -- a space-separated
+- `## Related Artifacts` -- optional container for up to five `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts (each sub-list needs at least one item
+  if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`), and each
+  of its bullets MUST match `<TAG> <uuid>: <title>` -- a space-separated
   tag, a lowercase 8-4-4-4-12 hex UUID, and a title, e.g.
-  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`; `Decisions`
-  accepts only the `DEC` tag).
+  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
 - `## Pros and Cons` -- optional appendix of `### Option {N}: {name}`
   sections, one per weighed option (the title after the colon is
   mandatory, numbers start at 1 and are never renumbered). The H2 is

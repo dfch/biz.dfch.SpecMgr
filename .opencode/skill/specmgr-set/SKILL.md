@@ -16,11 +16,13 @@ review, a release, or a workstream can be navigated from one place.
   each `## Items` bullet is a reference (`<TAG> <uuid>: <title>`) to an
   artifact that owns its own content.
 - **Forward references only.** Nothing in an item ever points back to the
-  set: `SET` is not a tag of the shared reference vocabulary. Never add a
-  back-reference into a bundled artifact while working on a set.
-- **Mixed types allowed.** Any of the 12 reference tags (`GOL`, `PRB`,
-  `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `FEAT`)
-  may appear in any mix in one `## Items` list; `FEAT` bullets carry a
+  set. Never add a back-reference into a bundled artifact while working on
+  a set. `SET` is a tag of the shared reference vocabulary, so another
+  document may name a set (`SET <uuid>`) and a set may list another set or
+  itself.
+- **Mixed types allowed.** Any of the 15 reference tags (`GOL`, `PRB`,
+  `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`,
+  `TSK`, `SET`, `FEAT`) may appear in any mix in one `## Items` list; `FEAT` bullets carry a
   `feat-NNN-slug` or bare `feat-NNN` id instead of a uuid. The same
   `(tag, id)` pair appears at most once (a duplicate is rejected).
 - **The shape is fixed.** H1 -> `## Description` (mandatory, opaque free

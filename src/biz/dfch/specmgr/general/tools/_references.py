@@ -51,20 +51,18 @@ generic ``list_references`` tool (``general.tools.list_references``):
   (rather than as a live reference) is still extracted and
   resolved/reported as if it were real.
 
-The reference *tag* vocabulary consists of the tags the SYSRS/VCR
-structured patterns validate as reference targets, plus ``sysrs`` (the
-aggregator document type may reference in free-form prose), plus ``txt``
-(feat-229-txt -- the free-form catch-all document type, a reference
-target only in free-form prose, like ``sysrs``), plus ``feat``
-(feat-177-list-ref-feat -- the one tag whose id is not a UUID: a FEAT
-reference carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN``
-number, and :func:`_load_feat` resolves it by its own folder lookup), plus
-``svg`` (feat-275-svg Phase 170, REQ-018 -- the SVG image domain: an ``SVG
-<uuid>`` reference resolves to the image's root ``title`` and path, and an
-``svg`` *source* is scanned over its text set only, :func:`source_reference_text`).
-It is deliberately distinct from the source-domain set every ``list_*``/
-generic tool dispatches over (``sop``/``tsk`` are plausible future tag
-additions).
+The reference *tag* vocabulary is the shared one of ``models.md._reference_tags``
+(feat-326 REQ-001): one tag per doc type of the shared domain registry (``SOP``,
+``TSK`` and ``SET`` added by feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2),
+each followed by a canonical UUID, except ``FEAT`` (feat-177-list-ref-feat), whose
+reference carries the full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number and
+which :func:`_load_feat` resolves by its own folder lookup. An ``SVG <uuid>``
+reference resolves to the image's root ``title`` and path, and an ``svg``
+*source* is scanned over its text set only (feat-275-svg Phase 170,
+:func:`source_reference_text`). Because the scanner is case-insensitive and
+accepts a dash separator, path-like tokens such as ``tsk-<uuid>`` or
+``sop-<uuid>`` are references too, as ``dec-<uuid>`` always was (accepted,
+feat-326 Design Notes "Path-like tokens").
 """
 
 from __future__ import annotations
@@ -77,7 +75,14 @@ from ...dec.tools._io import load_by_id as load_dec_by_id
 from ...dec.tools._paths import dec_base_dir
 from ...feat.tools._io import load_by_id as load_feat_by_id
 from ...feat.tools._paths import FeatNotFoundError, feat_base_dir, feature_title, iter_feat_paths
-from ...models.md._cross_reference import FEAT_ID_PATTERN as _FEAT_FULL_ID_PATTERN
+from ...models.md._cross_reference import UUID_PATTERN
+from ...models.md._reference_tags import (
+    FEAT_ID_PREFIX,
+    FEAT_REFERENCE_ID_PATTERN,
+    ReferenceIdShape,
+    reference_tag_alternation,
+    reference_tag_domains,
+)
 from ...gol.tools._io import load_by_id as load_gol_by_id
 from ...gol.tools._paths import gol_base_dir
 from ...prb.tools._io import load_by_id as load_prb_by_id
@@ -88,8 +93,14 @@ from ...req.tools._io import load_by_id as load_req_by_id
 from ...req.tools._paths import req_base_dir
 from ...rsk.tools._io import load_by_id as load_rsk_by_id
 from ...rsk.tools._paths import rsk_base_dir
+from ...set.tools._io import load_by_id as load_set_by_id
+from ...set.tools._paths import set_base_dir
+from ...sop.tools._io import load_by_id as load_sop_by_id
+from ...sop.tools._paths import sop_base_dir
 from ...sysrs.tools._io import load_by_id as load_sysrs_by_id
 from ...sysrs.tools._paths import sysrs_base_dir
+from ...tsk.tools._io import load_by_id as load_tsk_by_id
+from ...tsk.tools._paths import tsk_base_dir
 from ...txt.tools._io import load_by_id as load_txt_by_id
 from ...txt.tools._paths import txt_base_dir
 from ...uc.tools._io import load_by_id as load_uc_by_id
@@ -113,38 +124,27 @@ __all__ = [
 #: markdown body (feat-275-svg Phase 170, REQ-017).
 _SVG = "svg"
 
-#: The UUID-tagged reference types (the reference-tag vocabulary as of
-#: feat-144-ref-artifact, before feat-177-list-ref-feat added ``feat``;
-#: ``txt`` added by feat-229-txt, ``svg`` by feat-275-svg Phase 170): the
-#: lowercase target-domain name of each tag, same order.
-#: :data:`_REFERENCE_PATTERN`'s tag group is derived from this constant
-#: (not from :data:`REFERENCE_TYPES`) so the UUID pattern keeps matching
-#: exactly these tags: a feat's id is never a UUID, so ``FEAT
-#: <uuid>``-shaped text matches nothing under the UUID pattern.
-_UUID_REFERENCE_TYPES: tuple[str, ...] = ("gol", "prb", "qa", "uc", "req", "rsk", "dec", "vcr", "sysrs", "txt", "svg")
+#: The UUID-tagged reference types: the lowercase target-domain name of every tag of the shared
+#: reference-tag vocabulary (``models.md._reference_tags.REFERENCE_TAGS``, feat-326 REQ-001) whose id is a
+#: UUID, in vocabulary order. :data:`_REFERENCE_PATTERN`'s tag group is derived from the same entries (not
+#: from :data:`REFERENCE_TYPES`) so the UUID pattern matches exactly these tags: a feat's id is never a
+#: UUID, so ``FEAT <uuid>``-shaped text matches nothing under the UUID pattern.
+_UUID_REFERENCE_TYPES: tuple[str, ...] = reference_tag_domains(ReferenceIdShape.UUID)
 
-#: The reference *types* a cross-reference tag can name (feat-144 REQ-002;
-#: ``feat`` added by feat-177-list-ref-feat, ``txt`` by feat-229-txt, ``svg``
-#: by feat-275-svg Phase 170): the
-#: lowercase target-domain name of each tag -- the tag itself is the
-#: uppercase form (``GOL`` -> ``"gol"``, ``FEAT`` -> ``"feat"``). The tags
-#: the SYSRS/VCR structured patterns validate as reference targets, plus
-#: ``sysrs`` (the aggregator document type may reference in free-form
-#: prose), plus ``txt`` (the free-form catch-all document type, a target
-#: only in free-form prose, like ``sysrs``), plus ``svg`` (an SVG image, a
-#: target and -- over its text set -- a source), plus ``feat`` (whose ids are
-#: ``feat-NNN-slug`` folder names -- or the bare ``feat-NNN`` number --
-#: not uuids; see :data:`_FEAT_REFERENCE_PATTERN`). This set is distinct
-#: from the source-domain set the generic tools dispatch over:
-#: ``sop``/``tsk`` are plausible future tag additions.
-REFERENCE_TYPES: tuple[str, ...] = _UUID_REFERENCE_TYPES + ("feat",)
+#: The reference *types* a cross-reference tag can name (feat-144 REQ-002): the lowercase target-domain
+#: name of every tag of the shared reference-tag vocabulary, in vocabulary order -- the tag itself is the
+#: uppercase form (``GOL`` -> ``"gol"``, ``FEAT`` -> ``"feat"``). Since feat-326 every doc type of the
+#: shared domain registry is a tag (``SOP``, ``TSK`` and ``SET`` added; DEC
+#: e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), so the set equals the source-domain set the generic tools
+#: dispatch over; ``feat`` is the one tag whose ids are ``feat-NNN-slug`` folder names (or the bare
+#: ``feat-NNN`` number), not uuids (see :data:`_FEAT_REFERENCE_PATTERN`).
+REFERENCE_TYPES: tuple[str, ...] = reference_tag_domains()
 
 #: The compiled UUID cross-reference extraction pattern (feat-144 REQ-002).
-#: The tag group is derived from :data:`_UUID_REFERENCE_TYPES` (the
-#: uppercase forms, same order -- so the group is exactly
-#: ``GOL|PRB|QA|UC|REQ|RSK|DEC|VCR|SYSRS|TXT|SVG`` and the two cannot drift
-#: apart; ``feat`` is deliberately not in the group, since a feat's id is
-#: never a UUID). The separator is one or more space/tab/dash characters
+#: The tag group is the alternation of the vocabulary's UUID tags (the
+#: same entries as :data:`_UUID_REFERENCE_TYPES`, uppercase, same order --
+#: so the two cannot drift apart; ``FEAT`` is deliberately not in the
+#: group, since a feat's id is never a UUID). The separator is one or more space/tab/dash characters
 #: (so both ``REQ 4f2a...`` and ``GOL-0e15...`` match); the uuid is a
 #: canonical 8-4-4-4-12 hex shape with a trailing-hex guard
 #: (``(?![0-9a-f])``) so an overlong hex tail is rejected. Matching is
@@ -153,34 +153,9 @@ REFERENCE_TYPES: tuple[str, ...] = _UUID_REFERENCE_TYPES + ("feat",)
 #: The reference's own inline title after the uuid is deliberately **not**
 #: captured (it is re-derived from the resolved document).
 _REFERENCE_PATTERN = re.compile(
-    r"\b(" + "|".join(tag.upper() for tag in _UUID_REFERENCE_TYPES) + r")"
-    r"[ \t-]+([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![0-9a-f])",
+    r"\b(" + reference_tag_alternation(ReferenceIdShape.UUID) + r")"
+    r"[ \t-]+(" + UUID_PATTERN + r")(?![0-9a-f])",
     re.IGNORECASE,
-)
-
-#: The full feat id shape shared from ``models.md._cross_reference`` (its
-#: anchored :data:`_FEAT_FULL_ID_PATTERN` minus the ``^``/``$`` anchors,
-#: e.g. ``feat-[0-9]+-[a-z0-9-]+``): the single source for the FEAT
-#: reference pattern's id shapes below and for :func:`_load_feat`'s
-#: full/bare classification, so neither can drift from
-#: ``assert_feat_id``'s own check (feat-177-list-ref-feat, Task 100.100).
-_FEAT_FULL_ID_SHAPE = _FEAT_FULL_ID_PATTERN.pattern.removeprefix("^").removesuffix("$")
-
-#: :data:`_FEAT_FULL_ID_SHAPE` split at the hyphen preceding its final
-#: character class, into the leading ``feat-NNN`` number prefix (e.g.
-#: ``feat-[0-9]+``) and the trailing slug class with quantifier (e.g.
-#: ``[a-z0-9-]+``).
-_FEAT_ID_SPLIT = re.split(r"-(?=\[[^\]]*\]\+?$)", _FEAT_FULL_ID_SHAPE, maxsplit=1)
-assert len(_FEAT_ID_SPLIT) == 2, (
-    f"the shared full feat id shape {_FEAT_FULL_ID_SHAPE!r} must stay of the form "
-    "'<number-part>-<slug-class><quantifier>' so it can be split into its number prefix and slug parts "
-    "(feat-177-list-ref-feat, Task 100.100)"
-)
-_FEAT_ID_PREFIX, _FEAT_ID_SLUG = _FEAT_ID_SPLIT
-assert re.fullmatch(r"feat-\[[^\]]*\]\+", _FEAT_ID_PREFIX), (
-    f"the shared full feat id shape's number prefix {_FEAT_ID_PREFIX!r} must be exactly 'feat-' plus "
-    "ONE character class with a '+' quantifier (the bare/full id boundary -- a two-class suffix would "
-    "silently move the _FEAT_BARE_ID_PATTERN classifier) (feat-177-list-ref-feat, review round)"
 )
 
 #: The compiled FEAT cross-reference extraction pattern
@@ -188,8 +163,8 @@ assert re.fullmatch(r"feat-\[[^\]]*\]\+", _FEAT_ID_PREFIX), (
 #: one tag whose id is not a UUID); the separator is one or more
 #: space/tab/dash characters (same semantics as :data:`_REFERENCE_PATTERN`);
 #: the id is the full ``feat-NNN-slug`` shape or the bare ``feat-NNN``
-#: number -- ``<prefix>(?:-<slug>)?`` above, built from
-#: :data:`_FEAT_FULL_ID_SHAPE` -- with a trailing ``(?![0-9a-z-])`` guard
+#: number -- ``models.md._reference_tags.FEAT_REFERENCE_ID_PATTERN``, built
+#: from the shared ``FEAT_ID_PATTERN`` -- with a trailing ``(?![0-9a-z-])`` guard
 #: (the same style as the UUID pattern's ``(?![0-9a-f])``) so an overlong
 #: or malformed tail such as ``feat-177x`` or ``feat-177-`` is not
 #: extracted as ``feat-177``. Matching is case-insensitive (on the tag,
@@ -198,18 +173,18 @@ assert re.fullmatch(r"feat-\[[^\]]*\]\+", _FEAT_ID_PREFIX), (
 #: inline title after the id is deliberately **not** captured (it is
 #: re-derived from the resolved feature).
 _FEAT_REFERENCE_PATTERN = re.compile(
-    r"\b(FEAT)"
-    rf"[ \t-]+({_FEAT_ID_PREFIX}(?:-{_FEAT_ID_SLUG})?)"
+    r"\b(" + reference_tag_alternation(ReferenceIdShape.FEAT) + r")"
+    r"[ \t-]+(" + FEAT_REFERENCE_ID_PATTERN + r")"
     r"(?![0-9a-z-])",
     re.IGNORECASE,
 )
 
 #: The bare ``feat-NNN`` number shape (the full-id shape minus its slug
 #: suffix, e.g. ``^feat-[0-9]+$``): :func:`_load_feat`'s full/bare
-#: classifier -- the anchored :data:`_FEAT_FULL_ID_PATTERN` covers the
-#: full id shape, this one covers the bare number, and any other shape
+#: classifier -- the full id shape is any other match of the FEAT
+#: pattern, this one covers the bare number, and any other shape
 #: falls through to the exact ``load_by_id`` (a not-found row).
-_FEAT_BARE_ID_PATTERN = re.compile(rf"^{_FEAT_ID_PREFIX}$")
+_FEAT_BARE_ID_PATTERN = re.compile(rf"^{FEAT_ID_PREFIX}$")
 
 
 def find_references(text: str) -> list[tuple[str, str]]:
@@ -438,6 +413,40 @@ def _load_svg(ref_id: str) -> tuple[str, Path]:
     return result
 
 
+def _load_sop(ref_id: str) -> tuple[str, Path]:
+    """Resolve one ``sop`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+    Same as :func:`_load_gol`, for the ``sop`` domain.
+    """
+    base_dir = sop_base_dir()
+    path, doc = load_sop_by_id(base_dir, ref_id)
+    result: tuple[str, Path] = (doc.body.text, path)
+    return result
+
+
+def _load_tsk(ref_id: str) -> tuple[str, Path]:
+    """Resolve one ``tsk`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+    Same as :func:`_load_gol`, for the ``tsk`` domain.
+    """
+    base_dir = tsk_base_dir()
+    path, doc = load_tsk_by_id(base_dir, ref_id)
+    result: tuple[str, Path] = (doc.body.text, path)
+    return result
+
+
+def _load_set(ref_id: str) -> tuple[str, Path]:
+    """Resolve one ``set`` reference to ``(title, path)`` (feat-326 Task 130.110).
+
+    Same as :func:`_load_gol`, for the ``set`` domain. A set may name
+    itself or another set (no check, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2).
+    """
+    base_dir = set_base_dir()
+    path, doc = load_set_by_id(base_dir, ref_id)
+    result: tuple[str, Path] = (doc.body.text, path)
+    return result
+
+
 def _load_feat(ref_id: str) -> tuple[str, Path]:
     """Resolve one ``feat`` reference to ``(title, path)`` (feat-177-list-ref-feat Task 100.110).
 
@@ -493,7 +502,9 @@ def _load_feat(ref_id: str) -> tuple[str, Path]:
 
 
 #: Per target-domain reference resolver (feat-144 Task 2.1, ``feat`` added
-#: by feat-177-list-ref-feat Task 100.110): each returns ``(title, path)``
+#: by feat-177-list-ref-feat Task 100.110, ``sop``/``tsk``/``set`` by feat-326
+#: Task 130.110; the one hand-listed table REQ-001 allows, kept equal to the
+#: vocabulary by the import-time assert below): each returns ``(title, path)``
 #: for one reference id and propagates the domain's own ``XNotFoundError``
 #: (a ``LookupError``) if the target is absent on disk. Every target
 #: domain reads through its own cache-backed ``load_by_id`` (feat-107-
@@ -511,6 +522,9 @@ _TARGET_RESOLVERS: dict[str, Callable[[str], tuple[str, Path]]] = {
     "sysrs": _load_sysrs,
     "txt": _load_txt,
     "svg": _load_svg,
+    "sop": _load_sop,
+    "tsk": _load_tsk,
+    "set": _load_set,
     "feat": _load_feat,
 }
 

@@ -99,6 +99,25 @@
       "title": "CurrentState",
       "type": "object"
     },
+    "Decisions": {
+      "description": "`### Decisions` under Related Artifacts -- cross-references to\ndecisions.\n\nSubclasses the shared `models.md.DecisionsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `prb` declares and owns its\nown concrete `Decisions` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `DEC <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Decisions",
+      "type": "object"
+    },
     "FutureState": {
       "description": "`## Future State` -- the desired/target condition once the problem is resolved. Mandatory.\n\nLeaf class (no declared fields) -- captures the text verbatim.",
       "properties": {},
@@ -109,6 +128,25 @@
       "description": "`## Gap` -- the measurable, actual-vs-expected difference between current and future state. Mandatory.\n\nLeaf class (no declared fields), mirroring `MoreInformation`/`Notes`:\ncaptures whatever markdown text follows the heading verbatim, with no\nfurther structure imposed. Kept a pure measurement, deliberately not\nconflated with `Impact` (the consequence of the gap).",
       "properties": {},
       "title": "Gap",
+      "type": "object"
+    },
+    "Goals": {
+      "description": "`### Goals` under Related Artifacts -- cross-references to goals.\n\nSubclasses the shared `models.md.GoalsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `prb` declares and owns its\nown concrete `Goals` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `GOL <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Goals",
       "type": "object"
     },
     "Impact": {
@@ -123,6 +161,28 @@
       "title": "MarkdownComment",
       "type": "object"
     },
+    "MarkdownListItemWithNotes": {
+      "description": "One list item that captures continuation paragraphs (loose-list notes) via a declared `notes` field.\n\nMirrors `ExtensionItem`'s docstring: adds `notes` for captured continuation\nparagraphs inside a list item, so they appear in ``model_dump()``/JSON output\ninstead of being lost to Pydantic's private-attribute invisibility. Delegates\n``get_extent()`` / ``from_text()`` / ``__str__()`` to the inherited\n``MarkdownListItem`` (no new extent logic needed; ``MarkdownStr.process_list_field()``\niterates items by ``get_extent()`` and the field-distribution loop picks up\nremaining text).",
+      "properties": {
+        "notes": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/MarkdownParagraph"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        }
+      },
+      "title": "MarkdownListItemWithNotes",
+      "type": "object"
+    },
     "MarkdownParagraph": {
       "description": "A markdown paragraph (\"p\"), the non-heading sibling of `MarkdownSection`.\n\nA paragraph has no level, so there is a single `MarkdownParagraph` class\n(no `MarkdownParagraph1`..`6` spectrum) and no `@alias` check -- a\nparagraph's content is free-form prose, not a title.\n\nLeaf (no declared nested fields): `_value` holds the paragraph's own line\nspan, verbatim. Composite (declares fields): `_value` holds only the\nparagraph's own inline text (e.g. a lead-in sentence); the remaining text\nis delegated to nested field parsing, bounded by the next heading of any\nlevel (a paragraph can never itself contain a heading). See\n`get_extent`/`from_text`/`__str__` docstrings below for the full\nmechanics.",
       "properties": {},
@@ -135,8 +195,27 @@
       "title": "MoreInformation",
       "type": "object"
     },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `prb` declares and\nowns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
+      "type": "object"
+    },
     "Prb": {
-      "description": "The `prb` body: a single H1 section with the fields below.\n\nThe H1 heading text is free-form. `comment` is inherited from\n`MarkdownSection1WithComment` (see its own docstring) -- not\nredeclared here.\n\nParameters\n----------\ncomment:\n    Optional explanatory HTML comment (`<!-- ... -->`) preceding\n    `problem_statement`. Inherited from `MarkdownSection1WithComment`.\nproblem_statement:\n    The mandatory lead paragraph directly under the H1 title (no\n    heading of its own), holding exactly one sentence following the\n    fixed template `[Current state] is causing [specific issue], for\n    [stakeholder] because [underlying cause].`. Mandatory. Declared\n    first among `Prb`'s own fields so it lands between the inherited\n    `comment` and `current_state` (see the module docstring).\ncurrent_state:\n    `## Current State`. Mandatory.\ngap:\n    `## Gap`. Mandatory.\nimpact:\n    `## Impact`. Optional.\nfuture_state:\n    `## Future State`. Mandatory.\nreferences:\n    `## References`. Optional.\nmore_information:\n    `## More Information`. Optional.",
+      "description": "The `prb` body: a single H1 section with the fields below.\n\nThe H1 heading text is free-form. `comment` is inherited from\n`MarkdownSection1WithComment` (see its own docstring) -- not\nredeclared here.\n\nParameters\n----------\ncomment:\n    Optional explanatory HTML comment (`<!-- ... -->`) preceding\n    `problem_statement`. Inherited from `MarkdownSection1WithComment`.\nproblem_statement:\n    The mandatory lead paragraph directly under the H1 title (no\n    heading of its own), holding exactly one sentence following the\n    fixed template `[Current state] is causing [specific issue], for\n    [stakeholder] because [underlying cause].`. Mandatory. Declared\n    first among `Prb`'s own fields so it lands between the inherited\n    `comment` and `current_state` (see the module docstring).\ncurrent_state:\n    `## Current State`. Mandatory.\ngap:\n    `## Gap`. Mandatory.\nimpact:\n    `## Impact`. Optional.\nfuture_state:\n    `## Future State`. Mandatory.\nreferences:\n    `## References`. Optional.\nrelated_artifacts:\n    `## Related Artifacts` (feat-326-related-artifacts). Optional.\nmore_information:\n    `## More Information`. Optional.",
       "properties": {
         "comment": {
           "anyOf": [
@@ -202,6 +281,18 @@
           ],
           "default": null,
           "description": "`## References` section. Optional."
+        },
+        "related_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RelatedArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`## Related Artifacts` section. Optional."
         }
       },
       "required": [
@@ -214,7 +305,7 @@
       "type": "object"
     },
     "PrbFrontmatter": {
-      "description": "Problem Statement (PRB) frontmatter: `MarkdownFrontmatter` narrowed for the ``prb`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"prb\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"prb\"] = \"prb\"``, so a document\n    omitting ``type`` entirely still parses as a problem statement document.\nstatus:\n    One of ``\"draft\"``, ``\"active\"``, ``\"resolved\"``, ``\"cancelled\"``.\n    Narrows the base's free-form ``str = \"draft\"`` default to this\n    closed four-value set. Blank/absent still defaults to ``\"draft\"``\n    (inherited from the base's ``_default_blank_status_to_draft``\n    validator, which runs before this one).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Problem Statement (PRB) frontmatter: `MarkdownFrontmatter` narrowed for the ``prb`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"prb\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"prb\"] = \"prb\"``, so a document\n    omitting ``type`` entirely still parses as a problem statement document.\nstatus:\n    One of ``\"draft\"``, ``\"active\"``, ``\"resolved\"``, ``\"cancelled\"``.\n    Narrows the base's free-form ``str = \"draft\"`` default to this\n    closed four-value set. Blank/absent still defaults to ``\"draft\"``\n    (inherited from the base's ``_default_blank_status_to_draft``\n    validator, which runs before this one).\nversion:\n    The schema version of this doc type, not a revision of the document. On read it must be one of\n    the versions the type's schema history (``specmgr://schema-history/prb``) lists for the current\n    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes\n    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -284,8 +375,11 @@
           "title": "Updated"
         },
         "version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "default": "1.1.0",
+          "enum": [
+            "1.1.0",
+            "1.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }
@@ -342,6 +436,111 @@
       "description": "`## References` -- free-form cross-references to other artifacts/tickets. Optional.\n\nLeaf class (no declared fields) -- opaque free text for v1, matching\n`MoreInformation`/`Notes` elsewhere (no structured cross-referencing,\nsee the feature README's Scope).",
       "properties": {},
       "title": "References",
+      "type": "object"
+    },
+    "RelatedArtifacts": {
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts, REQ-008) and re-declares every field with\n`prb`'s own concrete sub-section classes (a heading derives from the\nruntime class name).",
+      "properties": {
+        "decisions": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Decisions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Decisions` sub-section. Optional."
+        },
+        "goals": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Goals"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
+        },
+        "requirements": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Requirements"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Requirements` sub-section. Optional."
+        },
+        "risks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Risks"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Risks` sub-section. Optional."
+        }
+      },
+      "title": "RelatedArtifacts",
+      "type": "object"
+    },
+    "Requirements": {
+      "description": "`### Requirements` under Related Artifacts -- cross-references to\nrequirements.\n\nSubclasses the shared `models.md.RequirementsBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `prb` declares and owns its\nown concrete `Requirements` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `REQ <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Requirements",
+      "type": "object"
+    },
+    "Risks": {
+      "description": "`### Risks` under Related Artifacts -- cross-references to risks.\n\nSubclasses the shared `models.md.RisksBase`\n(feat-135-related-artifacts-risks) -- the field declaration and format\nvalidator live there; this class exists so `prb` declares and owns its\nown concrete `Risks` type (feat-326-related-artifacts).",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `RSK <uuid>: <title>` cross-references, each optionally followed by an indented notes paragraph; must contain at least one item.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "Risks",
       "type": "object"
     },
     "Summary": {

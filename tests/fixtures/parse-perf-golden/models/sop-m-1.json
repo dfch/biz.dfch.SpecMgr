@@ -1,7 +1,7 @@
 {
  "name": "sop-m-1",
  "fixture_sha256": "aa01b4ba8f11408f03deb805e0acd529b6aa67376efee9167cdf379aac817076",
- "model_dump_sha256": "065027969eafddf6e5219d3f06c7213930f48b4a042083858dbe2d7113e7ec97",
+ "model_dump_sha256": "07beff34d0cff6e9b0989911ff66fb3bb0d383d7b53cbf9b5b15b3d07ad51bd8",
  "render_sha256": "27f74deb3142cd00223c719b3f4403546c811d4f21b1fdec1d97dfef24c929aa",
  "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
  "nodes": [

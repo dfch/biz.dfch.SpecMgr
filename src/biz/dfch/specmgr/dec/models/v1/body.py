@@ -17,7 +17,7 @@ and Problem Statement -> Decision Drivers -> Considered Options -> Decision
 Outcome (-> Consequences -> Confirmation) -> Roles and Responsibilities
 (-> Accountable -> Responsible -> Support -> Consulted -> Informed) -> Tags
 -> Source -> Related Artifacts (-> Requirements -> Decisions -> Goals ->
-Risks) -> Pros and Cons (-> Option 1: -> Option 2: -> ...) ->
+Risks -> Other Artifacts) -> Pros and Cons (-> Option 1: -> Option 2: -> ...) ->
 More Information -> Updates (-> entry 1 -> entry 2 -> ...)), since
 `models.md`'s `MarkdownStr.from_text` distributes text among declared fields
 in that same order. `## Roles and Responsibilities` and `## Source` are
@@ -51,6 +51,8 @@ from ....models.md import (
     GoalsBase,
     RequirementsBase,
     RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     RolesAndResponsibilitiesBase,
     SourceBase,
     alias,
@@ -424,17 +426,37 @@ class Risks(RisksBase):
     """
 
 
-class RelatedArtifacts(MarkdownSection2):
-    """`## Related Artifacts` -- container for four independent, all-optional
-    `### ` cross-reference lists (requirements/decisions/goals/risks).
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `dec` still
+    declares and owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
     Optional as a whole; no consistency check is enforced between the
     sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts) and re-declares every field with `dec`'s
+    own concrete sub-section classes (a heading derives from the runtime
+    class name).
     """
 
     requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
     decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
     goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
     risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
 
 
 #: Matches a `### Option {N}: {name}` heading line as retained in a leaf

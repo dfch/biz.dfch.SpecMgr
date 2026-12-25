@@ -171,7 +171,7 @@ def set_feat_id(id: str, new_id: str) -> FeatFrontmatter:
         raw_body = body_text(old_path)
         old_path.parent.rename(new_path.parent)
 
-        fm_data = existing.frontmatter.model_dump()
+        fm_data = existing.frontmatter.model_dump_for_write()
         fm_data["id"] = new_id
         fm_data["updated"] = now_timestamp()
         new_frontmatter = FeatFrontmatter(**fm_data)

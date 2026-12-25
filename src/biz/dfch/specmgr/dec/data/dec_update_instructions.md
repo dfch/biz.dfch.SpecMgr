@@ -15,9 +15,15 @@ truth and may have been hand-edited since you last saw it.
 If `get_dec(id)` returns a `ParseFailureResult` (`error`/`path`/`id`),
 the stored file fails to parse -- for example a wrong, blank or missing
 `version` (the schema version of the document type, not a revision).
-Do not work around it: repair the document first with the `repair`
-prompt (`type="dec"`, `id=$id`), which sets or adds only the
-`version:` line for a `version` error, then start again with step 1.
+If its `error` carries `written with a newer schema version`, stop and
+ask the user with the `question` tool whether a newer SpecMgr wrote the
+document: a newer SpecMgr -- tell the user to upgrade SpecMgr and change
+nothing; a hand edit of the version -- go on with the `repair` prompt
+below; unsure -- change nothing. Otherwise do not work around it: repair
+the document first with the `repair` prompt (`type="dec"`, `id=$id`),
+which follows `specmgr://schema-history/dec` for an error that carries
+`not a version in the schema history` and asks before it removes a
+section a newer SpecMgr may have added, then start again with step 1.
 
 ## 2. If no change was specified
 
@@ -102,6 +108,20 @@ change does not touch the roles section.
     you are not intentionally changing, or it will be dropped.
     `id`/`type`/`status`/`created`/`version` are preserved automatically
     regardless of what you submit; only `updated` changes.
+- A reference to another specmgr artifact -> the optional
+  `## Related Artifacts`, changed with `update` or `edit`
+  (`type="dec"`) as above. Prefer the typed sub-section where one
+  exists (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`; each
+  accepts only its own tag, as `<TAG> <uuid>: <title>`). Use
+  `### Other Artifacts` for every other type: one line
+  `<TAG> <id>: <title>` per bullet, `<TAG>` one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the
+  `FEAT` tag with the full `feat-NNN-slug` or the bare `feat-NNN` id
+  and every other tag with a lowercase UUID, `<title>` the referenced
+  document's own H1, an optional indented notes paragraph; the same
+  `<TAG>` and id twice in `### Other Artifacts` is rejected.
 - A change to `status` -> `set_status(id, type="dec", status)` instead
   -- `update` never accepts or changes `status`. `status` must be one
   of: draft, proposed, accepted, rejected, superseded, deprecated.

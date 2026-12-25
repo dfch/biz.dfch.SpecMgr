@@ -40,6 +40,25 @@ genuinely a new verification case record.
   paragraph directly under the heading, and/or a `#### Test Steps`
   numbered procedure list -- both are independently optional (an entry
   may have neither, either, or both).
+- `## Related Artifacts` -- optional container for up to five `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts (each sub-list needs at least one item
+  if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`), and each
+  of its bullets MUST match `<TAG> <uuid>: <title>` -- a space-separated
+  tag, a lowercase 8-4-4-4-12 hex UUID, and a title, e.g.
+  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
+  The REQ or UC this record verifies stays in `## Verifies`.
 - `## More Information` -- optional freeform supplementary text.
 - `## Updates` -- optional, and the last section if present: an
   optional leading HTML comment (conventionally "Newest entry first"),
@@ -54,19 +73,19 @@ genuinely a new verification case record.
   is rejected. New entries are prepended (newest first), not appended.
 
 Section order is binding: Verifies -> Coverage -> Acceptance Criteria
--> More Information -> Updates.
+-> Related Artifacts -> More Information -> Updates.
 
 ## 2. Build a todo list, then gather the information one at a time
 
 Build a todo list with one entry per: the mandatory `## Verifies`,
 `## Coverage`, and `## Acceptance Criteria`, and each optional section
-(`## More Information`, `## Updates`). Then use the `question` tool to
-elicit the mandatory fields first -- the REQ/UC reference and
-paraphrase, the coverage assessment, and at least one acceptance
-criterion with its DTAIS method -- then each optional section in turn,
-explicitly telling the user they may skip any optional section they
-cannot or do not want to answer yet -- a freshly created verification
-case record may have zero optional sections.
+(`## Related Artifacts`, `## More Information`, `## Updates`). Then use
+the `question` tool to elicit the mandatory fields first -- the REQ/UC
+reference and paraphrase, the coverage assessment, and at least one
+acceptance criterion with its DTAIS method -- then each optional section
+in turn, explicitly telling the user they may skip any optional section
+they cannot or do not want to answer yet -- a freshly created
+verification case record may have zero optional sections.
 
 ## 3. Use the template/example tools as references
 
