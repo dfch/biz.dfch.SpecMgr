@@ -4,11 +4,31 @@ created: '2026-12-25T07:52:59.242+01:00'
 id: 7cd46dd3-3d30-4755-a60d-4f5945704d45
 status: draft
 type: txt
-updated: '2026-12-25T07:52:59.242+01:00'
+updated: '2026-12-25T08:20:41.386+01:00'
 version: 1.0.0
 ---
 
 # v0.41.0 release blocked: Claude co-author trailer in squash commit 286a8bae
+
+## Decision (2026-12-25, maintainer)
+
+Every `Co-authored-by: Claude` trailer is removed from the repository
+history: a **full rewrite** of all three offending commits, including the
+two already shipped in v0.39.0 — not only the dev-only `286a8bae`.
+
+- The rewrite is **deferred to a dedicated session**: another agent is
+  still working on `dev` and on a feature branch, and the rewrite needs
+  exclusive access to `dev`, `main`, the tags and every branch based on
+  the rewritten range.
+- Every document that cites a rewritten SHA or states the old "history
+  is not rewritten" policy is amended in that session (AGENTS.md, the
+  DEC, the feature READMEs, the test, the CHANGELOG, this TXT; see
+  "Documents to amend").
+- The v0.41.0 release stays stopped at the merge gate until the rewrite
+  is done; it then resumes on the rewritten `dev` (see "State at stop").
+- The full rewrite replaces the "Rewrite solution" proposed by the
+  release agent (only `286a8bae`); that proposal also had errors, see
+  "Corrections to the original proposal".
 
 ## Findings
 
@@ -27,18 +47,11 @@ the merge gate was reached with the release PR open; the PR is red.
 
 `286a8bae` is the squash commit of PR #308
 (`feat(feat-307)!: per-type frontmatter schema version, exact and
-mandatory on read (#307) (#308)`). Its message ends with this trailer
-block:
-
-```
-Co-authored-by: Ronald Rink <8310360+dfch@users.noreply.github.com>
-Co-authored-by: Claude <noreply@anthropic.com>
-```
-
-The commit-msg hook of `.pre-commit-config.yaml` (`no-claude-co-author`,
-pattern `^\s*co-authored-by:\s*claude`, case-insensitive) rejects the
-second line. An independent scan of all 25 commits in
-`origin/main..dev` confirms `286a8bae` is the only offending commit.
+mandatory on read (#307) (#308)`). The commit-msg hook of
+`.pre-commit-config.yaml` (`no-claude-co-author`, pattern
+`^\s*co-authored-by:\s*claude`, case-insensitive) rejects its message.
+An independent scan of all commits in `origin/main..dev` confirms
+`286a8bae` is the only offending commit in the release window.
 
 All other checks of PR #330 are green: both build matrices
 (3.11/3.12/3.13), `lint-corpus`, `plantuml-parser`, CodeQL, the Analyze
@@ -49,124 +62,197 @@ which covered only the two new commits of the release push).
 `pr-create` had passed because the 41-second `pull_request` run was not
 yet terminal when its polling window closed; it turned red afterwards.
 
+### Offending commits in the whole history (verified 2026-12-25)
+
+A scan of all 689 commits of `dev` finds exactly three:
+
+| Commit | Subject | Shipped in | Claude lines (message line numbers) |
+|---|---|---|---|
+| `9365f156` | docs(feat-63): design plan and elicitation QA ... (#268) | v0.39.0 | 2 (34, 39; `Claude Opus 5.5`) |
+| `c93ac0ce` | perf(feat-286): skip redundant mdformat renders ... (#287) | v0.39.0 | 6 (98, 102, 106, 110, 114, 159) |
+| `286a8bae` | feat(feat-307)!: per-type frontmatter schema version ... (#308) | not shipped | 2 (5, 100) |
+
+Each squash message carries the lines twice over: once per squashed
+sub-commit (`Co-Authored-By: Claude ...` followed by a blank line) and
+once in the final trailer block (last line, no trailing newline).
+
 ## Cause
 
 Timeline of why the trailer survived until this release:
 
 1. `286a8bae` was created when PR #308 was squash-merged into `dev` —
    before the "Commit messages" workflow existed, so its push was never
-   checked.
+   checked. `9365f156` and `c93ac0ce` predate the workflow too.
 2. The workflow was introduced later by feat-297 (PR #311, commits
    `b9c7ecb6`/`5495a931`).
 3. A PR's own `pull_request` check runs before that PR's squash commit
-   exists — the SOP states: "The push check covers the message of a
-   squash-merge commit, which the pull request check never sees." PR
-   #308's own checks therefore could not have seen the trailer either.
+   exists — AGENTS.md states: "The push check covers the message of a
+   squash-merge commit, which ... the pull request check never sees."
+   PR #308's own checks therefore could not have seen the trailer either.
 4. PR #330 is the first check whose range (`base..head` =
    `origin/main..dev`) includes `286a8bae`, so it is the first failure.
+   `9365f156` and `c93ac0ce` are on `main` and never in a checked range.
 
-The SOP's sentence "The existing history on `dev` ... is never in a
-checked range" applies to history already on `main` (shipped releases).
-`286a8bae` is dev-only: it is not on `main` (484d3938, v0.40.0) and
-v0.41.0 is not released, so rewriting it touches no shipped history.
+## Corrections to the original proposal
 
-## Rewrite solution (proposed, not executed)
+The release agent's proposal (reword only `286a8bae`) had these errors,
+found in a dry run on 2026-12-25:
 
-Goal: remove exactly one line — `Co-authored-by: Claude
-<noreply@anthropic.com>` — from the message of `286a8bae`, keeping the
-Ronald Rink co-author line and all other message text byte-identical;
-rewrite `286a8bae` and its 17 descendants on `dev`; force-push; resume
-the release at the merge gate.
+1. `286a8bae` has **two** Claude lines (5 and 100), not one; removing only
+   the final trailer line would still fail the check.
+2. The `filter-branch --msg-filter "grep -viE ... || true"` alternative
+   rewrites **every** commit in the range, not only the offending ones:
+   GitHub squash messages have no trailing newline and `grep` adds one.
+3. `git rebase -i` (step 2 of the proposal) is not available to the agent
+   environment; the rewrite has to be non-interactive.
+4. The "existing history ... is never in a checked range" sentence quoted
+   as the SOP's is in AGENTS.md (line ~2028), and in REQ-006 of
+   feat-297's README; CHANGELOG.md `[0.41.0]` says "Existing history is
+   not re-checked or rewritten". It is not in SOP 98537416.
+5. Step 0 (commit this TXT) is done: `c2ab8b81`, pushed to `origin/dev`,
+   so the dev-only rewrite would have changed 19 SHAs, not 18.
 
-Blast radius: 18 SHAs change (`286a8bae` plus its 17 descendants, which
-include the normalization commit `c0d56057` and the release commit
-`6ae1d85e` — contents unchanged). The 7 older commits in the window and
-everything on `main` are untouched. No `v0.41.0` tag exists; nothing is
-published.
+## Full rewrite: dry-run result (2026-12-25)
 
-Steps (manual reword, recommended):
-
-0. This TXT document is currently uncommitted in the main checkout.
-   Commit it to `dev` as its own clean commit first (e.g.
-   `docs(txt): record the v0.41.0 release block and proposed reword`),
-   so the tree stays clean and the release commit stays exactly three
-   files. The commit message must not carry a Claude trailer (the
-   commit-msg hook enforces this).
-1. Verify preconditions on `dev`: clean tree, `dev == origin/dev`,
-   `origin/main == 484d3938`, no `v0.41.0` tag.
-2. `git rebase -i 286a8bae~1`; change the first (`pick 286a8bae`) line
-   to `reword`; save.
-3. In the message editor, delete only the line `Co-authored-by: Claude
-   <noreply@anthropic.com>`; save.
-4. The rebase replays the 17 remaining commits unchanged (a text-only
-   reword of an ancestor; no conflict expected).
-5. Verify: no message in `origin/main..dev` matches
-   `^\s*co-authored-by:\s*claude` (case-insensitive);
-   `git diff 6ae1d85e dev` is empty (tree content identical); exactly
-   the expected 18 (+1 for step 0) SHAs differ.
-6. `git push --force-with-lease origin dev` — the dev-only pre-push
-   hook runs the full-corpus sweep (expected to pass: CI `lint-corpus`
-   is green on the identical tree).
-7. PR #330 tracks the `dev` branch: its head updates automatically and
-   its checks re-run (build matrix ~18 min, `lint-corpus`, commit
-   messages). Poll `gh pr checks 330` until green (no `--watch`; per
-   AGENTS.md, CI duration can exceed one tool timeout).
-8. Resume from the merge gate: after explicit maintainer go-ahead,
-   `bash scripts/release.sh pr-merge 0.41.0`, then the remaining stages
-   `tag-push`, `publish-wait`, `release-notes` as usual. Every stage is
-   idempotent; `scripts/release.sh status 0.41.0` shows the position.
-
-Alternative (scripted, no editor):
+Tool: `git filter-repo` (run via `uvx git-filter-repo`, version
+`a40bce548d2c`; not a project dependency), on a scratch clone, never on
+the main checkout. Command:
 
 ```
-git filter-branch -f --msg-filter \
-  "grep -viE '^[[:space:]]*co-authored-by:[[:space:]]*claude' || true" \
-  origin/main..dev
+uvx git-filter-repo --force --refs 9365f156~1..dev --message-callback '
+import re
+message = re.sub(rb"(?im)^[ \t]*co-authored-by:[ \t]*claude[^\n]*\n\n", b"", message)
+message = re.sub(rb"(?im)^[ \t]*co-authored-by:[ \t]*claude[^\n]*\n", b"", message)
+message = re.sub(rb"(?i)\n[ \t]*co-authored-by:[ \t]*claude[^\n]*\Z", b"", message)
+return message
+'
 ```
 
-then the same verification and push. `filter-branch` keeps a backup
-under `refs/original`; prune it after success. The `|| true` guards
-grep's exit 1 for messages without a matching line (all other commits).
+Result on `dev` at `c2ab8b81`:
 
-Caveats:
+- Exactly **42** commits change (`9365f156` and every descendant); the
+  647 older commits keep their SHAs. The tree of the new `dev` is
+  identical to `c2ab8b81`'s; the commit count stays 689.
+- No message in the whole history matches the hook pattern afterwards.
+- Message changes: the three offending messages lose exactly their Claude
+  lines (and the blank line after each per-sub-commit line); the Ronald
+  Rink co-author line stays. `filter-repo` also rewrites abbreviated SHAs
+  of rewritten commits **inside** messages: `c93ac0ce` (`491b051d`, 4x),
+  `5902b581` (`a48d43c3`), `9d6a8d2d` (`27f48639`). No other message
+  changes.
+- `--refs <range>` is essential: without it `filter-repo` strips every
+  commit signature (GitHub signs its squash commits) and rewrites all 689
+  commits from the root. Inside the range the GitHub-signed squash
+  commits lose their signature ("Verified" badge) unavoidably.
+- With `--refs <range>` the tags are **not** moved: `v0.39.0` (`5bbac530`)
+  and `v0.40.0` (`484d3938`, = `origin/main`) must be moved by hand to
+  their mapped SHAs from `.git/filter-repo/commit-map` (in the dry run:
+  `a542d79e` and `50de3d2b`; the real run yields new values if `dev` has
+  moved). `main` moves to the mapped `484d3938`.
 
-- Every other local clone or worktree that has `dev` checked out needs
-  `git fetch origin && git reset --hard origin/dev` afterwards. The
-  worktrees the precheck found on other branches (feat-250, feat-267,
-  feat-270, feat-326) are unaffected.
-- If the rewrite is accepted, record the adjudication in the SOP's
-  `Updates` (the SOP's "never rewritten" sentence is about shipped
-  history; this covers the unshipped dev window).
-- A reword changes the release commit's SHA; the `pr-merge` stage keys
-  off the branch state and the invariant, not the old SHA, so it needs
-  no adjustment.
+## Full rewrite: plan (dedicated session)
+
+Preconditions:
+
+1. No other agent or session works on `dev` or on any affected branch;
+   every worktree is clean. Affected (base inside the rewritten range):
+   `feat-267-arch-rvw` and `feat-326-related-artifacts` (local, worktrees,
+   and on `origin`), `origin/feat-240-full-corpus-lint`. Unaffected:
+   `feat-250-c4-structurizr-skills`, `feat-270-cnl-business-rules`.
+2. `dev == origin/dev`, `main == origin/main == 484d3938`, no `v0.41.0`
+   tag, PR #330 still open (or closed, then recreated by `pr-create`).
+3. Record the old `dev` tip and the `refs/tags` values; keep a mirror
+   backup (`git clone --mirror`) until the rewrite is verified.
+
+Steps:
+
+1. Fresh clone, run the command above (re-check that the range start is
+   still `9365f156~1` and no newer offender exists).
+2. Verify: tree of the new `dev` equal to the old; changed commits =
+   descendants of `9365f156`; `scripts/check-commit-messages.sh` over the
+   whole history reports 0 failures; diff every changed message against
+   the old one (only the expected lines).
+3. Map `main`, `v0.39.0`, `v0.40.0` through the commit map; recreate the
+   two lightweight tags at the new SHAs.
+4. Push (admin; ruleset 30049580 "Commit messages required (dev, main)"
+   lets the repository-admin role bypass always):
+   `git push --force-with-lease origin dev main`, then
+   `git push --force origin v0.39.0 v0.40.0`. Check that the GitHub
+   Releases v0.39.0/v0.40.0 still resolve to their tags (the release
+   assets, PyPI and MCP Registry artifacts are unchanged; they were built
+   from the same trees, the version is not derived from git).
+5. Rebase the affected branches onto their mapped bases
+   (`git rebase --onto <new base> <old base> <branch>`), force-push the
+   remote ones; every other clone and worktree on `dev`:
+   `git fetch origin && git reset --hard origin/dev`.
+6. Amend the documents (next section) in one follow-up commit on `dev`,
+   with the old -> new SHA map recorded in this TXT.
+7. Resume the release: PR #330's head follows `dev`; poll
+   `gh pr checks 330` until green, then (maintainer go-ahead)
+   `scripts/release.sh pr-merge 0.41.0`, `tag-push`, `publish-wait`,
+   `release-notes`. `scripts/release.sh status 0.41.0` shows the position.
+8. Optional: ask GitHub Support to purge the unreachable old commits; the
+   old SHAs stay reachable through the pull request refs of #268, #287
+   and #308 otherwise, so the rewrite removes the trailers from every
+   branch and tag but not from GitHub's object store.
+
+## Documents to amend
+
+Scan of the tracked files at `c2ab8b81` for abbreviated SHAs (7..40 hex)
+of the 42 rewritten commits: **237 references to 31 SHAs in 36 files**,
+plus the policy sentences. The rewrite does not change file contents, so
+each one is amended in the follow-up commit:
+
+- Policy text: AGENTS.md (the "existing history ... is not rewritten"
+  sentence, `c93ac0ce`, `9365f156`; also `491b051d` in the feat-286
+  paragraph), CHANGELOG.md `[0.41.0]` ("Existing history is not
+  re-checked or rewritten"), feat-297 README (REQ-006 and its SHAs).
+- DEC 3c744957 (memoize mdformat renders): `491b051d`.
+- SOP 1e6d965c (post-merge bookkeeping): `222ca696`, `4b290d3d`.
+- `tests/models/md/test_render_cache.py`: `491b051d`.
+- Feature READMEs: feat-240, feat-248-249-stale-docs, feat-273, feat-275,
+  feat-277, feat-286, feat-288, feat-297, feat-298, feat-306, feat-307,
+  feat-318, feat-322, feat-325, feat-327, feat-63-refine.
+- Feature records (decide per file: update, or keep as a historical
+  record and rely on the SHA map in this TXT):
+  feat-277 `2026-12-02-29f731a7-area-harness.json`,
+  `2026-12-04-a48d43c3-area-harness.json` (the SHA is also in the file
+  name); feat-286 `bin/128-10-01-verify-all-docs.py`,
+  `bin/129-13-01-verify-mutations.py`,
+  `bin/131-13-01-verify-sound-memoization.py` and 10 files under
+  `results/` (`491b051d`, the measured baseline).
+- This TXT (all SHAs above).
+
+Most-cited SHAs: `491b051d` (52 refs, 20 files), `286a8bae` (22),
+`29f731a7` (16), `c93ac0ce` (15), `a48d43c3` (13), `9365f156` (11),
+`b34f373b` (11).
 
 ## Alternatives considered (not executed)
 
-1. A legacy-SHA allowlist in `scripts/check-commit-messages.sh` (plus
-   tests) merged as a normal PR to `dev` — a script change that adds
-   clean commits to the window; more machinery than a single reword.
-2. Bypassing or skipping the red check — contrary to the SOP ("A red
+1. Rewrite only the dev-only `286a8bae` (19 SHAs, 8 files to amend, no
+   change to `main` or tags) — the release agent's proposal; rejected by
+   the maintainer in favour of the full rewrite.
+2. A legacy-SHA allowlist in `scripts/check-commit-messages.sh` (plus
+   tests) merged as a normal PR to `dev` — keeps the trailers; rejected.
+3. Bypassing or skipping the red check — contrary to the SOP ("A red
    build on `dev` or on the release pull request is never force-merged
    or skipped") and to the release protocol ("never merge a red PR");
-   not a default option.
+   not an option.
 
-## State at stop (2026-12-25 07:47 +01:00)
+## State at stop (2026-12-25 08:20 +01:00)
 
 - Stages complete: `resolve` (0.41.0), `precheck` (all green; deleted 3
   stale `origin` branches: `feat-245`, `feat-248-249-stale-docs`,
   `feat-253-md-line-offset`), `bump`, `changelog`, `commit-push`.
-- `dev == origin/dev == 6ae1d85e` (release commit touching
-  `pyproject.toml`, `uv.lock`, `CHANGELOG.md`), preceded by `c0d56057`
-  (`uv.lock` revision 3 -> 5 normalization, committed per maintainer
-  direction after the first `bump` attempt failed on the revision
-  rewrite beyond the version line).
+- `dev == origin/dev == c2ab8b81` (this TXT), preceded by `6ae1d85e`
+  (release commit touching `pyproject.toml`, `uv.lock`, `CHANGELOG.md`)
+  and `c0d56057` (`uv.lock` revision 3 -> 5 normalization).
 - `origin/main == 484d3938` (v0.40.0). PR #330 open and red (one failed
   check). No `v0.41.0` tag. Nothing published (TestPyPI, PyPI and the
-  MCP Registry are untouched). Working tree clean apart from this
-  document (step 0 above).
+  MCP Registry are untouched).
 - Not run: `pr-merge`, `tag-push`, `publish-wait`, `release-notes`.
-- Resume point if the rewrite is accepted: step 8 above.
+- Nothing rewritten, nothing force-pushed. Resume point: the full
+  rewrite plan above, then its step 7.
 
 ## Unrelated observations
 
@@ -179,6 +265,17 @@ Caveats:
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-25 08:19:52.986+01:00 - Decided a full history rewrite of all Claude trailers, deferred to a dedicated session
+
+The maintainer decided to remove every `Co-authored-by: Claude` trailer
+from the history (three commits: `9365f156`, `c93ac0ce`, `286a8bae`),
+not only the dev-only one, and to amend every affected document. The
+rewrite is deferred because another agent is still working on `dev` and
+a feature branch. Added the decision, the whole-history inventory, the
+corrections to the original proposal, the verified `git filter-repo`
+dry run (42 commits, identical tree, 0 offenders), the plan and the
+documents to amend. Nothing was rewritten or pushed.
 
 ### 2026-12-25 07:47:40.995+01:00 - Recorded the v0.41.0 release block; awaiting the decision on the reword
 
