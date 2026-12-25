@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-23T10:04:10.738Z'
 id: feat-326-related-artifacts
-status: review
+status: done
 type: feat
-updated: '2026-12-25T13:11:17.426Z'
+updated: '2026-12-25T15:31:20.399+01:00'
 version: 1.0.0
 ---
 
@@ -217,11 +217,15 @@ This feature adds one shared, optional catch-all sub-section `### Other Artifact
 
 ### Current Status
 
-**As of 2026-12-25**: All phases 100 to 190 committed (628f310f, cb7f6ae8, f8cbfb86, c29520c9, 0839baea, 8cf1b8c2, de4694cc, 89194801, edcfc1dc, 7325355f), status `review`, PR #329 open. Phase 200 (the fixes of the second, short feat-reviewer review of 7325355f, approved by the owner: G1, G2, D1 to D3 and S1) committed as 0c48d8f1 and pushed; S2 and I1 of that review and S3/S4 of the first review deferred. Phase 210 (the fixes of the third, narrow feat-reviewer review of 0c48d8f1, approved by the owner: G1, G2, D1, D2, I1) implemented and staged, not yet committed; S1 of that review kept as is (defence in depth). DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 is `accepted`. ACC-001 to ACC-014, ACC-016 and ACC-017 met; ACC-015 is met for the `[Unreleased]` part and stays open until the release, when the GitHub release notes must be checked for the "Upgrade notes" block.
+**As of 2026-12-25**: Closed out to `done`. PR #329 was merged to `dev` as squash `44a7b593` (tree identical to the branch head `3c7d37a5`); GitHub issue #326 is closed. Phases 100 to 210 are implemented and reviewed (one full post-implementation review, three narrow reviews of the fix phases). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window; feat-307 and this feature ship together in v0.41.0. Open after the release: ACC-015 (the GitHub release notes carry the Upgrade notes block). Follow-ups: GitHub issues #332, #333, #334, #335 and #337. The historical record lives in the dated Updates entries below.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-25T15:31:20.399+01:00 - Closeout: PR #329 merged to dev, status review -> done, issue #326 closed
+
+PR #329 (`feat-326-related-artifacts` into `dev`) was squash-merged on 2026-12-25 as `44a7b593`; `git diff 3c7d37a5 44a7b593` is empty, and issue #326 is closed. Every check of PR #329 passed on `3c7d37a5` (build 3.11/3.12/3.13, plantuml-parser, CodeQL, the Claude co-author trailer check); the squash message carries no such trailer. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Phase 210 is committed as `3c7d37a5` (its own Updates entry and the former Current Status said staged; corrected here, finding D1 of the narrow review of `3c7d37a5`). The v0.41.0 release bump `6ae1d85e` was reverted on `dev` (`d3a98c8c`) so that this feature ships with feat-307 in v0.41.0. ACC-015 stays open until the release notes are checked. Deferred to GitHub issues: #332 (registry frontmatter class), #333 (re-record the dec agent-test transcript), #334 (widen the hard-coded version check), #335 (wrap ModuleNotFoundError), #337 (adopt_svg description, create on a broken history, adopt_svg variant test).
 
 #### 2026-12-25T13:11:17.426Z - Phase 210 implemented (third review fixes)
 
