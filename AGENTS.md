@@ -1880,9 +1880,11 @@ bullet's own enumeration above — check first.
   are implicit namespace packages (no `__init__.py` in those two dirs; only the
   leaf `specmgr/` has one)
 - **Package manager**: `uv` (not pip) — lockfile is committed, use `--frozen`
-- **Python**: `requires-python = ">=3.11"` (3.11–3.13 tested in CI); local dev
-  defaults to 3.13 via `.python-version` — two separate settings, keep in
-  sync intentionally, not by accident
+- **Python**: `requires-python = ">=3.11"` (3.11–3.14 tested in CI); local dev
+  defaults to 3.14 via `.python-version` (minor only, `3.14`, so a host with
+  another 3.14 patch release needs no managed-Python download), while every
+  exact interpreter pin in CI and in the evals is `3.14.11` (feat-338) —
+  separate settings, keep in sync intentionally, not by accident
 
 ## Development Artifacts (`.specmgr/`)
 
@@ -1980,7 +1982,7 @@ uv run --frozen --all-extras specmgr version                           # run the
 
 ### Using a different Python version
 
-The project defaults to Python 3.13 (see `.python-version`). To use a different version (e.g., 3.12), add `--python X.Y` to **both** `uv sync` and `uv run` commands, and include `--all-extras` on the `uv run` call:
+The project defaults to Python 3.14 (see `.python-version`). To use a different version (e.g., 3.12), add `--python X.Y` to **both** `uv sync` and `uv run` commands, and include `--all-extras` on the `uv run` call:
 
 ```bash
 uv sync --all-extras --frozen --python 3.12
@@ -2443,7 +2445,7 @@ extras onto every consumer of the base library.
   file, or an unwritable output path -- nothing written).
    Drift guards: the `specmgr-harness-bundle` pre-commit hook (the same
    regenerate + `git diff --exit-code` pair, scoped to
-   `^\.opencode/(agent|command|skill)/.*\.md$`) and the Python 3.13-pinned
+   `^\.opencode/(agent|command|skill)/.*\.md$`) and the Python 3.14.11-pinned
    CI parity step in
    `.github/workflows/ci.yml` (alongside the `specmgr docs`/`mcp-docs`
    steps). The generated file is served verbatim by the
@@ -2493,14 +2495,25 @@ extras onto every consumer of the base library.
 
 - Branches: `dev` (default, feature work) → `main` (stable) → tag.
 - `.github/workflows/ci.yml`: ruff + pylint (`|| true`) + vulture + the tests
-  run on matrix 3.11/3.12/3.13 via `uv sync --frozen --all-extras` (CI runs
-  the tests with `pytest`/`pytest-xdist`, `-n auto`, not `unittest`), but
-  the generated-documentation drift checks (`specmgr docs`, `specmgr
-  mcp-docs`, `specmgr schema`, `specmgr harness-bundle`) run **only on Python
-  3.13** (pinned, since different Python versions generate different
-  docstring formatting in the API docs). Also before the tests (feat-318):
-  on Python 3.13 the full `reuse lint` over the clean checkout and the
-  `scripts/check_notice.py` check, and on Python 3.11 and 3.13 the `reuse
+  run on matrix 3.11/3.12/3.13/3.14 via `uv sync --frozen --all-extras` (CI
+  runs the tests with `pytest`/`pytest-xdist`, `-n auto`, not `unittest`),
+  but the generated-documentation drift checks (`specmgr docs`, `specmgr
+  mcp-docs`, `specmgr schema`, `specmgr harness-bundle`, `specmgr
+  coverage-badge`) and the pull-request `specmgr lint` step run **only in the
+  3.14 matrix entry, with the exact interpreter `--python 3.14.11`**; the
+  `plantuml-parser` and `lint-corpus` jobs and `commit-messages.yml` pin
+  3.14.11 too (feat-338). The pin is needed because the API docs list the
+  standard-library members that project classes inherit (the
+  `Exception.add_note`/`with_traceback` of every project exception, the `str`
+  methods of a `StrEnum`), whose signatures and docstrings differ between
+  Python versions and even between patch releases; with the feat-338
+  generator filters (no PEP 649 `__annotate__`, no pydantic
+  parametrized-generic `PagedResult[...]` copies) these inherited members are
+  the only version-dependent content (21 pages between 3.13.13 and 3.14.11),
+  and `docs/GENERATED.md`, `docs/MCP.md`, the schemas and the harness bundle
+  are byte-identical. Also before the tests (feat-318): on Python 3.14 the
+  full `reuse lint` over the clean checkout and the
+  `scripts/check_notice.py` check, and on Python 3.11 and 3.14 the `reuse
   spdx` command of `publish.yml` (whose release job runs 3.11) as a smoke
   step writing to a temporary file (keep the two commands identical).
   `reuse` needs the system `libmagic` (through `python-magic`), present on
@@ -2519,7 +2532,7 @@ extras onto every consumer of the base library.
 - Version bumps: update `version` in `pyproject.toml` (single source) and
   move `CHANGELOG.md`'s `[Unreleased]` into a dated section, same commit.
 - Don't block on `gh pr checks --watch` for CI results -- duration is
-  variable across the 3.11/3.12/3.13 matrix and can exceed a single
+  variable across the 3.11/3.12/3.13/3.14 matrix and can exceed a single
   tool-call timeout. Poll instead: call `gh pr checks <pr-number>`
   (without `--watch`) repeatedly, optionally `sleep 30 &&` before each
   call, until every check reports a final state.

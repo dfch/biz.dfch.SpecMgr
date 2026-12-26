@@ -52,7 +52,7 @@ golden (the parser sweep below) — through the real parser (parse + render,
 with the render proof); where none is configured they skip cleanly
 (reported via ``pytest -rs``) — but on the commit path they RUN: the CI job
 ``plantuml-parser`` (``.github/workflows/ci.yml``, feat-214 Phase 120;
-single pinned Python 3.13.13, mirroring the docs-drift pin) hash-verifies
+single pinned Python 3.14.11, mirroring the docs-drift pin) hash-verifies
 the pinned 1.2026.8 jar BEFORE use, exports ``SPECMGR_PLANTUML_JAR``, and
 runs the full suite with ``pytest -n auto -rs`` so the gates execute and
 pass instead of skipping (ACC-005 — rulebook §4.3, the Phase 120 amendment

@@ -165,7 +165,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   change that breaks a document nobody touched is now caught on the push
   that brings it to `dev`, instead of passing every change-scoped gate.
   - CI: the "Lint and Test" workflow gains the `lint-corpus` job, which
-    runs `specmgr lint --all` (Python 3.13.13, `timeout-minutes: 20`) on
+    runs `specmgr lint --all` (Python 3.14.11 since feat-338-python-3-14,
+    `timeout-minutes: 20`) on
     every push to `dev` and on a manual run on any branch; it never runs
     for pull requests, other branches or tags (the job shows as skipped
     there). It runs in parallel with the `build` jobs. Because
@@ -321,6 +322,36 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   ships another 3.13 patch release (the oc-farm image has 3.13.5) can
   run a checkout with `uv run --frozen` without a managed-Python
   download. The CI drift checks keep their explicit `--python 3.13.13`.
+  (feat-338-python-3-14 moves both on to `3.14` and `3.14.11`, see below.)
+
+- **Python 3.14 is supported and is the default** (feat-338-python-3-14,
+  GitHub issue #338). `pyproject.toml` declares the classifier
+  `Programming Language :: Python :: 3.14`; `requires-python` stays
+  `">=3.11"`, and no dependency changed (`uv.lock` is unchanged).
+  - The CI test matrix is 3.11, 3.12, 3.13 and 3.14.
+  - `.python-version` says `3.14` (minor only, as before), so the local
+    development default is Python 3.14.
+  - Every exact interpreter pin is `3.14.11` (the interpreter of
+    biz.dfch.GraphMgr) instead of `3.13.13`: the generated-documentation
+    drift checks, the `reuse lint`/`NOTICE` checks, the coverage badge and
+    the pull-request `specmgr lint` step of "Lint and Test" (all in the 3.14
+    matrix entry; the `reuse spdx` smoke step runs on 3.11 and 3.14), its
+    `plantuml-parser` and `lint-corpus` jobs, the "Commit messages"
+    workflow, the agent-test container image (`python:3.14.11-slim`, the
+    container Python `3.14`) and the c4-skills harness Python. The
+    `publish.yml` release jobs stay on 3.11.
+  - `docs/api/` is regenerated on 3.14.11; the only differences from 3.13.13
+    are the inherited standard-library members (the
+    `add_note`/`with_traceback` of the project exceptions, the `str` methods
+    of `AliasType`), whose signatures and docstrings differ by version.
+  - evals: the host Python pin is part of the c4-skills version tuple, so
+    its hash changes and every cached c4-skills `none`/`upstream` result is
+    invalidated (a new baseline run is needed); recorded results are
+    unchanged.
+  - Developers: after pulling, run `uv sync --frozen --all-extras` (it
+    rebuilds `.venv` on Python 3.14), and run
+    `uv run --frozen --all-extras pre-commit install` again from the main
+    checkout if a hook then fails.
 
 - **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
   concurrency group now includes the event, so a manual run and a push run
@@ -336,6 +367,18 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
 
 ### Fixed
 
+- `specmgr docs` generates the same API pages on every Python version
+  apart from inherited standard-library members (feat-338-python-3-14):
+  it no longer lists the PEP 649 module function `__annotate__` that
+  Python 3.14 adds (the PEP 562 `__getattr__`/`__dir__` stay listed), and
+  it skips pydantic's parametrized-generic copies such as
+  `PagedResult[UcSummary]`, which Python 3.13 exposed as module globals and
+  3.14 does not. `biz.dfch.specmgr.general.models.paged_result.md`
+  therefore documents only the generic `PagedResult` (7610 to 458 lines);
+  the 16 removed sections were copies of it apart from their headings.
+  The test helpers that read class annotations use
+  `inspect.get_annotations`, since `vars(cls)["__annotations__"]` is empty
+  on 3.14 (PEP 649/749).
 - The local pre-commit hooks, the `reuse lint` step of `scripts/release.sh
   precheck` (and its manual fallback in the release SOP), and the developer
   commands in `README.md`/`AGENTS.md`/`CONTRIBUTING.md` that run a tool from

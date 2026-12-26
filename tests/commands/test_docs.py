@@ -35,6 +35,7 @@ import io
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from collections.abc import Iterator
 from pathlib import Path
@@ -45,6 +46,8 @@ from biz.dfch.specmgr.commands.docs import (
     _count_test_files,
     _format_signature,
     _generate_api_docs,
+    _get_classes,
+    _get_functions,
     _ruff_format_written_markdown,
     _stable_signature_str,
     docs,
@@ -346,7 +349,7 @@ class TestStableSignatureStr(unittest.TestCase):
         ``docs()``'s own ``--output: Optional[Path]`` parameter is exactly the
         case that broke: 3.11/3.12 report ``Path.__module__ == "pathlib"``,
         3.13 reports ``"pathlib._local"``, so an un-normalized signature would
-        render differently across the CI matrix (3.11/3.12/3.13) for a tree
+        render differently across the CI matrix (3.11 to 3.14) for a tree
         that hasn't actually changed.
         """
         rendered = _stable_signature_str(docs)
@@ -368,6 +371,93 @@ class TestStableSignatureStr(unittest.TestCase):
         rendered = _stable_signature_str(_example)
         self.assertIn("somepkg.Thing", rendered)
         self.assertNotIn("_internal", rendered)
+
+
+_SYNTHETIC_MODULE = "fixture_docs_member_filters"
+
+
+class TestMemberFilters(unittest.TestCase):
+    """Version-independent pins of the docs member filters (feat-338-python-3-14, REQ-007, ACC-008).
+
+    Both tests build a synthetic ``types.ModuleType`` so they hold on every
+    interpreter of the CI matrix, whether or not that interpreter itself
+    creates ``__annotate__`` (PEP 649/749, 3.14) or pydantic's
+    parametrized-generic module globals (3.13 and earlier). The real
+    ``PagedResult`` is deliberately never parametrized here: on 3.14 that
+    would write copies into the real ``paged_result`` module globals and
+    change other tests in the same worker.
+    """
+
+    def test_get_functions_drops_annotate_and_keeps_pep562_getattr(self):
+        """``__annotate__`` is dropped; ``__getattr__`` (PEP 562) and a regular function stay."""
+        module = types.ModuleType(_SYNTHETIC_MODULE)
+
+        def __annotate__(format_: int, /) -> dict[str, object]:
+            """Stand-in for the PEP 649 module ``__annotate__`` function."""
+            return {}
+
+        def __getattr__(name: str) -> object:
+            """Stand-in for a PEP 562 module ``__getattr__`` function."""
+            raise AttributeError(name)
+
+        def regular() -> None:
+            """A regular module function."""
+
+        for function in (__annotate__, __getattr__, regular):
+            function.__module__ = _SYNTHETIC_MODULE
+            setattr(module, function.__name__, function)
+
+        result = [name for name, _obj in _get_functions(module)]
+
+        self.assertEqual(result, ["__getattr__", "regular"])
+
+    def test_get_classes_drops_parametrized_generic_global(self):
+        """An injected ``Model[int]`` global is dropped; the generic and a named alias stay."""
+        from typing import Generic, TypeVar
+
+        from pydantic import BaseModel
+
+        module = types.ModuleType(_SYNTHETIC_MODULE)
+        item_type = TypeVar("item_type")
+
+        class Model(BaseModel, Generic[item_type]):
+            """A local pydantic generic model."""
+
+            items: list[item_type]
+
+        Model.__module__ = _SYNTHETIC_MODULE
+        parametrized = Model[int]
+        parametrized.__module__ = _SYNTHETIC_MODULE
+        module.Model = Model
+        setattr(module, "Model[int]", parametrized)
+
+        result = _get_classes(module)
+
+        self.assertEqual(result, [("Model", Model)])
+
+    def test_get_classes_keeps_explicitly_named_alias(self):
+        """An explicitly named alias of a parametrized generic is a real binding and stays listed."""
+        from typing import Generic, TypeVar
+
+        from pydantic import BaseModel
+
+        module = types.ModuleType(_SYNTHETIC_MODULE)
+        item_type = TypeVar("item_type")
+
+        class Model(BaseModel, Generic[item_type]):
+            """A local pydantic generic model."""
+
+            items: list[item_type]
+
+        Model.__module__ = _SYNTHETIC_MODULE
+        alias = Model[int]
+        alias.__module__ = _SYNTHETIC_MODULE
+        module.Model = Model
+        module.IntModel = alias
+
+        result = [name for name, _obj in _get_classes(module)]
+
+        self.assertEqual(result, ["IntModel", "Model"])
 
 
 _FIXTURE_PACKAGE = "fixture_ruff_format_pkg"

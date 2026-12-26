@@ -102,7 +102,7 @@ MCP_SSE_PORT: int = 8765
 MCP_HTTP_PORT: int = 8766
 
 #: The Python version uv must use in the container (managed downloads are off).
-CONTAINER_UV_PYTHON: str = "3.13"
+CONTAINER_UV_PYTHON: str = "3.14"
 
 
 @dataclass(frozen=True)

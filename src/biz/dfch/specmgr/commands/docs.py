@@ -262,18 +262,45 @@ def _get_module_doc(module: Any) -> str:
     return inspect.getdoc(module) or "No documentation available."
 
 
+#: Module-level function names that are never documented. PEP 649/749 (Python 3.14) adds the
+#: synthetic module function ``__annotate__`` to a module without ``from __future__ import
+#: annotations``; it is not source the docs describe, and listing it would make ``docs/api/``
+#: depend on the interpreter version (feat-338-python-3-14, REQ-007). Deliberately an exact
+#: name set, not every dunder name: PEP 562 module functions such as ``__getattr__`` and
+#: ``__dir__`` are real, documented source.
+_EXCLUDED_FUNCTION_NAMES: frozenset[str] = frozenset({"__annotate__"})
+
+
 def _get_classes(module: Any) -> list[tuple[str, Any]]:
-    """Get all classes defined (not merely imported) in a module."""
-    return [
-        (name, obj) for name, obj in inspect.getmembers(module, inspect.isclass) if obj.__module__ == module.__name__
+    """Get all classes defined (not merely imported) in a module.
+
+    A member whose name contains ``[`` is skipped: a Python identifier cannot
+    contain ``[``, so such a name is never a source-level binding, only a
+    global injected at runtime -- pydantic's parametrized-generic copies such
+    as ``PagedResult[UcSummary]``, which pydantic stores in the generic's own
+    module on some Python versions and not on others (feat-338-python-3-14,
+    D2, REQ-007). An explicitly named alias such as ``IntPage =
+    PagedResult[int]`` is a real binding and stays listed.
+    """
+    result = [
+        (name, obj)
+        for name, obj in inspect.getmembers(module, inspect.isclass)
+        if obj.__module__ == module.__name__ and "[" not in name
     ]
+    return result
 
 
 def _get_functions(module: Any) -> list[tuple[str, Any]]:
-    """Get all functions defined (not merely imported) in a module."""
-    return [
-        (name, obj) for name, obj in inspect.getmembers(module, inspect.isfunction) if obj.__module__ == module.__name__
+    """Get all functions defined (not merely imported) in a module.
+
+    Names in ``_EXCLUDED_FUNCTION_NAMES`` (the PEP 649 ``__annotate__``) are skipped.
+    """
+    result = [
+        (name, obj)
+        for name, obj in inspect.getmembers(module, inspect.isfunction)
+        if obj.__module__ == module.__name__ and name not in _EXCLUDED_FUNCTION_NAMES
     ]
+    return result
 
 
 _OBJECT_ADDRESS_RE = re.compile(r" at 0x[0-9a-fA-F]+")
@@ -284,7 +311,7 @@ _OBJECT_ADDRESS_RE = re.compile(r" at 0x[0-9a-fA-F]+")
 # (``Path.__module__ == "pathlib._local"``), while 3.11/3.12 report plain
 # ``pathlib`` -- so an un-normalized signature for any ``Path``-typed
 # parameter renders differently per interpreter, and the CI matrix
-# (3.11/3.12/3.13) would flag its own byte-identical output as drift.
+# (3.11 to 3.14) would flag its own byte-identical output as drift.
 _PRIVATE_SUBMODULE_RE = re.compile(r"\b([A-Za-z_]\w*)\._[A-Za-z]\w*\.([A-Za-z_]\w*)\b")
 
 # Normalizes absolute PosixPath/WindowsPath representations in signatures by replacing

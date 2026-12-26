@@ -4,7 +4,7 @@ created: '2026-11-04T13:54:16.138+01:00'
 id: f772476e-16a3-498e-9002-6a93ade787f8
 status: draft
 type: sop
-updated: '2026-12-23T20:01:04.453+01:00'
+updated: '2026-12-26T11:49:28.579+01:00'
 version: 1.0.0
 ---
 
@@ -137,7 +137,7 @@ Stage the harness file(s), the regenerated bundle, and the test change
 together and commit. The `specmgr-harness-bundle` pre-commit hook (files
 pattern `^\.opencode/(agent|command|skill)/.*\.md$`) regenerates on commit; if
 it fails on diff, stage the regenerated bundle and commit again. The CI parity
-step (Python 3.13-pinned) enforces the same.
+step (Python 3.14.11-pinned) enforces the same.
 
 ### Step 8: Record deviations
 
@@ -159,7 +159,7 @@ affected and the rule applied.
 Mechanics live in `src/biz/dfch/specmgr/commands/harness_bundle.py`
 (`_SCOPED_DIRS`, the `INSTRUCTIONS` install protocol, `generate_bundle_text`),
 the `specmgr://harness-bundle` resource in `general/resources/`, the
-`specmgr-harness-bundle` hook in `.pre-commit-config.yaml`, the 3.13-pinned CI
+`specmgr-harness-bundle` hook in `.pre-commit-config.yaml`, the 3.14.11-pinned CI
 parity step in `.github/workflows/ci.yml`, and the AGENTS.md CLI section. The
 harness bundle (feat-167-mcp-lifecycle-commands-2, Phase 130) is on `dev` and
 not yet released. Harness files with repo-side contracts may optionally carry
@@ -167,6 +167,12 @@ pin tests under `tests/opencode/` (precedents: `test_skill_uc_diagram.py`,
 `test_skill_feat_numbering.py`).
 
 ## Updates
+
+### 2026-12-26T11:49:25.065+01:00 - CI parity step pinned to Python 3.14.11
+
+Step 7 and More Information name the new interpreter pin of the CI parity
+step: Python 3.14.11 instead of 3.13 (feat-338-python-3-14, GitHub issue
+#338). The procedure is otherwise unchanged; the status stays `draft`.
 
 ### 2026-12-23T19:58:55.139+01:00 - Commands run with --all-extras
 

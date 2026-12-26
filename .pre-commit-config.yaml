@@ -192,7 +192,7 @@ repos:
           tree, then fail if that changed anything -- standard
           formatter-hook UX: review and `git add` the regenerated file,
           then commit again. Triggers only on a bundled .opencode/
-          markdown file (the files: pattern); the Python 3.13-pinned CI
+          markdown file (the files: pattern); the Python 3.14-pinned CI
           parity check in .github/workflows/ci.yml (alongside the
           `specmgr docs`/`mcp-docs` steps) is the backstop.
         entry: bash -c 'uv run --frozen --all-extras specmgr harness-bundle && git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_bundle.json'

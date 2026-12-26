@@ -53,8 +53,9 @@ the AGENTS.md decision-record-vs-feature-log criteria).
 
 ## How to run
 
-Everything runs under the project's uv-managed Python 3.13 (the pin is
-asserted by the preflight); Docker and `jq` are host prerequisites.
+Everything runs under the project's uv-managed Python 3.14 (the
+preflight asserts the exact pin, 3.14.11); Docker and `jq` are host
+prerequisites.
 
 ```bash
 # 1. preflight: record versions, check the pins, report the vLLM idle state
@@ -107,13 +108,15 @@ convention (a probe that did not verify the chain is not a pin failure).
   another client was active.
 - `none`/`upstream` results are cached per (case, condition, version tuple,
   grader hash, skill variant hash); `skill` trials are never cached.
+  The host Python pin is part of the version tuple, so a pin change (for
+  example 3.13.13 to 3.14.11, feat-338) invalidates every cached result.
 
 ## Pins (the version tuple)
 
 See `c4_skills/pins.py`: `ghcr.io/anomalyco/opencode:2.2.5` (+ digest),
 `structurizr/mcp:2026.04.20` + `structurizr/structurizr:2026.10.26-noble`
 (the spike-verified matching pair, + digests), vLLM 0.26.0 serving
-`qwen3.8-27b-bf16-896k`, host Python 3.13.13, jq 1.6, the
+`qwen3.8-27b-bf16-896k`, host Python 3.14.11, jq 1.6, the
 `jrjsmrtn/c4-skills` commit `e86d8a91d3ed793cdf6c035f01d19f1b18cc8b6b`, and
 the injected sampling parameters (temperature 0.0, top_p 1.0, seed 1337).
 The preflight re-checks the mutable values with every run and aborts on a

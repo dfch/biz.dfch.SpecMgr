@@ -34,13 +34,13 @@ jobs:
       uses: astral-sh/setup-uv@b5f58b2abc5763ade55e4e9d0fe52cd1ff7979ca
       with:
         enable-cache: true
-        python-version: "3.13.13"
+        python-version: "3.14.11"
 
     - name: Install dependencies
       # pre-commit is part of the locked `dev` extra (pyproject.toml); the
       # script runs it with `uv run --frozen --all-extras`, and `dev`
       # already includes every other extra, so that installs nothing more.
-      run: uv sync --frozen --python 3.13.13 --extra dev
+      run: uv sync --frozen --python 3.14.11 --extra dev
 
     - name: Check the commit messages
       # Event values go through env, never inline into the script.

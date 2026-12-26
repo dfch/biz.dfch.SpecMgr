@@ -734,7 +734,7 @@ class TestServerView(_ContextCase):
         self.assertEqual(bad.status, checkbase.CHECK_FAILED)
         self.assertIn("dec: find_related reported /root/docs/dec/dec-b.md", bad.detail)
 
-    def test_versions_need_python_3_13(self) -> None:
+    def test_versions_need_python_3_14(self) -> None:
         self.host.resource_answers["specmgr://version"] = json.dumps({"specmgr": "0.38.0", "fastembed": "0.9.1"})
 
         def python(version: str) -> None:
@@ -743,7 +743,7 @@ class TestServerView(_ContextCase):
 
             self.host.override = override
 
-        python("3.13.13")
+        python("3.14.11")
         good = checks.check_versions(self._context(agent_results={"a": AgentResult(False, agent_version="2.1.326")}))
         python("3.12.9")
         bad = checks.check_versions(self._context())
@@ -751,7 +751,7 @@ class TestServerView(_ContextCase):
         self.assertEqual(good.status, checkbase.CHECK_OK, good.detail)
         self.assertEqual(good.data["claude_code"], ["2.1.326"])
         self.assertEqual(bad.status, checkbase.CHECK_FAILED)
-        self.assertIn("the Python of the container is 3.12.9, not 3.13", bad.detail)
+        self.assertIn("the Python of the container is 3.12.9, not 3.14", bad.detail)
 
 
 class TestServerLogs(_ContextCase):
