@@ -12,6 +12,7 @@ generic heading-mapped parser sketched in
 walking a ``pydantic.BaseModel`` directly.
 """
 
+import inspect
 import unittest
 from collections.abc import Iterator
 
@@ -39,7 +40,7 @@ def walk_attributes(cls: type) -> Iterator[str]:
 
     names: dict[str, None] = {}
     for klass in reversed(cls.__mro__):
-        own_annotations = vars(klass).get("__annotations__", {})
+        own_annotations = inspect.get_annotations(klass)
         for name in own_annotations:
             names[name] = None
 

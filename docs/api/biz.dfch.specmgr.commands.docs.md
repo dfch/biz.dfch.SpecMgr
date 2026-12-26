@@ -110,10 +110,20 @@ Generate Markdown documentation for a single module, or ``None`` if unimportable
 
 Get all classes defined (not merely imported) in a module.
 
+A member whose name contains ``[`` is skipped: a Python identifier cannot
+contain ``[``, so such a name is never a source-level binding, only a
+global injected at runtime -- pydantic's parametrized-generic copies such
+as ``PagedResult[UcSummary]``, which pydantic stores in the generic's own
+module on some Python versions and not on others (feat-338-python-3-14,
+D2, REQ-007). An explicitly named alias such as ``IntPage =
+PagedResult[int]`` is a real binding and stays listed.
+
 
 ### `_get_functions(module: Any) -> list[tuple[str, typing.Any]]`
 
 Get all functions defined (not merely imported) in a module.
+
+Names in ``_EXCLUDED_FUNCTION_NAMES`` (the PEP 649 ``__annotate__``) are skipped.
 
 
 ### `_get_module_doc(module: Any) -> str`
