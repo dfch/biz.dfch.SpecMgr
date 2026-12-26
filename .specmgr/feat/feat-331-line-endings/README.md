@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
-status: review
+status: done
 type: feat
-updated: '2026-12-26T14:11:46.853+01:00'
+updated: '2026-12-26T15:31:05.960+01:00'
 version: 1.0.0
 ---
 
@@ -254,11 +254,15 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 ### Current Status
 
-**As of 2026-12-26**: Remaining review findings done (Phase 170), ready to merge: the end-to-end test derives its schema file count, the stderr rule names `sys.stderr.write(...)`, and two PlantUML docstrings name the CR rule. Phase 160 before it: guard contract and documentation of shipped behaviour. The text-write guard is a lint for the common text-write forms, not a proof of REQ-003: REQ-004 is restated once with that contract, a form outside its rules is no defect and no review finding, and the guard's code is unchanged. The claims about shipped behaviour are corrected (the `create_<d>` and writer docstrings, AGENTS.md, the `CHANGELOG.md` upgrade notes). Phases 100, 110, 115, 120, 130, 140, 150, 155, 160 and 170 done. Before Phase 160: the binary-only `open` exemption and every dotted name of rules (b), (d) and (f) now need an import of that module, so a local variable named like the module (`tarfile = Path("x")`, `gzip = Path("x")`) is read as `Path.open`, and the import-then-rebinding case (module-wide import map), the mode-like file name edge and the conservative `gzip.open("x.gz", "w")` flag are listed as known limits (REQ-004 Phase 155 amendment). In Phase 150 the guard resolves `gzip.open`, `bz2.open` and `lzma.open` like `open` (mode second), reads the second argument of an imported module's `.open("file", mode)`, passes the binary-only standard-library `open` functions, and names rebinding and indirection as known limits; REQ-004 is amended (Phase 150) and its superseded Phase 130 wording is marked; `write_feat_file` takes its pre-check encoding from `_textio.ENCODING`. In Phase 140 the AST guard also flags `io.TextIOWrapper` and resolves `builtins.open` like `open`, a literal that is not a mode no longer counts as one, and `_textio.py` is scanned without an exemption; REQ-004 is amended to match. Earlier phases: the UC LF-escape output change is recorded in REQ-005 and `CHANGELOG.md`, every UC single-line context goes through `_single_line`, `create_feat` leaves no folder behind when the text cannot be encoded, every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green. ACC-001 to ACC-008 are met.
+**As of 2026-12-26**: Closed out to `done`. PR #336 was merged to `dev` as squash `4e23744c` (tree identical to the branch head `fb3c69bf`); GitHub issue #331 is closed. Phases 100 to 170 are implemented and reviewed (two refinement reviews of the plan, five post-implementation reviews). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. Follow-ups: GitHub issues #339, #340 and #342. The historical record lives in the dated Updates entries below.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T15:31:05.960+01:00 - Closeout: PR #336 merged to dev, status review -> done, issue #331 closed
+
+PR #336 (`feat-331-line-endings` into `dev`) was squash-merged on 2026-12-26 as `4e23744c`; `git diff fb3c69bf 4e23744c` is empty, and issue #331 is closed. Every check of PR #336 passed on `fb3c69bf` (build 3.11/3.12/3.13, plantuml-parser, CodeQL, the Claude co-author trailer check); the squash message carries no such trailer, and the "Commit messages" check of the push to `dev` passed on `4e23744c`. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Every task of Phases 100 to 170 is ticked and no phase is deferred, so this is a closeout. The agent session ran the squash merge on the owner's instruction, confirmed again before the merge: an exception to the standing constraint that agents do not merge PRs. The bookkeeping ran on a detached checkout of `origin/dev` in the feature worktree, not in the `dev` worktree. Deferred to GitHub issues: #339 (the reference-graph label truncation can cut an escape sequence), #340 (a structured validation result for a lone surrogate), #342 (`write_text_lf` is not atomic). Closed by decision, not deferred: the review findings on forms outside the guard's contract (see the Phase 160 entry in Decisions Made).
 
 #### 2026-12-26T13:11:46.846Z - Phase 170 done: remaining review findings
 
