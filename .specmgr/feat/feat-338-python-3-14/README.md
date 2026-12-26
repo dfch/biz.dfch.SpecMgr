@@ -3,7 +3,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: planning
 type: feat
-updated: '2026-12-26T08:01:12.743Z'
+updated: '2026-12-26T09:26:39.531Z'
 version: 1.0.0
 ---
 
@@ -100,9 +100,9 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 #### Phase 100: Decide and verify feasibility
 
 - [x] Task 100.100: Settle D1 (Option A or B) with the maintainer and record it in Decisions Made. Done: Option A, refined 2026-12-26 (`.python-version` `3.14`).
-- [ ] Task 100.110: `uv python install 3.14.11`; `uv sync --frozen --all-extras --python 3.14.11`; `specmgr version`; `specmgr mcp --help`; record the result (ACC-001). Expected from refinement: all succeed, no re-lock needed.
-- [ ] Task 100.120: Run `pytest -n auto -W default` on 3.14.11 and record every failure and every new `DeprecationWarning`. Expected from refinement: 3 failures in `test_walk_attributes.py`, no warnings.
-- [ ] Task 100.130: Run `pytest -m embedding_model` on 3.13.13 and on 3.14.11 and record both baselines (ACC-005).
+- [x] Task 100.110: `uv python install 3.14.11`; `uv sync --frozen --all-extras --python 3.14.11`; `specmgr version`; `specmgr mcp --help`; record the result (ACC-001). Expected from refinement: all succeed, no re-lock needed. Done 2026-12-26: all succeed, `uv lock --check` green, no re-lock.
+- [x] Task 100.120: Run `pytest -n auto -W default` on 3.14.11 and record every failure and every new `DeprecationWarning`. Expected from refinement: 3 failures in `test_walk_attributes.py`, no warnings. Done 2026-12-26: as expected, 3 failures in `test_walk_attributes.py`, no `DeprecationWarning`.
+- [x] Task 100.130: Run `pytest -m embedding_model` on 3.13.13 and on 3.14.11 and record both baselines (ACC-005). Done 2026-12-26: 2 passed, 1 failed on both versions (the pre-existing failure named in ACC-005).
 
 #### Phase 110: Version-independent fixes (on 3.13 pins, no pin change)
 
@@ -145,11 +145,19 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 ### Current Status
 
-**As of 2026-12-26**: Planning. Issue #338, worktree and branch `feat-338-python-3-14` exist. D1 is settled and refined (`.python-version` `3.14`, exact pins `3.14.11`, evals/c4-skills included). Both refinement reviews (full and narrow) were applied in full. D2 is settled (option 1: no parametrized-generic sections). Implementation not started.
+**As of 2026-12-26**: Phase 100 done. Issue #338, worktree and branch `feat-338-python-3-14` exist. D1 is settled and refined (`.python-version` `3.14`, exact pins `3.14.11`, evals/c4-skills included). D2 is settled (option 1: no parametrized-generic sections). The feasibility runs on 3.14.11 confirm the refinement findings: the `--frozen` sync and the CLI work without a re-lock, 3 test failures (all in `test_walk_attributes.py`), no `DeprecationWarning`, and the same `embedding_model` baseline as 3.13.13. Next: Phase 110.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T09:26:39.531Z - Phase 100: feasibility verified on 3.14.11
+
+All runs used a throwaway environment (`UV_PROJECT_ENVIRONMENT=/tmp/feat338-venv314`); the worktree `.venv` stays on 3.13.13 and no file other than this plan changed.
+
+- Task 100.110 (ACC-001): `uv python install 3.14.11` succeeds; `uv sync --frozen --all-extras --python 3.14.11` into a fresh environment succeeds (exit 0); `specmgr version` prints `0.40.0`; `specmgr mcp --help` exits 0; `uv lock --check` is green, so no re-lock is needed.
+- Task 100.120: `pytest -n auto -W default` on 3.14.11: 3 failed, 8390 passed, 18 skipped, 21955 subtests passed (428.6 s). The 3 failures are all in `tests/feat-5-md-model-parser/test_walk_attributes.py` (`test_walk_keeps_redeclared_attribute_at_its_original_position`, `test_walk_preserves_inherited_attribute_order`, `test_walk_visits_every_attribute_in_declaration_order`), as found at refinement (Task 110.100 fixes them). No `DeprecationWarning`. The warnings summary lists 9 `ResourceWarning`s (unclosed files and sockets in `tests/evals/agent_test/test_host.py`, `tests/evals/test_forwarder.py`, `tests/evals/test_sidecar.py`) and 1 `PytestCollectionWarning` (`TestSteps` in `vcr/models/v1/body.py`); the same four test files with `-W default` give the identical 10 warnings on 3.13.13, so none is new on 3.14.
+- Task 100.130 (ACC-005): `pytest -m embedding_model` gives 2 passed, 1 failed on 3.13.13 and on 3.14.11; the failure on both is the pre-existing `test_similarity_real_backend.py::TestRealBackendSimilarity::test_exact_self_match_survives_min_score_one` (`np.float32(1.0) not less than 1.0`). The baseline is unchanged from refinement.
 
 #### 2026-12-26 08:01:12.743Z - Second refinement applied
 
