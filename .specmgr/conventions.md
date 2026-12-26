@@ -361,8 +361,8 @@ Every file that code in `src/` writes from text must have LF line endings only, 
 - Never call `Path.write_text`, a text-mode `open(..., "w")`/`Path.open("w")`, a text-mode
   `tempfile` file or `print(..., file=<file>)` in `src/`.
 - Write binary data with `Path.write_bytes` (or a binary mode).
-- Console output is not a file: write stderr output with `typer.echo(..., err=True)` or
-  `print(..., file=sys.stderr)`.
+- Console output is not a file: write stderr output with `typer.echo(..., err=True)`,
+  `print(..., file=sys.stderr)` or `sys.stderr.write(...)`.
 - `plantuml/` stays import-free (no `biz.dfch.specmgr.*` import), so it cannot call the helper; it
   writes binary only (`NamedTemporaryFile` without a mode, the binary default `w+b`).
 

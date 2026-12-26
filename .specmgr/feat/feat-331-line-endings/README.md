@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: review
 type: feat
-updated: '2026-12-26T12:27:32.150+01:00'
+updated: '2026-12-26T14:11:46.853+01:00'
 version: 1.0.0
 ---
 
@@ -41,7 +41,7 @@ This feature makes every file that specmgr writes contain LF line endings only, 
 
 - REQ-006: The svg writer keeps its temporary-file-then-`os.replace` atomic write; only the write of the temporary file goes through the helper.
 
-- REQ-007: The rule is documented where contributors look first: AGENTS.md and `.specmgr/conventions.md` say that text is written only through `write_text_lf` and binary data through `write_bytes`, that stderr output uses `typer.echo(err=True)` or `print(file=sys.stderr)`, and that `plantuml/` stays import-free and therefore writes binary only.
+- REQ-007: The rule is documented where contributors look first: AGENTS.md and `.specmgr/conventions.md` say that text is written only through `write_text_lf` and binary data through `write_bytes`, that stderr output uses `typer.echo(err=True)`, `print(file=sys.stderr)` or `sys.stderr.write(...)`, and that `plantuml/` stays import-free and therefore writes binary only. (Amended 2026-12-26, Phase 170: `sys.stderr.write(...)` is named too, since `commands/mcp.py` uses it.)
 
 - REQ-008: Wherever the PlantUML renderers emit content on a single PlantUML line, a CR cannot break the line: the `_single_line` helpers in `general/models/reference_graph.py` and `uc/models/v2/renderer.py` first turn `\r\n` and a lone `\r` into `\n` and then emit every `\n` as the two-character `\n` escape. Every single-line emission of the UC renderer whose input can carry CR or LF goes through `_single_line`, as UC rulebook §2.4 already requires for declaration labels, usecase titles and edge labels. The two frozen rulebooks (`specmgr://uc/plantuml` §2.4, `specmgr://reference-graph` §5.1) record the CR rule as a dated amendment note.
 
@@ -240,15 +240,29 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 - [x] Task 160.150: Run `specmgr docs` and the full quality gate.
 
+#### Phase 170: Remaining Review Findings
+
+- [x] Task 170.100: Derive the schema file count of the end-to-end test from the registered generators (S3).
+
+- [x] Task 170.110: Name `sys.stderr.write(...)` in the stderr rule of AGENTS.md, `.specmgr/conventions.md` and REQ-007 (D5).
+
+- [x] Task 170.120: Name the CR rule in the label rules of the reference-graph module docstring and in the `render_uc_diagram` docstring (I2).
+
+- [x] Task 170.130: Run `specmgr docs` and the full quality gate.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-26**: Guard contract and documentation of shipped behaviour done (Phase 160), ready to merge. The text-write guard is a lint for the common text-write forms, not a proof of REQ-003: REQ-004 is restated once with that contract, a form outside its rules is no defect and no review finding, and the guard's code is unchanged. The claims about shipped behaviour are corrected (the `create_<d>` and writer docstrings, AGENTS.md, the `CHANGELOG.md` upgrade notes). Phases 100, 110, 115, 120, 130, 140, 150, 155 and 160 done. Before Phase 160: the binary-only `open` exemption and every dotted name of rules (b), (d) and (f) now need an import of that module, so a local variable named like the module (`tarfile = Path("x")`, `gzip = Path("x")`) is read as `Path.open`, and the import-then-rebinding case (module-wide import map), the mode-like file name edge and the conservative `gzip.open("x.gz", "w")` flag are listed as known limits (REQ-004 Phase 155 amendment). In Phase 150 the guard resolves `gzip.open`, `bz2.open` and `lzma.open` like `open` (mode second), reads the second argument of an imported module's `.open("file", mode)`, passes the binary-only standard-library `open` functions, and names rebinding and indirection as known limits; REQ-004 is amended (Phase 150) and its superseded Phase 130 wording is marked; `write_feat_file` takes its pre-check encoding from `_textio.ENCODING`. In Phase 140 the AST guard also flags `io.TextIOWrapper` and resolves `builtins.open` like `open`, a literal that is not a mode no longer counts as one, and `_textio.py` is scanned without an exemption; REQ-004 is amended to match. Earlier phases: the UC LF-escape output change is recorded in REQ-005 and `CHANGELOG.md`, every UC single-line context goes through `_single_line`, `create_feat` leaves no folder behind when the text cannot be encoded, every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green. ACC-001 to ACC-008 are met.
+**As of 2026-12-26**: Remaining review findings done (Phase 170), ready to merge: the end-to-end test derives its schema file count, the stderr rule names `sys.stderr.write(...)`, and two PlantUML docstrings name the CR rule. Phase 160 before it: guard contract and documentation of shipped behaviour. The text-write guard is a lint for the common text-write forms, not a proof of REQ-003: REQ-004 is restated once with that contract, a form outside its rules is no defect and no review finding, and the guard's code is unchanged. The claims about shipped behaviour are corrected (the `create_<d>` and writer docstrings, AGENTS.md, the `CHANGELOG.md` upgrade notes). Phases 100, 110, 115, 120, 130, 140, 150, 155, 160 and 170 done. Before Phase 160: the binary-only `open` exemption and every dotted name of rules (b), (d) and (f) now need an import of that module, so a local variable named like the module (`tarfile = Path("x")`, `gzip = Path("x")`) is read as `Path.open`, and the import-then-rebinding case (module-wide import map), the mode-like file name edge and the conservative `gzip.open("x.gz", "w")` flag are listed as known limits (REQ-004 Phase 155 amendment). In Phase 150 the guard resolves `gzip.open`, `bz2.open` and `lzma.open` like `open` (mode second), reads the second argument of an imported module's `.open("file", mode)`, passes the binary-only standard-library `open` functions, and names rebinding and indirection as known limits; REQ-004 is amended (Phase 150) and its superseded Phase 130 wording is marked; `write_feat_file` takes its pre-check encoding from `_textio.ENCODING`. In Phase 140 the AST guard also flags `io.TextIOWrapper` and resolves `builtins.open` like `open`, a literal that is not a mode no longer counts as one, and `_textio.py` is scanned without an exemption; REQ-004 is amended to match. Earlier phases: the UC LF-escape output change is recorded in REQ-005 and `CHANGELOG.md`, every UC single-line context goes through `_single_line`, `create_feat` leaves no folder behind when the text cannot be encoded, every text write in `src/` goes through `write_text_lf` (AST guard without exceptions), both `_single_line` helpers escape CR, the end-to-end byte tests (`tests/test_line_endings_e2e.py`) and the documentation (AGENTS.md, `.specmgr/conventions.md`, `CHANGELOG.md`) are in place, and the full gate is green. ACC-001 to ACC-008 are met.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T13:11:46.846Z - Phase 170 done: remaining review findings
+
+Three findings of the fifth review that Phase 160 did not take are fixed, since each is a real defect of a test or of the documentation and is cheap to correct. S3: `tests/test_line_endings_e2e.py` compares the number of schema files with `len(commands.schema._GENERATORS)` instead of the literal 15, so a new domain no longer breaks a line-ending test. D5: the stderr rule in AGENTS.md and `.specmgr/conventions.md` names `sys.stderr.write(...)` next to `typer.echo(err=True)` and `print(file=sys.stderr)`, and REQ-007 is amended to match. The rule is widened and `commands/mcp.py` is not changed: its tests mock `sys.stderr.write`, and the form is console output like the other two. I2: the label rules in the module docstring of `general/models/reference_graph.py` say that a `\r\n` pair and a lone `\r` count as a newline, and the `render_uc_diagram` docstring in `uc/models/v2/renderer.py` says that the title is single-line escaped. Findings that stay closed: G1, G2 and S2 (forms outside the guard's contract) and S1 (the guard's code is not changed). I1 (a CLI test of `specmgr diagram uc --check` for a soft-wrapped use case) is not added: the renderer tests cover the output change, and the `--check` tests cover the comparison. I4 (an atomic replace in the helper) is out of scope and is recorded as follow-up issue #342. No behaviour changed: in `src/` only the two docstrings differ. Gate green: ruff format/check, vulture, license headers, `specmgr docs` (the two `docs/api/` pages), `mcp-docs` without diff, full pytest, `specmgr lint` of this README.
 
 #### 2026-12-26T11:27:31.995Z - Phase 160 done: guard contract and documentation of shipped behaviour
 
@@ -377,6 +391,8 @@ The writers always write LF, rather than keep the line ending a file already has
 - [Issue #339](https://github.com/dfch/biz.dfch.SpecMgr/issues/339): follow-up, reference-graph label truncation can cut an escape sequence in half (review item I4).
 
 - [Issue #340](https://github.com/dfch/biz.dfch.SpecMgr/issues/340): follow-up, reject a lone surrogate with a structured validation result.
+
+- [Issue #342](https://github.com/dfch/biz.dfch.SpecMgr/issues/342): follow-up, `write_text_lf` is not atomic, so a failed write can leave a truncated document (review item I4).
 
 - `525ec71b`: docs(feat-331): plan LF line endings for every writer (issue #331).
 

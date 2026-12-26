@@ -33,6 +33,7 @@ from unittest import mock
 from typer.testing import CliRunner
 
 from biz.dfch.specmgr.cli import app
+from biz.dfch.specmgr.commands.schema import _GENERATORS
 from biz.dfch.specmgr.feat.tools._paths import FEAT_DIR_ENV_VAR
 from biz.dfch.specmgr.general.models import UpdateResult
 from biz.dfch.specmgr.general.tools._doc_paths import DOCS_DIR_ENV_VAR
@@ -333,7 +334,7 @@ class TestCliGeneratorLineEndings(unittest.TestCase):
 
             self.assertEqual(result.exit_code, 1, result.output)  # every file is new, so "changed"
             paths = sorted(output_dir.glob("*_schema.json"))
-            self.assertEqual(len(paths), 15, paths)
+            self.assertEqual(len(paths), len(_GENERATORS), paths)  # one schema file per registered doc type
             for path in paths:
                 with self.subTest(file=path.name):
                     data = path.read_bytes()

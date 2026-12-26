@@ -393,7 +393,8 @@ def _declaration_line(participant: _Participant) -> str:
 def render_uc_diagram(use_case: UseCase) -> str:
     """Render one parsed v2 use case to its PlantUML usecase diagram (rulebook §2.5).
 
-    Layout (frozen): ``@startuml {title}`` (sanitised, not quoted), a blank
+    Layout (frozen): ``@startuml {title}`` (single-line escaped per §2.4, a CR
+    included, not quoted), a blank
     line, the actor declarations (distinct cleaned labels, primary first,
     secondaries in document order — ``actor {label}`` when bare, else
     ``actor "{label}" as actor{N}`` with N the 1-based position), the usecase

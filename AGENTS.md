@@ -1544,7 +1544,8 @@ create or the output directory of a CLI command. It is stdlib-only for the
 same `[cli]`-only reason as
 `_envregistry` (the CLI commands call it); `plantuml/` stays import-free and
 writes binary only. Binary data is written with `write_bytes`; stderr output
-uses `typer.echo(err=True)` or `print(file=sys.stderr)`. The AST guard
+uses `typer.echo(err=True)`, `print(file=sys.stderr)` or
+`sys.stderr.write(...)`. The AST guard
 `tests/test_text_write_guard.py` is a lint for the text-write forms a
 contributor would plausibly type, not a proof that every text write goes
 through the helper: a scan of names cannot decide which bytes reach the
