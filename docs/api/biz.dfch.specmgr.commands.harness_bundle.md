@@ -38,7 +38,7 @@ former ``zZz-skill/``) warns on stderr and is never bundled. This module is
 
 Run this after adding/removing/editing any bundled ``.opencode/`` markdown
 file and commit the result -- the ``specmgr-harness-bundle`` pre-commit hook
-and the CI parity check (Python 3.13, alongside the ``specmgr
+and the CI parity check (Python 3.14, alongside the ``specmgr
 docs``/``mcp-docs`` steps) fail on drift.
 
 ## Functions

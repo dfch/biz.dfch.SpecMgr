@@ -15,7 +15,7 @@ command (``[cli]``-only, deterministic: ``json.dumps(indent=2,
 ensure_ascii=False)`` + trailing newline, no timestamps, so two runs over
 an unchanged tree are byte-identical) and kept from drifting by the
 ``specmgr-harness-bundle`` pre-commit hook (regenerate + fail on diff) and
-the Python 3.13-pinned CI parity check.
+the Python 3.14-pinned CI parity check.
 
 This resource is the agent's sole discoverable entry point for installing
 the harness files into a fresh harness setup (OpenCode, Claude Code, ...):

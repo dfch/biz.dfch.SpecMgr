@@ -349,7 +349,7 @@ class TestStableSignatureStr(unittest.TestCase):
         ``docs()``'s own ``--output: Optional[Path]`` parameter is exactly the
         case that broke: 3.11/3.12 report ``Path.__module__ == "pathlib"``,
         3.13 reports ``"pathlib._local"``, so an un-normalized signature would
-        render differently across the CI matrix (3.11/3.12/3.13) for a tree
+        render differently across the CI matrix (3.11 to 3.14) for a tree
         that hasn't actually changed.
         """
         rendered = _stable_signature_str(docs)

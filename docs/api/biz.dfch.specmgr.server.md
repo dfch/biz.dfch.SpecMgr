@@ -182,7 +182,7 @@ specmgr://harness-bundle -- The packaged specmgr harness bundle as JSON
                            ``general/data/general_harness_bundle.json`` (the flat
                            ``specmgr harness-bundle`` CLI command's own output,
                            drift-guarded by the ``specmgr-harness-bundle`` pre-commit hook
-                           and the Python 3.13-pinned CI parity step); the fail-fast
+                           and the Python 3.14-pinned CI parity step); the fail-fast
                            ``json.loads`` on every call is the structural drift guard (no
                            dedicated model -- the bundle has no schema of its own). The
                            resource is the agent's sole discoverable entry point for

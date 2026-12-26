@@ -31,7 +31,7 @@ Pins the REQ-007 generator contract:
 * **Hook/CI pins** -- the ``specmgr-harness-bundle`` pre-commit hook
   (entry, ``files`` regex, the regenerate + fail-on-diff pair, placement
   after ``specmgr-mcp-docs`` and before ``specmgr-lint``) and the Python
-  3.13-pinned CI parity step (the same regenerate + ``git diff
+  3.14-pinned CI parity step (the same regenerate + ``git diff
   --exit-code`` pair over the bundle path, the ``::error::`` hint), the
   ``tests/commands/test_lint.py`` shape-pin precedent.
 """
@@ -389,14 +389,14 @@ class TestHookAndCiPins(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIsNone(re.fullmatch(_HOOK_FILES_PATTERN, path), path)
 
-    def test_ci_step_is_the_313_pinned_regenerate_plus_diff_pair(self):
+    def test_ci_step_is_the_314_pinned_regenerate_plus_diff_pair(self):
         text = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         step_name = "Make sure `src/biz/dfch/specmgr/general/data/general_harness_bundle.json` is correct"
         self.assertIn(step_name, text)
         block = text.split(step_name, 1)[1].split("- name:", 1)[0]
 
-        self.assertIn("if: matrix.python-version == '3.13'", block)
-        self.assertIn("uv run --frozen --all-extras --python 3.13.13 specmgr harness-bundle", block)
+        self.assertIn("if: matrix.python-version == '3.14'", block)
+        self.assertIn("uv run --frozen --all-extras --python 3.14.11 specmgr harness-bundle", block)
         self.assertIn(f"git diff --exit-code -- {_BUNDLE_RELPATH}", block)
         self.assertIn(
             f"::error::{_BUNDLE_RELPATH} is out of date -- run 'uv run --frozen --all-extras "

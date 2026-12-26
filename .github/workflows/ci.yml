@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
     - name: Checkout
       # uses: actions/checkout@v5
@@ -74,8 +74,8 @@ jobs:
       # The full check over the clean checkout, before any step writes a file;
       # the authoritative half of the pre-commit hooks reuse-lint-file and
       # reuse-lint (REUSE.toml, DEC c7fd27ef-9d7c-4416-a3b8-08718c507a3c).
-      # The result does not depend on the Python version, so 3.13 is enough.
-      if: matrix.python-version == '3.13'
+      # The result does not depend on the Python version, so 3.14 is enough.
+      if: matrix.python-version == '3.14'
       run: |
         uv run --frozen reuse lint || {
           echo "::error::A file has no license or copyright information -- add it to REUSE.toml (never 'reuse annotate' on docs/ or .specmgr/; see AGENTS.md)."
@@ -84,8 +84,8 @@ jobs:
 
     - name: Check that NOTICE lists the direct runtime dependencies (feat-318)
       # uv.lock and the declared licenses do not depend on the Python
-      # version, so 3.13 is enough.
-      if: matrix.python-version == '3.13'
+      # version, so 3.14 is enough.
+      if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras python scripts/check_notice.py || {
           echo "::error::NOTICE does not match the direct runtime dependencies in uv.lock -- fix NOTICE as the messages above say (see AGENTS.md)."
@@ -97,7 +97,7 @@ jobs:
       # to a temporary file and discarded, so it cannot break unnoticed
       # between releases. Keep the two commands identical. It also runs on
       # Python 3.11, the interpreter of the release job.
-      if: matrix.python-version == '3.11' || matrix.python-version == '3.13'
+      if: matrix.python-version == '3.11' || matrix.python-version == '3.14'
       run: |
         out="$RUNNER_TEMP/biz-dfch-specmgr.spdx"
         uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "$out"
@@ -112,22 +112,23 @@ jobs:
 
     - name: Make sure `docs/` is correct
       # Python's inspect module (used by annotated-doc for API docs generation) formats
-      # exception method signatures differently across Python versions (e.g., 3.12 vs 3.13).
+      # exception method signatures differently across Python versions (e.g., 3.12 vs 3.13,
+      # and even between patch releases).
       # This causes docs/ to differ when regenerated on different Python versions. To avoid
       # CI failures due to Python version differences rather than actual code changes, we
-      # pin this check to Python 3.13.13 explicitly (`.python-version` itself only says `3.13`).
-      if: matrix.python-version == '3.13'
+      # pin this check to Python 3.14.11 explicitly (`.python-version` itself only says `3.14`).
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr docs
+        uv run --frozen --all-extras --python 3.14.11 specmgr docs
         git diff --exit-code -- docs/ || {
           echo "::error::docs/ is out of date -- run 'uv run --frozen --all-extras specmgr docs' and commit the result (see AGENTS.md)."
           exit 1
         }
 
     - name: Make sure `docs/MCP.md` is correct
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr mcp-docs
+        uv run --frozen --all-extras --python 3.14.11 specmgr mcp-docs
         git diff --exit-code -- docs/MCP.md || {
           echo "::error::docs/MCP.md is out of date -- run 'uv run --frozen --all-extras specmgr mcp-docs' and commit the result (see AGENTS.md)."
           exit 1
@@ -140,11 +141,11 @@ jobs:
       # two runs byte-identical) and rewrites the single package-data file; a diff is
       # drift. The specmgr-harness-bundle pre-commit hook runs the same
       # regenerate + git diff --exit-code pair locally (scoped to the bundled files);
-      # this step is its CI backstop, pinned to Python 3.13 like the docs drift steps
+      # this step is its CI backstop, pinned to Python 3.14 like the docs drift steps
       # above.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr harness-bundle
+        uv run --frozen --all-extras --python 3.14.11 specmgr harness-bundle
         git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_bundle.json || {
           echo "::error::src/biz/dfch/specmgr/general/data/general_harness_bundle.json is out of date -- run 'uv run --frozen --all-extras specmgr harness-bundle' and commit the result (see AGENTS.md)."
           exit 1
@@ -159,9 +160,9 @@ jobs:
       # One step covers every `docs/<type>_schema.json` -- including `tsk` and
       # `rsk`, which never got their own dedicated step (their docs copies are
       # checked incidentally via this run).
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema || {
           echo "::error::docs/*_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -170,9 +171,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_req_schema` MCP tool
       # via importlib.resources (Task 3.8) so it works from a real, non-editable install.
       # Same generator as the step above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data || {
           echo "::error::src/biz/dfch/specmgr/req/data/req_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -181,9 +182,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_uc_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the step above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data || {
           echo "::error::src/biz/dfch/specmgr/uc/data/uc_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -192,9 +193,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_tsk_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data || {
           echo "::error::src/biz/dfch/specmgr/tsk/data/tsk_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -203,9 +204,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_rsk_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data || {
           echo "::error::src/biz/dfch/specmgr/rsk/data/rsk_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -214,9 +215,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_qa_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data || {
           echo "::error::src/biz/dfch/specmgr/qa/data/qa_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -225,9 +226,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_prb_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data || {
           echo "::error::src/biz/dfch/specmgr/prb/data/prb_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -236,9 +237,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_gol_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data || {
           echo "::error::src/biz/dfch/specmgr/gol/data/gol_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -247,9 +248,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_dec_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data || {
           echo "::error::src/biz/dfch/specmgr/dec/data/dec_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -258,9 +259,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_sop_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data || {
           echo "::error::src/biz/dfch/specmgr/sop/data/sop_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -269,9 +270,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_feat_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data || {
           echo "::error::src/biz/dfch/specmgr/feat/data/feat_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -280,9 +281,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_vcr_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data || {
           echo "::error::src/biz/dfch/specmgr/vcr/data/vcr_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -291,9 +292,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_sysrs_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data || {
           echo "::error::src/biz/dfch/specmgr/sysrs/data/sysrs_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -302,9 +303,9 @@ jobs:
       # Packaged copy of the same schema, read by the `get_txt_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data || {
           echo "::error::src/biz/dfch/specmgr/txt/data/txt_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data' and commit the result (see AGENTS.md)."
           exit 1
         }
@@ -313,17 +314,17 @@ jobs:
       # Packaged copy of the same schema, read by the `get_svg_schema` MCP tool
       # via importlib.resources so it works from a real, non-editable install.
       # Same generator as the `docs/*_schema.json` steps above, just a second --output-dir.
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data || {
+        uv run --frozen --all-extras --python 3.14.11 specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data || {
           echo "::error::src/biz/dfch/specmgr/svg/data/svg_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
     - name: Make sure `docs/coverage.svg` is correct
-      if: matrix.python-version == '3.13'
+      if: matrix.python-version == '3.14'
       run: |
-        uv run --frozen --all-extras --python 3.13.13 specmgr coverage-badge
+        uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge
         git diff --exit-code -- docs/coverage.svg || {
           echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras specmgr coverage-badge' and commit the result (see AGENTS.md)."
           exit 1
@@ -342,8 +343,8 @@ jobs:
       #
       # pull_request events only: a push to main/dev carries no base ref to
       # diff against, and the commit path is already covered locally by the
-      # hook. Pinned to Python 3.13 like the docs drift steps above (same
-      # `--python 3.13.13` interpreter pin as their invocations).
+      # hook. Pinned to Python 3.14 like the docs drift steps above (same
+      # `--python 3.14.11` interpreter pin as their invocations).
       #
       # `--all-extras` is mandatory: the command's registry import chain
       # forces the mcp extra. The base ref and the PR number arrive through
@@ -370,7 +371,7 @@ jobs:
       # NUL-delimited end to end (git diff -z, grep -z, xargs -0); when none
       # of them is an in-tree artifact the filtered list is empty and xargs
       # -r runs nothing -- the step skips cleanly.
-      if: matrix.python-version == '3.13' && github.event_name == 'pull_request'
+      if: matrix.python-version == '3.14' && github.event_name == 'pull_request'
       env:
         BASE_REF: ${{ github.base_ref }}
         PR_NUMBER: ${{ github.event.number }}
@@ -396,7 +397,7 @@ jobs:
         # so the unhandled no-match would fail the pipeline on its own.
         git diff --name-only -z --diff-filter=ACMR "$merge_base" FETCH_HEAD \
           | { grep -zE "$artifact_pattern" || [ "$?" -le 1 ]; } \
-          | xargs -0 -r uv run --frozen --all-extras --python 3.13.13 specmgr lint --skip-unrecognized
+          | xargs -0 -r uv run --frozen --all-extras --python 3.14.11 specmgr lint --skip-unrecognized
 
   plantuml-parser:
     env:
@@ -406,7 +407,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     # feat-214-rel-invalid-diag (REQ-009/ACC-005): the CI real-parser gate. Pinned
-    # to a single Python (3.13.13, mirroring the `build` job's docs-drift pin),
+    # to a single Python (3.14.11, mirroring the `build` job's docs-drift pin),
     # this job downloads the pinned PlantUML 1.2026.8 release jar (pinned URL +
     # SHA-256, hash-verified in its own step BEFORE any use — a mismatch fails the
     # job), exports SPECMGR_PLANTUML_JAR, and runs the FULL suite with
@@ -430,14 +431,14 @@ jobs:
       uses: astral-sh/setup-uv@b5f58b2abc5763ade55e4e9d0fe52cd1ff7979ca
       with:
         enable-cache: true
-        python-version: "3.13.13"
+        python-version: "3.14.11"
 
     - name: Install dependencies
       # --all-extras, mirroring `build`: typer/mcp (the CLI + MCP tools under
       # test) and fastembed (the similarity extra) must be present. Sync FIRST
       # (the `build` job's order): a `uv run` before the sync would implicitly
       # build the base (no-extras) environment, which the sync then re-syncs.
-      run: uv sync --frozen --python 3.13.13 --all-extras
+      run: uv sync --frozen --python 3.14.11 --all-extras
 
     - name: Verify tools
       # `java` is preinstalled on the GitHub-hosted ubuntu runners (the plantuml
@@ -510,11 +511,11 @@ jobs:
       uses: astral-sh/setup-uv@b5f58b2abc5763ade55e4e9d0fe52cd1ff7979ca
       with:
         enable-cache: true
-        python-version: "3.13.13"
+        python-version: "3.14.11"
 
     - name: Install dependencies
       # --all-extras: the command's registry import chain needs the mcp extra.
-      run: uv sync --frozen --python 3.13.13 --all-extras
+      run: uv sync --frozen --python 3.14.11 --all-extras
 
     - name: Lint every in-tree spec artifact (full sweep)
-      run: uv run --frozen --all-extras --python 3.13.13 specmgr lint --all
+      run: uv run --frozen --all-extras --python 3.14.11 specmgr lint --all

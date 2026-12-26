@@ -587,6 +587,11 @@ documented local-dev flow is the gitignored repo-root `.env` (loaded by
 `SPECMGR_PLANTUML_JAR=/home/user/plantuml.jar` on the authoring machine),
 which runs the identical gates locally with zero repo changes.
 
+**§4.3 amended 2026-12-26 (feat-338-python-3-14 Phase 120, REQ-006):** the
+`plantuml-parser` job now pins Python 3.14.11, mirroring the `build`
+job's docs-drift pin, which moved to 3.14.11 in the same change;
+everything else in the 2026-10-15 amendment is unchanged.
+
 ## 5. Sanitisation and truncation (frozen)
 
 ### 5.1 Sanitisation (UC rulebook §2.4, reused as-is)

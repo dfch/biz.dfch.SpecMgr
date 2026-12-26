@@ -311,7 +311,7 @@ _OBJECT_ADDRESS_RE = re.compile(r" at 0x[0-9a-fA-F]+")
 # (``Path.__module__ == "pathlib._local"``), while 3.11/3.12 report plain
 # ``pathlib`` -- so an un-normalized signature for any ``Path``-typed
 # parameter renders differently per interpreter, and the CI matrix
-# (3.11/3.12/3.13) would flag its own byte-identical output as drift.
+# (3.11 to 3.14) would flag its own byte-identical output as drift.
 _PRIVATE_SUBMODULE_RE = re.compile(r"\b([A-Za-z_]\w*)\._[A-Za-z]\w*\.([A-Za-z_]\w*)\b")
 
 # Normalizes absolute PosixPath/WindowsPath representations in signatures by replacing

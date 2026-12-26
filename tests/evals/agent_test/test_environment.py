@@ -18,7 +18,13 @@ from pathlib import Path
 from unittest import mock
 
 from agent_test import environment
-from agent_test.config import DEFAULT_CLAUDE_IMAGE, DEFAULT_PLANTUML_IMAGE, EGRESS_PROXY_SCRIPT, RunConfig
+from agent_test.config import (
+    CONTAINER_UV_PYTHON,
+    DEFAULT_CLAUDE_IMAGE,
+    DEFAULT_PLANTUML_IMAGE,
+    EGRESS_PROXY_SCRIPT,
+    RunConfig,
+)
 from agent_test.host import CommandResult
 
 from .conftest import FakeHost, write_token_file
@@ -200,7 +206,7 @@ class TestDockerfile(unittest.TestCase):
 
         self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", instructions)
         self.assertNotIn("ANTHROPIC_API_KEY", instructions)
-        self.assertIn("FROM python:3.13", instructions)
+        self.assertIn("FROM python:3.14", instructions)
         self.assertIn("install -m 0755", instructions)
         self.assertIn("/usr/local/bin/claude", instructions)
         self.assertIn("/opt/fastembed-cache", instructions)
@@ -209,11 +215,19 @@ class TestDockerfile(unittest.TestCase):
     def test_python_is_pinned_to_the_patch_version_of_the_ci_docs_check(self) -> None:
         text = environment.DOCKERFILE.read_text(encoding="utf-8")
         workflow = (environment.DOCKERFILE.parents[3] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        pinned = re.search(r"--python (3\.13\.\d+) specmgr docs", workflow)
+        pinned = re.search(r"--python (3\.14\.\d+) specmgr docs", workflow)
 
         self.assertIsNotNone(pinned)
         assert pinned is not None
         self.assertIn(f"\nFROM python:{pinned.group(1)}-slim\n", text)
+
+    def test_container_uv_python_is_the_minor_version_of_the_image(self) -> None:
+        text = environment.DOCKERFILE.read_text(encoding="utf-8")
+        image = re.search(r"^FROM python:(\d+)\.(\d+)\.\d+-slim$", text, re.MULTILINE)
+
+        self.assertIsNotNone(image)
+        assert image is not None
+        self.assertEqual(CONTAINER_UV_PYTHON, f"{image.group(1)}.{image.group(2)}")
 
 
 class TestTokenEnvFile(_EnvironmentCase):

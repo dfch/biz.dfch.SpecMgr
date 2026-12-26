@@ -34,15 +34,18 @@ class TestVersionTuple(unittest.TestCase):
         int(first, 16)  # must be lowercase hex
 
     def test_version_tuple_hash_matches_the_pinned_golden(self) -> None:
-        # The golden of the Phase 110 egress-control change (it added the
-        # `network_mode` pin; the Phase 100 golden was
+        # The golden of feat-338-python-3-14 Phase 120 (`PYTHON_VERSION_PIN` moved
+        # to 3.14.11; the golden before it, of the Phase 110
+        # egress-control change that added the `network_mode` pin, was
+        # f22635f6ba9bee3354bb487b5f26753260293fbd8a3394a778f398b507103662;
+        # the Phase 100 golden was
         # 0de1ba9850e9d7e426a2f12a852cf17d25b2f2f5d0d12f528ce3b4cb2395a7b4).
         # A change here invalidates every cached baseline by design --
         # update this literal (computed, never guessed) when the tuple
         # legitimately changes.
         sut = pins.version_tuple_hash
 
-        self.assertEqual(sut(), "f22635f6ba9bee3354bb487b5f26753260293fbd8a3394a778f398b507103662")
+        self.assertEqual(sut(), "500df08a8bf6904f98f2486adb364eccfe079c65770cf6b7b502e1b6ab604558")
 
     def test_version_tuple_carries_the_pins(self) -> None:
         sut = pins.version_tuple
