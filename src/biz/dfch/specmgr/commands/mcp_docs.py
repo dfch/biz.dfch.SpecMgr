@@ -28,6 +28,8 @@ from typing import Annotated, Any
 
 import typer
 
+from .._textio import write_text_lf
+
 # __file__ = src/biz/dfch/specmgr/commands/mcp_docs.py
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent.parent.parent  # repo root
 _DEFAULT_OUTPUT = _REPO_ROOT / "docs" / "MCP.md"
@@ -282,5 +284,5 @@ def mcp_docs(
     output_path = output if output is not None else _DEFAULT_OUTPUT
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(generate_mcp_docs(), encoding="utf-8")
+    write_text_lf(output_path, generate_mcp_docs())
     typer.echo(f"✓ Wrote {output_path}")

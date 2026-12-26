@@ -17,6 +17,8 @@ from typing import Annotated
 
 import typer
 
+from .._textio import write_text_lf
+
 
 def _get_coverage_percentage() -> float:
     """Read .coverage data and return the total percentage as a float (0-100).
@@ -150,5 +152,5 @@ def coverage_badge(
 
     output_path = output if output is not None else Path("docs/coverage.svg")
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(svg_content, encoding="utf-8")
+    write_text_lf(output_path, svg_content)
     typer.echo(f"✓ Wrote {output_path} ({coverage_percent:.0f}% coverage)")

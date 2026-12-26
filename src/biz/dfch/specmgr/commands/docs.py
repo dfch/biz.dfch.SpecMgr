@@ -38,6 +38,8 @@ from typing import Annotated, Any
 
 import typer
 
+from .._textio import write_text_lf
+
 # __file__ = src/biz/dfch/specmgr/commands/docs.py
 _SRC_ROOT = Path(__file__).resolve().parent.parent  # src/biz/dfch/specmgr
 _REPO_ROOT = _SRC_ROOT.parent.parent.parent.parent  # repo root
@@ -441,7 +443,7 @@ def _generate_api_docs(api_dir: Path, package: str) -> tuple[int, int, list[Path
             continue
         filename = f"{module_name}.md"
         page_path = api_dir / filename
-        page_path.write_text(markdown, encoding="utf-8")
+        write_text_lf(page_path, markdown)
         written_names.add(filename)
         written_paths.append(page_path)
 
@@ -484,7 +486,7 @@ def _generate_api_docs(api_dir: Path, package: str) -> tuple[int, int, list[Path
 
         index_markdown = "\n".join(index_lines)
         index_path = api_dir / _INDEX_FILENAME
-        index_path.write_text(index_markdown, encoding="utf-8")
+        write_text_lf(index_path, index_markdown)
         written_paths.append(index_path)
 
     pruned: int = 0
@@ -581,7 +583,7 @@ def docs(
         typer.echo("⚠ Pruning skipped due to import problems; stale pages were not removed.")
 
     generated_md_path = docs_dir / "GENERATED.md"
-    generated_md_path.write_text(generate_generated_md(), encoding="utf-8")
+    write_text_lf(generated_md_path, generate_generated_md())
     typer.echo(f"✓ Wrote {generated_md_path}")
 
     # One in-place ruff format over everything written in this run (embedded

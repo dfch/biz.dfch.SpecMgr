@@ -212,7 +212,9 @@ The longest cleaned participant label that is a word-boundary prefix of ``text``
 ### `_single_line(text: 'str') -> 'str'`
 
 Single-line escaping for one-PlantUML-line content (rulebook §2.4):
-sanitise, then emit literal newlines as the two-character ``\n``.
+sanitise, turn a ``\r\n`` pair and a lone ``\r`` into a newline (§2.4
+amendment note, feat-331), then emit every newline as the two-character
+``\n``, so the content stays on one line and holds no CR.
 
 
 ### `_system_label(use_case: 'UseCase') -> 'str'`
@@ -237,7 +239,8 @@ Case-insensitive, word-boundary prefix test (the sender rule).
 
 Render one parsed v2 use case to its PlantUML usecase diagram (rulebook §2.5).
 
-Layout (frozen): ``@startuml {title}`` (sanitised, not quoted), a blank
+Layout (frozen): ``@startuml {title}`` (single-line escaped per §2.4, a CR
+included, not quoted), a blank
 line, the actor declarations (distinct cleaned labels, primary first,
 secondaries in document order — ``actor {label}`` when bare, else
 ``actor "{label}" as actor{N}`` with N the 1-based position), the usecase

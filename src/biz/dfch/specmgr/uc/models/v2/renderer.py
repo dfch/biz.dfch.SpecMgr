@@ -149,9 +149,11 @@ def _sanitize(text: str) -> str:
 
 def _single_line(text: str) -> str:
     """Single-line escaping for one-PlantUML-line content (rulebook §2.4):
-    sanitise, then emit literal newlines as the two-character ``\\n``."""
+    sanitise, turn a ``\\r\\n`` pair and a lone ``\\r`` into a newline (§2.4
+    amendment note, feat-331), then emit every newline as the two-character
+    ``\\n``, so the content stays on one line and holds no CR."""
     assert isinstance(text, str), type(text)
-    result = _sanitize(text).replace("\n", "\\n")
+    result = _sanitize(text).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
     return result
 
 
@@ -381,7 +383,7 @@ def _declaration_line(participant: _Participant) -> str:
     if participant.alias == participant.label:
         result = f"{participant.keyword} {participant.label}"
     else:
-        result = f'{participant.keyword} "{_sanitize(participant.label)}" as {participant.alias}'
+        result = f'{participant.keyword} "{_single_line(participant.label)}" as {participant.alias}'
     return result
 
 
@@ -391,7 +393,8 @@ def _declaration_line(participant: _Participant) -> str:
 def render_uc_diagram(use_case: UseCase) -> str:
     """Render one parsed v2 use case to its PlantUML usecase diagram (rulebook §2.5).
 
-    Layout (frozen): ``@startuml {title}`` (sanitised, not quoted), a blank
+    Layout (frozen): ``@startuml {title}`` (single-line escaped per §2.4, a CR
+    included, not quoted), a blank
     line, the actor declarations (distinct cleaned labels, primary first,
     secondaries in document order — ``actor {label}`` when bare, else
     ``actor "{label}" as actor{N}`` with N the 1-based position), the usecase
@@ -408,7 +411,7 @@ def render_uc_diagram(use_case: UseCase) -> str:
     title = str(use_case.text).strip()
     names = _distinct_actor_labels(use_case)
 
-    lines: list[str] = [f"@startuml {_sanitize(title)}", ""]
+    lines: list[str] = [f"@startuml {_single_line(title)}", ""]
     aliases: dict[str, str] = {}
     for index, name in enumerate(names, start=1):
         alias = name if _BARE_ALIAS_PATTERN.match(name) else f"actor{index}"
@@ -416,7 +419,7 @@ def render_uc_diagram(use_case: UseCase) -> str:
         lines.append(_declaration_actor_line(name, alias))
 
     stereotype = _level_stereotype(use_case)
-    usecase_line = f'usecase "{_sanitize(title)}" as uc'
+    usecase_line = f'usecase "{_single_line(title)}" as uc'
     if stereotype is not None:
         usecase_line += f" {stereotype}"
     lines.append(usecase_line)
@@ -435,7 +438,7 @@ def _declaration_actor_line(name: str, alias: str) -> str:
     if alias == name:
         result = f"actor {name}"
     else:
-        result = f'actor "{_sanitize(name)}" as {alias}'
+        result = f'actor "{_single_line(name)}" as {alias}'
     return result
 
 
@@ -537,17 +540,17 @@ def _edge_line(kind: str, this_alias: str, target_alias: str, label: str) -> str
     if kind == "superordinate":
         edge = f"{target_alias} ..> {this_alias}"
         if label:
-            edge += f" : {_sanitize(label)}"
+            edge += f" : {_single_line(label)}"
         return edge
     if kind == "extend":
         edge = f"{target_alias} ..> {this_alias} : <<extend>>"
         if label:
-            edge += f" {_sanitize(label)}"
+            edge += f" {_single_line(label)}"
         return edge
     # include (Subordinate: or the frozen default)
     edge = f"{this_alias} ..> {target_alias} : <<include>>"
     if label:
-        edge += f" {_sanitize(label)}"
+        edge += f" {_single_line(label)}"
     return edge
 
 
@@ -610,7 +613,7 @@ def render_use_case_package(documents: list[PackageDocument]) -> str:
         assigned_aliases.add(alias)
         usecase_aliases[doc_id] = alias
         stereotype = _level_stereotype(use_case)
-        node_line = f'usecase "{_sanitize(title)}" as {alias}'
+        node_line = f'usecase "{_single_line(title)}" as {alias}'
         if stereotype is not None:
             node_line += f" {stereotype}"
         lines.append(node_line)
@@ -661,7 +664,9 @@ def render_use_case_package(documents: list[PackageDocument]) -> str:
                     lines.append(_edge_line(kind, this_alias, target_alias, labels[index]))
                 else:
                     # the §2.8 unresolvable note — one per reference, never a failure
-                    lines.append(f'note bottom of {this_alias}: Unresolved UC reference: "{_sanitize(labels[index])}"')
+                    lines.append(
+                        f'note bottom of {this_alias}: Unresolved UC reference: "{_single_line(labels[index])}"'
+                    )
 
     lines.append("")
     lines.append("@enduml")
@@ -729,7 +734,7 @@ def render_uc_sequence_skeleton(use_case: UseCase) -> str:
     # guarantees it)
     anchor = participants[0].alias
 
-    lines: list[str] = [f"@startuml {_sanitize(title)}", ""]
+    lines: list[str] = [f"@startuml {_single_line(title)}", ""]
     for participant in participants:
         lines.append(_declaration_line(participant))
     lines.append("")
@@ -824,7 +829,7 @@ def _extension_fragment(
     extension_ref = reference_match.group(1)
     condition = reference_match.group(2)
 
-    fragment: list[str] = [f"alt {_sanitize(condition)}"]
+    fragment: list[str] = [f"alt {_single_line(condition)}"]
     has_message = False
     for ordinal, item in enumerate(extension.items, start=1):
         extent = str(item).rstrip("\n")

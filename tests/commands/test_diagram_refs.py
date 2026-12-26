@@ -553,6 +553,27 @@ class TestDiagramRefsPlantumlCheck(_DiagramRefsTestBase):
         self.assertIn("valid=not-run", result.stdout)
         self.assertIn("source_state=none", result.stdout)
 
+    def test_cr_in_the_title_override_stays_on_the_startuml_line(self):
+        """ACC-008 (feat-331, REQ-008): a ``--title`` with ``\\r`` and ``\\r\\n`` is written as one
+        ``@startuml`` line with the two-character ``\\n`` escapes and no CR byte; ``--check`` right
+        after the write reports no diff, and ``plantuml-check`` (structure-only) passes."""
+        title = "T\r1\r\n2"
+        write = self._invoke("req", _C001, "--title", title, "--out", str(self.out_dir))
+        self.assertEqual(write.exit_code, 0, write.output)
+
+        path = self.out_dir / f"{_C001}.refs.puml"
+        data = path.read_bytes()
+        self.assertNotIn(b"\r", data)
+        self.assertEqual(data.split(b"\n", 1)[0], b"@startuml T\\n1\\n2")
+
+        check = self._invoke("req", _C001, "--title", title, "--out", str(self.out_dir), "--check")
+        self.assertEqual(check.exit_code, 0, check.output)
+        self.assertIn("(unchanged)", check.stdout)
+
+        result = runner.invoke(app, ["plantuml-check", str(path)])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("checked_by=structure", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

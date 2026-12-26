@@ -67,6 +67,7 @@ from typing import Annotated
 
 import typer
 
+from .._textio import write_text_lf
 from ..general.models import ParseFailureResult
 from ..general.tools._doc_paths import find_parse_failure
 from ..general.tools._path_safety import validate_id
@@ -306,7 +307,7 @@ def diagram_uc(
     for name in sorted(artifacts):
         path = out / name
         _assert_not_sequence_file(path)
-        path.write_text(artifacts[name], encoding="utf-8")
+        write_text_lf(path, artifacts[name])
         typer.echo(f"✓ Wrote {path}")
 
 
@@ -475,7 +476,7 @@ def diagram_refs(  # pylint: disable=redefined-builtin  # type/id intentionally 
         return
 
     out.mkdir(parents=True, exist_ok=True)
-    path.write_text(diagram_text, encoding="utf-8")
+    write_text_lf(path, diagram_text)
     typer.echo(f"✓ Wrote {path}")
 
 

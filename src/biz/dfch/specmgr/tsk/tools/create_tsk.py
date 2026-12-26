@@ -133,7 +133,8 @@ def create_tsk(  # pylint: disable=too-many-locals
     not auto-seed a first entry; see this module's own docstring.
 
     No body rendering is ever needed: the caller's own already-validated
-    ``content`` is persisted byte-for-byte, exactly as submitted; only the
+    ``content`` is persisted as submitted, with LF line endings only (every
+    ``\\r\\n`` and lone ``\\r`` is written as ``\\n``, feat-331); only the
     small, code-constructed frontmatter YAML block is (re)generated.
 
     **Language variants (feat-197-i18n Phase 125).** With a non-default

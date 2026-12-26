@@ -429,7 +429,8 @@ type or cross-cutting:
    `Options` collection) but is built on the generic
   `models/md` parser with the GOL/RSK/QA simple surface — no
   fine-grained mutation tools, no renderer: writes persist the
-  caller's raw validated body byte-for-byte. Since `feat-29-dec-source-roles`
+  caller's raw validated body byte-for-byte, except that line endings are
+  always written as LF (feat-331). Since `feat-29-dec-source-roles`
   (GitHub issue #29), a `dec` document also carries three new body
   sections between `## Decision Outcome` and `## Related Artifacts`: a
   mandatory `## Roles and Responsibilities` (RASCI — `### Accountable`
@@ -501,7 +502,8 @@ type or cross-cutting:
   package, not top-level `models/`. An SOP is built on the generic
   `models/md` parser with the GOL/RSK/QA/DEC simple surface — no
   fine-grained mutation tools, no renderer: writes persist the
-  caller's raw validated body byte-for-byte. `sop` relies on the
+  caller's raw validated body byte-for-byte, except that line endings are
+  always written as LF (feat-331). `sop` relies on the
   cross-cutting `specmgr://rasci` resource (REQ-011, see `general/`
   below) for the generic RASCI role definitions used by its
   `## Roles and Responsibilities` section, not a domain-local one. Its
@@ -1228,7 +1230,9 @@ type or cross-cutting:
     source document's reference neighbourhood as the deterministic
     PlantUML component diagram of the frozen `specmgr://reference-graph`
     rulebook — one node per artifact (label = the document title,
-    truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` label limit, default 40),
+    truncated to the `SPECMGR_DIAGRAM_MAX_TITLE` label limit, default 40;
+    a CR or LF in a label or title is emitted as the two-character `\n`
+    escape, as in the UC renderer, feat-331),
     a stereotype + colour per artifact type (the frozen 16-entry palette),
     nodes grouped into per-domain curly `component "TYPE" { … }` domain
     groups, one label-free edge per unique reference (`{src} --> {dst}`,
@@ -1522,6 +1526,76 @@ default check), the shared read-site scanner `tests/_env_scan.py` (feat-
 126's drift test runs on it too, on the registry-aware discovery pattern),
 and the `specmgr://config` golden at `tests/fixtures/config-golden/`
 (byte-identity across the migration).
+
+A second top-level **private module**, `biz.dfch.specmgr/_textio.py`
+(feat-331-line-endings, GitHub issue #331), holds `write_text_lf(path,
+text)`, the only way code in `src/` writes text: it turns every `\r\n` and
+lone `\r` into `\n`, encodes the whole text as UTF-8 before the file is
+opened and writes it with `Path.write_bytes`, so every written file has LF
+line endings on every platform and an encoding failure (a lone surrogate,
+which `validate` accepts) raises `UnicodeEncodeError` before the file is
+opened: an existing file keeps its bytes and a create writes no document.
+A writer must encode before it creates a directory whose leftover would
+change a later call, as `feat`'s `write_feat_file` does for the
+`<base>/<id>/` folder (a leftover empty folder would make a retry with the
+same id fail with `FileExistsError`); a directory whose leftover is harmless
+may be created first, such as the shard directory of a sharded domain's
+create or the output directory of a CLI command. It is stdlib-only for the
+same `[cli]`-only reason as
+`_envregistry` (the CLI commands call it); `plantuml/` stays import-free and
+writes binary only. Binary data is written with `write_bytes`; stderr output
+uses `typer.echo(err=True)`, `print(file=sys.stderr)` or
+`sys.stderr.write(...)`. The AST guard
+`tests/test_text_write_guard.py` is a lint for the text-write forms a
+contributor would plausibly type, not a proof that every text write goes
+through the helper: a scan of names cannot decide which bytes reach the
+disk, and `tests/test_textio.py` and `tests/test_line_endings_e2e.py` prove
+the behaviour. Its module docstring is the authoritative statement of the
+rules; this paragraph summarizes it. A form the rules do not name is outside
+the guard's contract and is no defect of the guard: do not extend the guard
+for a form that `src/` does not hold, and do not report such a form as a
+review finding. The guard scans `src/` (imports resolved) and fails
+on any `.write_text(...)` call, a text-mode `open`/`builtins.open`/`io.open`/
+`codecs.open`/`os.fdopen` or `gzip.open`/`bz2.open`/`lzma.open` (mode
+second), a text-mode `.open(...)` (mode first, the `Path.open` signature;
+for a receiver an import binds whose first argument is a literal file name,
+the second argument too; `os.open`, `tarfile.open`, `webbrowser.open`,
+`shelve.open`, `dbm.open` and `wave.open` pass, since they give no text
+handle of Python's `io` layer, but only when an import of that module binds
+the receiver or name,
+such as `import tarfile as t` or `from os import open`; a local variable of
+the same name, `tarfile = Path("x")`, is read as `Path.open`; likewise every
+dotted name of these rules, `gzip.open`, `io.TextIOWrapper` or
+`tempfile.NamedTemporaryFile` included, matches only when an import binds its
+root name, while the bare builtin `open` needs none), a text-mode `tempfile` file, `print(file=...)` other than
+stdout/stderr, and any `io.TextIOWrapper` call. A mode that is not a literal
+fails closed; a literal holding a character outside `rwxabt+U` is no mode:
+for the `open`-style and `tempfile` callables an invalid mode raises
+`ValueError` before anything is written, and in the first position of
+`.open(...)` such a literal (`zipfile`'s `.open("data.txt")`) is read as a
+file name or URL, so the call counts as a read. No module is exempt
+(`_textio.py` passes because it writes bytes). Outside the contract, not
+flagged (examples; the docstring lists more):
+`path.write_bytes(text.encode("utf-8"))`, which writes no CRLF but skips the
+helper, so a `\r` in the text reaches the disk; `os.open` without
+`os.O_BINARY`, which on Windows gives a descriptor in the text mode of the C
+runtime, so `os.write` to it translates every `\n` (the guard does not read
+the flags; `tempfile.mkstemp(text=True)` is the same case); a function of
+another package that takes a path and writes the text file itself, such as
+`frontmatter.dump(post, path)`; `logging.FileHandler` (log files are not
+specmgr documents) and rebinding or indirection (`o = open; o(p, "w")`,
+`wt = Path.write_text; wt(p, t)`, `getattr(p, "write_text")(t)`,
+`functools.partial(open, mode="w")(p)`, and a name bound by an import and
+rebound later, `import os` then `os = Path("x")`, which still resolves
+through the import; the import map is module-wide, so a rebinding inside a
+function or class body is not seen either), and a file literally named like a read mode
+(`fsspec.open("r", "w")`, read as a read). Flagged although harmless:
+`gzip.open("x.gz", "w")` (a plain `"w"` is binary for `gzip`/`bz2`/`lzma`;
+write `"wb"`). `tests/test_textio.py` pins the bytes
+and the stdlib-only import graph, `tests/test_line_endings_e2e.py` the bytes
+on disk after the tools and commands. The `svg` writer keeps its temporary
+file plus `os.replace`; only the temporary file is written through the
+helper. See `.specmgr/conventions.md` ("Writing Files").
 
 `server.py`'s own module docstring is the single most authoritative,
 currently-maintained list of every resource/tool/prompt this MCP server

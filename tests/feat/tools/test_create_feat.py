@@ -336,6 +336,30 @@ class TestCreateFeatWithExplicitId(TempFeatDirTestCase):
                 self.assertFalse(feat_base_dir().exists())
 
 
+class TestCreateFeatUnencodableBody(TempFeatDirTestCase):
+    """A body that cannot be encoded as UTF-8 leaves no folder behind (feat-331, Task 130.130)."""
+
+    def test_lone_surrogate_leaves_no_folder_and_a_retry_with_the_same_id_succeeds(self) -> None:
+        """create_feat with a lone surrogate raises UnicodeEncodeError before the folder is created,
+        so a corrected retry with the same id does not fail with FileExistsError."""
+        feat_id = "feat-331-surrogate"
+        folder = feat_base_dir() / feat_id
+        bad_body = _MINIMAL_BODY.replace("Short description.", "Short \ud800 description.")
+
+        with self.assertRaises(UnicodeEncodeError):
+            create_feat(bad_body, id=feat_id)
+
+        self.assertFalse(folder.exists())
+
+        result = create_feat(_MINIMAL_BODY, id=feat_id)
+
+        self.assertIsInstance(result, FeatFrontmatter)
+        self.assertEqual(result.id, feat_id)
+        on_disk = (folder / README_FILENAME).read_bytes()
+        self.assertNotIn(b"\r", on_disk)
+        self.assertEqual(parse_feat(on_disk.decode("utf-8")).frontmatter.id, feat_id)
+
+
 class TestCreateFeatConcurrency(TempFeatDirTestCase):
     """Tests for create_feat's concurrent-create id-collision handling (ACC-002)."""
 
