@@ -4,7 +4,7 @@ created: '2026-12-25T07:52:59.242+01:00'
 id: 7cd46dd3-3d30-4755-a60d-4f5945704d45
 status: draft
 type: txt
-updated: '2026-12-25T09:49:45.230+01:00'
+updated: '2026-12-26T22:56:56.496+01:00'
 version: 1.0.0
 ---
 
@@ -155,12 +155,18 @@ Result on `dev` at `c2ab8b81`:
 Preconditions:
 
 1. No other agent or session works on `dev` or on any affected branch;
-   every worktree is clean. Affected (base inside the rewritten range):
-   `feat-267-arch-rvw` and `feat-326-related-artifacts` (local, worktrees,
-   and on `origin`), `origin/feat-240-full-corpus-lint`. Unaffected:
-   `feat-250-c4-structurizr-skills`, `feat-270-cnl-business-rules`.
+   every worktree is clean. Affected (base inside the rewritten range,
+   re-checked 2026-12-26): `feat-267-arch-rvw` (local, worktree and on
+   `origin`), `origin/feat-240-full-corpus-lint` and
+   `origin/feat-326-related-artifacts` (merged as PR #329; its local
+   branch and worktree are removed, so delete the remote branch rather
+   than rebase it). Unaffected: `feat-250-c4-structurizr-skills`,
+   `feat-270-cnl-business-rules`, `origin/feat-0-structurizr-spike`,
+   `origin/feat-139-logging-telemetry`, `origin/feat-211-oc-err`.
 2. `dev == origin/dev`, `main == origin/main == 484d3938`, no `v0.41.0`
-   tag, PR #330 still open (or closed, then recreated by `pr-create`).
+   tag. PR #330 is closed and the release bump `6ae1d85e` is reverted on
+   `dev` (`d3a98c8c`); the release starts again from the beginning after
+   the rewrite (step 7).
 3. Record the old `dev` tip and the `refs/tags` values; keep a mirror
    backup (`git clone --mirror`) until the rewrite is verified.
 
@@ -189,10 +195,12 @@ Steps:
    run the SHA replacement script (feature records included), edit the
    policy text by hand, add the old -> new SHA map to this TXT, verify
    (no old SHA left outside this TXT, full test suite, `specmgr lint`).
-7. Resume the release: PR #330's head follows `dev`; poll
-   `gh pr checks 330` until green, then (maintainer go-ahead)
-   `scripts/release.sh pr-merge 0.41.0`, `tag-push`, `publish-wait`,
-   `release-notes`. `scripts/release.sh status 0.41.0` shows the position.
+7. Run the release from the beginning (maintainer go-ahead):
+   `scripts/release.sh all minor` (resolves to 0.41.0; `precheck`
+   includes the feat closeout gate, `changelog` moves `[Unreleased]` into
+   the dated section, `pr-create` opens a new `dev` -> `main` PR).
+   `scripts/release.sh status 0.41.0` shows the position. The superseded
+   bump `6ae1d85e` and its revert `d3a98c8c` stay in the history.
 8. Optional: ask GitHub Support to purge the unreachable old commits; the
    old SHAs stay reachable through the pull request refs of #268, #287
    and #308 otherwise, so the rewrite removes the trailers from every
@@ -241,6 +249,16 @@ each one is amended in the follow-up commit:
 Most-cited SHAs: `491b051d` (52 refs, 20 files), `286a8bae` (22),
 `29f731a7` (16), `c93ac0ce` (15), `a48d43c3` (13), `9365f156` (11),
 `b34f373b` (11).
+
+Re-scan at rewrite time (the list above is the state at `c2ab8b81`):
+`dev` has moved since, and every later commit gets a new SHA too. Known
+additions on 2026-12-26: the feat-307 and feat-326 READMEs (closeouts,
+phase commits, the revert `d3a98c8c`, the squash `44a7b593`), the
+feat-331 and feat-338 READMEs and the agent-test record of `36c0b3da`;
+CHANGELOG.md's policy sentence is now under `[Unreleased]` (the
+`[0.41.0]` section was reverted with the bump). The replacement script
+scans every tracked file, so it finds them; the list only guides the
+review of its diff.
 
 ### SHA replacement script
 
@@ -324,6 +342,24 @@ and done by hand.
    or skipped") and to the release protocol ("never merge a red PR");
    not an option.
 
+## State before the rewrite (2026-12-26 22:56 +01:00)
+
+- The release run of 2026-12-25 was stopped before `pr-merge`: PR #330
+  is closed, the bump `6ae1d85e` reverted on `dev` (`d3a98c8c`), so
+  feat-326 (PR #329, squash `44a7b593`, closed out in `6a3c96ac`) ships
+  in v0.41.0 together with feat-307, whose exact version check it
+  replaces. Since then `dev` also gained feat-331 (line endings, PR
+  #336), feat-338 (Python 3.14, PR #341) and an agent-test record;
+  `dev == origin/dev == d4304146`. None of these commits carries a
+  Claude trailer; the three offenders are unchanged (`9365f156`,
+  `c93ac0ce`, `286a8bae`).
+- `origin/main == 484d3938` (v0.40.0), no `v0.41.0` tag, nothing
+  published.
+- No other agent session works in this repository (checked 2026-12-26:
+  the open sessions work in other repositories); the four worktrees are
+  clean.
+- Next: the full rewrite plan above (steps 1-6), then step 7.
+
 ## State at stop (2026-12-25 09:48 +01:00)
 
 - Stages complete: `resolve` (0.41.0), `precheck` (all green; deleted 3
@@ -351,6 +387,10 @@ and done by hand.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-26 22:56:56.496+01:00 - Plan updated to the state before the rewrite
+
+The release bump was reverted and PR #330 closed so that feat-326 ships with feat-307; the rewrite now runs before a fresh release run (`scripts/release.sh all minor`). Updated the preconditions (affected refs re-checked, `origin/feat-326-related-artifacts` to be deleted), step 7, the document list (re-scan; new references since `c2ab8b81`) and added the state before the rewrite. Nothing rewritten or pushed by force.
 
 ### 2026-12-25 09:48:45.857+01:00 - Benchmark and test records are rewritten too; added the tested SHA replacement script
 
