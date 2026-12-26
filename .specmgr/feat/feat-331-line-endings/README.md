@@ -4,7 +4,7 @@ created: '2026-12-25T12:03:21.292+01:00'
 id: feat-331-line-endings
 status: review
 type: feat
-updated: '2026-12-25T23:12:03.026+01:00'
+updated: '2026-12-26T08:11:24.670+01:00'
 version: 1.0.0
 ---
 
@@ -218,7 +218,7 @@ Generated documentation: the new module gets its own `docs/api/biz.dfch.specmgr.
 
 #### 2026-12-25T22:11:41.859Z - Phase 140 done: guard hardening
 
-G2: `tests/test_text_write_guard.py` gets rule (f), which flags every call that resolves to `io.TextIOWrapper` or `_io.TextIOWrapper` (aliases included) whatever its arguments, and adds `builtins.open` to the rule (b) callables, so `builtins.open(p, "w")` and `from builtins import open as o` are flagged and `builtins.open(p, "rb")` or without a mode passes (before, rule (c) flagged every `builtins.open` by its non-literal first argument). `logging.FileHandler` is not flagged; the module docstring and AGENTS.md name it as a known limit, and a test pins that. I1: a string literal is a mode only when it is non-empty and every character is one of `rwxabt+U`; any other literal is no mode under rules (b), (c) and (d) (see Decisions Made), and a non-literal mode still fails closed. I2: the `_textio.py` path exemption is removed; a synthetic `_textio.py` source with `open(p, "w", newline="\n")` is flagged, and the real `_textio.py` gives no finding. S1: `test_textio_module_exists_and_is_exempt` is now `test_textio_module_is_scanned_and_writes_bytes`. S2: `tests/_import_graph.import_roots` takes `node: ast.AST` (the `Any` import is gone). REQ-004 has a dated Phase 140 amendment and no longer names the exemption; ACC-003 says `_textio.py` passes without one. AGENTS.md and `.specmgr/conventions.md` (which also named the exemption) are updated. Review findings not taken here: I3 is skipped, since the guard proves the routing structurally and the helper's byte tests prove the output; I4 and a structured result for the lone-surrogate `UnicodeEncodeError` are deferred to separate GitHub issues (numbers to follow). No production code changed (`git diff --stat -- src/` empty). Gate green: ruff format/check, vulture, license headers, `specmgr docs` (no change), full pytest (8272 passed, 18 skipped), `specmgr lint` of this README.
+G2: `tests/test_text_write_guard.py` gets rule (f), which flags every call that resolves to `io.TextIOWrapper` or `_io.TextIOWrapper` (aliases included) whatever its arguments, and adds `builtins.open` to the rule (b) callables, so `builtins.open(p, "w")` and `from builtins import open as o` are flagged and `builtins.open(p, "rb")` or without a mode passes (before, rule (c) flagged every `builtins.open` by its non-literal first argument). `logging.FileHandler` is not flagged; the module docstring and AGENTS.md name it as a known limit, and a test pins that. I1: a string literal is a mode only when it is non-empty and every character is one of `rwxabt+U`; any other literal is no mode under rules (b), (c) and (d) (see Decisions Made), and a non-literal mode still fails closed. I2: the `_textio.py` path exemption is removed; a synthetic `_textio.py` source with `open(p, "w", newline="\n")` is flagged, and the real `_textio.py` gives no finding. S1: `test_textio_module_exists_and_is_exempt` is now `test_textio_module_is_scanned_and_writes_bytes`. S2: `tests/_import_graph.import_roots` takes `node: ast.AST` (the `Any` import is gone). REQ-004 has a dated Phase 140 amendment and no longer names the exemption; ACC-003 says `_textio.py` passes without one. AGENTS.md and `.specmgr/conventions.md` (which also named the exemption) are updated. Review findings not taken here: I3 is skipped, since the guard proves the routing structurally and the helper's byte tests prove the output; I4 and a structured result for the lone-surrogate `UnicodeEncodeError` are deferred to separate GitHub issues (#339 for I4, #340 for the lone-surrogate result). No production code changed (`git diff --stat -- src/` empty). Gate green: ruff format/check, vulture, license headers, `specmgr docs` (no change), full pytest (8272 passed, 18 skipped), `specmgr lint` of this README.
 
 #### 2026-12-25T14:17:03.467Z - Phase 130 done: post-review fixes
 
@@ -309,6 +309,12 @@ The writers always write LF, rather than keep the line ending a file already has
 ### Related PRs / Commits
 
 - [Issue #331](https://github.com/dfch/biz.dfch.SpecMgr/issues/331): Writers produce CRLF line endings on Windows (missing newline= in write_text).
+
+- [PR #336](https://github.com/dfch/biz.dfch.SpecMgr/pull/336): the implementation.
+
+- [Issue #339](https://github.com/dfch/biz.dfch.SpecMgr/issues/339): follow-up, reference-graph label truncation can cut an escape sequence in half (review item I4).
+
+- [Issue #340](https://github.com/dfch/biz.dfch.SpecMgr/issues/340): follow-up, reject a lone surrogate with a structured validation result.
 
 - `525ec71b`: docs(feat-331): plan LF line endings for every writer (issue #331).
 
