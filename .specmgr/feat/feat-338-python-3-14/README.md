@@ -4,7 +4,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: review
 type: feat
-updated: '2026-12-26T11:09:47.446Z'
+updated: '2026-12-26T12:01:44.095Z'
 version: 1.0.0
 ---
 
@@ -28,14 +28,14 @@ SpecMgr supports Python 3.11 to 3.13 today. biz.dfch.GraphMgr uses Python 3.14.1
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `uv sync --frozen --all-extras --python 3.14.11` succeeds and `specmgr version` and `specmgr mcp --help` run (REQ-001).
-- [ ] ACC-002: `pytest -n auto` is green on Python 3.14.11 and on 3.11 locally, and in every CI matrix entry (REQ-002).
-- [ ] ACC-003: `pyproject.toml` has the classifier `Programming Language :: Python :: 3.14`, and `requires-python` is still `">=3.11"` (REQ-003, REQ-004).
-- [ ] ACC-004: The CI matrix is `["3.11", "3.12", "3.13", "3.14"]`; every job of the pull request is green, and a manual `workflow_dispatch` run of "Lint and Test" on the feature branch is green, including the `lint-corpus` job, which never runs for a pull request (REQ-002, REQ-006).
-- [ ] ACC-005: `uv run --frozen --all-extras --python 3.14.11 pytest -m embedding_model` (local only; CI never runs the real backend) has no failure beyond those of the same command on 3.13.13. Baseline at refinement: 2 passed, 1 failed on both versions; the failure `test_similarity_real_backend.py::test_exact_self_match_survives_min_score_one` (`np.float32(1.0) not less than 1.0`) exists before this feature and is not in its scope (REQ-001).
-- [ ] ACC-006: `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, `evals/agent-test/README.md`, `evals/c4-skills/README.md`, the SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` (add or change a harness file) and `CHANGELOG.md` name the supported versions, the dev default and the pinned interpreter as decided in D1 (REQ-005).
-- [ ] ACC-007: `.python-version` holds `3.14`, and two `git grep` checks give exactly the expected hits. (a) `git grep -nE '3\.13\.13|3\.13-pinned|python-version == .3\.13.' -- .github evals src tests scripts .pre-commit-config.yaml ':!evals/*/results/**' ':!tests/fixtures/parse-perf/**'`: only the allowed historical records `tests/evals/agent_test/test_report.py` (sample report data of a recorded run) and `src/biz/dfch/specmgr/general/data/general_reference_graph.md:571` (the dated §4.3 amendment of 2026-10-15; the new 3.14.11 amendment of Task 120.145 is not a hit). (b) `git grep -nE '"3\.13"|python:3\.13|3\.13 is enough' -- .github evals src tests ':!evals/*/results/**' ':!tests/fixtures/parse-perf/**'`: only the CI matrix line in `.github/workflows/ci.yml`, which keeps `"3.13"` next to `"3.14"`. The excluded paths are recorded eval results and the frozen parse-perf corpus (pinned by `tests/test_parse_perf_corpus.py`); none of them may be edited. Every docs/schema/MCP-docs/harness-bundle/coverage-badge drift step in CI is green on 3.14.11 (REQ-006).
-- [ ] ACC-008: `specmgr docs` on 3.13.13 and on 3.14.11 gives the same `docs/api/` content apart from the standard-library members that project classes inherit (`Exception.add_note`/`with_traceback`, `str` methods), whose signature and docstring differ by version (21 pages at refinement; recount in Task 110.130); no page lists `__annotate__`; `__getattr__`/`__dir__` of `biz.dfch.specmgr.general.models` stay listed; `biz.dfch.specmgr.general.models.paged_result.md` documents only the generic `PagedResult` (no `### PagedResult[...]` heading); version-independent synthetic unit tests in `tests/commands/test_docs.py` pin the filters (Task 110.110, Task 110.120) (REQ-007).
+- [x] ACC-001: `uv sync --frozen --all-extras --python 3.14.11` succeeds and `specmgr version` and `specmgr mcp --help` run (REQ-001). Met: Task 100.110 and the Phase 120 entry in Updates (3.14.11 sync, `specmgr version`, `specmgr mcp --help`).
+- [x] ACC-002: `pytest -n auto` is green on Python 3.14.11 and on 3.11 locally, and in every CI matrix entry (REQ-002). Met: local 3.14.11 and 3.11.15 runs (Phase 130 entry); CI pull-request run 51941661658, build 3.11/3.12/3.13/3.14 green.
+- [x] ACC-003: `pyproject.toml` has the classifier `Programming Language :: Python :: 3.14`, and `requires-python` is still `">=3.11"` (REQ-003, REQ-004). Met: `pyproject.toml` lines 10 and 44 (checked 2026-12-26).
+- [x] ACC-004: The CI matrix is `["3.11", "3.12", "3.13", "3.14"]`; every job of the pull request is green, and a manual `workflow_dispatch` run of "Lint and Test" on the feature branch is green, including the `lint-corpus` job, which never runs for a pull request (REQ-002, REQ-006). Met: `ci.yml:36`; pull-request run 51941661658 and "Commit messages" run 51941661547 green; `workflow_dispatch` run 51941656678 green including `lint-corpus`.
+- [x] ACC-005: `uv run --frozen --all-extras --python 3.14.11 pytest -m embedding_model` (local only; CI never runs the real backend) has no failure beyond those of the same command on 3.13.13. Baseline at refinement: 2 passed, 1 failed on both versions; the failure `test_similarity_real_backend.py::test_exact_self_match_survives_min_score_one` (`np.float32(1.0) not less than 1.0`) exists before this feature and is not in its scope (REQ-001). Met: Task 100.130 (2 passed, 1 failed, the same pre-existing failure, on 3.13.13 and 3.14.11).
+- [x] ACC-006: `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, `evals/agent-test/README.md`, `evals/c4-skills/README.md`, the SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` (add or change a harness file) and `CHANGELOG.md` name the supported versions, the dev default and the pinned interpreter as decided in D1 (REQ-005). Met: Phase 140 (commit fbccbb31) and the Phase 140 entry in Updates.
+- [x] ACC-007: `.python-version` holds `3.14`, and two `git grep` checks give exactly the expected hits. (a) `git grep -nE '3\.13\.13|3\.13-pinned|python-version == .3\.13.' -- .github evals src tests scripts .pre-commit-config.yaml ':!evals/*/results/**' ':!tests/fixtures/parse-perf/**'`: only the allowed historical records `tests/evals/agent_test/test_report.py` (sample report data of a recorded run) and `src/biz/dfch/specmgr/general/data/general_reference_graph.md:571` (the dated §4.3 amendment of 2026-10-15; the new 3.14.11 amendment of Task 120.145 is not a hit). (b) `git grep -nE '"3\.13"|python:3\.13|3\.13 is enough' -- .github evals src tests ':!evals/*/results/**' ':!tests/fixtures/parse-perf/**'`: only the CI matrix line in `.github/workflows/ci.yml`, which keeps `"3.13"` next to `"3.14"`. The excluded paths are recorded eval results and the frozen parse-perf corpus (pinned by `tests/test_parse_perf_corpus.py`); none of them may be edited. Every docs/schema/MCP-docs/harness-bundle/coverage-badge drift step in CI is green on 3.14.11 (REQ-006). Met: checked 2026-12-26 after the Phase 150 rewording of `evals/c4-skills/README.md:111-112`: grep (a) gives only `general_reference_graph.md:571` and `tests/evals/agent_test/test_report.py:126`, grep (b) only `.github/workflows/ci.yml:36`; the drift steps of `build (3.14)` in run 51941661658 are green on 3.14.11.
+- [x] ACC-008: `specmgr docs` on 3.13.13 and on 3.14.11 gives the same `docs/api/` content apart from the standard-library members that project classes inherit (`Exception.add_note`/`with_traceback`, `str` methods), whose signature and docstring differ by version (21 pages at refinement; recount in Task 110.130); no page lists `__annotate__`; `__getattr__`/`__dir__` of `biz.dfch.specmgr.general.models` stay listed; `biz.dfch.specmgr.general.models.paged_result.md` documents only the generic `PagedResult` (no `### PagedResult[...]` heading); version-independent synthetic unit tests in `tests/commands/test_docs.py` pin the filters (Task 110.110, Task 110.120) (REQ-007). Met: Task 110.130 result in Design Notes; checked again 2026-12-26: no page lists an `__annotate__` function (the only mention is the docstring text in `commands.docs.md`), `general.models.md` lists `__getattr__`/`__dir__`, `paged_result.md` has no `### PagedResult[` heading, `TestMemberFilters` in `tests/commands/test_docs.py`.
 
 ### Scope
 
@@ -141,14 +141,14 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 #### Phase 150: Pull request and CI
 
-- [ ] Task 150.100: Open the pull request against `dev` and confirm every job is green.
-- [ ] Task 150.110: Start a manual `workflow_dispatch` run of "Lint and Test" on the feature branch and confirm it is green, including `lint-corpus` (ACC-004).
+- [x] Task 150.100: Open the pull request against `dev` and confirm every job is green. Done 2026-12-26: PR #341; after the fix 29968eac, "Lint and Test" run 51941661658 (build 3.11/3.12/3.13/3.14 and `plantuml-parser` green, `lint-corpus` skipped for a pull request), "Commit messages" run 51941661547 and CodeQL green.
+- [x] Task 150.110: Start a manual `workflow_dispatch` run of "Lint and Test" on the feature branch and confirm it is green, including `lint-corpus` (ACC-004). Done 2026-12-26: run 51941656678 on 29968eac, all four builds, `plantuml-parser` and `lint-corpus` green.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-26**: Phase 150 in progress: pull request #341 is open; its first CI run failed in the `build (3.14)` drift steps and a fix is ready (not yet committed): the `build` job installs Python 3.14.11 before the dependency sync (Updates entry "CI fix"). Next: commit, push and confirm every job is green (Task 150.100), then Task 150.110.
+**As of 2026-12-26**: Implementation complete (Phases 100 to 150), status `review`. Pull request #341 against `dev` is open and CI is green after the fix 29968eac (pull-request run 51941661658, "Commit messages" run 51941661547, `workflow_dispatch` run 51941656678 including `lint-corpus`). ACC-001 to ACC-008 are met; for ACC-007 the cache-invalidation note in `evals/c4-skills/README.md` was reworded so it no longer names 3.13.13 (not yet committed). Next: commit that change, then the post-implementation review.
 
 Earlier: Phase 140 done (commit fbccbb31): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
 
@@ -161,6 +161,12 @@ Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_ann
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T12:01:44.095Z - Phase 150: pull request and CI
+
+- Task 150.100: PR #341 (`feat-338-python-3-14` into `dev`). The first runs on 144489bf (pull request 51937302125, `workflow_dispatch` 51937304091) failed in `build (3.14)` only (no 3.14.11 interpreter, the other builds were cancelled; fixed by 29968eac, see the "CI fix" entry). On 29968eac: "Lint and Test" pull-request run 51941661658, build 3.11/3.12/3.13/3.14 and `plantuml-parser` success, `lint-corpus` skipped (pull request); in `build (3.14)` every docs/MCP-docs/harness-bundle/schema/coverage-badge drift step and the PR lint step passed on 3.14.11; "Commit messages" run 51941661547 and CodeQL success.
+- Task 150.110: `workflow_dispatch` run 51941656678 of "Lint and Test" on `feat-338-python-3-14` (29968eac): all four builds, `plantuml-parser` and `lint-corpus` success.
+- Acceptance criteria walk: ACC-001 to ACC-008 are met and ticked. For ACC-007, grep (a) first gave one hit beyond the allowed list: `evals/c4-skills/README.md:112` ("example 3.13.13 to 3.14.11, feat-338"), added in Phase 140 (commit fbccbb31), after the Task 120.180 check. The note was reworded (coordinator direction; the allowed list stays unchanged) to "a pin change (such as the feat-338 move to 3.14.11) invalidates every cached result"; after that, grep (a) gives only `general_reference_graph.md:571` and `tests/evals/agent_test/test_report.py:126`, and grep (b) only `.github/workflows/ci.yml:36`.
 
 #### 2026-12-26T11:30:00.000Z - CI fix: Python 3.14.11 for the build job's drift steps
 
@@ -265,3 +271,4 @@ Python 3.14 is added, not substituted: `requires-python` stays `">=3.11"` so no 
 ### Related PRs / Commits
 
 - GitHub issue #338
+- PR #341: https://github.com/dfch/biz.dfch.SpecMgr/pull/341

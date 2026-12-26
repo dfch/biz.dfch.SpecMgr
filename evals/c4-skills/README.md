@@ -108,8 +108,8 @@ convention (a probe that did not verify the chain is not a pin failure).
   another client was active.
 - `none`/`upstream` results are cached per (case, condition, version tuple,
   grader hash, skill variant hash); `skill` trials are never cached.
-  The host Python pin is part of the version tuple, so a pin change (for
-  example 3.13.13 to 3.14.11, feat-338) invalidates every cached result.
+  The host Python pin is part of the version tuple, so a pin change (such
+  as the feat-338 move to 3.14.11) invalidates every cached result.
 
 ## Pins (the version tuple)
 
