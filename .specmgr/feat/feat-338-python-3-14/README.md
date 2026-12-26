@@ -3,7 +3,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: planning
 type: feat
-updated: '2026-12-26T11:00:00.000Z'
+updated: '2026-12-26T11:10:00.000Z'
 version: 1.0.0
 ---
 
@@ -129,8 +129,8 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 #### Phase 130: Local environment and quality gate
 
-- [ ] Task 130.100: After the `.python-version` change, `uv sync --all-extras` rebuilds `.venv` on 3.14. The shared `.git/hooks` point at the main checkout's `.venv` (`INSTALL_PYTHON`); after the merge, rebuild that venv and run `uv run --frozen --all-extras pre-commit install` again from the main checkout if a hook fails (AGENTS.md, stale `INSTALL_PYTHON`). Record this in the pull request description.
-- [ ] Task 130.110: Run every pre-commit hook and the full quality gate (ruff, vulture, reuse lint, check_notice, check_license_headers, pytest) on 3.14.11 and run pytest on 3.11 (ACC-002).
+- [x] Task 130.100: After the `.python-version` change, `uv sync --all-extras` rebuilds `.venv` on 3.14. The shared `.git/hooks` point at the main checkout's `.venv` (`INSTALL_PYTHON`); after the merge, rebuild that venv and run `uv run --frozen --all-extras pre-commit install` again from the main checkout if a hook fails (AGENTS.md, stale `INSTALL_PYTHON`). Record this in the pull request description. Done 2026-12-26: the worktree `.venv` stays on 3.14.11; the text for the pull request description is in the Phase 130 entry in Updates.
+- [x] Task 130.110: Run every pre-commit hook and the full quality gate (ruff, vulture, reuse lint, check_notice, check_license_headers, pytest) on 3.14.11 and run pytest on 3.11 (ACC-002). Done 2026-12-26: all green, see the Phase 130 entry in Updates.
 
 #### Phase 140: Documentation
 
@@ -147,13 +147,23 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 ### Current Status
 
-**As of 2026-12-26**: Phase 120 done (not yet committed; the orchestrator commits Tasks 120.100 to 120.170 together). `.python-version` is `3.14`, every exact pin in CI and in the evals is `3.14.11`, the CI matrix has 3.14, the generated files are regenerated on 3.14.11, and both ACC-007 greps give exactly the allowed hits. The worktree `.venv` is rebuilt on 3.14.11. Next: Phase 130.
+**As of 2026-12-26**: Phase 130 done (not yet committed). On 3.14.11 every pre-commit-stage hook, the full quality gate and the `specmgr lint --all` corpus sweep are green; `pytest -n auto` is green on 3.14.11 and on 3.11.15 (the local half of ACC-002). The post-merge instruction for the main checkout's hooks is ready for the pull request description (Phase 130 entry in Updates). Next: Phase 140.
+
+Earlier: Phase 120 done (commit 2357f99e): `.python-version` is `3.14`, every exact pin in CI and in the evals is `3.14.11`, the CI matrix has 3.14, the generated files are regenerated on 3.14.11, and both ACC-007 greps give exactly the allowed hits.
 
 Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_annotations`, the docs generator drops `__annotate__` and every member key containing `[` (D2), no re-lock is needed. Phase 100 done. Issue #338, worktree and branch `feat-338-python-3-14` exist. D1 is settled and refined (`.python-version` `3.14`, exact pins `3.14.11`, evals/c4-skills included). D2 is settled (option 1: no parametrized-generic sections). The feasibility runs on 3.14.11 confirm the refinement findings (no re-lock, 3 test failures in `test_walk_attributes.py`, no `DeprecationWarning`, the same `embedding_model` baseline as 3.13.13).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T11:10:00.000Z - Phase 130: local environment and quality gate
+
+- Task 130.100: `.python-version` is `3.14`; `uv sync --frozen --all-extras` in the worktree changes nothing (`Checked 117 packages`), and `uv run --frozen --all-extras python -V` and `.venv/bin/python -V` give `Python 3.14.11`. The shared hooks (`git rev-parse --git-common-dir` = the main checkout's `.git`) `pre-commit`, `pre-push` and `commit-msg` all set `INSTALL_PYTHON=/home/user/src/biz.dfch.SpecMgr/.venv/bin/python3`, which is Python 3.13.13 with `pre_commit` installed; the hooks work for this branch, because pre-commit runs the local hooks through `uv run`, which uses the worktree `.venv`. Nothing in the main checkout or in `.git/hooks` is changed.
+- Text for the pull request description: "After the merge: `.python-version` is now `3.14`. In the main checkout (`~/src/biz.dfch.SpecMgr`, branch `dev`) run `git pull`, then `uv sync --frozen --all-extras` (this rebuilds `.venv` on Python 3.14.11). The shared `.git/hooks/pre-commit`, `pre-push` and `commit-msg` point at `~/src/biz.dfch.SpecMgr/.venv/bin/python3` (`INSTALL_PYTHON`). If a hook then fails (for example `` `pre-commit` not found ``), run `uv run --frozen --all-extras pre-commit install` again from the main checkout. Do not repair the hooks from a worktree."
+- Task 130.110 on 3.14.11: `uv run --frozen --all-extras pre-commit run --all-files`: all 31 pre-commit-stage hooks passed (ruff format/check, reuse lint-file, reuse lint, NOTICE, license headers, both vulture hooks, specmgr docs and its test-file count, mcp-docs, harness-bundle, schema and the 15 package copies, specmgr lint, pytest, coverage-badge), exit 0, working tree unchanged. The individual gate commands: `ruff format --check` (2739 files already formatted), `ruff check` (all checks passed), `vulture src/ whitelist.py --min-confidence 60`, `reuse lint` (3661/3661 files compliant), `python scripts/check_notice.py` (10 direct runtime dependencies), `python scripts/check_license_headers.py` (1410 files, no problem), all exit 0.
+- `uv run --frozen --all-extras pytest -n auto` on 3.14.11: 8397 passed, 18 skipped, 21955 subtests passed. `/tmp/feat338-venv311/bin/python -m pytest -n auto` on 3.11.15: 8397 passed, 18 skipped, 21955 subtests passed (ACC-002, local half).
+- Pre-check of the `lint-corpus` job: `SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat uv run --frozen --all-extras specmgr lint --all` on 3.14.11: `linted=212 failed=0 skipped=0 layout=0`, exit 0 (4m37s). The pre-push and commit-msg hook stages were not run locally (the sweep is CI's job; the commit-msg hook runs at commit time).
 
 #### 2026-12-26T11:00:00.000Z - Phase 120: default switched to 3.14
 
