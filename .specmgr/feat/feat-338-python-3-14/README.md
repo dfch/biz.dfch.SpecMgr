@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
-status: review
+status: done
 type: feat
-updated: '2026-12-26T18:34:54.362Z'
+updated: '2026-12-26T20:15:47.888+01:00'
 version: 1.0.0
 ---
 
@@ -163,7 +163,7 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 - [x] Task 160.220: Add a test that every exact `X.Y.Z` Python pin in `.github/workflows/*.yml` is the same value (I3).
 - [x] Task 160.230: Add `--python 3.14.11` to the `::error::` regenerate hints of the CI drift steps (I4).
 - [x] Task 160.240: Move the CHANGELOG developer note to `### Upgrade notes` (I5).
-- [ ] Task 160.250: Push the final HEAD and confirm every PR check is green (G2) — orchestrator. Superseded by Task 170.200.
+- [x] Task 160.250: Push the final HEAD and confirm every PR check is green (G2) — orchestrator. Superseded by Task 170.200, which is superseded by Task 180.160, done.
 
 #### Phase 170: Merge dev and second-review fixes
 
@@ -177,7 +177,7 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 - [x] Task 170.170: Harden the one-pin test of `tests/test_ci_workflow_pins.py`: `*.yml` and `*.yaml`, flow-list `python-version:` pins, `UV_PYTHON` pins, YAML comments ignored, the floor at the real count, synthetic matcher tests (I1).
 - [x] Task 170.180: Tie the c4-skills `PYTHON_VERSION_PIN` to the CI docs pin with a test (I2).
 - [x] Task 170.190: `AGENTS.md` CI / Release: what the `--python 3.14.11` regenerate hints do locally, and the `pytest --cov` prerequisite of the coverage-badge hint, which the hint itself now names (I3).
-- [ ] Task 170.200: Push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green — orchestrator. Superseded by Task 180.160.
+- [x] Task 170.200: Push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green — orchestrator. Superseded by Task 180.160, done.
 
 #### Phase 180: Third-review fixes
 
@@ -193,27 +193,15 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 ### Current Status
 
-**As of 2026-12-26**: Implementation (Phases 100 to 150), three review rounds and their fixes (Phase 160, commit 4c82354c; Phase 170, commit 292a1b58; Phase 180, commit b9b10a70) are done, status `review`. `origin/dev` (feat-331 line endings) is merged into the branch (merge commit ae741f0b), which resolved the earlier conflict. PR #341 is open against `dev`, MERGEABLE (merge state CLEAN), and every check is green on HEAD b9b10a70: pull-request "Lint and Test" run 51988448273, "Commit messages" run 51988448250, CodeQL, and the manual `workflow_dispatch` run 51988479701 including `lint-corpus` (Task 180.160). ACC-001 to ACC-008 are met. Next: maintainer review and merge. After the merge: rebuild the main checkout's `.venv` with `uv sync --frozen --all-extras --python 3.14.11` (and run `uv run --frozen --all-extras pre-commit install` again from the main checkout if a hook fails), then the post-merge bookkeeping of SOP 1e6d965c.
-
-Earlier: Phase 180 done (commit b9b10a70): the third-review fixes (Tasks 180.100 to 180.150); Task 180.160 done (push and CI).
-
-Earlier: Phase 170 done (commit 292a1b58): `origin/dev` merged (ae741f0b) and the second-review fixes (Tasks 170.100 to 170.190); Task 170.200 is superseded by Task 180.160.
-
-Earlier: Phase 160 done (commit 4c82354c): the post-implementation review fixes (Tasks 160.100 to 160.240); Task 160.250 is superseded by Task 170.200.
-
-Earlier: Phase 150 done (commit 1582658f): pull request #341, CI green after the fix 29968eac (pull-request run 51941661658, "Commit messages" run 51941661547, `workflow_dispatch` run 51941656678 including `lint-corpus`); the cache-invalidation note in `evals/c4-skills/README.md` no longer names 3.13.13 (ACC-007).
-
-Earlier: Phase 140 done (commit fbccbb31): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
-
-Earlier: Phase 130 done (commit 53366b00). On 3.14.11 every pre-commit-stage hook, the full quality gate and the `specmgr lint --all` corpus sweep are green; `pytest -n auto` is green on 3.14.11 and on 3.11.15 (the local half of ACC-002). The post-merge instruction for the main checkout's hooks is ready for the pull request description (Phase 130 entry in Updates).
-
-Earlier: Phase 120 done (commit 2357f99e): `.python-version` is `3.14`, every exact pin in CI and in the evals is `3.14.11`, the CI matrix has 3.14, the generated files are regenerated on 3.14.11, and both ACC-007 greps give exactly the allowed hits.
-
-Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_annotations`, the docs generator drops `__annotate__` and every member key containing `[` (D2), no re-lock is needed. Phase 100 done. Issue #338, worktree and branch `feat-338-python-3-14` exist. D1 is settled and refined (`.python-version` `3.14`, exact pins `3.14.11`, evals/c4-skills included). D2 is settled (option 1: no parametrized-generic sections). The feasibility runs on 3.14.11 confirm the refinement findings (no re-lock, 3 test failures in `test_walk_attributes.py`, no `DeprecationWarning`, the same `embedding_model` baseline as 3.13.13).
+**As of 2026-12-26**: Closed out to `done`. PR #341 was merged to `dev` as squash `301ecb81` (tree identical to the branch head `a75124f7`); GitHub issue #338 is closed. Phases 100 to 180 are implemented and reviewed (three post-implementation review rounds and their fix phases 160, 170 and 180). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. Open before the release: a full agent-test run (`evals/agent-test`) on the 3.14.11 image (the stated assumption in Design Notes). Maintainer after the merge: rebuild the main checkout's `.venv` with `uv sync --frozen --all-extras --python 3.14.11`, and run `uv run --frozen --all-extras pre-commit install` again from the main checkout if a hook fails. The historical record lives in the dated Updates entries below.
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T20:15:47.888+01:00 - Closeout: PR #341 merged to dev, status review -> done, issue #338 closed
+
+PR #341 (`feat-338-python-3-14` into `dev`) was squash-merged on 2026-12-26 (19:13:39Z) by the maintainer as `301ecb81` ("feat(feat-338): support Python 3.14, 3.14 default, pin 3.14.11 (#338) (#341)"); `origin/dev` is at `301ecb81`, `git diff a75124f7 301ecb81` is empty, and issue #338 is closed. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Every task of Phases 100 to 180 is ticked (the superseded Tasks 160.250 and 170.200 are ticked as superseded by the done Task 180.160) and no phase is deferred, so this is a closeout. What landed: Python 3.11 to 3.14 supported and tested in CI, 3.14 the dev default (`.python-version` `3.14`), every exact interpreter pin in CI and in the evals `3.14.11`, the docs generator filters for 3.14, and the pin tests. What remains: nothing is deferred in this feature; the full agent-test run on the 3.14.11 image is a release-time item (SOP 98537416); worktree and branch cleanup is the user's call.
 
 #### 2026-12-26T18:34:54.362Z - Final HEAD pushed, CI green
 
