@@ -102,13 +102,11 @@ docstring for why both cases collapse to the same exception type here.
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ## Functions

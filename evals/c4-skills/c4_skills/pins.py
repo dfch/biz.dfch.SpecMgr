@@ -167,7 +167,7 @@ STRUCTURIZR_CLI_IMAGE_DIGEST = "sha256:1081d615e7a539aee8b8360e36a58f42ff6412dd8
 # ---------------------------------------------------------------------------
 
 #: The exact host Python the harness must run under (uv project Python).
-PYTHON_VERSION_PIN = "3.13.13"
+PYTHON_VERSION_PIN = "3.14.11"
 
 #: The exact `jq` version the graders run (host tool; recorded in the
 #: preflight, asserted at run start).

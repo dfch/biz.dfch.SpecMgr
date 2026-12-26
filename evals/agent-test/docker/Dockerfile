@@ -12,10 +12,10 @@
 # a running container through `--env-file`.
 #
 # The Python patch version is pinned to the one the CI pins for the `specmgr docs`
-# drift check (3.13.13, `.github/workflows/ci.yml`): the generated API pages embed
+# drift check (3.14.11, `.github/workflows/ci.yml`): the generated API pages embed
 # docstrings of the standard library (e.g. of `str`), which differ between patch
 # versions, so the `cli` area's `specmgr docs` + `git status` step needs it.
-FROM python:3.13.13-slim
+FROM python:3.14.11-slim
 
 ARG CLAUDE_CODE_VERSION=stable
 ARG FASTEMBED_VERSION=0.9.1

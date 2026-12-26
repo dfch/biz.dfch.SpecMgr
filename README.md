@@ -3,7 +3,7 @@
 <!-- mcp-name: io.github.dfch/biz-dfch-specmgr -->
 
 [![License: AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)
+![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue.svg)
 [![Lint and Test](https://github.com/dfch/biz.dfch.SpecMgr/actions/workflows/ci.yml/badge.svg)](https://github.com/dfch/biz.dfch.SpecMgr/actions/workflows/ci.yml)
 ![Coverage](docs/coverage.svg)
 [![TestPyPI version](https://img.shields.io/badge/dynamic/json?url=https://test.pypi.org/pypi/biz-dfch-specmgr/json&label=TestPyPI&query=$.info.version&color=orange)](https://test.pypi.org/project/biz-dfch-specmgr/)
@@ -82,6 +82,9 @@ QA -> GOL / PRB -> REQ / UC -> RSK / DEC -> TSK, VCR -> SYSRS (aggregates all)
 ```
 
 ## Installation
+
+SpecMgr requires Python 3.11 or later and is tested on Python 3.11, 3.12,
+3.13 and 3.14.
 
 As a library only (no CLI, no MCP server):
 
@@ -832,6 +835,13 @@ behaves as before).
 ```bash
 uv sync --all-extras
 ```
+
+The development default is Python 3.14 (`.python-version` holds `3.14`, so
+any 3.14 patch release works). CI runs the tests on 3.11, 3.12, 3.13 and
+3.14 and runs the generated-documentation drift checks on exactly Python
+3.14.11, because the generated API docs differ between Python releases;
+regenerate `docs/` with that interpreter
+(`uv run --frozen --all-extras --python 3.14.11 specmgr docs`).
 
 ### Install pre-commit hooks (one-time)
 

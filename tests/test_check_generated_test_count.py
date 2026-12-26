@@ -40,13 +40,14 @@ class TestStaleCountMessage(unittest.TestCase):
 
         self.assertIsNotNone(result)
         self.assertIn("records 41 test file(s), but tests/ has 42", result)
-        self.assertIn("specmgr docs", result)
+        self.assertIn("uv run --frozen --all-extras --python 3.14.11 specmgr docs", result)
 
     def test_missing_line_is_reported(self) -> None:
         result = self.sut.stale_count_message("# Generated\n", 42)
 
         self.assertIsNotNone(result)
         self.assertIn("no '**Test files**: N' line", result)
+        self.assertIn("uv run --frozen --all-extras --python 3.14.11 specmgr docs", result)
 
 
 class TestScriptOnRepository(unittest.TestCase):

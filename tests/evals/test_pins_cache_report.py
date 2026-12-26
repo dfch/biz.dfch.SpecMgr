@@ -4,6 +4,7 @@
 """Pins, cache and report machinery tests (no model call, no Docker)."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,15 +35,18 @@ class TestVersionTuple(unittest.TestCase):
         int(first, 16)  # must be lowercase hex
 
     def test_version_tuple_hash_matches_the_pinned_golden(self) -> None:
-        # The golden of the Phase 110 egress-control change (it added the
-        # `network_mode` pin; the Phase 100 golden was
+        # The golden of feat-338-python-3-14 Phase 120 (`PYTHON_VERSION_PIN` moved
+        # to 3.14.11; the golden before it, of the Phase 110
+        # egress-control change that added the `network_mode` pin, was
+        # f22635f6ba9bee3354bb487b5f26753260293fbd8a3394a778f398b507103662;
+        # the Phase 100 golden was
         # 0de1ba9850e9d7e426a2f12a852cf17d25b2f2f5d0d12f528ce3b4cb2395a7b4).
         # A change here invalidates every cached baseline by design --
         # update this literal (computed, never guessed) when the tuple
         # legitimately changes.
         sut = pins.version_tuple_hash
 
-        self.assertEqual(sut(), "f22635f6ba9bee3354bb487b5f26753260293fbd8a3394a778f398b507103662")
+        self.assertEqual(sut(), "500df08a8bf6904f98f2486adb364eccfe079c65770cf6b7b502e1b6ab604558")
 
     def test_version_tuple_carries_the_pins(self) -> None:
         sut = pins.version_tuple
@@ -60,6 +64,19 @@ class TestVersionTuple(unittest.TestCase):
         self.assertEqual(result["trial_timeout_s"], pins.TRIAL_TIMEOUT_S)
         self.assertEqual(result["network_mode"], pins.NETWORK_MODE)
         self.assertEqual(result["network_mode"], "internal-bridge")
+
+    def test_python_version_pin_is_the_ci_docs_pin(self) -> None:
+        """feat-338 Phase 170 (review I2): the harness Python is the interpreter of the CI docs-drift check.
+
+        Every other exact pin in the workflows equals that one (``tests/test_ci_workflow_pins.py``), so a pin
+        change that misses ``PYTHON_VERSION_PIN`` fails here (and then the golden above, by design).
+        """
+        ci = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
+        pinned = re.search(r"--python (\d+\.\d+\.\d+) specmgr docs", ci.read_text(encoding="utf-8"))
+
+        self.assertIsNotNone(pinned)
+        assert pinned is not None
+        self.assertEqual(pins.PYTHON_VERSION_PIN, pinned.group(1))
 
 
 class TestVllmEndpointHelpers(unittest.TestCase):

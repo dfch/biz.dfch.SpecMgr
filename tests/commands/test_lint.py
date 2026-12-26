@@ -182,7 +182,7 @@ _CORPUS_SWEEP_JOB_IF = (
     "(github.event_name == 'push' && github.ref == 'refs/heads/dev') || github.event_name == 'workflow_dispatch'"
 )
 _CORPUS_SWEEP_JOB_TIMEOUT_MINUTES = 20
-_CORPUS_SWEEP_CI_RUN = "uv run --frozen --all-extras --python 3.13.13 " + _SWEEP_INVOCATION
+_CORPUS_SWEEP_CI_RUN = "uv run --frozen --all-extras --python 3.14.11 " + _SWEEP_INVOCATION
 
 #: feat-240-full-corpus-lint (REQ-011 of this feature): the CI concurrency settings. The group
 #: carries ``github.event_name``, so a pull-request run and a push run of the same ref never share
@@ -1565,7 +1565,7 @@ class TestLintNoSweepOnCommitPath(unittest.TestCase):
         ``--type`` on the command line still is."""
         self.assertFalse(
             _line_carries_sweep_flag(
-                "uv run --frozen --all-extras --python 3.13.13 " + _LINT_CMD + " --skip-unrecognized"
+                "uv run --frozen --all-extras --python 3.14.11 " + _LINT_CMD + " --skip-unrecognized"
             )
         )
         self.assertTrue(_line_carries_sweep_flag(_LINT_CMD + " --all"))
@@ -1843,11 +1843,11 @@ class TestCorpusSweepPlacementPins(unittest.TestCase):
         self.assertEqual(job["timeout-minutes"], _CORPUS_SWEEP_JOB_TIMEOUT_MINUTES)
         self.assertEqual(job["permissions"], {"contents": "read"})
         runs = [step["run"] for step in job["steps"] if "run" in step]
-        self.assertEqual(runs, ["uv sync --frozen --python 3.13.13 --all-extras", _CORPUS_SWEEP_CI_RUN])
+        self.assertEqual(runs, ["uv sync --frozen --python 3.14.11 --all-extras", _CORPUS_SWEEP_CI_RUN])
         python_versions = [
             step["with"]["python-version"] for step in job["steps"] if "python-version" in step.get("with", {})
         ]
-        self.assertEqual(python_versions, ["3.13.13"])
+        self.assertEqual(python_versions, ["3.14.11"])
 
     def test_the_sweep_runs_in_the_lint_corpus_job_only(self):
         jobs = self._ci()["jobs"]

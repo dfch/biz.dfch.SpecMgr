@@ -4,7 +4,7 @@ created: '2026-09-03 10:44:22.396+02:00'
 id: 8d752304-b076-4bad-89af-f8032158dd21
 status: draft
 type: sysrs
-updated: '2026-11-08T18:24:44.232+01:00'
+updated: '2026-12-26T15:14:11.303+01:00'
 version: 1.0.0
 ---
 
@@ -72,7 +72,7 @@ Specification artifacts (decisions, requirements, goals, risks, use cases, verif
 
 Assumptions to take into account when allocating and deriving lower-level requirements:
 
-- Python 3.11 or newer is available in the runtime environment (the project's requires-python floor; 3.11 through 3.13 are CI-tested).
+- Python 3.11 or newer is available in the runtime environment (the project's requires-python floor; 3.11 through 3.14 are CI-tested).
 - The uv package manager is used for dependency management and running commands.
 - An MCP-capable client (e.g. an AI coding agent, or the MCP Inspector) is available to invoke the server's tools, resources, and prompts; the CLI alone does not expose document-management operations.
 - The filesystem underlying each domain's base directory (configurable per domain via its own SPECMGR_*_DIR environment variable, or the shared SPECMGR_DOCS_DIR) is available, writable, and not concurrently modified by an incompatible process.
@@ -208,6 +208,10 @@ Because this specification is retrospective, it also omits several optional sect
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-26 14:14:07.538Z - Python 3.14 in the CI matrix (GitHub issue #338)
+
+feat-338-python-3-14 added Python 3.14 to the CI test matrix, so the Assumptions and Dependencies line now says that 3.11 through 3.14 are CI-tested; the requires-python floor stays 3.11.
 
 ### 2026-11-07 07:45:00.000Z - Artifact-type-removal prose pass (GitHub issue #46)
 

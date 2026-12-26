@@ -14,6 +14,7 @@ longer redeclared.
 
 from __future__ import annotations
 
+import inspect
 import unittest
 
 from biz.dfch.specmgr.feat.models.v1.summary import FeatSummary
@@ -101,7 +102,7 @@ class TestFeatSummarySharesDocSummaryBase(unittest.TestCase):
         self.assertEqual(list(FeatSummary.model_fields.keys()), _EXPECTED_FIELD_NAMES)
 
     def test_does_not_redeclare_path(self):
-        self.assertNotIn("path", FeatSummary.__dict__.get("__annotations__", {}))
+        self.assertNotIn("path", inspect.get_annotations(FeatSummary))
 
 
 class TestAllFourWholeBodySummariesShareTheCommonBaseFieldSet(unittest.TestCase):

@@ -35,13 +35,11 @@ The specmgr block is present but not accepted (count, element, content, size).
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgNotAdoptedError`
@@ -50,13 +48,11 @@ The file has no specmgr block: it is an SVG file, but not a specmgr document yet
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgParseError`
@@ -65,13 +61,11 @@ An ``svg`` file or body is not accepted; the message names the cause and the fix
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgPrecheckError`
@@ -80,13 +74,11 @@ The text is not in the accepted input form: its encoding, a DOCTYPE or an entity
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgRootError`
@@ -95,13 +87,11 @@ The root element is not an unprefixed ``svg`` element with content in the SVG na
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgSecurityError`
@@ -110,13 +100,11 @@ The content is not within the closed security allowlist.
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgSyntaxError`
@@ -125,13 +113,11 @@ The text is not well-formed XML; the expat error is the ``__cause__``.
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ### `SvgTitleError`
@@ -140,13 +126,11 @@ The root ``title`` element is missing, empty, or present where none may be.
 
 **Methods:**
 
-- `add_note(self, object, /)`
-  Exception.add_note(note) --
-  add a note to the exception
+- `add_note(self, note, /)`
+  Add a note to the exception
 
-- `with_traceback(self, object, /)`
-  Exception.with_traceback(tb) --
-  set self.__traceback__ to tb and return self.
+- `with_traceback(self, tb, /)`
+  Set self.__traceback__ to tb and return self.
 
 
 ## Functions

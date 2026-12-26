@@ -23,7 +23,7 @@ teardown (several need the running container). In order:
 - `data_location` -- every document path a tool reported, and every row
   of every listing, is inside the run's data directory;
 - `config` -- `specmgr://config` reports every base directory inside it;
-- `versions` -- the Python of the container is 3.13, the specmgr version;
+- `versions` -- the Python of the container is 3.14, the specmgr version;
 - the ACC-014 proofs `proof_plantuml`, `proof_similarity`, `proof_sse`,
   `proof_http`, each belonging to its area;
 - `harness_install` -- every bundle file installed with its `sha256`.
@@ -1032,7 +1032,7 @@ def check_data_location(context: CheckContext) -> CheckOutcome:
 
 
 def check_versions(context: CheckContext) -> CheckOutcome:
-    """The container's Python is 3.13 (ACC-001); records the specmgr and Claude Code versions."""
+    """The container's Python is 3.14 (ACC-001); records the specmgr and Claude Code versions."""
     code, output = _exec(context, PYTHON_VERSION_COMMAND, VERSIONS_TIMEOUT_S)
     python = output.strip().splitlines()[-1].strip() if code == 0 and output.strip() else None
     version = _json_value(read_resource_text(context, URI_VERSION))
