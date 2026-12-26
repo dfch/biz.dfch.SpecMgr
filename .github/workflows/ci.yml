@@ -50,6 +50,16 @@ jobs:
       run: |
         uv --version
 
+    - name: Install Python 3.14.11 for the pinned drift checks
+      # The 3.14 entry's interpreter is the runner's 3.14.x (the tests run on it), while the
+      # drift checks below and the pull-request lint step need the exact pin 3.14.11. This step
+      # must stay BEFORE "Install dependencies": the sync puts the locked `uv` package into
+      # .venv/bin, which is first on PATH, and that older uv does not know 3.14.11, so every later
+      # step's `uv` could not download it (run 51937302125). The uv of setup-uv downloads it here,
+      # and the later `uv run --python 3.14.11` calls find it as a managed installation.
+      if: matrix.python-version == '3.14'
+      run: uv python install 3.14.11
+
     - name: Install dependencies
       run: uv sync --frozen --python "${{ matrix.python-version }}" --all-extras
 

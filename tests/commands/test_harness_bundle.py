@@ -33,7 +33,8 @@ Pins the REQ-007 generator contract:
   after ``specmgr-mcp-docs`` and before ``specmgr-lint``) and the Python
   3.14-pinned CI parity step (the same regenerate + ``git diff
   --exit-code`` pair over the bundle path, the ``::error::`` hint), the
-  ``tests/commands/test_lint.py`` shape-pin precedent.
+  ``tests/commands/test_lint.py`` shape-pin precedent, plus the 3.14.11
+  install step that must precede the dependency sync (feat-338).
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ import unittest
 from pathlib import Path
 from typing import Any
 
+import yaml
 from click.testing import Result
 from typer.testing import CliRunner
 
@@ -403,6 +405,22 @@ class TestHookAndCiPins(unittest.TestCase):
             "specmgr harness-bundle' and commit the result (see AGENTS.md).",
             block,
         )
+
+    def test_ci_installs_the_314_pin_before_the_dependency_sync(self):
+        """feat-338 Task 150.100: the 3.14 entry runs on the runner's 3.14.x, so the pinned 3.14.11
+        of the parity step above is installed by an own step BEFORE ``Install dependencies`` (after
+        the sync the older, locked ``uv`` in ``.venv/bin`` is first on PATH and cannot download it)."""
+        workflow = yaml.safe_load((_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8"))
+        steps = workflow["jobs"]["build"]["steps"]
+        names = [step.get("name") for step in steps]
+        install = names.index("Install Python 3.14.11 for the pinned drift checks")
+        sync = names.index("Install dependencies")
+        first_pinned = next(index for index, step in enumerate(steps) if "--python 3.14.11" in str(step.get("run", "")))
+
+        self.assertEqual(steps[install]["if"], "matrix.python-version == '3.14'")
+        self.assertEqual(steps[install]["run"], "uv python install 3.14.11")
+        self.assertLess(install, sync)
+        self.assertLess(sync, first_pinned)
 
 
 if __name__ == "__main__":

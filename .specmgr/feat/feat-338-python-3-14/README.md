@@ -4,7 +4,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: review
 type: feat
-updated: '2026-12-26T11:51:58.859+01:00'
+updated: '2026-12-26T11:09:47.446Z'
 version: 1.0.0
 ---
 
@@ -148,7 +148,9 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 ### Current Status
 
-**As of 2026-12-26**: Phase 140 done (not yet committed): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
+**As of 2026-12-26**: Phase 150 in progress: pull request #341 is open; its first CI run failed in the `build (3.14)` drift steps and a fix is ready (not yet committed): the `build` job installs Python 3.14.11 before the dependency sync (Updates entry "CI fix"). Next: commit, push and confirm every job is green (Task 150.100), then Task 150.110.
+
+Earlier: Phase 140 done (commit fbccbb31): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
 
 Earlier: Phase 130 done (commit 53366b00). On 3.14.11 every pre-commit-stage hook, the full quality gate and the `specmgr lint --all` corpus sweep are green; `pytest -n auto` is green on 3.14.11 and on 3.11.15 (the local half of ACC-002). The post-merge instruction for the main checkout's hooks is ready for the pull request description (Phase 130 entry in Updates).
 
@@ -159,6 +161,15 @@ Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_ann
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T11:30:00.000Z - CI fix: Python 3.14.11 for the build job's drift steps
+
+The time stamp is set after the 11:20Z entry below; the real clock read 11:09:47Z when this fix was made.
+
+- Task 150.100 (in progress): in the first CI run of pull request #341 (run 51937302125) the `build (3.14)` step "Make sure `docs/` is correct" failed with `error: No interpreter found for Python 3.14.11 in managed installations or search path` and the hint that uv may require an update. Cause: setup-uv (uv 0.14.0) created the job's `.venv` from the runner's Python 3.14.4 (the image now ships `python3.14`), so 3.14.11 was not installed; and `uv sync --all-extras` installs the locked `uv` package (0.13.4, a dev dependency) into `.venv/bin`, which setup-uv put first on PATH, so every later step runs uv 0.13.4, whose embedded download list does not contain 3.14.11. With 3.13 the same step worked because uv 0.13.4 knows 3.13.13 and downloaded it. Automatic downloads are not disabled (no `UV_PYTHON_DOWNLOADS` or other uv setting in the job or the repository). The `plantuml-parser` and `lint-corpus` jobs are not affected: setup-uv itself creates their `.venv` with 3.14.11, before the sync.
+- Fix (`.github/workflows/ci.yml`): a new `build` step "Install Python 3.14.11 for the pinned drift checks", gated `if: matrix.python-version == '3.14'`, runs `uv python install 3.14.11` directly after "Verify tools 1" and BEFORE "Install dependencies", so the uv of setup-uv downloads it; the later `uv run --frozen --all-extras --python 3.14.11 ...` calls (docs, mcp-docs, harness-bundle, the schema steps, coverage-badge, the pull-request lint) find it as a managed installation and recreate `.venv` on it, as before with 3.13.13. The matrix stays `["3.11", "3.12", "3.13", "3.14"]` (ACC-004) and the 3.14 entry's tests still run on the 3.14 that setup-uv provides (the sync keeps the existing 3.14.4 `.venv`).
+- Pin: `tests/commands/test_harness_bundle.py` `test_ci_installs_the_314_pin_before_the_dependency_sync` (step name, gate, command, position before "Install dependencies", which comes before the first `--python 3.14.11` step).
+- Verified locally with uv 0.14.0 in a clean clone (`.venv` on the system Python 3.14.4, `UV_PYTHON=3.14`, empty `UV_PYTHON_INSTALL_DIR`): without the step the failing command gives exactly the CI error; `uv python install 3.14.11` with the venv's uv 0.13.4 fails with `No download found`; with the step before the sync, `uv run --frozen python -V` gives 3.14.4 and `uv run --frozen --all-extras --python 3.14.11 specmgr version` runs on 3.14.11.
 
 #### 2026-12-26T11:20:00.000Z - Phase 140: documentation
 
