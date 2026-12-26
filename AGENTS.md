@@ -1543,13 +1543,23 @@ writes binary only. Binary data is written with `write_bytes`; stderr output
 uses `typer.echo(err=True)` or `print(file=sys.stderr)`. The AST guard
 `tests/test_text_write_guard.py` scans `src/` (imports resolved) and fails
 on any `.write_text(...)` call, a text-mode `open`/`builtins.open`/`io.open`/
-`codecs.open`/`os.fdopen` or `.open(...)` (a mode that is not a literal fails
-closed; a literal holding a character outside `rwxabt+U`, such as
-`zipfile`'s `.open("data.txt")`, is no mode), a text-mode `tempfile` file,
-`print(file=...)` other than stdout/stderr, and any `io.TextIOWrapper` call;
-no module is exempt (`_textio.py` passes because it writes bytes).
-`logging.FileHandler` is a known limit, not flagged: log files are not
-specmgr documents. `tests/test_textio.py` pins the bytes
+`codecs.open`/`os.fdopen` or `gzip.open`/`bz2.open`/`lzma.open` (mode
+second), a text-mode `.open(...)` (mode first, the `Path.open` signature;
+for a receiver an import binds whose first argument is a literal file name,
+the second argument too; `os.open`, `tarfile.open`, `webbrowser.open`,
+`shelve.open`, `dbm.open` and `wave.open` pass, since they never give a text
+handle), a text-mode `tempfile` file, `print(file=...)` other than
+stdout/stderr, and any `io.TextIOWrapper` call. A mode that is not a literal
+fails closed; a literal holding a character outside `rwxabt+U` is no mode:
+for the `open`-style and `tempfile` callables an invalid mode raises
+`ValueError` before anything is written, and in the first position of
+`.open(...)` such a literal (`zipfile`'s `.open("data.txt")`) is read as a
+file name or URL, so the call counts as a read. No module is exempt
+(`_textio.py` passes because it writes bytes). Known limits of the
+name-based scan, not flagged: `logging.FileHandler` (log files are not
+specmgr documents) and rebinding or indirection (`o = open; o(p, "w")`,
+`wt = Path.write_text; wt(p, t)`, `getattr(p, "write_text")(t)`,
+`functools.partial(open, mode="w")(p)`). `tests/test_textio.py` pins the bytes
 and the stdlib-only import graph, `tests/test_line_endings_e2e.py` the bytes
 on disk after the tools and commands. The `svg` writer keeps its temporary
 file plus `os.replace`; only the temporary file is written through the

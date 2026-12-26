@@ -11,12 +11,19 @@ one ``<path>:<line>: <problem>; write text through
 biz.dfch.specmgr._textio.write_text_lf`` line per finding:
 
 * (a) any call of an attribute named ``write_text``;
-* (b) a call of ``open``, ``builtins.open``, ``io.open``, ``codecs.open`` or
-  ``os.fdopen`` whose mode (the second positional argument or ``mode=``) is a
-  text write mode or is present but not a string literal; a call without a
-  mode is a read;
+* (b) a call of ``open``, ``builtins.open``, ``io.open``, ``codecs.open``,
+  ``os.fdopen``, ``gzip.open``, ``bz2.open`` or ``lzma.open`` whose mode (the
+  second positional argument or ``mode=``) is a text write mode or is present
+  but not a string literal; a call without a mode is a read (or, for the
+  three compression modules, a binary read);
 * (c) a call of any other ``.open(...)`` attribute with the same mode rule, the
-  mode being the first positional argument or ``mode=`` (``Path.open``);
+  mode being the first positional argument or ``mode=`` (``Path.open``); when
+  the receiver is a name an import binds (possibly a module, whose
+  module-level ``open(file, mode)`` takes the mode second) and the first
+  argument is a literal that is not a mode, the second positional argument is
+  read as the mode too. ``os.open``, ``tarfile.open``, ``webbrowser.open``,
+  ``shelve.open``, ``dbm.open`` and ``wave.open`` never give a text handle and
+  pass whatever their arguments;
 * (d) a call of ``tempfile.NamedTemporaryFile``/``TemporaryFile``/
   ``SpooledTemporaryFile`` whose mode is present and not a binary string
   literal; a call without a mode uses the binary default ``w+b``. The mode is
@@ -31,12 +38,17 @@ biz.dfch.specmgr._textio.write_text_lf`` line per finding:
   so it fails closed.
 
 A string literal is a mode only when it is non-empty and every character is
-one of ``rwxabt+U`` (the characters ``open`` accepts). Any other literal (for
-example ``"data.txt"`` in ``zipfile``'s ``.open(name)``) is not a mode and is
-treated as no mode, under rules (b), (c) and (d) alike: a real text-write mode
-never holds another character, and a call that passes such a literal where
-``open``/``tempfile`` expect the mode raises ``ValueError`` before it writes.
-A mode that is present but not a string literal still fails closed.
+one of ``rwxabt+U`` (the characters ``open`` accepts). Any other literal is not
+a mode and is treated as no mode, under rules (b), (c) and (d) alike; a real
+text-write mode never holds another character. For the rule (b) and (d)
+callables such a literal cannot hide a write: they raise ``ValueError`` for an
+invalid mode before they write. Under rule (c) that reason does not hold: a
+non-mode literal in the first position is read as a file name or URL (for
+example ``"data.txt"`` in ``zipfile``'s ``.open(name)``), so the call is
+treated as a read; the standard library's module-level ``open`` functions that
+take the mode second are resolved under rule (b) instead, and for any other
+receiver bound by an import the second argument is checked as well. A mode that
+is present but not a string literal still fails closed.
 
 Names are resolved through the module's imports (``import io as x``,
 ``from tempfile import NamedTemporaryFile as y``, ``from io import open``,
@@ -44,9 +56,16 @@ Names are resolved through the module's imports (``import io as x``,
 scanned like any other and passes because it writes bytes.
 ``write_bytes`` and binary modes pass.
 
-Known limit: ``logging.FileHandler`` (and its subclasses) opens a text-mode
-file, but it is not flagged; log files are not specmgr documents, and ``src/``
-creates none.
+Known limits of the static, name-based scan (none of them exists in ``src/``):
+
+* ``logging.FileHandler`` (and its subclasses) opens a text-mode file, but it
+  is not flagged; log files are not specmgr documents.
+* Rebinding and indirection are not followed: ``o = open; o(p, "w")``,
+  ``wt = Path.write_text; wt(p, t)``, ``getattr(p, "write_text")(t)`` and
+  ``functools.partial(open, mode="w")(p)`` are not flagged.
+* A module-level ``open`` reached through a receiver that no import binds (a
+  module object passed as an argument, for example) is read under rule (c)
+  with the first argument as the mode only.
 
 The guard runs over ``src/`` without exceptions (ACC-003): every finding
 fails it.
@@ -82,8 +101,30 @@ _FILE_KEYWORD = "file"
 #: The builtin ``print`` (rule e).
 _PRINT = "print"
 
-#: The callables of rule (b), resolved, with the index of their positional mode argument.
-_OPEN_FUNCTIONS: dict[str, int] = {"open": 1, "builtins.open": 1, "io.open": 1, "codecs.open": 1, "os.fdopen": 1}
+#: The callables of rule (b), resolved, with the index of their positional mode argument. The module-level
+#: ``gzip``/``bz2``/``lzma`` ``open(filename, mode="rb")`` take the mode second, like ``open``, and wrap a
+#: ``TextIOWrapper`` for a text mode (``"wt"``, ``"at"``, ``"xt"``); their default mode is binary.
+_OPEN_FUNCTIONS: dict[str, int] = {
+    "open": 1,
+    "builtins.open": 1,
+    "io.open": 1,
+    "codecs.open": 1,
+    "os.fdopen": 1,
+    "gzip.open": 1,
+    "bz2.open": 1,
+    "lzma.open": 1,
+}
+
+#: Module-level ``open`` functions of the standard library that never give a text handle, resolved; they
+#: pass whatever their arguments (``os.open`` returns a file descriptor, the others open binary formats or a
+#: browser). Without this list rule (c) would flag them by their first or second argument.
+_BINARY_OPEN_FUNCTIONS = frozenset(
+    {"os.open", "tarfile.open", "webbrowser.open", "shelve.open", "dbm.open", "wave.open"}
+)
+
+#: The second positional mode index of rule (c) for a receiver bound by an import (a module-level
+#: ``open(file, mode)`` whose first argument is a literal file name, for example ``fsspec.open("x", "w")``).
+_MODULE_OPEN_MODE_INDEX = 1
 
 #: The newline-translation layers of rule (f), resolved, flagged whatever their arguments.
 _TEXT_WRAPPERS = frozenset({"io.TextIOWrapper", "_io.TextIOWrapper"})
@@ -182,6 +223,26 @@ def _is_mode(value: str) -> bool:
     return result
 
 
+def _is_file_name_literal(node: ast.expr | None) -> bool:
+    """Whether ``node`` is a string literal that is not a mode (a file name or URL in the mode position)."""
+    value = None if node is None else _string_literal(node)
+    result = value is not None and not _is_mode(value)
+    return result
+
+
+def _is_bound_by_import(node: ast.expr, aliases: dict[str, str]) -> bool:
+    """Whether ``node`` is a name chain whose root name an import binds (``gzip``, ``x`` of ``import fsspec as x``).
+
+    Such a receiver may be a module, whose module-level ``open(file, mode)``
+    takes the mode second, so rule (c) also reads the second argument when the
+    first is a literal file name.
+    """
+    while isinstance(node, ast.Attribute):
+        node = node.value
+    result = isinstance(node, ast.Name) and node.id in aliases
+    return result
+
+
 def _open_mode_problem(mode: ast.expr | None) -> str | None:
     """The problem with an ``open``-style mode (``None`` when the call reads, writes binary or has no mode)."""
     if mode is None:
@@ -224,9 +285,15 @@ def _call_problem(call: ast.Call, aliases: dict[str, str]) -> str | None:
     if name in _TEMPFILE_FUNCTIONS:
         problem = _tempfile_mode_problem(_mode_argument(call, _TEMPFILE_FUNCTIONS[name]))
         return None if problem is None else f"call of {name}() with {problem}"
+    if name in _BINARY_OPEN_FUNCTIONS:
+        return None
     if isinstance(function, ast.Attribute) and function.attr == _OPEN:
-        problem = _open_mode_problem(_mode_argument(call, _ATTRIBUTE_OPEN_MODE_INDEX))
-        return None if problem is None else f"call of .{_OPEN}() with {problem}"
+        mode = _mode_argument(call, _ATTRIBUTE_OPEN_MODE_INDEX)
+        problem = _open_mode_problem(mode)
+        if problem is None and _is_file_name_literal(mode) and _is_bound_by_import(function.value, aliases):
+            problem = _open_mode_problem(_mode_argument(call, _MODULE_OPEN_MODE_INDEX))
+        label = f".{_OPEN}" if name is None or not _is_bound_by_import(function.value, aliases) else name
+        return None if problem is None else f"call of {label}() with {problem}"
     if name == _PRINT:
         for keyword in call.keywords:
             if keyword.arg == _FILE_KEYWORD and _qualified_name(keyword.value, aliases) not in _CONSOLE_STREAMS:
@@ -316,6 +383,29 @@ class TestScannerFlags(unittest.TestCase):
             'from builtins import open as o\no(p, "w")\n', "call of builtins.open() with text write mode"
         )
         self.assert_flagged("import builtins\nbuiltins.open(p, mode)\n", "mode is not a string literal")
+
+    def test_b_compression_modules_mode_second(self) -> None:
+        self.assert_flagged('import gzip\ngzip.open("out.gz", "wt")\n', "call of gzip.open() with text write mode 'wt'")
+        self.assert_flagged('import lzma\nlzma.open("x.xz", "at")\n', "call of lzma.open() with text write mode 'at'")
+        self.assert_flagged('import bz2\nbz2.open(p, "wt")\n', "call of bz2.open() with text write mode 'wt'")
+        self.assert_flagged('import gzip\ngzip.open("x.gz", mode="wt")\n', "call of gzip.open() with text write mode")
+        self.assert_flagged('import gzip\ngzip.open("x.gz", "xt")\n', "text write mode 'xt'")
+        self.assert_flagged(
+            "import gzip\ngzip.open(p, mode)\n", "call of gzip.open() with mode is not a string literal"
+        )
+
+    def test_b_compression_modules_aliased(self) -> None:
+        self.assert_flagged('from gzip import open as gz_open\ngz_open("out.gz", "wt")\n', "call of gzip.open()")
+        self.assert_flagged('import gzip as g\ng.open("out.gz", "wt")\n', "call of gzip.open()")
+        self.assert_flagged('from lzma import open\nopen("x.xz", "at")\n', "call of lzma.open()")
+        self.assert_flagged('import bz2 as b\nb.open(p, mode="w")\n', "call of bz2.open() with text write mode 'w'")
+
+    def test_c_imported_module_open_reads_the_second_argument(self) -> None:
+        self.assert_flagged(
+            'import fsspec\nfsspec.open("x.txt", "w")\n', "call of fsspec.open() with text write mode 'w'"
+        )
+        self.assert_flagged('import fsspec as f\nf.open("x.txt", mode)\n', "call of fsspec.open() with mode is not")
+        self.assert_flagged('from pkg import store\nstore.open("x.txt", "a")\n', "call of pkg.store.open()")
 
     def test_c_attribute_open_mode_positional(self) -> None:
         self.assert_flagged('path.open("w", encoding="utf-8")\n', "call of .open() with text write mode 'w'")
@@ -449,6 +539,45 @@ class TestScannerPasses(unittest.TestCase):
         ):
             with self.subTest(source):
                 self.assert_passes(source)
+
+    def test_compression_modules_binary_and_mode_less(self) -> None:
+        for source in (
+            'import gzip\ngzip.open("x.gz", "wb")\n',
+            'import gzip\ngzip.open("x.gz")\n',
+            "import gzip\ngzip.open(p)\n",
+            'import bz2\nbz2.open(p, "rb")\n',
+            'import lzma\nlzma.open(p, mode="ab")\n',
+            'import gzip\ngzip.open("x.gz", "rt")\n',
+            'from gzip import open as gz_open\ngz_open(p, "wb")\n',
+        ):
+            with self.subTest(source):
+                self.assert_passes(source)
+
+    def test_binary_only_module_open_functions(self) -> None:
+        for source in (
+            "import os\nos.open(path, flags)\n",
+            'import tarfile\ntarfile.open(name, "w:gz")\n',
+            'import tarfile\ntarfile.open(name, "w")\n',
+            'import webbrowser\nwebbrowser.open("http://x", 2)\n',
+            "import webbrowser\nwebbrowser.open(url)\n",
+            'import shelve\nshelve.open(name, "c")\n',
+            'import dbm\ndbm.open(name, "n")\n',
+            'import wave\nwave.open(name, "wb")\n',
+            'from tarfile import open as t\nt(name, "w")\n',
+        ):
+            with self.subTest(source):
+                self.assert_passes(source)
+
+    def test_imported_module_open_with_a_read_or_binary_second_argument(self) -> None:
+        self.assert_passes('import fsspec\nfsspec.open("x.txt", "rb")\n')
+        self.assert_passes('import fsspec\nfsspec.open("x.txt")\n')
+
+    def test_rebinding_and_indirection_are_known_limits(self) -> None:
+        # Not followed by design: the scan is name-based (module docstring, AGENTS.md, REQ-004).
+        self.assert_passes('o = open\no(p, "w")\n')
+        self.assert_passes("from pathlib import Path\nwt = Path.write_text\nwt(p, t)\n")
+        self.assert_passes('getattr(p, "write_text")(t)\n')
+        self.assert_passes('import functools\nfunctools.partial(open, mode="w")(p)\n')
 
     def test_logging_file_handler_is_a_known_limit(self) -> None:
         # Not flagged by design: log files are not specmgr documents (module docstring, AGENTS.md).

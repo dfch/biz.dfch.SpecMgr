@@ -21,7 +21,7 @@ from pathlib import Path
 
 import frontmatter
 
-from ..._textio import write_text_lf
+from ..._textio import ENCODING, write_text_lf
 from ..models.v1 import FeatFrontmatter
 
 __all__ = ["write_feat_file"]
@@ -71,6 +71,6 @@ def write_feat_file(path: Path, frontmatter_: FeatFrontmatter, content: str) -> 
     # Encode before the folder is created: text that cannot be encoded (a lone surrogate) raises
     # UnicodeEncodeError here, so create_feat leaves no empty <base>/<id>/ folder behind and a corrected
     # retry with the same id succeeds (feat-331). write_text_lf encodes again and stays the only writer.
-    text.encode("utf-8")
+    text.encode(ENCODING)
     path.parent.mkdir(parents=True, exist_ok=True)
     write_text_lf(path, text)
