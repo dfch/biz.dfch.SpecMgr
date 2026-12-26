@@ -1,0 +1,196 @@
+---
+created: '2026-12-25T14:33:17.365Z'
+id: feat-338-python-3-14
+status: planning
+type: feat
+updated: '2026-12-26T07:08:42.894Z'
+version: 1.0.0
+---
+
+# Feature: Support Python 3.14 (align with GraphMgr 3.14.11)
+
+## Plan
+
+### Overview
+
+SpecMgr supports Python 3.11 to 3.13 today. biz.dfch.GraphMgr uses Python 3.14.11 (`.python-version` `3.14.11`, `requires-python = ">=3.14,<3.15"`, ruff `target-version = "py314"`). This feature adds Python 3.14 as a supported and tested version and makes it the default: the local dev default becomes `3.14`, and every exact interpreter pin in CI and in the evals becomes `3.14.11`, the same interpreter as GraphMgr. GitHub issue #338.
+
+### Requirements
+
+- REQ-001: The package installs and runs on Python 3.14 with all extras (`cli`, `mcp`, `similarity`).
+- REQ-002: The full test suite passes on Python 3.14 in CI.
+- REQ-003: The package metadata declares Python 3.14 support.
+- REQ-004: The Python 3.11 floor stays unchanged.
+- REQ-005: The documentation names the supported versions, the local dev default and the pinned interpreter correctly.
+- REQ-006: Python 3.14 is the default: `.python-version` is `3.14`, and every exact interpreter pin in `.github/workflows/`, in `evals/agent-test/` and in `evals/c4-skills/` is `3.14.11` (D1).
+- REQ-007: The content of the generated API docs (`specmgr docs`) does not depend on the interpreter version: no PEP 649 `__annotate__` entries, and no pydantic parametrized-generic copies such as `PagedResult[UcSummary]` (D2).
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `uv sync --frozen --all-extras --python 3.14.11` succeeds and `specmgr version` and `specmgr mcp --help` run (REQ-001).
+- [ ] ACC-002: `pytest -n auto` is green on Python 3.14.11 and on 3.11 locally, and in every CI matrix entry (REQ-002).
+- [ ] ACC-003: `pyproject.toml` has the classifier `Programming Language :: Python :: 3.14`, and `requires-python` is still `">=3.11"` (REQ-003, REQ-004).
+- [ ] ACC-004: The CI matrix is `["3.11", "3.12", "3.13", "3.14"]`; every job of the pull request is green, and a manual `workflow_dispatch` run of "Lint and Test" on the feature branch is green, including the `lint-corpus` job, which never runs for a pull request (REQ-002, REQ-006).
+- [ ] ACC-005: `uv run --frozen --all-extras --python 3.14.11 pytest -m embedding_model` (local only; CI never runs the real backend) has no failure beyond those of the same command on 3.13.13. Baseline at refinement: 2 passed, 1 failed on both versions; the failure `test_similarity_real_backend.py::test_exact_self_match_survives_min_score_one` (`np.float32(1.0) not less than 1.0`) exists before this feature and is not in its scope (REQ-001).
+- [ ] ACC-006: `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, `evals/agent-test/README.md`, `evals/c4-skills/README.md` and `CHANGELOG.md` name the supported versions, the dev default and the pinned interpreter as decided in D1 (REQ-005).
+- [ ] ACC-007: `.python-version` holds `3.14`; every hit of `git grep -nE '3\.13\.13|3\.13-pinned|python-version == .3\.13.' -- .github evals src tests scripts .pre-commit-config.yaml ':!evals/*/results/**' ':!tests/fixtures/parse-perf/**'` is one of the allowed historical records: `tests/evals/agent_test/test_report.py` (sample report data of a recorded run) and the dated §4.3 amendment of 2026-10-15 in `src/biz/dfch/specmgr/general/data/general_reference_graph.md`. The excluded paths are recorded eval results and the frozen parse-perf corpus (pinned by `tests/test_parse_perf_corpus.py`); none of them may be edited. Every docs/schema/MCP-docs/harness-bundle/coverage-badge drift step in CI is green on 3.14.11 (REQ-006).
+- [ ] ACC-008: `specmgr docs` on 3.13.13 and on 3.14.11 gives the same `docs/api/` content apart from standard-library docstring formatting; no page lists `__annotate__`; `biz.dfch.specmgr.general.models.paged_result.md` documents only the generic `PagedResult` (no `### PagedResult[...]` heading); regression tests in `tests/commands/test_docs.py` pin both (REQ-007).
+
+### Scope
+
+#### Included
+
+- `pyproject.toml` classifier (ruff `target-version` stays py311, derived from `requires-python`).
+- `.python-version` to `3.14`.
+- Every Python pin site in `.github/workflows/ci.yml` and `.github/workflows/commit-messages.yml` (the full list is in Task 120.110 and Task 120.120).
+- The tests that pin the CI workflow text or the evals pins (Task 120.130).
+- `evals/agent-test/` (container image and container Python) and `evals/c4-skills/` (harness Python pin).
+- The docs generator (`commands/docs.py`): PEP 649 `__annotate__` and `PagedResult[...]` handling.
+- Source docstrings, test docstrings and config comments that say "Python 3.13-pinned" or "3.13.13" (Task 120.140), and a dated amendment note in the reference-graph rulebook (Task 120.145).
+- Test fixes for Python 3.14 behavior changes (PEP 649/749 annotations).
+- Regeneration of `docs/api/`, `docs/GENERATED.md`, `docs/MCP.md`, the schemas, the harness bundle and `docs/coverage.svg` on 3.14.11.
+- `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, the two evals READMEs, `CHANGELOG.md`.
+
+#### Explicitly Out Of Scope
+
+- A free-threaded (no-GIL) 3.14t runtime (see FEAT feat-187-list-feat-timeout).
+- Dropping Python 3.11, 3.12 or 3.13.
+- Editing recorded history: `evals/*/results/**`, the frozen corpus `tests/fixtures/parse-perf/**`, the sample report data in `tests/evals/agent_test/test_report.py`, and the existing dated amendments of the reference-graph rulebook.
+- Moving the `publish.yml` release interpreter away from 3.11.
+- A re-lock of `uv.lock`: `uv lock --check` passes and the `--frozen` sync works on 3.14.11 (verified at refinement).
+- The pre-existing `embedding_model` test failure named in ACC-005.
+
+### Dependencies
+
+#### Depends On
+
+- Python 3.14 wheels of the native dependencies, already in `uv.lock`: cp314 wheels for onnxruntime 1.30.0, pydantic-core, tokenizers (abi3), numpy 2.5.3, pillow 13.0.0, py-rust-stemmers 0.1.8 and mmh3. The 3.14 constraints come from the fastembed 0.9.1 metadata (`pillow>=12.0.0,<14.0`, `onnxruntime>=1.24.2`, `numpy>=2.3.0` for `python_full_version >= '3.14'`), and the lock meets all of them. The `pillow<14` cap is tracked separately in FEAT feat-232-dependabot-security-alerts.
+
+### Design Notes
+
+Earlier direction: FEAT feat-187-list-feat-timeout recorded "stay away from Py 3.14 for now" (maintainer, 2026-10-03). This feature supersedes that direction for the regular (GIL) interpreter only; the free-threaded runtime stays deferred.
+
+Decision D1 (settled 2026-12-25 and refined 2026-12-26, see Decisions Made): Python 3.14 is the default. `.python-version` is `3.14`, not `3.14.11`: FEAT feat-277-agent-test changed it from `3.13.13` to `3.13` on purpose, so that a host or container with another patch release runs `uv run --frozen` without a managed-Python download, and that reason still holds. Every exact pin (CI, the evals container, the c4-skills harness) is `3.14.11`, the same interpreter as GraphMgr. Option B (3.14 in the matrix and classifiers only) was rejected.
+
+Findings of the 3.14.11 refinement runs (2026-12-26, throwaway environment):
+
+- 3 test failures, all in `tests/feat-5-md-model-parser/test_walk_attributes.py`: its helper (line 42) reads `vars(klass).get("__annotations__", {})`, which is empty on 3.14 (PEP 649/749 lazy annotations). The fix is `inspect.get_annotations(klass)` (available since 3.10, same result on 3.11 to 3.13). `tests/general/models/test_summary.py:104` uses the same pattern and probably passes vacuously on 3.14. No `DeprecationWarning` with `-W default`.
+- `specmgr docs` on 3.14.11: 24 `docs/api/` pages differ. Most are formatting (standard-library docstrings: exception `add_note`/`with_traceback` in the `_paths`/`_errors` pages, rewrapped `str` method docstrings in `alias_type`). Two are content defects: (a) the module-level PEP 649 `__annotate__(format, /)` appears as a "Function" in `biz.dfch.specmgr.md` and `biz.dfch.specmgr.commands.schema.md`, because the function filter at `src/biz/dfch/specmgr/commands/docs.py:275` only checks `__module__`; (b) `biz.dfch.specmgr.general.models.paged_result.md` loses all 16 `### PagedResult[XxxSummary]` sections (about 7150 lines), because pydantic 2.13.4 on 3.14 no longer puts parametrized generics into the module globals (16 on 3.13.13, 0 on 3.14.11).
+- `docs/GENERATED.md`, `docs/MCP.md`, every `*_schema.json` and the harness bundle are byte-identical on 3.14.11. Apart from the docstring edits of Task 120.140, their regeneration must be a no-op; an unexpected diff there is a finding.
+
+Decision D2 (settled 2026-12-26, option 1 "none"): the docs generator skips pydantic's parametrized-generic copies, so `paged_result.md` documents only the generic `PagedResult`, on every version. Rationale: each of the 16 `### PagedResult[XxxSummary]` sections is byte-identical to the generic `### PagedResult` section except for its heading (the type parameter is not even substituted), so about 7150 duplicate lines go and nothing is lost. Likely mechanism of the 3.13/3.14 difference (not traced in pydantic step by step): on 3.13 the `-> PagedResult[XxxSummary]` return annotations of the `list_<d>` tools are evaluated at import time at module level, and pydantic then stores the parametrized class in the namespace of `PagedResult`'s own module, where `_get_classes` finds it; on 3.14 (PEP 649) annotations are evaluated lazily inside a function, so nothing is stored. Rejected: option 2 (none plus a short list of the 16 parametrizations, a new generator feature) and option 3 (emit all on every version, keeps the duplication and the dependency on pydantic internals). The tool signatures in the per-tool pages and in `docs/MCP.md` are unaffected.
+
+Order constraint: the pin switch, the pin tests, the evals pins, the docstring edits and the regeneration (Phase 120) must land in one commit, because the docs-drift steps and the Dockerfile-pin test fail on any state in between. The generator fix (Phase 110) comes first, so the docs are generated once.
+
+AGENTS.md:2500 says the drift checks are pinned because "different Python versions generate different docstring formatting". That is too narrow: even patch releases differ (`str` docstrings, see the comment at `evals/agent-test/docker/Dockerfile:15-17`), and 3.14 changed content too until the Phase 110 fix. Task 140.100 corrects the text with the result of Task 110.130.
+
+### Related Decisions
+
+- DEC 9c687bb1-8ee7-41c8-84ec-07606356bc73 (doc generation, lint and tests enforced locally via pre-commit and in CI; the docs-drift interpreter pin).
+- FEAT feat-277-agent-test (the `.python-version` minor-only precedent; the agent-test container pin).
+- FEAT feat-240-full-corpus-lint and FEAT feat-218-in-tree-spec-artifact-parseability-gate (the pinned `lint-corpus` job and PR lint step).
+- FEAT feat-187-list-feat-timeout (the earlier "stay away from Py 3.14" direction; the deferred 3.14t runtime).
+
+### Task List
+
+#### Phase 100: Decide and verify feasibility
+
+- [x] Task 100.100: Settle D1 (Option A or B) with the maintainer and record it in Decisions Made. Done: Option A, refined 2026-12-26 (`.python-version` `3.14`).
+- [ ] Task 100.110: `uv python install 3.14.11`; `uv sync --frozen --all-extras --python 3.14.11`; `specmgr version`; `specmgr mcp --help`; record the result (ACC-001). Expected from refinement: all succeed, no re-lock needed.
+- [ ] Task 100.120: Run `pytest -n auto -W default` on 3.14.11 and record every failure and every new `DeprecationWarning`. Expected from refinement: 3 failures in `test_walk_attributes.py`, no warnings.
+- [ ] Task 100.130: Run `pytest -m embedding_model` on 3.13.13 and on 3.14.11 and record both baselines (ACC-005).
+
+#### Phase 110: Version-independent fixes (on 3.13 pins, no pin change)
+
+- [ ] Task 110.100: Replace `vars(klass).get("__annotations__", {})` with `inspect.get_annotations(klass)` in `tests/feat-5-md-model-parser/test_walk_attributes.py:42` and in `tests/general/models/test_summary.py:104` (the latter so it guards something on 3.14). Green on 3.11, 3.13.13 and 3.14.11.
+- [ ] Task 110.110: Docs generator: exclude dunder names such as `__annotate__` from the function list in `src/biz/dfch/specmgr/commands/docs.py` (near line 275), with a regression test in `tests/commands/test_docs.py` modeled on the existing `pathlib._local` test.
+- [ ] Task 110.120: Implement D2 (option 1, settled): `_get_classes` in `commands/docs.py` skips pydantic parametrized-generic copies (a class whose `__pydantic_generic_metadata__` has an `origin`, or whose name contains `[`; pick the robust one and say why); regression test in `tests/commands/test_docs.py` (no `[` in any class heading; `paged_result.md` has exactly one class section). Regenerate `docs/api/` on the current 3.13.13 pin, so this commit only carries the generator changes (expected: about 7150 lines removed from `paged_result.md`, the `__annotate__` fix of Task 110.110 is a no-op on 3.13).
+- [ ] Task 110.130: Generate `docs/api/` on 3.13.13 and on 3.14.11 into temporary directories and diff them; confirm the only differences are standard-library docstring formatting (ACC-008), and record the list in Design Notes.
+- [ ] Task 110.140: Record in Progress that no re-lock is needed (`uv lock --check` green; `--frozen` sync on every matrix version).
+
+#### Phase 120: Switch the default to 3.14 (one commit)
+
+- [ ] Task 120.100: `pyproject.toml`: add the classifier `Programming Language :: Python :: 3.14`; `.python-version`: `3.14`.
+- [ ] Task 120.110: `.github/workflows/ci.yml`: matrix `["3.11", "3.12", "3.13", "3.14"]`; every `if: matrix.python-version == '3.13'` to `'3.14'` (reuse lint :78, check_notice :88, the drift steps from :119, coverage-badge :324, PR lint :373/:399); the reuse spdx smoke step (:100) to `'3.11' || '3.14'`; every `--python 3.13.13` to `3.14.11`; the `plantuml-parser` job (:433, :440) and the `lint-corpus` job (:513, :517, :520) `python-version:` and `uv sync --python` to `3.14.11`; the comments at :115-118 (which say `.python-version` "only says `3.13`"), :143, :345-346 and :409. Line numbers are those at refinement; check them again.
+- [ ] Task 120.120: `.github/workflows/commit-messages.yml`: `python-version` (:37) and `uv sync --python` (:43) to `3.14.11` (this file has no matrix and no `if:`).
+- [ ] Task 120.130: Update the tests that pin the workflow text and the evals pins: `tests/commands/test_lint.py:185,1568,1846,1850`, `tests/commands/test_harness_bundle.py:398-399`, `tests/evals/agent_test/test_environment.py:203,209-216` (the regex `--python (3\.13\.\d+) specmgr docs`) and `tests/evals/agent_test/test_checks.py:746-754`.
+- [ ] Task 120.140: Edit the "Python 3.13-pinned" / "3.13.13" text to 3.14.11 in `src/biz/dfch/specmgr/server.py:186`, `src/biz/dfch/specmgr/general/resources/harness_bundle.py:19`, `src/biz/dfch/specmgr/commands/harness_bundle.py:42`, the comment in `src/biz/dfch/specmgr/commands/docs.py:282-287`, `.pre-commit-config.yaml:195` and the module docstring of `tests/plantuml/test_reference_graph_subset.py:55`.
+- [ ] Task 120.145: Reference-graph rulebook `src/biz/dfch/specmgr/general/data/general_reference_graph.md` (frozen, served as `specmgr://reference-graph`): leave the dated §4.3 amendment of 2026-10-15 (line 571, "single pinned Python 3.13.13") unchanged and append a new dated note after it, worded like the existing one: `§4.3 amended YYYY-MM-DD (feat-338-python-3-14)`, saying that the `plantuml-parser` job pins Python 3.14.11, mirroring the docs-drift pin. Check that `tests/general/resources/test_reference_graph.py` still passes (its pinned strings do not include the version).
+- [ ] Task 120.150: `evals/agent-test/`: `docker/Dockerfile:18` to `FROM python:3.14.11-slim` (it must equal the CI docs pin) and its comment at :15-17; `agent_test/config.py:105` `CONTAINER_UV_PYTHON` to `"3.14"`; `agent_test/checks.py:26,1035`.
+- [ ] Task 120.160: `evals/c4-skills/`: `c4_skills/pins.py:170` `PYTHON_VERSION_PIN` to `"3.14.11"`; check that `preflight.py:251` accepts the harness Python after the `.python-version` change, and run the c4-skills preflight once.
+- [ ] Task 120.170: Regenerate on 3.14.11: `specmgr docs` (`docs/api/`, `docs/GENERATED.md`), `specmgr mcp-docs`, `specmgr schema` (all types), `specmgr harness-bundle`, and `docs/coverage.svg` (`specmgr coverage-badge` after `pytest`). Expect diffs only in `docs/api/` (standard-library docstring formatting and the Task 120.140 edits) and in `docs/coverage.svg`; explain any other diff before committing.
+- [ ] Task 120.180: Check ACC-007 with the `git grep` and commit Tasks 120.100 to 120.170 together.
+
+#### Phase 130: Local environment and quality gate
+
+- [ ] Task 130.100: After the `.python-version` change, `uv sync --all-extras` rebuilds `.venv` on 3.14. The shared `.git/hooks` point at the main checkout's `.venv` (`INSTALL_PYTHON`); after the merge, rebuild that venv and run `uv run --frozen --all-extras pre-commit install` again from the main checkout if a hook fails (AGENTS.md, stale `INSTALL_PYTHON`). Record this in the pull request description.
+- [ ] Task 130.110: Run every pre-commit hook and the full quality gate (ruff, vulture, reuse lint, check_notice, check_license_headers, pytest) on 3.14.11 and run pytest on 3.11 (ACC-002).
+
+#### Phase 140: Documentation
+
+- [ ] Task 140.100: `AGENTS.md`: Project Shape (about 1883-1884, tested versions and dev default `3.14`), "Using a different Python version" (about 1983), the harness-bundle CI parity step (about 2446), CI / Release (about 2496-2504: matrix, the 3.14.11 drift pin, the reuse/notice/spdx conditions), the polling note (about 2522, "3.11/3.12/3.13 matrix"); correct the drift-pin reason at about 2500 with the result of Task 110.130. Line numbers are those at refinement.
+- [ ] Task 140.110: `README.md` (the badge at line 6 and the supported versions), `CONTRIBUTING.md:45`, `evals/agent-test/README.md:212,259`, `evals/c4-skills/README.md:56`.
+- [ ] Task 140.120: `CHANGELOG.md` `[Unreleased]`: Python 3.14 support, 3.14 as the default, the docs generator fix (D2 outcome).
+
+#### Phase 150: Pull request and CI
+
+- [ ] Task 150.100: Open the pull request against `dev` and confirm every job is green.
+- [ ] Task 150.110: Start a manual `workflow_dispatch` run of "Lint and Test" on the feature branch and confirm it is green, including `lint-corpus` (ACC-004).
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-26**: Planning. Issue #338, worktree and branch `feat-338-python-3-14` exist. D1 is settled and refined (`.python-version` `3.14`, exact pins `3.14.11`, evals/c4-skills included). The refinement review was applied in full. D2 is settled (option 1: no parametrized-generic sections). Implementation not started.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26 07:08:42.894Z - ACC-007 made passable
+
+A run of the ACC-007 `git grep` against the worktree showed that it could not pass as written: it hit recorded eval results (`evals/*/results/**`), the frozen parse-perf corpus and sample report data, which must not change, and two files the plan did not list (`tests/plantuml/test_reference_graph_subset.py:55` and the reference-graph rulebook). ACC-007 now excludes the records and names the allowed historical hits; Task 120.140 covers the test docstring, and the new Task 120.145 appends a dated amendment to the frozen rulebook instead of rewriting its 2026-10-15 record.
+
+#### 2026-12-26 06:56:32.731Z - D2 settled
+
+The maintainer chose option 1 for D2: the docs generator documents no pydantic parametrized-generic copies.
+
+#### 2026-12-26 06:32:06.104Z - Refinement applied
+
+The feat-refiner review (2 errors, 8 gaps, 4 discrepancies, 6 improvements) was applied in full on maintainer direction: the missing pin sites and pin tests, the evals packages, the docs generator defects found on 3.14.11 (PEP 649 `__annotate__`, the lost `PagedResult[...]` sections), REQ-006/REQ-007 with ACC-007/ACC-008, a concrete ACC-005 with its pre-existing baseline failure, the manual `workflow_dispatch` run for `lint-corpus`, the corrected dependency citation, and a new phase order (version-independent fixes first, then the switch in one commit).
+
+#### 2026-12-25 15:15:04.486Z - D1 settled
+
+The maintainer chose Option A for D1: Python 3.14.11 becomes the default.
+
+#### 2026-12-25 14:33:17.365Z - Created
+
+Feature created from GitHub issue #338: support Python 3.14 with 3.14.11 as the reference release, the same version as biz.dfch.GraphMgr.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26 06:56:32.731Z - D2: no PagedResult[...] sections in the API docs
+
+Maintainer, 2026-12-26, option 1 ("none"): `specmgr docs` skips pydantic's parametrized-generic copies, so `paged_result.md` documents only the generic `PagedResult` on every Python version. The 16 parametrized sections were byte-identical copies of the generic section apart from their headings. Rationale and rejected options in Design Notes.
+
+#### 2026-12-26 06:32:06.104Z - evals/c4-skills moves to 3.14.11
+
+Maintainer, 2026-12-26: `evals/c4-skills` is in scope; its harness Python pin (`PYTHON_VERSION_PIN`) moves to 3.14.11 together with the other pins, since its preflight would fail once `.python-version` changes.
+
+#### 2026-12-26 06:32:06.104Z - D1 refined: .python-version is 3.14
+
+Maintainer, 2026-12-26: `.python-version` is `3.14` (minor only), not `3.14.11`, which keeps the reason of FEAT feat-277-agent-test (no managed-Python download on a host or container with another patch release). Every exact pin in CI and in the evals is `3.14.11`. This refines the entry of 2026-12-25 below.
+
+#### 2026-12-25 15:15:04.486Z - D1: Python 3.14.11 is the default
+
+Option A (maintainer, 2026-12-25): `.python-version` becomes `3.14.11`, and the pinned interpreter of the docs-drift steps of `ci.yml` and of `commit-messages.yml` moves from 3.13.13 to 3.14.11, the same interpreter as GraphMgr. The generated docs are regenerated in the same change.
+
+#### 2026-12-25 14:33:17.365Z - Keep the Python 3.11 floor
+
+Python 3.14 is added, not substituted: `requires-python` stays `">=3.11"` so no consumer breaks. GraphMgr's upper bound `<3.15` is not copied, since SpecMgr is a published library.
+
+### Related PRs / Commits
+
+- GitHub issue #338
