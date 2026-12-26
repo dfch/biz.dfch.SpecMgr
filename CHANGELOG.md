@@ -37,12 +37,17 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
 
 The next note covers feat-338-python-3-14 (GitHub issue #338).
 
-- **Developers: rebuild `.venv` on Python 3.14** after pulling:
-  `.python-version` is now `3.14`, so run `uv sync --frozen --all-extras`
-  (it rebuilds `.venv` on Python 3.14), and run
+- **Developers: rebuild `.venv` on Python 3.14.11** after pulling:
+  `.python-version` is now `3.14`, so run
+  `uv sync --frozen --all-extras --python 3.14.11` (it rebuilds `.venv` on
+  Python 3.14.11, and later plain `uv sync`/`uv run` calls keep it), and run
   `uv run --frozen --all-extras pre-commit install` again from the main
   checkout if a hook then fails (the shared `.git/hooks` point at the main
-  checkout's `.venv`).
+  checkout's `.venv`). Keep the main checkout's `.venv` on 3.14.11: the
+  `specmgr docs` pre-commit hook runs on the interpreter of `.venv`, and on
+  another 3.14 patch release the inherited standard-library docstrings in
+  `docs/api/` differ from CI's 3.14.11 output, so the hook and CI can
+  disagree.
 
 These notes cover feat-331 (GitHub issue #331, see "Fixed").
 

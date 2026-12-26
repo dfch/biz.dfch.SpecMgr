@@ -2600,8 +2600,19 @@ extras onto every consumer of the base library.
   locally while the project `.venv` is on another interpreter (another 3.14
   patch release included), uv removes `.venv`, recreates it on 3.14.11 and
   syncs it, and later `uv run` calls without `--python` keep that `.venv`.
-  `specmgr coverage-badge` reads the `.coverage` data of a prior `pytest
-  --cov=src` run, so its hint names that run first. Also before the tests
+  The local pre-commit hooks (`specmgr docs` and the other drift hooks) run
+  without `--python`, on whatever interpreter `.venv` has, so keep the
+  checkout's `.venv` on 3.14.11 (`uv sync --frozen --all-extras --python
+  3.14.11`, which later plain `uv sync`/`uv run` calls keep): on another 3.14
+  patch release the inherited standard-library docstrings differ and the hook
+  and CI can disagree. The one exception is the coverage-badge hint, which
+  has no `--python`: CI's `.coverage` comes from the plain `uv run --frozen
+  pytest` of the test step on the 3.14 patch release setup-uv provides, and
+  a local run cannot reproduce it exactly (a local `.env` can enable tests CI
+  skips), so the hint names the source-less run of the
+  `specmgr-coverage-badge` pre-commit hook, then `specmgr coverage-badge`,
+  which reads that run's `.coverage` data and does not depend on the
+  interpreter. Also before the tests
   (feat-318): in the 3.14 matrix entry, on its own interpreter (no
   `--python` pin), the
   full `reuse lint` over the clean checkout and the

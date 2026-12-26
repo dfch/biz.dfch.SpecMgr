@@ -336,7 +336,7 @@ jobs:
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge
         git diff --exit-code -- docs/coverage.svg || {
-          echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 pytest -n auto --cov=src --cov-report=', then 'uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge' (it reads the .coverage data of that run), and commit the result (see AGENTS.md)."
+          echo "::error::docs/coverage.svg is out of date -- regenerate it from a local test run, as the specmgr-coverage-badge pre-commit hook does: 'env -u SPECMGR_PLANTUML_JAR -u SPECMGR_PLANTUML_BIN -u SPECMGR_PLANTUML_URL SPECMGR_TESTS_NO_DOTENV=1 uv run --frozen --all-extras pytest -n auto --cov=src --cov-report=', then 'uv run --frozen --all-extras specmgr coverage-badge' (it reads the .coverage data of that run), and commit the result. A local run only approximates the coverage of this job's test run (see AGENTS.md)."
           exit 1
         }
 

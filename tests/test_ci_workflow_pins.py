@@ -51,14 +51,18 @@ _EXACT_PIN_PATTERNS = (
 _FLOW_LIST_PATTERN = re.compile(r"python-version:\s*\[([^\]]*)\]")
 _FLOW_LIST_ITEM_PATTERN = re.compile(r"""(?:^|,)\s*["']?(\d+\.\d+\.\d+)["']?\s*(?=,|$)""")
 
-#: The number of non-comment pins in the workflows today (one per match, not per line): ci.yml 46, among them
-#: 20 in the 19 `::error::` hints (the coverage-badge hint names two commands), and commit-messages.yml 2.
-#: Update it with the workflows; a lower count means a site or a pattern was lost.
-_EXPECTED_PIN_SITES = 48
+#: A floor, not an exact count: the number of non-comment pins in the workflows today (one per match, not per
+#: line): ci.yml 44, among them 18 in the 18 `::error::` hints that name `--python` (the coverage-badge hint names
+#: none), and commit-messages.yml 2. Raise it when you add sites; a lower count means a site or a pattern was lost.
+_EXPECTED_PIN_SITES = 46
 
 
 def _strip_comment(line: str) -> str:
-    """Return ``line`` without its YAML comment: a whole comment line, or a `` #`` outside quotes."""
+    """Return ``line`` without its YAML comment: a whole comment line, or a `` #`` outside quotes.
+
+    An apostrophe in a plain scalar or shell text, or a backslash-escaped quote, can keep a trailing comment
+    unstripped, which only errs toward failing (a pin in it counts); the workflows have none today.
+    """
     result = line
     quote = ""
     for index, char in enumerate(line):

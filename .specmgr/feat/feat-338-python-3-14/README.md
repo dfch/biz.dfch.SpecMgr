@@ -4,7 +4,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: review
 type: feat
-updated: '2026-12-26T17:17:23.358Z'
+updated: '2026-12-26T18:05:33.193Z'
 version: 1.0.0
 ---
 
@@ -177,13 +177,25 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 - [x] Task 170.170: Harden the one-pin test of `tests/test_ci_workflow_pins.py`: `*.yml` and `*.yaml`, flow-list `python-version:` pins, `UV_PYTHON` pins, YAML comments ignored, the floor at the real count, synthetic matcher tests (I1).
 - [x] Task 170.180: Tie the c4-skills `PYTHON_VERSION_PIN` to the CI docs pin with a test (I2).
 - [x] Task 170.190: `AGENTS.md` CI / Release: what the `--python 3.14.11` regenerate hints do locally, and the `pytest --cov` prerequisite of the coverage-badge hint, which the hint itself now names (I3).
-- [ ] Task 170.200: Push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green — orchestrator.
+- [ ] Task 170.200: Push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green — orchestrator. Superseded by Task 180.160.
+
+#### Phase 180: Third-review fixes
+
+- [x] Task 180.100: Reword the coverage-badge `::error::` hint in `ci.yml` so it does not claim to reproduce CI's input: it names the source-less local run of the `specmgr-coverage-badge` pre-commit hook (no `--python`), then `specmgr coverage-badge` (no `--python`, it only reads `.coverage`), and says a local run only approximates the coverage of the CI test run; `AGENTS.md` CI / Release says the same; `_EXPECTED_PIN_SITES` lowered to the new real count 46 (D1).
+- [x] Task 180.110: Say in the `_EXPECTED_PIN_SITES` comment of `tests/test_ci_workflow_pins.py` that the constant is a floor: raise it when you add sites; a lower count means a site or a pattern was lost (D2).
+- [x] Task 180.120: `AGENTS.md` CI / Release and the CHANGELOG `### Upgrade notes` feat-338 note: keep the main checkout's `.venv` on 3.14.11 with `uv sync --frozen --all-extras --python 3.14.11`, since the local `specmgr docs` hook runs on the interpreter of `.venv` and another 3.14 patch release gives other inherited stdlib docstrings than CI; the hook entries stay unchanged (I2).
+- [x] Task 180.130: `scripts/check_generated_test_count.py` hints say `uv run --frozen --all-extras --python 3.14.11 specmgr docs`; `tests/test_check_generated_test_count.py` asserts that text (I3).
+- [x] Task 180.140: `_strip_comment` docstring: an apostrophe in a plain scalar or shell text, or a backslash-escaped quote, can keep a trailing comment unstripped, which only errs toward failing (S2).
+- [x] Task 180.150: Restore the maintainer's original wording of the Decisions Made entry "2026-12-26 06:32:06.104Z - D1 refined: .python-version is 3.14" (qualified in place by Phase 160/170) and record the qualification in a new, implementation-attributed Decisions Made entry that points back to it (I4).
+- [ ] Task 180.160: Push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green — orchestrator.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-26**: Implementation (Phases 100 to 150) and the fixes of both review rounds (Phase 160, commit 4c82354c; Phase 170, Tasks 170.110 to 170.190) are done, status `review`. `origin/dev` (feat-331 line endings) is merged into the branch (merge commit ae741f0b, Task 170.100), and Phase 170 is committed locally on top of it; neither is pushed yet. ACC-001 to ACC-008 are met; the Phase 170 quality gate is green locally on 3.14.11 and 3.11.15. CI: the manual `workflow_dispatch` run 51966133536 on 4c82354c was green; no `pull_request` run started on 1582658f or 4c82354c, because PR #341 had a merge conflict with `dev` (CONFLICTING/DIRTY), which the merge resolves. Next: Task 170.200 (orchestrator): push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green.
+**As of 2026-12-26**: Implementation (Phases 100 to 150) and the fixes of three review rounds (Phase 160, commit 4c82354c; Phase 170, commit 292a1b58; Phase 180, Tasks 180.100 to 180.150) are done, status `review`. `origin/dev` (feat-331 line endings) is merged into the branch (merge commit ae741f0b). Phase 170 is committed locally and Phase 180 is in the working tree, not yet committed; nothing after 4c82354c is pushed. ACC-001 to ACC-008 are met; the Phase 180 quality gate is green locally on 3.14.11 and 3.11.15. CI: the manual `workflow_dispatch` run 51966133536 on 4c82354c was green; no `pull_request` run started on 1582658f or 4c82354c, because PR #341 had a merge conflict with `dev` (CONFLICTING/DIRTY), which the merge resolves. Next: Task 180.160 (orchestrator): push the final HEAD and confirm every PR check, including a manual `workflow_dispatch` run, is green.
+
+Earlier: Phase 170 done (commit 292a1b58): `origin/dev` merged (ae741f0b) and the second-review fixes (Tasks 170.100 to 170.190); Task 170.200 is superseded by Task 180.160.
 
 Earlier: Phase 160 done (commit 4c82354c): the post-implementation review fixes (Tasks 160.100 to 160.240); Task 160.250 is superseded by Task 170.200.
 
@@ -200,6 +212,15 @@ Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_ann
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T18:05:33.193Z - Phase 180: third-review fixes
+
+- D1 (Task 180.100): the coverage-badge `::error::` hint of `ci.yml` no longer names `--python 3.14.11`: it names the source-less local run of the `specmgr-coverage-badge` pre-commit hook, then `uv run --frozen --all-extras specmgr coverage-badge`, and says that a local run only approximates the coverage of the CI test run (CI's `.coverage` comes from the plain `uv run --frozen pytest` on the 3.14 patch release setup-uv provides; a local `.env` can enable tests CI skips). `specmgr coverage-badge` only reads `.coverage` through the `coverage` package and renders the SVG, so its interpreter does not matter; the CI step itself keeps `--python 3.14.11`. `AGENTS.md` CI / Release says the same. The pin count drops by 2: `_EXPECTED_PIN_SITES = 46` (`ci.yml` 44, 18 of them in the 18 `::error::` hints that name `--python`; `commit-messages.yml` 2), checked with `_exact_python_pins` over the workflows.
+- D2, S2 (Tasks 180.110, 180.140): the `_EXPECTED_PIN_SITES` comment calls it a floor ("Raise it when you add sites; a lower count means a site or a pattern was lost"); the `_strip_comment` docstring names the apostrophe and escaped-quote limitation, which only errs toward failing. Task 170.170 already said "the floor at the real count", so it is unchanged.
+- I2 (Task 180.120): `AGENTS.md` CI / Release and the CHANGELOG `### Upgrade notes` feat-338 note say to keep the main checkout's `.venv` on 3.14.11 with `uv sync --frozen --all-extras --python 3.14.11`, since the `specmgr docs` hook runs on the interpreter of `.venv`; the hook entries are unchanged. Verified in a throwaway project with uv 0.13.17 (`.python-version` `3.14`, `.venv` on the system 3.14.4): the pinned sync prints `Removed virtual environment at: .venv` / `Creating virtual environment at: .venv` and leaves `.venv` on 3.14.11; a later plain `uv sync --frozen --all-extras` and a plain `uv run` keep 3.14.11.
+- I3 (Task 180.130): both hints of `scripts/check_generated_test_count.py` say `uv run --frozen --all-extras --python 3.14.11 specmgr docs`; `tests/test_check_generated_test_count.py` asserts that text for both messages.
+- I4 (Task 180.150): the maintainer's Decisions Made entry of 2026-12-26 06:32:06.104Z (D1 refined) is restored byte-identical to 1582658f (checked with `diff` over every maintainer entry); the qualification is the new, implementation-attributed entry of 2026-12-26T18:05:33.193Z. No other maintainer-attributed entry was edited in Phase 160/170 (the 14:18:20.849Z entry is implementation-attributed and stays).
+- Gate: `ruff format --check`, `ruff check`, `vulture src/ whitelist.py --min-confidence 60`, `check_license_headers.py` (1416 files), `reuse lint` (3669/3669), YAML parse of the three workflows, `check_generated_test_count.py` green; full `pytest -n auto` on 3.14.11: 8485 passed, 18 skipped; on 3.11.15 `tests/test_ci_workflow_pins.py tests/evals tests/commands tests/test_check_generated_test_count.py`: 1286 passed, 2 skipped; `specmgr docs`/`mcp-docs` with `--python 3.14.11`: no diff; both ACC-007 greps give only the allowed hits; `specmgr lint` on this plan green; `pre-commit run --files` over the changed files green.
 
 #### 2026-12-26T17:17:23.358Z - Phase 170: dev merged, second-review fixes
 
@@ -309,6 +330,10 @@ Feature created from GitHub issue #338: support Python 3.14 with 3.14.11 as the 
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-26T18:05:33.193Z - Qualification of the D1 refinement moved out of the maintainer entry
+
+Implementation (Phase 180, third-review finding I4), not a maintainer decision: Phases 160 and 170 had qualified the maintainer's entry "2026-12-26 06:32:06.104Z - D1 refined: .python-version is 3.14" in place; its original wording is restored, and the qualification is recorded here. The reason of FEAT feat-277-agent-test that the entry names (no managed-Python download on a host or container with another patch release) holds for another 3.14 patch release only, not for the oc-farm image; see the entry of 2026-12-26T14:18:20.849Z below and the stated assumption in Design Notes.
+
 #### 2026-12-26T14:18:20.849Z - D1 reason restated as a stated assumption
 
 Implementation (Phase 160, post-implementation review finding G3), not a maintainer decision: D1 keeps `.python-version` minor-only. Its reason now holds only for another 3.14 patch release; the oc-farm image (Python 3.13.5), the case feat-277 named, no longer matches `3.14` and works only through its own `UV_PYTHON=/usr/bin/python3` (FEAT feat-277-agent-test, Updates entry of 2026-11-28 13:07:18, which records that `run.env` change as not yet committed in LlmOps feat-11). This is recorded as an unverified assumption (that change landed with the merged LlmOps feat-11 and is installed on the oc-farm host; no agent-test run on the 3.14.11 image); details in Design Notes. Phase 170 corrected the citation and made the first part of the assumption explicit. The CHANGELOG parenthetical of the feat-277 entry says the same.
@@ -323,7 +348,7 @@ Maintainer, 2026-12-26: `evals/c4-skills` is in scope; its harness Python pin (`
 
 #### 2026-12-26 06:32:06.104Z - D1 refined: .python-version is 3.14
 
-Maintainer, 2026-12-26: `.python-version` is `3.14` (minor only), not `3.14.11`, which keeps the reason of FEAT feat-277-agent-test (no managed-Python download on a host or container with another patch release; qualified in Phase 160 and Phase 170: for another 3.14 patch release only, see the entry of 2026-12-26T14:18:20.849Z above). Every exact pin in CI and in the evals is `3.14.11`. This refines the entry of 2026-12-25 below.
+Maintainer, 2026-12-26: `.python-version` is `3.14` (minor only), not `3.14.11`, which keeps the reason of FEAT feat-277-agent-test (no managed-Python download on a host or container with another patch release). Every exact pin in CI and in the evals is `3.14.11`. This refines the entry of 2026-12-25 below.
 
 #### 2026-12-25 15:15:04.486Z - D1: Python 3.14.11 is the default
 
