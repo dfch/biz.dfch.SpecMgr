@@ -4,7 +4,7 @@ created: '2026-12-13T23:25:11.965+01:00'
 id: c9bd618f-8cf6-4edf-a759-fd81da4c4919
 status: accepted
 type: dec
-updated: '2026-12-13T23:25:21.499+01:00'
+updated: '2026-12-24T21:46:47.636+01:00'
 version: 1.0.0
 ---
 
@@ -75,6 +75,10 @@ GitHub issue #307 (https://github.com/dfch/biz.dfch.SpecMgr/issues/307), tracked
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-24T21:46:44.022+01:00 - Amended by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2
+
+Point (1) is replaced and points (2) to (4) are changed by DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2 (FEAT feat-326-related-artifacts): the accepted versions are the versions the type's schema history lists for the current major (no patch level), the JSON schema lists them as `enum` in place of `const`, and the version errors carry two frozen signatures. The decision text above is not changed.
 
 ### 2026-12-13T23:25:11.965+01:00 - Created and accepted
 

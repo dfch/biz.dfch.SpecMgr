@@ -122,6 +122,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.general.resources.iso29148`](biz.dfch.specmgr.general.resources.iso29148.md) — Resource: specmgr://iso29148 -- the ISO/IEC/IEEE 29148:2018 requirement-specifications guidance
 - [`biz.dfch.specmgr.general.resources.rasci`](biz.dfch.specmgr.general.resources.rasci.md) — Resource: specmgr://rasci (feat-30 Task 3.5, REQ-011).
 - [`biz.dfch.specmgr.general.resources.reference_graph`](biz.dfch.specmgr.general.resources.reference_graph.md) — Resource: specmgr://reference-graph (feat-207-reference-graph, Phase 100).
+- [`biz.dfch.specmgr.general.resources.schema_history`](biz.dfch.specmgr.general.resources.schema_history.md) — Resource template: specmgr://schema-history/{type} (feat-326-related-artifacts, Phase 110, REQ-015).
 - [`biz.dfch.specmgr.general.resources.version`](biz.dfch.specmgr.general.resources.version.md) — Resource: specmgr://version — MCP server package version number.
 - [`biz.dfch.specmgr.general.tools`](biz.dfch.specmgr.general.tools.md) — MCP tool wrappers for general-purpose utilities.
 - [`biz.dfch.specmgr.general.tools._diagram_config`](biz.dfch.specmgr.general.tools._diagram_config.md) — The ``SPECMGR_DIAGRAM_MAX_TITLE`` env-var helper (feat-207-reference-graph, Phase 110, REQ-008).
@@ -197,6 +198,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.models.md._frontmatter_parse`](biz.dfch.specmgr.models.md._frontmatter_parse.md) — Shared frontmatter-parsing error enrichment (feat-27-validation Phase 2, Tasks 2.1/2.2).
 - [`biz.dfch.specmgr.models.md._markdown`](biz.dfch.specmgr.models.md._markdown.md) — Markdown shared instance.
 - [`biz.dfch.specmgr.models.md._ordering`](biz.dfch.specmgr.models.md._ordering.md) — Shared, private newest-first ordering validation helper for `models.md` domain body models.
+- [`biz.dfch.specmgr.models.md._reference_tags`](biz.dfch.specmgr.models.md._reference_tags.md) — The shared reference-tag vocabulary: the single source of every ``<TAG> <id>`` tag list (feat-326, REQ-001).
 - [`biz.dfch.specmgr.models.md._timestamps`](biz.dfch.specmgr.models.md._timestamps.md) — Shared, private ``T``-canonical datetime-formatting helpers for the ``models.md`` frontmatter
 - [`biz.dfch.specmgr.models.md._util`](biz.dfch.specmgr.models.md._util.md) — Shared, private validation helpers for the ``models.md`` subpackage.
 - [`biz.dfch.specmgr.models.md.alias`](biz.dfch.specmgr.models.md.alias.md) — Alias decorator for MarkdownStr class name transformation.
@@ -224,6 +226,7 @@ Auto-generated API documentation for `biz.dfch.specmgr`.
 - [`biz.dfch.specmgr.models.md.markdown_section6`](biz.dfch.specmgr.models.md.markdown_section6.md) — Markdown section starting with h6 heading.
 - [`biz.dfch.specmgr.models.md.markdown_section6_with_comment`](biz.dfch.specmgr.models.md.markdown_section6_with_comment.md) — Opt-in `MarkdownSection6` variant allowing a leading explanatory comment.
 - [`biz.dfch.specmgr.models.md.markdown_str`](biz.dfch.specmgr.models.md.markdown_str.md) — Parse markdown into tokens using shared MarkdownIt instance.
+- [`biz.dfch.specmgr.models.md.schema_history`](biz.dfch.specmgr.models.md.schema_history.md) — The schema history of a doc type: format, parser and lazy, cached loader (feat-326 REQ-012/REQ-015).
 - [`biz.dfch.specmgr.models.version_info`](biz.dfch.specmgr.models.version_info.md) — Pydantic model for the ``specmgr://version`` resource.
 - [`biz.dfch.specmgr.plantuml`](biz.dfch.specmgr.plantuml.md) — Import-free, stdlib-only PlantUML support library (feat-185-uc-diagrams, Phase 110).
 - [`biz.dfch.specmgr.plantuml.backends`](biz.dfch.specmgr.plantuml.backends.md) — The jar/bin local validation backends (rulebook §4 — the frozen invocation contract).

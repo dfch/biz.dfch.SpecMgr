@@ -58,7 +58,13 @@ protocol in the top-level ``instructions`` field plus every
 content}`` entry in ``files``; the agent's sole discoverable entry point
 for installing the published harness files into a fresh harness setup (no
 install CLI, no MCP prompt -- OpenCode exposes no prompt surface to the
-agent). Domain-specific
+agent). ``schema_history`` registers the resource template
+``specmgr://schema-history/{type}`` (feat-326-related-artifacts Phase 110,
+REQ-015) -- the packaged schema history of each of the 15 doc types, served
+verbatim as raw markdown and resolved through the type's frontmatter class
+(``SCHEMA_HISTORY_FILE``); the data stays domain-first in
+``<domain>/data/<d>_schema_history.md``, one generic template serves it, so
+every version error can name one URI shape. Domain-specific
 resources live under their own domain package instead (e.g.
 ``biz.dfch.specmgr.req.resources``).
 Import this package to load all cross-cutting resources at once::

@@ -287,13 +287,16 @@ def compose_body(body: str, frontmatter_: SvgFrontmatter, *, line_map: LineMap |
     yaml.YAMLError
         The frontmatter cannot be read back (never expected for a serialized model).
     AssertionError
-        The composed text does not give back ``frontmatter_`` (REQ-005 P1).
+        The composed text does not give back ``frontmatter_`` with the type's current ``version`` (REQ-005 P1;
+        every write writes ``SCHEMA_VERSION``, so a document at an older accepted version moves to the current
+        version, feat-326 REQ-012).
     """
     assert isinstance(body, str), type(body)
     assert isinstance(frontmatter_, SvgFrontmatter), type(frontmatter_)
 
     text, doc = compose_document(body, frontmatter_, line_map=line_map)
-    assert doc.frontmatter == frontmatter_, "the composed block does not give back the frontmatter (REQ-005 P1)"
+    written = frontmatter_.model_copy(update={"version": type(frontmatter_).SCHEMA_VERSION})
+    assert doc.frontmatter == written, "the composed block does not give back the frontmatter (REQ-005 P1)"
     result = text
     return result
 

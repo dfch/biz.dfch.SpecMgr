@@ -24,6 +24,8 @@ from ....models.md import (
     GoalsBase,
     RequirementsBase,
     RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
     SourceBase,
     alias,
     AliasType,
@@ -203,17 +205,37 @@ class Risks(RisksBase):
     """
 
 
-class RelatedArtifacts(MarkdownSection2):
-    """`## Related Artifacts` -- container for four independent, all-optional
-    `### ` cross-reference lists (requirements/decisions/goals/risks).
+class OtherArtifacts(OtherArtifactsBase):
+    """`### Other Artifacts` under Related Artifacts -- cross-references to
+    artifacts of any type (any tag of the shared reference-tag vocabulary).
+
+    Subclasses the shared `models.md.OtherArtifactsBase`
+    (feat-326-related-artifacts) -- the field declaration, format validator
+    and duplicate check live there; this class exists so `req` still
+    declares and owns its own concrete `OtherArtifacts` type.
+    """
+
+
+class RelatedArtifacts(RelatedArtifactsBase):
+    """`## Related Artifacts` -- container for independent, all-optional
+    `### ` cross-reference lists (requirements/decisions/goals/risks/other
+    artifacts).
     Optional as a whole; no consistency check is enforced between the
     sub-lists.
+
+    Subclasses the shared `models.md.RelatedArtifactsBase`
+    (feat-326-related-artifacts) and re-declares every field with `req`'s
+    own concrete sub-section classes (a heading derives from the runtime
+    class name).
     """
 
     requirements: Requirements | None = Field(default=None, description="`### Requirements` sub-section. Optional.")
     decisions: Decisions | None = Field(default=None, description="`### Decisions` sub-section. Optional.")
     goals: Goals | None = Field(default=None, description="`### Goals` sub-section. Optional.")
     risks: Risks | None = Field(default=None, description="`### Risks` sub-section. Optional.")
+    other_artifacts: OtherArtifacts | None = Field(
+        default=None, description="`### Other Artifacts` sub-section (any reference tag). Optional."
+    )
 
 
 class MoreInformation(MarkdownSection2):

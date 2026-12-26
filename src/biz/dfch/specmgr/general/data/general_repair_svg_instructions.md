@@ -13,24 +13,31 @@ resource). Decide from the `error` of step 1 which part is broken:
   names the lines of every block), or give the other element another `id`;
   change nothing else. In step 4 `content` is the complete raw text of the
   file, with `type="svg"` and `full=True`.
-- **Only `version` is wrong or missing** -- check this case before the
-  next one: the `error` names the field `version` (`field 'version'`,
-  followed by `must be '<expected>', the type's schema version` for a
-  wrong, blank or non-string value, or by `version is mandatory` for a
-  missing key; a `'version'` only in pydantic's `input_value` echo of the
-  whole frontmatter, after an error of another field, does not count).
-  This is the one case where the block
-  is edited by hand: do NOT call `adopt_svg` (its fresh block would reset
-  `status` and `classification`). Repair the raw file with steps 2 to 6:
-  in step 3 set only the `version:` line in the block's frontmatter to the
-  expected value the error names, or add `version: '<expected>'` when the
-  key is missing, and change nothing else in the block or the body. In
-  step 4 `content` is the complete raw text of the file, with `type="svg"`
-  and `full=True`; if `validate` then names another block defect, follow
-  the next case. The capped `validate` message can cut off a later error
-  and its expected value: fix the first reported error, call `validate`
-  again, and repeat until it passes; never guess an expected value from a
-  cut-off message.
+- **Only `version` is wrong, missing or newer** -- check this case before
+  the next one: the `error` names the field `version` (`field 'version'`; a
+  `'version'` only in pydantic's `input_value` echo of the whole
+  frontmatter, after an error of another field, does not count). Branch on
+  its signature (step 3): `written with a newer schema version` -- stop and
+  ask the user with the `question` tool whether a newer SpecMgr wrote the
+  document (a newer SpecMgr: upgrade SpecMgr, touch nothing; a hand edit of
+  the version: set only the `version:` line to the value the error names;
+  unsure: change nothing); `not a version in the schema history` (a wrong,
+  blank or non-string value, or `Found no version key` for a missing key)
+  -- follow `specmgr://schema-history/svg`, whose first step sets only the
+  `version:` line. This is the one case where the block is
+  edited by hand: do NOT call `adopt_svg` (its fresh block would reset
+  `status` and `classification`, and it refuses a block written with a
+  newer schema version). Unless the branch says to touch nothing, repair
+  the raw file with steps 2 to 6: in step 3 set only the `version:` line in
+  the block's frontmatter to the expected value the error names, or add
+  `version: '<expected>'` when the key is missing, and change nothing else
+  in the block or the body. In step 4 `content` is the complete raw text of
+  the file, with `type="svg"` and `full=True`; if `validate` then names
+  another block defect, follow the next case. The capped `validate` message
+  can cut off a later error (the `version` error comes first and can hide
+  it): fix the first reported error, call `validate` again, and repeat
+  until it passes; never guess an
+  expected value from a cut-off message.
 - **A missing or invalid block** -- every other `error` that says the file
   has no specmgr block, or names the specmgr block, its frontmatter or a
   frontmatter field (a block that holds a child element, a comment or a

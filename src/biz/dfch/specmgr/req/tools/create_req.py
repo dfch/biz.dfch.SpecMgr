@@ -101,7 +101,7 @@ def create_req(  # pylint: disable=too-many-locals
     frontmatter is built by this tool: a fresh id (``uuid.uuid4()``),
     ``type="req"``, ``status="draft"`` (always, never caller-supplied on
     create), ``created``/``updated`` both set to the current timestamp, and
-    ``version`` set to the type's schema version
+    ``version`` set to the type's current schema version (the newest entry of its schema history)
     ``ReqFrontmatter.SCHEMA_VERSION``.
 
     ``content`` is validated by constructing a

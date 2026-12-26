@@ -45,13 +45,13 @@ class TestQaFrontmatter(unittest.TestCase):
         self.assertEqual(sut.version, "2.0.0")
 
     def test_version_rejects_same_major_with_different_minor_patch(self):
-        """The version must be exactly SCHEMA_VERSION; a hand-changed minor/patch is rejected (feat-307)."""
+        """Only a version the schema history lists is accepted; a hand-changed minor/patch is rejected (feat-326)."""
         for value in ("2.4.2", "2.0.1", "1.0.0"):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 QaFrontmatter(version=value)
 
     def test_version_accepts_exactly_the_schema_version(self):
-        """SCHEMA_VERSION is derived from SCHEMA_COMMENT_VERSION and accepted verbatim (feat-307)."""
+        """SCHEMA_VERSION, the newest entry of the schema history, is accepted (feat-307, feat-326)."""
         self.assertEqual(QaFrontmatter.SCHEMA_VERSION, "2.0.0")
         self.assertEqual(QaFrontmatter(version="2.0.0").version, "2.0.0")
 

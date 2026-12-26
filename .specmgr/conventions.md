@@ -527,6 +527,40 @@ frozen rulebook `specmgr://uc/plantuml` (content source
    the file's provenance is visible. Deterministic CLI output never carries
    it (checker-clean by construction).
 
+### Frontmatter Schema Version (feat-326-related-artifacts)
+
+**Requirement:** The frontmatter `version` is the schema version of the
+document type (`<major>.<minor>.0`, no patch level), never a revision of a
+document (DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC
+c9bd618f-8cf6-4edf-a759-fd81da4c4919). Four points:
+
+1. **One source** — a `<Type>Frontmatter` declares `SCHEMA_VERSION` through
+   `checked_schema_version` and names its packaged schema history
+   (`SCHEMA_HISTORY_FILE`, `<domain>/data/<d>_schema_history.md`). The
+   accepted versions on read and the JSON-schema `enum` are the history
+   entries of the current major; a schema change adds a history entry
+   (newest first, every `### Conversion` starting with the
+   set-version-and-validate step) in the same change as the new constant.
+2. **Never hand-bump `version`** — SpecMgr writes `SCHEMA_VERSION` on every
+   write. A hand fix sets only the `version:` line, and only as a version
+   error tells it.
+3. **Branch on the signature, never on `field 'version'` alone** — every
+   text that gives version or repair advice (prompt data, prompt
+   descriptions and docstrings, OpenCode agents, commands and skills)
+   handles `written with a newer schema version` by stopping and asking the
+   user with the `question` tool (upgrade SpecMgr and touch nothing; a hand
+   edit: set only the `version:` line; unsure: change nothing), and
+   `not a version in the schema history` by following
+   `specmgr://schema-history/<type>`. A body error about an unknown section
+   may come from a newer SpecMgr: ask before removing a section, and never
+   delete a reference section only to make `validate` pass.
+4. **Recognise the newer case structurally in code** — catch the parse
+   error and call `models.md._util.is_schema_version_newer` (it finds the
+   `SchemaVersionNewerError` the version validator raises in the exception
+   chain; a failure reconstructed by a read cache has no chain, so parse the
+   text again); never match the message text. The texts themselves are
+   frozen in the DEC.
+
 ## TODO
 
 * Use "uv", do not use "pip"
@@ -561,5 +595,7 @@ These conventions were chosen to:
   file layout, structure-only header) — feat-185-uc-diagrams Phase 140
 - **2026-12-23:** Added the two-line SPDX license header convention (AGPL-3.0-only) —
   feat-322-license
+- **2026-12-24:** Added the frontmatter schema version convention (schema history,
+  signature branches, structural newer-version detection) — feat-326-related-artifacts
 - **2026-12-25:** Added the "Writing Files" convention (text only through `write_text_lf`, LF on
   every platform) — feat-331-line-endings

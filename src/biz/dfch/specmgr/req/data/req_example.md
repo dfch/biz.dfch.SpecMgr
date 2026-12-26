@@ -4,7 +4,7 @@ id: deaddead-dead-dead-dead-deaddeaddead
 status: draft
 type: req
 updated: '2025-01-19T03:27:27.842Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # Maximum Engine Temperature
@@ -54,6 +54,16 @@ The International Safety Board Association (TISBA)
 ### Risks
 
 - RSK 7d310eed-1eeb-4820-bc79-03bc5ac4612c: Sensor Drift Under Sustained High-Temperature Operation
+
+### Other Artifacts
+
+- UC 1c5da06e-8f7d-4e3c-c09b-6d0c3e5f7a8b: Driver Views Temperature Warning
+
+  The use case that shows the driver the warning this requirement limits.
+
+- VCR 2b263916-f331-4e9d-9ec4-4617c416abae: Maximum Engine Temperature Bench Verification
+
+- FEAT feat-42-thermal-management: Thermal Management
 
 ## More Information
 

@@ -15,8 +15,9 @@ trigger keywords bundle/group/set -- keyword matching is case-insensitive,
 a deliberate choice documented here, since opencode surfaces the description
 verbatim to agents in whatever casing it was authored in); and the key body
 wording (the convenience-bundle invariant, the items-remain-the-source-of-
- truth rule, the forward-references-only rule with the absent-``SET``-tag
- consequence, the mixed-types rule over the 12 reference tags, the fixed
+ truth rule, the forward-references-only rule with the ``SET``-tag note
+ (feat-326: ``SET`` is a reference tag, a set may list another set or itself),
+ the mixed-types rule over the 15 reference tags of the shared vocabulary, the fixed
 H1/Description/Items shape, the ``list_set`` near-duplicate check, the
 ``create_set`` prompt pointer, the ``question``/never-commit contract).
 There is deliberately NO dedicated ``/set`` command (design decision,
@@ -28,6 +29,8 @@ from __future__ import annotations
 
 import unittest
 from pathlib import Path
+
+from biz.dfch.specmgr.models.md._reference_tags import REFERENCE_TAGS
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _SKILL_DIR = _REPO_ROOT / ".opencode" / "skill" / "specmgr-set"
@@ -48,19 +51,8 @@ _INVARIANCE_PHRASES: tuple[str, ...] = (
     "Mixed types allowed",
     "The shape is fixed",
 )
-_TAG_KEYWORDS: tuple[str, ...] = (
-    "GOL",
-    "PRB",
-    "QA",
-    "UC",
-    "REQ",
-    "RSK",
-    "DEC",
-    "VCR",
-    "SYSRS",
-    "TXT",
-    "FEAT",
-)
+#: The tags the skill names, in vocabulary order, from the shared vocabulary itself (feat-326 REQ-004).
+_TAG_KEYWORDS: tuple[str, ...] = tuple(entry.tag for entry in REFERENCE_TAGS)
 _WORKFLOW_WORDS: tuple[str, ...] = ("list_set", "question", "never commit")
 
 
@@ -149,7 +141,7 @@ class TestSkillFrontmatter(unittest.TestCase):
 
 
 class TestSkillBodyWording(unittest.TestCase):
-    """The invariants and the workflow: bundle semantics, the 12 tags, the
+    """The invariants and the workflow: bundle semantics, the 15 tags, the
     fixed shape, the near-duplicate check, the prompt pointers, the
     question/never-commit contract."""
 
@@ -159,16 +151,20 @@ class TestSkillBodyWording(unittest.TestCase):
         for phrase in _INVARIANCE_PHRASES:
             self.assertIn(phrase, body)
 
-    def test_all_eleven_reference_tags_are_named(self):
+    def test_all_reference_tags_are_named_in_vocabulary_order(self):
         _, body = _split_frontmatter(_read_text(_SKILL_PATH))
 
-        for tag in _TAG_KEYWORDS:
-            self.assertIn(tag, body)
+        self.assertEqual(len(_TAG_KEYWORDS), 15)
+        self.assertIn("Any of the 15 reference tags", body)
+        self.assertIn(", ".join(f"`{tag}`" for tag in _TAG_KEYWORDS), " ".join(body.split()))
 
-    def test_forward_reference_only_names_the_absent_set_tag(self):
+    def test_forward_reference_only_names_the_set_tag(self):
         _, body = _split_frontmatter(_read_text(_SKILL_PATH))
+        flat = " ".join(body.split())
 
-        self.assertIn("`SET` is not a tag", body)
+        self.assertNotIn("`SET` is not a tag", body)
+        self.assertIn("`SET` is a tag of the shared reference vocabulary", flat)
+        self.assertIn("a set may list another set or itself", flat)
 
     def test_prompt_pointers_present(self):
         _, body = _split_frontmatter(_read_text(_SKILL_PATH))

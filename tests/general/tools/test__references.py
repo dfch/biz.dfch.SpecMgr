@@ -485,12 +485,15 @@ class TestFindReferences(unittest.TestCase):
         self.assertEqual(result, [("req", _UUID), ("gol", _UUID2)])
 
     def test_tags_outside_the_vocabulary_do_not_match(self):
-        """SOP/TSK (and longer words containing a tag) must not match; the ``FEAT <uuid>`` case is
-        not a tag outside the vocabulary -- FEAT is in it now -- but the uuid-form regression pin
-        (a feat's id is never a UUID, feat-177 REQ-002/ACC-003)."""
+        """A word that is no doc type (and longer words containing a tag) must not match; the ``FEAT
+        <uuid>`` case is not a tag outside the vocabulary -- FEAT is in it now -- but the uuid-form
+        regression pin (a feat's id is never a UUID, feat-177 REQ-002/ACC-003). SOP/TSK/SET are tags
+        since feat-326 (``test_sop_tsk_and_set_are_tags``)."""
         for text in (
-            f"SOP {_UUID}: A title",
-            f"TSK {_UUID}: A title",
+            f"ADR {_UUID}: A title",
+            f"SOPS {_UUID}: A title",
+            f"TSKX {_UUID}: A title",
+            f"RESET {_UUID}: A title",
             # FEAT is now a vocabulary tag (feat-177): this subtest is the uuid-form regression pin
             # -- a feat's id is never a UUID, so FEAT <uuid> matches nothing (REQ-002/ACC-003).
             f"FEAT {_UUID}: A title",
@@ -499,6 +502,18 @@ class TestFindReferences(unittest.TestCase):
         ):
             with self.subTest(text=text):
                 self.assertEqual(find_references(text), [])
+
+    def test_sop_tsk_and_set_are_tags(self):
+        """feat-326 REQ-002: SOP/TSK/SET match, in any case and with a dash (path-like tokens count)."""
+        for text, expected in (
+            (f"SOP {_UUID}: A title", [("sop", _UUID)]),
+            (f"TSK {_UUID}: A title", [("tsk", _UUID)]),
+            (f"SET {_UUID}: A title", [("set", _UUID)]),
+            (f"see docs/tsk/en/4f/tsk-{_UUID}-x.md", [("tsk", _UUID)]),
+            (f"Set\t{_UUID}", [("set", _UUID)]),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(find_references(text), expected)
 
     def test_a_non_hex_uuid_does_not_match(self):
         """a non-hex character in the tail and a dash-less hex run must not match."""

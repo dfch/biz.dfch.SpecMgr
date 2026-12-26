@@ -79,7 +79,9 @@ pydantic.ValidationError
 yaml.YAMLError
     The frontmatter cannot be read back (never expected for a serialized model).
 AssertionError
-    The composed text does not give back ``frontmatter_`` (REQ-005 P1).
+    The composed text does not give back ``frontmatter_`` with the type's current ``version`` (REQ-005 P1;
+    every write writes ``SCHEMA_VERSION``, so a document at an older accepted version moves to the current
+    version, feat-326 REQ-012).
 
 
 ### `compose_document(body: 'str', frontmatter_: 'SvgFrontmatter', *, line_map: 'LineMap | None' = None) -> 'tuple[str, SvgDocument]'`

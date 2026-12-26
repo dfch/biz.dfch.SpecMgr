@@ -148,6 +148,12 @@ these from the source exactly:
   rejected by the schema;
 - `sysrs`: the H1 prefix `System Requirements Specification: ` (translate
   only the title after it) and the type-tagged cross-reference bullets;
+- `req`, `gol`, `dec`, `sop`, `rsk`, `prb`, `uc`, `vcr`: the reference lines
+  of `## Related Artifacts` (its typed sub-sections and the
+  `<TAG> <id>: <title>` lines of `### Other Artifacts`, any of the 15
+  reference tags, `FEAT` with a `feat-NNN-slug` or `feat-NNN` id): the tag,
+  the id, and the title text; only the notes paragraph under a line is
+  translated, and the headings only through the table;
 - every domain: cross-reference lines `<TAG> <uuid>: <title>` (the tag, the
   uuid, and the title text; only the paraphrase paragraph under a
   reference is translated), update-entry heading timestamps and their
@@ -164,7 +170,7 @@ these from the source exactly:
   element and attribute names, the structure, coordinates and styles; only
   the root `title`, the root `desc` and the visible text are translated;
 - `set`: the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the
-  12 reference tags; the tag, the id, and the title text stay exactly as in
+  15 reference tags; the tag, the id, and the title text stay exactly as in
   the source -- only the notes paragraph under a bullet is translated) and
   the `status` values (`draft`, `progress`, `done`, `review`); the headings
   inside `## Description` are free text, not schema headings -- keep them

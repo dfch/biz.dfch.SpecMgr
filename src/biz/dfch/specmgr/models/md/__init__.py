@@ -6,7 +6,7 @@
 from .alias_type import AliasType
 from .markdown import markdown
 from .alias import alias
-from ._util import schema_version_from_token
+from ._util import checked_schema_version
 from .frontmatter import MarkdownFrontmatter
 from .markdown_str import MarkdownStr
 from .markdown_block_quote import MarkdownBlockQuote
@@ -39,13 +39,15 @@ from .common_sections import (
     DecisionsBase,
     GoalsBase,
     RisksBase,
+    OtherArtifactsBase,
+    RelatedArtifactsBase,
 )
 
 __all__ = [
     "markdown",
     "alias",
     "AliasType",
-    "schema_version_from_token",
+    "checked_schema_version",
     "MarkdownFrontmatter",
     "MarkdownStr",
     "MarkdownBlockQuote",
@@ -78,4 +80,6 @@ __all__ = [
     "DecisionsBase",
     "GoalsBase",
     "RisksBase",
+    "OtherArtifactsBase",
+    "RelatedArtifactsBase",
 ]

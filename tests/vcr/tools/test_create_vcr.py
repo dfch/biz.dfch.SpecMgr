@@ -92,7 +92,7 @@ class TestCreateVcr(TempVcrDirTestCase):
         self.assertIsNotNone(result.created)
         self.assertEqual(result.created, result.updated)
         self.assertEqual(result.version, _SchemaFrontmatter.SCHEMA_VERSION)
-        self.assertEqual(result.version, "2.0.0" if result.type in ("uc", "qa") else "1.0.0")
+        self.assertEqual(result.version, "1.1.0")  # feat-326 Phase 170
 
         fetched = get_vcr(result.id)
         self.assertEqual(fetched.body.text, "Sample Verification Case")

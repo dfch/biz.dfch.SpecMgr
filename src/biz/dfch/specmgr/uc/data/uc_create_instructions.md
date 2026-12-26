@@ -56,6 +56,27 @@ genuinely a new use case.
   `{N}` must resolve to a real `Main Success Scenario` step number, and
   no two Sub-Variations may reference the same step.
 - `## Open Issues` -- optional bullet list of unresolved questions.
+- `## Related Artifacts` -- optional container for up to five `### `
+  cross-reference bullet lists, in this order: Requirements, Decisions,
+  Goals, Risks, Other Artifacts (each sub-list needs at least one item
+  if present). Prefer the typed sub-section where one exists: each
+  accepts only its own tag (`REQ` in `### Requirements`, `DEC` in
+  `### Decisions`, `GOL` in `### Goals`, `RSK` in `### Risks`), and each
+  of its bullets MUST match `<TAG> <uuid>: <title>` -- a space-separated
+  tag, a lowercase 8-4-4-4-12 hex UUID, and a title, e.g.
+  `REQ 550e8400-e29b-41d4-a716-446655440000: <title>`.
+  Use `### Other Artifacts` for every other type: each bullet is one
+  line `<TAG> <id>: <title>`, where `<TAG>` is one of the 15 reference
+  tags in uppercase (`GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`,
+  `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`), the `FEAT`
+  tag carries the full `feat-NNN-slug` or the bare `feat-NNN` id and
+  every other tag a lowercase UUID, and `<title>` is the referenced
+  document's own H1. A bullet may be followed by an indented notes
+  paragraph; the same `<TAG>` and id twice in `### Other Artifacts` is
+  rejected.
+  `### Related Use Cases` above stays free-form; a reference to a
+  stored use case by its id goes in `### Other Artifacts` (`UC <uuid>:
+  <title>`). The diagrams ignore this section.
 - `## Related Information` -- optional container.
   - `### Notes` -- optional bullet list.
   - `### Assumptions` -- optional bullet list.
@@ -66,8 +87,8 @@ goal in context, scope, level, at least one precondition, at least one
 success end condition, the primary actor, and the trigger. Optionally
 gather the failed end condition, secondary actors, frequency, priority,
 performance target, channels, related use cases, the main success
-scenario steps, extensions, sub-variations, open issues, notes, and
-assumptions.
+scenario steps, extensions, sub-variations, open issues, related
+artifacts, notes, and assumptions.
 
 ## 3. Use the template/example tools as references
 Call the `get_uc_template` and `get_uc_example` tools as your

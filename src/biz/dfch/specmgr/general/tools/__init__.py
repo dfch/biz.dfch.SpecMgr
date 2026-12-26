@@ -69,7 +69,7 @@ generic, cross-domain cross-reference listing tool (``type`` is one of
 req/uc/tsk/qa/prb/gol/rsk/dec/sop/feat/vcr/sysrs/txt/set/svg): scans the source
 document's frontmatter-stripped body (an ``svg`` source: its root ``title``
 and root ``desc`` text) for ``<TYPE> <id>`` references (the
-shared reference-tag vocabulary in ``general.tools._references`` --
+shared reference-tag vocabulary of ``models.md._reference_tags`` --
 the UUID tags with a canonical uuid id, plus ``feat`` carrying the
 full ``feat-NNN-slug`` id or the bare ``feat-NNN`` number), dedupes
 repeated occurrences (first-occurrence order preserved), resolves each

@@ -63,7 +63,7 @@
       "type": "object"
     },
     "DecFrontmatter": {
-      "description": "Decision (DEC) frontmatter: `MarkdownFrontmatter` narrowed for the ``dec`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"dec\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"dec\"] = \"dec\"``, so a document\n    omitting ``type`` entirely still parses as a decision document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"rejected\"``,\n    ``\"superseded\"``, ``\"deprecated\"``. Narrows the base's free-form\n    ``str = \"draft\"`` default to this closed six-value set. Blank/absent\n    still defaults to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The schema version of this doc type, exactly :attr:`SCHEMA_VERSION` (derived from\n    ``SCHEMA_COMMENT_VERSION``), not a revision of the document. Mandatory on read; always\n    written by SpecMgr. DO NOT CHANGE! (feat-307, DEC c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
+      "description": "Decision (DEC) frontmatter: `MarkdownFrontmatter` narrowed for the ``dec`` document type.\n\nParameters\n----------\ntype:\n    Fixed discriminator, always ``\"dec\"``. Narrows the base's mandatory,\n    default-less ``str`` field to a ``Literal[\"dec\"] = \"dec\"``, so a document\n    omitting ``type`` entirely still parses as a decision document.\nstatus:\n    One of ``\"draft\"``, ``\"proposed\"``, ``\"accepted\"``, ``\"rejected\"``,\n    ``\"superseded\"``, ``\"deprecated\"``. Narrows the base's free-form\n    ``str = \"draft\"`` default to this closed six-value set. Blank/absent\n    still defaults to ``\"draft\"`` (inherited from the base's\n    ``_default_blank_status_to_draft`` validator, which runs before this one).\nversion:\n    The schema version of this doc type, not a revision of the document. On read it must be one of\n    the versions the type's schema history (``specmgr://schema-history/dec``) lists for the current\n    major; :attr:`SCHEMA_VERSION` is the newest. Mandatory on read; SpecMgr always writes\n    :attr:`SCHEMA_VERSION`. DO NOT CHANGE! (feat-326, DEC e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2, amending DEC\n    c9bd618f-8cf6-4edf-a759-fd81da4c4919)\n\nAll other fields (``id``, ``created``, ``updated``) are inherited\nunchanged from :class:`MarkdownFrontmatter`.",
       "properties": {
         "classification": {
           "anyOf": [
@@ -135,8 +135,11 @@
           "title": "Updated"
         },
         "version": {
-          "const": "1.0.0",
-          "default": "1.0.0",
+          "default": "1.1.0",
+          "enum": [
+            "1.1.0",
+            "1.0.0"
+          ],
           "title": "Version",
           "type": "string"
         }
@@ -429,6 +432,25 @@
       "title": "Option",
       "type": "object"
     },
+    "OtherArtifacts": {
+      "description": "`### Other Artifacts` under Related Artifacts -- cross-references to\nartifacts of any type (any tag of the shared reference-tag vocabulary).\n\nSubclasses the shared `models.md.OtherArtifactsBase`\n(feat-326-related-artifacts) -- the field declaration, format validator\nand duplicate check live there; this class exists so `dec` still\ndeclares and owns its own concrete `OtherArtifacts` type.",
+      "properties": {
+        "items": {
+          "description": "Bullet list of `<TAG> <id>: <title>` cross-references with any tag of the shared reference-tag vocabulary (`FEAT` with a full `feat-NNN-slug` or bare `feat-NNN` id, every other tag with a UUID), each optionally followed by an indented notes paragraph; must contain at least one item; a `(tag, id)` pair at most once.",
+          "items": {
+            "$ref": "#/$defs/MarkdownListItemWithNotes"
+          },
+          "minItems": 1,
+          "title": "Items",
+          "type": "array"
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "title": "OtherArtifacts",
+      "type": "object"
+    },
     "OutcomeBlocks": {
       "description": "Further markdown blocks after `DecisionOutcome`'s mandatory lead paragraph\n(feat-247-dec-outcome-blocks, GitHub issue #247).\n\nLeaf class (no declared nested fields, no `@markdown` metadata of its\nown) mirroring this file's own `UpdateEntryContent` precedent: an\ninternal content-holding leaf that the parent's field loop resolves via\n`get_extent` and stores verbatim via the base `MarkdownStr` leaf\n`from_text` (`parse(text)` for the raw-HTML rejection, then `_value =\ntext`) -- which is exactly what makes the round-trip byte-exact\n(REQ-003).\n\nUnlike `UpdateEntryContent` -- which is last on its parent and therefore\nconsumes everything remaining -- `OutcomeBlocks` is *not* last: the\n`### Consequences`/`### Confirmation` H3 sections follow it. Its own\n`get_extent` therefore bounds the run it claims: it only claims an\nextent at all when the first token is one of the four accepted\nblock-start kinds (`_OUTCOME_ACCEPTED_BLOCK_START_KINDS`); otherwise it\nreturns `0` (the field is absent) and the H3 fields match exactly where\nthey always matched before a document carries no further blocks (the\nREQ-004 parity). When it does claim an extent, the run accumulates the\naccepted blocks and STOPS at the first non-accepted top-level block --\nin particular at the first heading of any level (h1-h6) -- by returning\nthat block's start line exclusive, so a block quote, an HTML comment, a\nhorizontal rule, or an H4+ heading left after the run is never consumed\nand fails the parse with the engine's own actionable \"text left over\nafter processing all fields\" error (REQ-001's rejected-kinds contract,\nenforced per distinct token kind).\n\nAdds a `text` computed property (mirroring `UpdateEntryContent`'s own,\nand `qa`'s `IntroductionBody.text` idiom, feat-114) so this\notherwise-private `_value` is reachable through `model_dump()`/\n`model_dump_json()` (REQ-003).",
       "properties": {},
@@ -455,7 +477,7 @@
       "type": "object"
     },
     "RelatedArtifacts": {
-      "description": "`## Related Artifacts` -- container for four independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.",
+      "description": "`## Related Artifacts` -- container for independent, all-optional\n`### ` cross-reference lists (requirements/decisions/goals/risks/other\nartifacts).\nOptional as a whole; no consistency check is enforced between the\nsub-lists.\n\nSubclasses the shared `models.md.RelatedArtifactsBase`\n(feat-326-related-artifacts) and re-declares every field with `dec`'s\nown concrete sub-section classes (a heading derives from the runtime\nclass name).",
       "properties": {
         "decisions": {
           "anyOf": [
@@ -480,6 +502,18 @@
           ],
           "default": null,
           "description": "`### Goals` sub-section. Optional."
+        },
+        "other_artifacts": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OtherArtifacts"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`### Other Artifacts` sub-section (any reference tag). Optional."
         },
         "requirements": {
           "anyOf": [

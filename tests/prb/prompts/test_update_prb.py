@@ -200,9 +200,9 @@ class TestUpdatePrbPrompt(unittest.TestCase):
             "`repair` prompt and step 1)."
         )
         missing_block = (
-            "`version: '<expected>'` when the key is missing. When the error says the frontmatter is missing or "
-            "empty, look at the lines above the H1. With no `---` line and no frontmatter key there, add a `---` "
-            "delimited frontmatter block that holds it at the top."
+            "When the error ends with `Found no frontmatter` (the frontmatter is missing or empty), look at the "
+            "lines above the H1. With no `---` line and no frontmatter key there, add a `---` delimited frontmatter "
+            "block that holds it at the top."
         )
         empty_block = (
             "With an empty block -- a `---` line first (after any blank lines), then only blank lines, a comment, "
@@ -223,9 +223,9 @@ class TestUpdatePrbPrompt(unittest.TestCase):
             '(`in "the frontmatter block"`); or a body error whose fix would delete or move lines above the H1. Stop '
             'it as well when the `validate` call fails with "no frontmatter block was found" -- the call raises or '
             "returns a tool error, not `valid: false`, since your edit left no usable frontmatter block (a `---` "
-            "line removed or broken, or a block that is not a YAML mapping). A `version` error alone does not stop "
-            'the loop; the "missing or empty" one is handled at entry only, by the sub-step 3 rule that adds or '
-            "fills a block or stops for a damaged one. Stop it too when three `validate` calls in total have "
+            "line removed or broken, or a block that is not a YAML mapping). A `version` error with "
+            "`not a version in the schema history` alone does not stop the loop; the `Found no frontmatter` one is "
+            "handled at entry only, by the sub-step 3 rule that adds or fills a block or stops for a damaged one. Stop it too when three `validate` calls in total have "
             "returned `valid: false`, the calls spent on a `version` error included. The count belongs to one "
             "pass, one entry into this block from step 1: it starts again only when step 1 enters this block again "
             "after the restart, and going back to an earlier sub-step inside the loop does not start a new pass. In "
@@ -275,6 +275,35 @@ class TestUpdatePrbPrompt(unittest.TestCase):
         self.assertLess(flat.index("or add `version: '<expected>'` when the key is missing"), stop)
         self.assertLess(flat.index("If `validate` then names the"), stop)
         self.assertLess(stop, flat.index("Write the `validate`-green text back to the same `path`"))
+
+    def test_recovery_block_branches_on_the_version_signatures(self):
+        """feat-326 ACC-012 (REQ-014): inside the recovery-block slice, an error
+        that carries `written with a newer schema version` stops at once and
+        asks the user with the `question` tool (upgrade SpecMgr, a hand edit
+        of the `version:` line, or write nothing), at the entry and in the
+        loop, where that `validate` call does not count toward the feat-306
+        limit; an error that carries `not a version in the schema history`
+        is fixed by the `version:` line with `specmgr://schema-history/prb`;
+        a body error about an unknown section is never fixed by deleting a
+        reference section; the feat-307 wording is gone."""
+        result = update_prb("abc-123")
+        start = result.index("**Old-shape recovery.**")
+        end = result.index("\nIf `get_prb(id)` returns any other `ParseFailureResult`")
+        flat = " ".join(result[start:end].split())
+        self.assertIn("If that error carries `written with a newer schema version`", flat)
+        self.assertIn("ask the user with the `question` tool whether a newer SpecMgr wrote it", flat)
+        self.assertIn("tell the user to upgrade SpecMgr", flat)
+        self.assertIn("Unsure: write nothing.", flat)
+        self.assertIn("(that call does not count toward the limit below)", flat)
+        self.assertIn("when an error carries `not a version in the schema history`", flat)
+        self.assertIn("`specmgr://schema-history/prb` holds the conversion steps", flat)
+        self.assertIn("never delete a reference section only to make `validate` pass", flat)
+        for removed in ("`version is mandatory`", "the error says the frontmatter is missing or empty"):
+            with self.subTest(removed=removed):
+                self.assertNotIn(removed, flat)
+        self.assertLess(
+            flat.index("written with a newer schema version"), flat.index("set or add only the `version:` line")
+        )
 
     def test_recovery_stop_rule_lines_wrap_at_78_columns(self):
         """Every line of the entry-time stop, of the sub-step 3 frontmatter

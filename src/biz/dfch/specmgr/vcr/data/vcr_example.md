@@ -4,7 +4,7 @@ id: 5e9c1a2b-3d4f-4b6a-8e91-7c2f5a1d9b3e
 status: progress
 type: vcr
 updated: '2025-03-14T19:23:51.078Z'
-version: 1.0.0
+version: 1.1.0
 ---
 
 # API Key Revocation Latency Verification
@@ -60,6 +60,21 @@ audit-log entries written on revocation satisfy the retention/format
 policy. Tracked separately from AC-001..003 since it is a formal
 certification step, not something this document's author can verify
 directly.
+
+## Related Artifacts
+
+### Risks
+
+- RSK 42b465ae-07b7-44b0-8afc-fcf1f2e24090: Compromised Partner API Key
+  Used After Revocation
+
+### Other Artifacts
+
+- UC 91a70755-8ecd-4f10-be99-f7f511382b09: Revoke a Partner API Key
+
+  The use case whose step 4 this record times.
+
+- FEAT feat-58-api-key-revocation: API Key Revocation
 
 ## More Information
 

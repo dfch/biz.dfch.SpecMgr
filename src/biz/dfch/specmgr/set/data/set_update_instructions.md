@@ -15,9 +15,15 @@ truth and may have been hand-edited since you last saw it.
 If `get_set(id)` returns a `ParseFailureResult` (`error`/`path`/`id`),
 the stored file fails to parse -- for example a wrong, blank or missing
 `version` (the schema version of the document type, not a revision).
-Do not work around it: repair the document first with the `repair`
-prompt (`type="set"`, `id=$id`), which sets or adds only the
-`version:` line for a `version` error, then start again with step 1.
+If its `error` carries `written with a newer schema version`, stop and
+ask the user with the `question` tool whether a newer SpecMgr wrote the
+document: a newer SpecMgr -- tell the user to upgrade SpecMgr and change
+nothing; a hand edit of the version -- go on with the `repair` prompt
+below; unsure -- change nothing. Otherwise do not work around it: repair
+the document first with the `repair` prompt (`type="set"`, `id=$id`),
+which follows `specmgr://schema-history/set` for an error that carries
+`not a version in the schema history` and asks before it removes a
+section a newer SpecMgr may have added, then start again with step 1.
 
 ## 2. If no change was specified
 
@@ -57,7 +63,8 @@ what they want to add to or revise.
     the fragment into the current on-disk body and validates the result
     as a whole document before writing anything, so every out-of-range
     line stays byte-identical. Each `## Items` bullet stays one physical
-    line in the form `<TAG> <uuid>: <title>` (the `FEAT` tag carries a
+    line in the form `<TAG> <uuid>: <title>` (any of the 15 reference
+    tags, `SOP`, `TSK` and `SET` included; the `FEAT` tag carries a
     `feat-NNN-slug` or bare `feat-NNN` id); an optional notes paragraph
     goes after a blank line, indented under the bullet. Two bullets with
     the same `<TAG>` and the same id are a duplicate and are rejected.

@@ -532,9 +532,18 @@ by every renderer:
 - `### Channels to Primary Actor`
 - `### Channels to Secondary Actors`
 - `## Open Issues`
+- `## Related Artifacts` (with its `### Requirements`, `### Decisions`, `### Goals`,
+  `### Risks` and `### Other Artifacts` sub-sections)
 - `## Related Information`
 - the `## Extensions` intro paragraph (the prose before the first
   `### Extension …` heading, when present)
+
+**Amended 2026-12-25 (feat-326-related-artifacts Phase 150, REQ-008):** the
+optional `## Related Artifacts` section (between `## Open Issues` and
+`## Related Information`) is ignored content. Its cross-references are
+drawn by the reference graph (`specmgr://reference-graph`), never by a UC
+renderer; `### Related Use Cases` (§2.7–§2.8) is unchanged and stays the only
+source of package-diagram edges. The UC goldens stay byte-identical.
 
 ## 3. Validation chain (frozen)
 

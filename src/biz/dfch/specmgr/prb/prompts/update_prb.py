@@ -36,14 +36,23 @@ own What/Who/Why answers and any existing non-template first paragraph
 composed sentence directly under the H1 when the lead paragraph is missing
 or replace the non-template first paragraph with it. The frontmatter stays
 byte-unchanged except the ``version:`` line, which is set to the expected
-value or added when an error names the field ``version``
-(feat-307-per-type-schema-version). The LLM dry-runs the full raw text with
+value or added when an error carries ``not a version in the schema
+history`` (feat-307-per-type-schema-version, feat-326; the
+``specmgr://schema-history/prb`` resource holds the conversion steps). An
+error that carries ``written with a newer schema version`` stops at once, on
+entry or in the loop (that ``validate`` call does not count toward the limit
+below): the LLM asks the user with the ``question`` tool whether a newer
+SpecMgr wrote the document (newer SpecMgr: upgrade SpecMgr, write nothing; a hand
+edit: set only the ``version:`` line; unsure: write nothing). A body error
+about an unknown section may come from a newer SpecMgr: the LLM asks before
+it removes a section and never deletes a reference section only to make
+``validate`` pass. The LLM dry-runs the full raw text with
 the generic ``validate`` tool (``full=True``), fixing a ``version`` error
 or a body error. For a missing or empty frontmatter it adds a block that
 holds the ``version:`` line, or puts that line into an empty block. It
 stops at once, before any edit, when the ``get_prb(id)`` error that enters
 the block also names a frontmatter field other than ``version``, or when
-an error says the frontmatter is missing or empty but the raw text holds a
+an error ends with ``Found no frontmatter`` but the raw text holds a
 damaged frontmatter block (no closing or no opening ``---`` line, or a
 block that is not a YAML mapping). In the loop it stops when ``validate``
 reports an error that names a frontmatter field other than ``version``
@@ -66,7 +75,7 @@ state via `get_prb` -- with a nested recovery sub-flow for an old-shape
 document that fails to parse, repairing it with the host's own file
 tools -- showing which of the 7 questions are already answered,
 eliciting revisions via the `question` tool, re-synthesizing `Summary` and
-`Gap`, optionally revising `Impact`/`Future State`/`References`/
+`Gap`, optionally revising `Impact`/`Future State`/`References`/`Related Artifacts`/
 `More Information`, then calling the generic `update` tool with
 `type="prb"`, with the generic `set_status` tool with `type="prb"`
 mentioned as a separate, optional follow-up) -- it never calls
@@ -98,7 +107,8 @@ from ...server import mcp
         "Guides the LLM through revising an existing problem statement by "
         "id: reading current state (if needed, repairing an old-shape "
         "document missing the mandatory lead sentence or a wrong or missing "
-        "frontmatter `version` with the host's own "
+        "frontmatter `version` (asking the user first when the error says "
+        "`written with a newer schema version`) with the host's own "
         "file-read/file-write tools), showing which of the 7 5W2H questions "
         "are answered, eliciting revisions, re-synthesizing Summary/Gap, "
         "applying the change with the right tool, and validating. The "

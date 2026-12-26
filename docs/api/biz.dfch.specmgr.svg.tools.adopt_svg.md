@@ -14,7 +14,11 @@ instead of creating one (a regenerated diagram, or a stored file that another to
 - the stored document parses: its frontmatter is kept (``updated`` bumped) and its body is
   replaced;
 - the stored file does not parse (for example an optimizer removed the specmgr block): a fresh
-  block with that ``id`` is written;
+  block with that ``id`` is written -- except when its block was written with a newer schema
+  version (feat-326 REQ-014; a newer SpecMgr may have written it, so a fresh block would downgrade
+  it): then nothing is written and the non-raising ``ValidateResult`` carries the version error
+  (``written with a newer schema version``), recognised structurally (the
+  ``SchemaVersionNewerError`` of the version validator), never by text;
 - in both cases the document keeps its ``id``, its path and its file name, and ``path`` may be
   the stored file itself;
 - when the incoming file has no root ``title`` and no ``title`` parameter is passed, the stored
@@ -58,6 +62,17 @@ Return a fresh frontmatter with ``id_``: status ``draft``, ``created`` = ``updat
 Return the non-raising content-failure result for ``error``.
 
 
+### `_newer_version_error(path: 'Path') -> 'Exception | None'`
+
+Return the parse error of a stored file whose block was written with a newer schema version, else ``None``.
+
+feat-326 REQ-014: such a block may come from a newer SpecMgr, so ``adopt_svg`` must not replace it with a
+fresh one (that would downgrade the document). The file is parsed again here, uncached (a failure
+reconstructed by the read cache has no exception chain), and the newer case is recognised structurally by
+``is_schema_version_newer`` (the ``SchemaVersionNewerError`` the version validator raises), never by text.
+A file that cannot be read gives ``None`` (the caller's other failure paths handle it).
+
+
 ### `_readable_title(path: 'Path') -> 'str | None'`
 
 Return the root ``title`` text a stored file that does not parse still gives, or ``None``.
@@ -70,18 +85,20 @@ title, like any other unreadable one, so the ``title`` parameter is needed (feat
 issue #279), so this case is reached when the file is replaced between the two reads.
 
 
-### `_stored_state(base_dir: 'Path', id_: 'str', is_variant: 'bool') -> 'tuple[Path | None, SvgFrontmatter, str | None]'`
+### `_stored_state(base_dir: 'Path', id_: 'str', is_variant: 'bool') -> 'tuple[Path | None, SvgFrontmatter, str | None, Exception | None]'`
 
-Return the stored file of ``id_``, the frontmatter to write and the fallback title.
+Return the stored file of ``id_``, the frontmatter to write, the fallback title and a newer-version error.
 
 Returns
 -------
-tuple[Path | None, SvgFrontmatter, str | None]
-    ``(path, frontmatter, title)``: for a stored document that parses, its path, its
-    frontmatter with ``updated`` bumped and its title; for a stored file that does not
-    parse, its path, a fresh frontmatter with ``id_`` and the title it still gives (or
-    ``None``); for a variant that does not exist yet, ``None``, a fresh frontmatter and
-    ``None``.
+tuple[Path | None, SvgFrontmatter, str | None, Exception | None]
+    ``(path, frontmatter, title, newer)``: for a stored document that parses, its path, its
+    frontmatter with ``updated`` bumped and ``version`` set to the schema version (the version the write
+    writes), its title and ``None``; for a stored file that does
+    not parse, its path, a fresh frontmatter with ``id_``, the title it still gives (or
+    ``None``) and, when its block was written with a newer schema version, that parse error
+    (else ``None``); for a variant that does not exist yet, ``None``, a fresh frontmatter,
+    ``None`` and ``None``.
 
 Raises
 ------
@@ -108,7 +125,8 @@ language:
 Returns
 -------
 AdoptSvgResult | ValidateResult
-    The stored document's frontmatter and absolute path, or, on a content failure, the
+    The stored document's frontmatter and absolute path, or, on a content failure or a stored
+    block written with a newer schema version (``written with a newer schema version``), the
     non-raising ``ValidateResult``; nothing is changed in that case.
 
 Raises

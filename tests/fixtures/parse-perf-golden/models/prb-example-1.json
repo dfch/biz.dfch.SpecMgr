@@ -1,7 +1,7 @@
 {
  "name": "prb-example-1",
  "fixture_sha256": "a3babd32ae47e198c907b80a84a574e7ec057fa102585dd677e6b6674092e231",
- "model_dump_sha256": "3d13b01b24548d78cabdfe900c7973a455a2a6a153944eb345225a1c963391f1",
+ "model_dump_sha256": "302b0b3f632ecbcfffbe7947f4fc5ab9d93ccc9de40b88559b0991068c454b03",
  "render_sha256": "95f5c31720be42cedf775c26779834287e0877cecd2d8954cd25630a04e76946",
  "node_fields": ["cls", "path", "line", "value_len", "value_sha256"],
  "nodes": [

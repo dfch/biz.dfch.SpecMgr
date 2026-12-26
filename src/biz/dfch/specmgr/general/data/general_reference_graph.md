@@ -1,8 +1,8 @@
 # Reference Graph Diagram Rulebook
 
 The frozen mapping and validation spec for rendering specmgr's deterministic
-cross-references (the 12-tag `<TYPE> <id>` reference vocabulary behind the
-`list_references` tool, `general/tools/_references.py`) as a PlantUML component
+cross-references (the 15-tag `<TYPE> <id>` reference vocabulary behind the
+`list_references` tool, `models/md/_reference_tags.py`) as a PlantUML component
 diagram. This file is the content source of the `specmgr://reference-graph`
 MCP resource and the single normative reference the pure renderer
 (`general/models/reference_graph.py`), the graph builders
@@ -28,6 +28,21 @@ vocabulary (the retired artifact type), so the tag count moves from 12 to 11
 joins the reference-tag vocabulary (`general/tools/_references.py`), so the
 tag count moves from 11 to 12 (11 UUID tags plus `FEAT`), and the §2.5
 palette grows from 15 to 16 entries (the §2.5 amendment of the same date).
+**§1 amended 2026-12-24 (feat-326-related-artifacts Phase 130, REQ-002):**
+`SOP`, `TSK` and `SET` join the reference-tag vocabulary, which moves to
+`models/md/_reference_tags.py` (the single source the scanner in
+`general/tools/_references.py` derives from); the tag count moves from 12 to
+15 (14 UUID tags plus `FEAT`), so every doc type of the registry is now a
+reference target as well as a source. No rule of this rulebook changes and no
+colour is added: the three types already had their palette entries (`SOP`
+PowderBlue, `TSK` Honeydew, `SET` Wheat) and their place in the §2.7 domain
+order as sources, so an edge to a `sop`, `tsk` or `set` target is drawn to a
+node in that type's domain group with that colour, and a dangling one is an
+`<<UNRESOLVED>>` node (§2.6). A set that lists itself is a self-loop, drawn as
+a cycle (§4). Because the scanner is case-insensitive and accepts a dash
+separator, path-like tokens such as `tsk-<uuid>` or `sop-<uuid>` now count as
+references, as `dec-<uuid>` already did (§3.7). A graph whose documents
+carry none of the three tags renders byte-identically.
 
 ## 1. Overview
 
@@ -479,6 +494,10 @@ usually a dangling one — the accepted v1 tradeoff pinned by
 feat-144-ref-artifact), and the feat dual spellings (full `feat-NNN-slug`
 and bare `feat-NNN`) are two DISTINCT nodes (parity with the pinned
 `list_references` rows).
+The tag is case-insensitive and may be separated from its id by a dash, so a
+path-like token such as `dec-<uuid>`, `tsk-<uuid>` or `sop-<uuid>` (a file
+name in prose) is a reference too, often a dangling one (amended 2026-12-24,
+feat-326-related-artifacts: accepted and documented, not fixed).
 
 ## 4. Cycle detection + red arrows (frozen)
 
@@ -758,7 +777,8 @@ block-boundary pins and pin every verified shape (feature plan Task 150.130).
 - UC rulebook (the reused validation chain + the amended checker):
   `specmgr://uc/plantuml` (`src/biz/dfch/specmgr/uc/data/uc_plantuml.md`)
   — FEAT feat-185-uc-diagrams (GitHub issue #185).
-- The shared reference-tag vocabulary + `ReferenceRow` + the
+- The shared reference-tag vocabulary: `src/biz/dfch/specmgr/models/md/_reference_tags.py`
+  — FEAT feat-326-related-artifacts (GitHub issue #326); the scanner, `ReferenceRow` and the
   `list_references` guard contract: `src/biz/dfch/specmgr/general/tools/_references.py`
   — FEAT feat-144-ref-artifact (GitHub issue #144); the `FEAT` tag's dual
   id shape — FEAT feat-177-list-ref-feat.
