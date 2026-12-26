@@ -336,7 +336,7 @@ jobs:
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge
         git diff --exit-code -- docs/coverage.svg || {
-          echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge' and commit the result (see AGENTS.md)."
+          echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 pytest -n auto --cov=src --cov-report=', then 'uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge' (it reads the .coverage data of that run), and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -353,7 +353,7 @@ jobs:
       #
       # pull_request events only: a push to main/dev carries no base ref to
       # diff against, and the commit path is already covered locally by the
-      # hook. Pinned to Python 3.14 like the docs drift steps above (same
+      # hook. Pinned to Python 3.14.11 like the docs drift steps above (same
       # `--python 3.14.11` interpreter pin as their invocations).
       #
       # `--all-extras` is mandatory: the command's registry import chain

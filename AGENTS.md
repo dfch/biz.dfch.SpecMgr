@@ -2592,7 +2592,16 @@ extras onto every consumer of the base library.
   which is first on PATH for every later step, and that `uv` cannot download
   newer patch releases such as 3.14.11 (pinned by
   `tests/test_ci_workflow_pins.py`, which also checks that every exact `X.Y.Z`
-  pin in `.github/workflows/` is the same value). Also before the tests
+  pin in `.github/workflows/` is the same value; the agent-test Dockerfile and
+  the c4-skills `PYTHON_VERSION_PIN` are tied to the docs pin by
+  `tests/evals/agent_test/test_environment.py` and
+  `tests/evals/test_pins_cache_report.py`). The `::error::` regenerate hints
+  of these steps say `uv run --frozen --all-extras --python 3.14.11 ...`: run
+  locally while the project `.venv` is on another interpreter (another 3.14
+  patch release included), uv removes `.venv`, recreates it on 3.14.11 and
+  syncs it, and later `uv run` calls without `--python` keep that `.venv`.
+  `specmgr coverage-badge` reads the `.coverage` data of a prior `pytest
+  --cov=src` run, so its hint names that run first. Also before the tests
   (feat-318): in the 3.14 matrix entry, on its own interpreter (no
   `--python` pin), the
   full `reuse lint` over the clean checkout and the

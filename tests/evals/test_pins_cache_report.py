@@ -4,6 +4,7 @@
 """Pins, cache and report machinery tests (no model call, no Docker)."""
 
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -63,6 +64,19 @@ class TestVersionTuple(unittest.TestCase):
         self.assertEqual(result["trial_timeout_s"], pins.TRIAL_TIMEOUT_S)
         self.assertEqual(result["network_mode"], pins.NETWORK_MODE)
         self.assertEqual(result["network_mode"], "internal-bridge")
+
+    def test_python_version_pin_is_the_ci_docs_pin(self) -> None:
+        """feat-338 Phase 170 (review I2): the harness Python is the interpreter of the CI docs-drift check.
+
+        Every other exact pin in the workflows equals that one (``tests/test_ci_workflow_pins.py``), so a pin
+        change that misses ``PYTHON_VERSION_PIN`` fails here (and then the golden above, by design).
+        """
+        ci = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "ci.yml"
+        pinned = re.search(r"--python (\d+\.\d+\.\d+) specmgr docs", ci.read_text(encoding="utf-8"))
+
+        self.assertIsNotNone(pinned)
+        assert pinned is not None
+        self.assertEqual(pins.PYTHON_VERSION_PIN, pinned.group(1))
 
 
 class TestVllmEndpointHelpers(unittest.TestCase):
