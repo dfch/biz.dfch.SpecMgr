@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..._textio import write_text_lf
 from ...models.md._markdown import format_markdown_document
 from ...server import mcp
 
@@ -35,7 +36,10 @@ def mdformat(path: str) -> bool:
 
     The file is only written to disk if the formatted content differs from the
     original; if no changes are needed, the file is left untouched (mtime
-    unchanged).
+    unchanged). A write goes through
+    :func:`~biz.dfch.specmgr._textio.write_text_lf`, so a written file has LF
+    line endings only; an already formatted file with CRLF line endings (read
+    with universal newlines) is not written and keeps them (feat-331).
 
     The returned boolean indicates whether the file's content changed and was
     written back to disk:
@@ -70,6 +74,6 @@ def mdformat(path: str) -> bool:
 
     # Only write if content changed.
     if changed:
-        file_path.write_text(formatted_text, encoding="utf-8")
+        write_text_lf(file_path, formatted_text)
 
     return changed

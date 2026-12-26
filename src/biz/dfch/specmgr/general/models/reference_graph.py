@@ -46,7 +46,9 @@ large registry graphs off Python's recursion limit.
 
 Label rules (rulebook §2.4/§5): a resolved node's label is its title,
 sanitised (embedded ``"`` → ``#quot;``, a literal newline → the two-character
-sequence ``\\n`` — the UC rulebook §2.4 conventions, reused as-is) and
+sequence ``\\n`` — the UC rulebook §2.4 conventions, reused as-is; a
+``\\r\\n`` pair and a lone ``\\r`` count as a newline, the rulebook §5.1
+amendment note, feat-331) and
 truncated to ``max_label`` (if ``len(label) > N``: ``candidate = label[:
 N-1]``, cut at the candidate's last space if any (else a hard cut), append
 ``…`` — the result is ≤ N characters; exactly-N labels are untouched). An
@@ -245,14 +247,16 @@ def _sanitize(text: str) -> str:
 def _single_line(text: str) -> str:
     """Quote sanitisation + single-line escaping (rulebook §5.1, the UC rulebook §2.4 conventions).
 
-    An embedded ``"`` becomes ``#quot;`` and a literal newline becomes the
-    two-character sequence ``\\n`` (PlantUML's in-message line break), so
-    the text emits on exactly one line (the ``@startuml`` title line and
-    every component label).
+    An embedded ``"`` becomes ``#quot;``, a ``\\r\\n`` pair and a lone
+    ``\\r`` become a newline (rulebook §5.1 amendment note, feat-331), and
+    every newline becomes the two-character sequence ``\\n`` (PlantUML's
+    in-message line break), so the text emits on exactly one line (the
+    ``@startuml`` title line and every component label) and the rendered
+    text holds no CR.
     """
     assert isinstance(text, str), type(text)
 
-    result = _sanitize(text).replace("\n", "\\n")
+    result = _sanitize(text).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
     return result
 
 

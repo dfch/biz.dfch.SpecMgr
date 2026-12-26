@@ -24,6 +24,7 @@ from pathlib import Path
 
 import frontmatter
 
+from ..._textio import write_text_lf
 from ..models.v1 import TskFrontmatter
 
 __all__ = ["write_tsk_file"]
@@ -36,7 +37,11 @@ def write_tsk_file(path: Path, frontmatter_: TskFrontmatter, content: str) -> No
     here. One caveat inherent to the underlying ``python-frontmatter``
     library, not specially handled here: its ``YAMLHandler`` strips trailing
     whitespace from ``content`` when serializing, so the written body may
-    differ from ``content`` by trailing whitespace only, never in substance.
+    differ from ``content`` by trailing whitespace and line endings only, never in substance.
+
+    The file is written through :func:`~biz.dfch.specmgr._textio.write_text_lf`,
+    so it has LF line endings only: every ``\\r\\n`` and lone ``\\r`` becomes
+    ``\\n`` (feat-331).
 
     Parameters
     ----------
@@ -55,4 +60,4 @@ def write_tsk_file(path: Path, frontmatter_: TskFrontmatter, content: str) -> No
     text = frontmatter.dumps(post)
     if not text.endswith("\n"):
         text += "\n"
-    path.write_text(text, encoding="utf-8")
+    write_text_lf(path, text)

@@ -13,7 +13,10 @@ validation, only formatting.
 Unlike the MCP tool, which always writes the formatted result to disk when it
 differs from the original, this command supports ``--dry-run``/``-d`` to show
 the formatted result on the console (via `rich.markdown.Markdown`) without
-writing anything back to disk.
+writing anything back to disk. A write goes through
+`_textio.write_text_lf`, so a written file has LF line endings only; an
+already formatted file with CRLF line endings (read with universal newlines)
+is not written and keeps them (feat-331).
 
 Exit code carries the "did anything change" signal in both modes:
 
@@ -35,6 +38,7 @@ import typer
 from rich.console import Console
 from rich.markdown import Markdown
 
+from .._textio import write_text_lf
 from ..models.md._markdown import format_markdown_document
 
 
@@ -74,7 +78,7 @@ def mdformat(
         console = Console()
         console.print(Markdown(formatted_text))
     elif changed:
-        path.write_text(formatted_text, encoding="utf-8")
+        write_text_lf(path, formatted_text)
 
     if changed:
         raise typer.Exit(1)
