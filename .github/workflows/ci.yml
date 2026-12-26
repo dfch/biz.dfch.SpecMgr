@@ -131,7 +131,7 @@ jobs:
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr docs
         git diff --exit-code -- docs/ || {
-          echo "::error::docs/ is out of date -- run 'uv run --frozen --all-extras specmgr docs' and commit the result (see AGENTS.md)."
+          echo "::error::docs/ is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr docs' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -140,7 +140,7 @@ jobs:
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr mcp-docs
         git diff --exit-code -- docs/MCP.md || {
-          echo "::error::docs/MCP.md is out of date -- run 'uv run --frozen --all-extras specmgr mcp-docs' and commit the result (see AGENTS.md)."
+          echo "::error::docs/MCP.md is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr mcp-docs' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -151,13 +151,13 @@ jobs:
       # two runs byte-identical) and rewrites the single package-data file; a diff is
       # drift. The specmgr-harness-bundle pre-commit hook runs the same
       # regenerate + git diff --exit-code pair locally (scoped to the bundled files);
-      # this step is its CI backstop, pinned to Python 3.14 like the docs drift steps
+      # this step is its CI backstop, pinned to Python 3.14.11 like the docs drift steps
       # above.
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr harness-bundle
         git diff --exit-code -- src/biz/dfch/specmgr/general/data/general_harness_bundle.json || {
-          echo "::error::src/biz/dfch/specmgr/general/data/general_harness_bundle.json is out of date -- run 'uv run --frozen --all-extras specmgr harness-bundle' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/general/data/general_harness_bundle.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr harness-bundle' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -173,7 +173,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema || {
-          echo "::error::docs/*_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema' and commit the result (see AGENTS.md)."
+          echo "::error::docs/*_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -184,7 +184,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data || {
-          echo "::error::src/biz/dfch/specmgr/req/data/req_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/req/data/req_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type req --output-dir src/biz/dfch/specmgr/req/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -195,7 +195,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data || {
-          echo "::error::src/biz/dfch/specmgr/uc/data/uc_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/uc/data/uc_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type uc --output-dir src/biz/dfch/specmgr/uc/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -206,7 +206,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data || {
-          echo "::error::src/biz/dfch/specmgr/tsk/data/tsk_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/tsk/data/tsk_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type tsk --output-dir src/biz/dfch/specmgr/tsk/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -217,7 +217,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data || {
-          echo "::error::src/biz/dfch/specmgr/rsk/data/rsk_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/rsk/data/rsk_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type rsk --output-dir src/biz/dfch/specmgr/rsk/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -228,7 +228,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data || {
-          echo "::error::src/biz/dfch/specmgr/qa/data/qa_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/qa/data/qa_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type qa --output-dir src/biz/dfch/specmgr/qa/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -239,7 +239,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data || {
-          echo "::error::src/biz/dfch/specmgr/prb/data/prb_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/prb/data/prb_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type prb --output-dir src/biz/dfch/specmgr/prb/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -250,7 +250,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data || {
-          echo "::error::src/biz/dfch/specmgr/gol/data/gol_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/gol/data/gol_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type gol --output-dir src/biz/dfch/specmgr/gol/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -261,7 +261,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data || {
-          echo "::error::src/biz/dfch/specmgr/dec/data/dec_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/dec/data/dec_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type dec --output-dir src/biz/dfch/specmgr/dec/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -272,7 +272,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data || {
-          echo "::error::src/biz/dfch/specmgr/sop/data/sop_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/sop/data/sop_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sop --output-dir src/biz/dfch/specmgr/sop/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -283,7 +283,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data || {
-          echo "::error::src/biz/dfch/specmgr/feat/data/feat_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/feat/data/feat_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type feat --output-dir src/biz/dfch/specmgr/feat/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -294,7 +294,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data || {
-          echo "::error::src/biz/dfch/specmgr/vcr/data/vcr_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/vcr/data/vcr_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type vcr --output-dir src/biz/dfch/specmgr/vcr/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -305,7 +305,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data || {
-          echo "::error::src/biz/dfch/specmgr/sysrs/data/sysrs_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/sysrs/data/sysrs_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type sysrs --output-dir src/biz/dfch/specmgr/sysrs/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -316,7 +316,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data || {
-          echo "::error::src/biz/dfch/specmgr/txt/data/txt_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/txt/data/txt_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type txt --output-dir src/biz/dfch/specmgr/txt/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -327,7 +327,7 @@ jobs:
       if: matrix.python-version == '3.14'
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data || {
-          echo "::error::src/biz/dfch/specmgr/svg/data/svg_schema.json is out of date -- run 'uv run --frozen --all-extras specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data' and commit the result (see AGENTS.md)."
+          echo "::error::src/biz/dfch/specmgr/svg/data/svg_schema.json is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr schema --type svg --output-dir src/biz/dfch/specmgr/svg/data' and commit the result (see AGENTS.md)."
           exit 1
         }
 
@@ -336,7 +336,7 @@ jobs:
       run: |
         uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge
         git diff --exit-code -- docs/coverage.svg || {
-          echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras specmgr coverage-badge' and commit the result (see AGENTS.md)."
+          echo "::error::docs/coverage.svg is out of date -- run 'uv run --frozen --all-extras --python 3.14.11 specmgr coverage-badge' and commit the result (see AGENTS.md)."
           exit 1
         }
 

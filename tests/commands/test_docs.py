@@ -379,7 +379,7 @@ _SYNTHETIC_MODULE = "fixture_docs_member_filters"
 class TestMemberFilters(unittest.TestCase):
     """Version-independent pins of the docs member filters (feat-338-python-3-14, REQ-007, ACC-008).
 
-    Both tests build a synthetic ``types.ModuleType`` so they hold on every
+    All three tests build a synthetic ``types.ModuleType`` so they hold on every
     interpreter of the CI matrix, whether or not that interpreter itself
     creates ``__annotate__`` (PEP 649/749, 3.14) or pydantic's
     parametrized-generic module globals (3.13 and earlier). The real

@@ -35,6 +35,15 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   graph of your documents after the upgrade for new edges and new
   `UNRESOLVED` nodes.
 
+The next note covers feat-338-python-3-14 (GitHub issue #338).
+
+- **Developers: rebuild `.venv` on Python 3.14** after pulling:
+  `.python-version` is now `3.14`, so run `uv sync --frozen --all-extras`
+  (it rebuilds `.venv` on Python 3.14), and run
+  `uv run --frozen --all-extras pre-commit install` again from the main
+  checkout if a hook then fails (the shared `.git/hooks` point at the main
+  checkout's `.venv`).
+
 ### Added
 
 - **Related Artifacts for more document types, every type a reference
@@ -322,7 +331,10 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   ships another 3.13 patch release (the oc-farm image has 3.13.5) can
   run a checkout with `uv run --frozen` without a managed-Python
   download. The CI drift checks keep their explicit `--python 3.13.13`.
-  (feat-338-python-3-14 moves both on to `3.14` and `3.14.11`, see below.)
+  (feat-338-python-3-14 moves both on to `3.14` and `3.14.11`, see below;
+  `.python-version` stays minor-only, so a host with another 3.14 patch
+  release still needs no download, but a 3.13 image such as oc-farm's no
+  longer matches it and relies on its own `UV_PYTHON` setting.)
 
 - **Python 3.14 is supported and is the default** (feat-338-python-3-14,
   GitHub issue #338). `pyproject.toml` declares the classifier
@@ -333,13 +345,15 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     development default is Python 3.14.
   - Every exact interpreter pin is `3.14.11` (the interpreter of
     biz.dfch.GraphMgr) instead of `3.13.13`: the generated-documentation
-    drift checks, the `reuse lint`/`NOTICE` checks, the coverage badge and
-    the pull-request `specmgr lint` step of "Lint and Test" (all in the 3.14
-    matrix entry; the `reuse spdx` smoke step runs on 3.11 and 3.14), its
-    `plantuml-parser` and `lint-corpus` jobs, the "Commit messages"
-    workflow, the agent-test container image (`python:3.14.11-slim`, the
-    container Python `3.14`) and the c4-skills harness Python. The
-    `publish.yml` release jobs stay on 3.11.
+    drift checks, the coverage badge and the pull-request `specmgr lint`
+    step of "Lint and Test" (all in the 3.14 matrix entry, with
+    `--python 3.14.11`), its `plantuml-parser` and `lint-corpus` jobs, the
+    "Commit messages" workflow, the agent-test container image
+    (`python:3.14.11-slim`, the container Python `3.14`) and the c4-skills
+    harness Python. The
+    `publish.yml` release jobs stay on 3.11. The `reuse lint`/`NOTICE`
+    checks run in the 3.14 matrix entry on its own interpreter (no exact
+    pin), and the `reuse spdx` smoke step on 3.11 and 3.14.
   - `docs/api/` is regenerated on 3.14.11; the only differences from 3.13.13
     are the inherited standard-library members (the
     `add_note`/`with_traceback` of the project exceptions, the `str` methods
@@ -348,10 +362,7 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
     its hash changes and every cached c4-skills `none`/`upstream` result is
     invalidated (a new baseline run is needed); recorded results are
     unchanged.
-  - Developers: after pulling, run `uv sync --frozen --all-extras` (it
-    rebuilds `.venv` on Python 3.14), and run
-    `uv run --frozen --all-extras pre-commit install` again from the main
-    checkout if a hook then fails.
+  - Developers: see the Python 3.14 note under Upgrade notes.
 
 - **CI concurrency of "Lint and Test"** (feat-240-full-corpus-lint): the
   concurrency group now includes the event, so a manual run and a push run

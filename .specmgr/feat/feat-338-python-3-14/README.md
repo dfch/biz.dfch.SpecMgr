@@ -4,7 +4,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: review
 type: feat
-updated: '2026-12-26T12:01:44.095Z'
+updated: '2026-12-26T14:18:20.849Z'
 version: 1.0.0
 ---
 
@@ -73,6 +73,8 @@ Earlier direction: FEAT feat-187-list-feat-timeout recorded "stay away from Py 3
 
 Decision D1 (settled 2026-12-25 and refined 2026-12-26, see Decisions Made): Python 3.14 is the default. `.python-version` is `3.14`, not `3.14.11`: FEAT feat-277-agent-test changed it from `3.13.13` to `3.13` on purpose, so that a host or container with another patch release runs `uv run --frozen` without a managed-Python download, and that reason still holds. Every exact pin (CI, the evals container, the c4-skills harness) is `3.14.11`, the same interpreter as GraphMgr. Option B (3.14 in the matrix and classifiers only) was rejected.
 
+Stated assumption on the D1 reason (post-implementation review, Phase 160, G3): what still holds is the general half of the feat-277 reason: a host or container with another 3.14 patch release (not 3.14.11) runs `uv run --frozen` without a managed-Python download, because `.python-version` names the minor only. What changed is the concrete case feat-277 was made for: the oc-farm image ships Python 3.13.5, which was "another patch release" of `3.13` but does not match `3.14` at all, so the minor-only `.python-version` no longer helps it. oc-farm keeps working only because its `run.env` sets `UV_PYTHON=/usr/bin/python3` and `UV_PYTHON_DOWNLOADS=never` (FEAT feat-277-agent-test, Design Notes, the oc-farm owner decision of 2026-11-28; made in LlmOps feat-11, which `evals/agent-test/README.md` names as merged): `UV_PYTHON` takes precedence over `.python-version`, and 3.13.5 meets `requires-python = ">=3.11"`. The agent-test Claude Code container is consistent by construction: image `python:3.14.11-slim`, `UV_PYTHON=3.14` (`CONTAINER_UV_PYTHON`) and `UV_PYTHON_DOWNLOADS=never`, pinned against each other and against the CI docs pin by `tests/evals/agent_test/test_environment.py` and `tests/test_ci_workflow_pins.py`. Not verified: no agent-test run (and no build of the agent-test image, which downloads Claude Code and the fastembed model) was made on the 3.14.11 image, and the OpenCode part on oc-farm was not run against this branch; the assumption is that oc-farm's `UV_PYTHON` setting is still in place there. A full agent-test run before the next release (SOP 98537416) checks both.
+
 Findings of the 3.14.11 refinement runs (2026-12-26, throwaway environment):
 
 - 3 test failures, all in `tests/feat-5-md-model-parser/test_walk_attributes.py`: its helper (line 42) reads `vars(klass).get("__annotations__", {})`, which is empty on 3.14 (PEP 649/749 lazy annotations). The fix is `inspect.get_annotations(klass)` (available since 3.10, same result on 3.11 to 3.13). `tests/general/models/test_summary.py:104` uses the same pattern and probably passes vacuously on 3.14. No `DeprecationWarning` with `-W default`.
@@ -136,7 +138,7 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 #### Phase 140: Documentation
 
 - [x] Task 140.100: `AGENTS.md`: Project Shape (about 1883-1884, tested versions and dev default `3.14`), "Using a different Python version" (about 1983), the harness-bundle CI parity step (about 2446), CI / Release (about 2496-2504: matrix, the 3.14.11 drift pin, the reuse/notice/spdx conditions), the polling note (about 2522, "3.11/3.12/3.13 matrix"); correct the drift-pin reason at about 2500 with the result of Task 110.130. Line numbers are those at refinement. Done 2026-12-26: line numbers unchanged; the drift-pin reason now names the inherited standard-library members (21 pages between 3.13.13 and 3.14.11) and the feat-338 generator filters.
-- [x] Task 140.110: `README.md` (the badge at line 6 and the supported versions), `CONTRIBUTING.md:45`, `evals/agent-test/README.md:212,259`, `evals/c4-skills/README.md:56`; the active SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` ("Python 3.13-pinned" at about :140, "the 3.13-pinned CI" at about :162), edited through `update(type="sop")`. Done 2026-12-26: README also gains a supported-versions sentence under Installation and the dev default/pin under Development; the SOP was edited with the generic `edit` tool (`type="sop"`) and gained an `## Updates` entry; `evals/c4-skills/README.md` also notes that the pin change invalidates the result cache.
+- [x] Task 140.110: `README.md` (the badge at line 6 and the supported versions), `CONTRIBUTING.md:45`, `evals/agent-test/README.md:212,259`, `evals/c4-skills/README.md:56`; the SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` (status `draft`; "Python 3.13-pinned" at about :140, "the 3.13-pinned CI" at about :162), edited through `update(type="sop")`. Done 2026-12-26: README also gains a supported-versions sentence under Installation and the dev default/pin under Development; the SOP was edited with the generic `edit` tool (`type="sop"`) and gained an `## Updates` entry; `evals/c4-skills/README.md` also notes that the pin change invalidates the result cache.
 - [x] Task 140.120: `CHANGELOG.md` `[Unreleased]`: Python 3.14 support, 3.14 as the default, the docs generator fix (D2 outcome). Done 2026-12-26: a Changed entry (support, default, pins, evals cache, developer note) and a Fixed entry (generator filters); the unreleased feat-240 and feat-277 entries point at the new pins.
 
 #### Phase 150: Pull request and CI
@@ -144,11 +146,32 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 - [x] Task 150.100: Open the pull request against `dev` and confirm every job is green. Done 2026-12-26: PR #341; after the fix 29968eac, "Lint and Test" run 51941661658 (build 3.11/3.12/3.13/3.14 and `plantuml-parser` green, `lint-corpus` skipped for a pull request), "Commit messages" run 51941661547 and CodeQL green.
 - [x] Task 150.110: Start a manual `workflow_dispatch` run of "Lint and Test" on the feature branch and confirm it is green, including `lint-corpus` (ACC-004). Done 2026-12-26: run 51941656678 on 29968eac, all four builds, `plantuml-parser` and `lint-corpus` green.
 
+#### Phase 160: Post-implementation review fixes
+
+- [x] Task 160.100: Update the SYSRS assumption "3.11 through 3.13 are CI-tested" to 3.11 through 3.14, with an `## Updates` entry (G1).
+- [x] Task 160.110: Record the D1 `.python-version` reason as a stated assumption (what holds, what changed for oc-farm, no agent-test run on 3.14.11) in Design Notes and Decisions Made, and fix the CHANGELOG parenthetical of the feat-277 entry (G3).
+- [x] Task 160.120: Reword the CHANGELOG pin list so the `reuse lint`/`NOTICE` checks are not called pinned to 3.14.11 (D1).
+- [x] Task 160.130: Rewrite Current Status for the end of Phase 160 (D2).
+- [x] Task 160.140: Restore real time stamps in the Updates entries and the frontmatter `updated`, and drop the ordering notes (D3).
+- [x] Task 160.150: Unify the CI parity step wording on "Python 3.14.11-pinned" in `src/`, `.pre-commit-config.yaml` and `ci.yml`, and regenerate the generated files (D4).
+- [x] Task 160.160: Fix the `TestMemberFilters` docstring "Both tests" to three tests (D5).
+- [x] Task 160.170: Fix the "active SOP" wording of Task 140.110; SOP f772476e is `draft` (D6).
+- [x] Task 160.180: Move `test_ci_installs_the_314_pin_before_the_dependency_sync` to `tests/test_ci_workflow_pins.py` (S1).
+- [x] Task 160.190: Drop the measured page count from the `AGENTS.md` drift-pin reason (S2).
+- [x] Task 160.200: Explain the `Install Python 3.14.11 for the pinned drift checks` step and its order in `AGENTS.md` CI / Release (I1).
+- [x] Task 160.210: Make the Dockerfile pin test regex version-independent and drop the redundant `FROM python:3.14` assertion (I2).
+- [x] Task 160.220: Add a test that every exact `X.Y.Z` Python pin in `.github/workflows/*.yml` is the same value (I3).
+- [x] Task 160.230: Add `--python 3.14.11` to the `::error::` regenerate hints of the CI drift steps (I4).
+- [x] Task 160.240: Move the CHANGELOG developer note to `### Upgrade notes` (I5).
+- [ ] Task 160.250: Push the final HEAD and confirm every PR check is green (G2) — orchestrator.
+
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-26**: Implementation complete (Phases 100 to 150), status `review`. Pull request #341 against `dev` is open and CI is green after the fix 29968eac (pull-request run 51941661658, "Commit messages" run 51941661547, `workflow_dispatch` run 51941656678 including `lint-corpus`). ACC-001 to ACC-008 are met; for ACC-007 the cache-invalidation note in `evals/c4-skills/README.md` was reworded so it no longer names 3.13.13 (not yet committed). Next: commit that change, then the post-implementation review.
+**As of 2026-12-26**: Implementation (Phases 100 to 150, the last commit 1582658f) and the post-implementation review fixes (Phase 160, Tasks 160.100 to 160.240) are done, status `review`. ACC-001 to ACC-008 are met; the Phase 160 quality gate is green locally on 3.14.11 and 3.11.15. Pull request #341 against `dev` is open; its last green CI ran on 29968eac. Next: commit Phase 160, then Task 160.250 (G2, orchestrator): push the final HEAD and confirm every pull-request check is green.
+
+Earlier: Phase 150 done (commit 1582658f): pull request #341, CI green after the fix 29968eac (pull-request run 51941661658, "Commit messages" run 51941661547, `workflow_dispatch` run 51941656678 including `lint-corpus`); the cache-invalidation note in `evals/c4-skills/README.md` no longer names 3.13.13 (ACC-007).
 
 Earlier: Phase 140 done (commit fbccbb31): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
 
@@ -162,30 +185,41 @@ Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_ann
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
 
+#### 2026-12-26T14:18:20.849Z - Phase 160: post-implementation review fixes
+
+- G1 (Task 160.100): SYSRS 8d752304-b076-4bad-89af-f8032158dd21, Assumptions and Dependencies, now says 3.11 through 3.14 are CI-tested (the only `3.13` in the document), edited with `edit(type="sysrs")`, plus an `## Updates` entry; its `version` stays `1.0.0`, the current `sysrs` schema version.
+- G3 (Task 160.110): stated assumption in Design Notes and a Decisions Made entry (implementation, not maintainer): the minor-only `.python-version` still spares another 3.14 patch release a download, but the oc-farm image (3.13.5) no longer matches `3.14` and works only through its `run.env` `UV_PYTHON=/usr/bin/python3` (FEAT feat-277-agent-test, Design Notes). The CHANGELOG parenthetical of the feat-277 entry says so. No agent-test run and no image build was made: building the image downloads Claude Code and the fastembed model (not offline), and the run needs a token and the oc-farm host.
+- D1 (Task 160.120): the CHANGELOG pin list no longer calls the `reuse lint`/`NOTICE` checks pinned to 3.14.11; they run in the 3.14 matrix entry on its own interpreter, as `AGENTS.md` says.
+- D2/D3 (Tasks 160.130/160.140): Current Status rewritten; the Updates entries of Phases 120, 130, 140 and the CI fix carry real times (the author times of 2357f99e, 53366b00, fbccbb31 in UTC, and 11:09:47Z for the CI fix, the time the fix was made), the ordering notes are gone, newest-first order holds.
+- D4 (Task 160.150): "Python 3.14.11-pinned" in `server.py`, `general/resources/harness_bundle.py`, `commands/harness_bundle.py`, `.pre-commit-config.yaml` and the `ci.yml` comment, as in `AGENTS.md` and SOP f772476e (which already said 3.14.11 and is unchanged). Regenerated on 3.14.11: 3 `docs/api/` pages (those docstrings) and `docs/GENERATED.md` (593 test files, the new test module); `docs/MCP.md`, the schemas and the harness bundle unchanged; a second run gives no further diff.
+- D5, D6 (Tasks 160.160/160.170): `TestMemberFilters` docstring says three tests; Task 140.110 no longer calls the `draft` SOP active.
+- S1, I3 (Tasks 160.180/160.220): new `tests/test_ci_workflow_pins.py` with the moved install-before-sync test and a test that every exact `X.Y.Z` pin in `.github/workflows/*.yml` (`python-version:`, `--python`, `uv python install`) is one value (48 sites today; `publish.yml`'s `"3.11"` has no patch level and is not matched); a mutation of `commit-messages.yml` to 3.14.10 makes it fail. `import yaml` removed from `test_harness_bundle.py`.
+- S2, I1 (Tasks 160.190/160.200): `AGENTS.md` CI / Release drops the page count and explains the 3.14.11 install step and why it precedes the sync.
+- I2 (Task 160.210): the Dockerfile pin test reads any `X.Y.Z` docs pin; the `FROM python:3.14` assertion is removed, since the image is tied to the docs pin, the docs pin to every other pin (I3) and the harness-bundle pin to 3.14.11 (`test_harness_bundle.py`).
+- I4 (Task 160.230): the 19 `::error::` regenerate hints of the docs, MCP-docs, harness-bundle, schema and coverage-badge steps say `uv run --frozen --all-extras --python 3.14.11 specmgr ...`; the local pre-commit hooks are unchanged.
+- I5 (Task 160.240): the developer note (`uv sync`, `pre-commit install` from the main checkout) is under `### Upgrade notes`, with a pointer left under Changed.
+- Gate: `ruff format --check`, `ruff check`, `vulture`, `check_license_headers.py`, `reuse lint` (3662/3662), YAML parse of `ci.yml` green; `pytest -n auto` on 3.14.11: 8399 passed, 18 skipped; the touched test files on 3.11.15: 326 passed; both ACC-007 greps give exactly the allowed hits.
+
 #### 2026-12-26T12:01:44.095Z - Phase 150: pull request and CI
 
 - Task 150.100: PR #341 (`feat-338-python-3-14` into `dev`). The first runs on 144489bf (pull request 51937302125, `workflow_dispatch` 51937304091) failed in `build (3.14)` only (no 3.14.11 interpreter, the other builds were cancelled; fixed by 29968eac, see the "CI fix" entry). On 29968eac: "Lint and Test" pull-request run 51941661658, build 3.11/3.12/3.13/3.14 and `plantuml-parser` success, `lint-corpus` skipped (pull request); in `build (3.14)` every docs/MCP-docs/harness-bundle/schema/coverage-badge drift step and the PR lint step passed on 3.14.11; "Commit messages" run 51941661547 and CodeQL success.
 - Task 150.110: `workflow_dispatch` run 51941656678 of "Lint and Test" on `feat-338-python-3-14` (29968eac): all four builds, `plantuml-parser` and `lint-corpus` success.
 - Acceptance criteria walk: ACC-001 to ACC-008 are met and ticked. For ACC-007, grep (a) first gave one hit beyond the allowed list: `evals/c4-skills/README.md:112` ("example 3.13.13 to 3.14.11, feat-338"), added in Phase 140 (commit fbccbb31), after the Task 120.180 check. The note was reworded (coordinator direction; the allowed list stays unchanged) to "a pin change (such as the feat-338 move to 3.14.11) invalidates every cached result"; after that, grep (a) gives only `general_reference_graph.md:571` and `tests/evals/agent_test/test_report.py:126`, and grep (b) only `.github/workflows/ci.yml:36`.
 
-#### 2026-12-26T11:30:00.000Z - CI fix: Python 3.14.11 for the build job's drift steps
-
-The time stamp is set after the 11:20Z entry below; the real clock read 11:09:47Z when this fix was made.
+#### 2026-12-26T11:09:47.000Z - CI fix: Python 3.14.11 for the build job's drift steps
 
 - Task 150.100 (in progress): in the first CI run of pull request #341 (run 51937302125) the `build (3.14)` step "Make sure `docs/` is correct" failed with `error: No interpreter found for Python 3.14.11 in managed installations or search path` and the hint that uv may require an update. Cause: setup-uv (uv 0.14.0) created the job's `.venv` from the runner's Python 3.14.4 (the image now ships `python3.14`), so 3.14.11 was not installed; and `uv sync --all-extras` installs the locked `uv` package (0.13.4, a dev dependency) into `.venv/bin`, which setup-uv put first on PATH, so every later step runs uv 0.13.4, whose embedded download list does not contain 3.14.11. With 3.13 the same step worked because uv 0.13.4 knows 3.13.13 and downloaded it. Automatic downloads are not disabled (no `UV_PYTHON_DOWNLOADS` or other uv setting in the job or the repository). The `plantuml-parser` and `lint-corpus` jobs are not affected: setup-uv itself creates their `.venv` with 3.14.11, before the sync.
 - Fix (`.github/workflows/ci.yml`): a new `build` step "Install Python 3.14.11 for the pinned drift checks", gated `if: matrix.python-version == '3.14'`, runs `uv python install 3.14.11` directly after "Verify tools 1" and BEFORE "Install dependencies", so the uv of setup-uv downloads it; the later `uv run --frozen --all-extras --python 3.14.11 ...` calls (docs, mcp-docs, harness-bundle, the schema steps, coverage-badge, the pull-request lint) find it as a managed installation and recreate `.venv` on it, as before with 3.13.13. The matrix stays `["3.11", "3.12", "3.13", "3.14"]` (ACC-004) and the 3.14 entry's tests still run on the 3.14 that setup-uv provides (the sync keeps the existing 3.14.4 `.venv`).
 - Pin: `tests/commands/test_harness_bundle.py` `test_ci_installs_the_314_pin_before_the_dependency_sync` (step name, gate, command, position before "Install dependencies", which comes before the first `--python 3.14.11` step).
 - Verified locally with uv 0.14.0 in a clean clone (`.venv` on the system Python 3.14.4, `UV_PYTHON=3.14`, empty `UV_PYTHON_INSTALL_DIR`): without the step the failing command gives exactly the CI error; `uv python install 3.14.11` with the venv's uv 0.13.4 fails with `No download found`; with the step before the sync, `uv run --frozen python -V` gives 3.14.4 and `uv run --frozen --all-extras --python 3.14.11 specmgr version` runs on 3.14.11.
 
-#### 2026-12-26T11:20:00.000Z - Phase 140: documentation
-
-The time stamp is set after the 11:10Z entry below; the real clock read about 10:50Z when this phase ran.
+#### 2026-12-26T10:51:41.000Z - Phase 140: documentation
 
 - Task 140.100: `AGENTS.md` Project Shape (3.11–3.14 tested, dev default 3.14, exact pins 3.14.11), "Using a different Python version", the harness-bundle parity step, CI / Release (matrix 3.11/3.12/3.13/3.14, the 3.14 matrix entry with `--python 3.14.11` for the drift checks, coverage badge and PR lint, the 3.14.11 `plantuml-parser`/`lint-corpus`/`commit-messages.yml` pins, reuse/notice on 3.14, reuse spdx on 3.11 and 3.14) and the polling note. The drift-pin reason now follows Task 110.130: inherited standard-library members (signature and docstring) differ by version and even by patch release; they are the only version-dependent content after the generator filters.
 - Task 140.110: `README.md` badge `3.11 | 3.12 | 3.13 | 3.14`, a supported-versions sentence under Installation, and the dev default and drift pin under Development; `CONTRIBUTING.md` prerequisites; `evals/agent-test/README.md` (image Python 3.14.11, `versions` check 3.14); `evals/c4-skills/README.md` (Python 3.14, preflight pin 3.14.11, and a note that a pin change invalidates the result cache). The SOP was edited with `edit(type="sop")` at Step 7 and in More Information, plus an `## Updates` entry. The connected MCP server is an older SpecMgr build: it wrote `version: 1.0.0` (an accepted `sop` version) and not the current `1.1.0`.
 - Task 140.120: `CHANGELOG.md` `[Unreleased]`: a Changed entry for Python 3.14 (support, default, pins, evals cache invalidation, developer note after the merge) and a Fixed entry for the generator filters (D2); the unreleased feat-240 (`lint-corpus` Python) and feat-277 (`.python-version`) entries point at the new values.
 
-#### 2026-12-26T11:10:00.000Z - Phase 130: local environment and quality gate
+#### 2026-12-26T10:47:41.000Z - Phase 130: local environment and quality gate
 
 - Task 130.100: `.python-version` is `3.14`; `uv sync --frozen --all-extras` in the worktree changes nothing (`Checked 117 packages`), and `uv run --frozen --all-extras python -V` and `.venv/bin/python -V` give `Python 3.14.11`. The shared hooks (`git rev-parse --git-common-dir` = the main checkout's `.git`) `pre-commit`, `pre-push` and `commit-msg` all set `INSTALL_PYTHON=/home/user/src/biz.dfch.SpecMgr/.venv/bin/python3`, which is Python 3.13.13 with `pre_commit` installed; the hooks work for this branch, because pre-commit runs the local hooks through `uv run`, which uses the worktree `.venv`. Nothing in the main checkout or in `.git/hooks` is changed.
 - Text for the pull request description: "After the merge: `.python-version` is now `3.14`. In the main checkout (`~/src/biz.dfch.SpecMgr`, branch `dev`) run `git pull`, then `uv sync --frozen --all-extras` (this rebuilds `.venv` on Python 3.14.11). The shared `.git/hooks/pre-commit`, `pre-push` and `commit-msg` point at `~/src/biz.dfch.SpecMgr/.venv/bin/python3` (`INSTALL_PYTHON`). If a hook then fails (for example `` `pre-commit` not found ``), run `uv run --frozen --all-extras pre-commit install` again from the main checkout. Do not repair the hooks from a worktree."
@@ -193,7 +227,7 @@ The time stamp is set after the 11:10Z entry below; the real clock read about 10
 - `uv run --frozen --all-extras pytest -n auto` on 3.14.11: 8397 passed, 18 skipped, 21955 subtests passed. `/tmp/feat338-venv311/bin/python -m pytest -n auto` on 3.11.15: 8397 passed, 18 skipped, 21955 subtests passed (ACC-002, local half).
 - Pre-check of the `lint-corpus` job: `SPECMGR_DOCS_DIR=docs SPECMGR_FEAT_DIR=.specmgr/feat uv run --frozen --all-extras specmgr lint --all` on 3.14.11: `linted=212 failed=0 skipped=0 layout=0`, exit 0 (4m37s). The pre-push and commit-msg hook stages were not run locally (the sweep is CI's job; the commit-msg hook runs at commit time).
 
-#### 2026-12-26T11:00:00.000Z - Phase 120: default switched to 3.14
+#### 2026-12-26T10:24:00.000Z - Phase 120: default switched to 3.14
 
 The worktree `.venv` is rebuilt with `uv sync --frozen --all-extras --python 3.14.11` (`uv run --frozen --all-extras python -V`: `Python 3.14.11`); `uv lock --check` green, `uv.lock` unchanged.
 
@@ -247,6 +281,10 @@ Feature created from GitHub issue #338: support Python 3.14 with 3.14.11 as the 
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T14:18:20.849Z - D1 reason restated as a stated assumption
+
+Implementation (Phase 160, post-implementation review finding G3), not a maintainer decision: D1 keeps `.python-version` minor-only. Its reason now holds only for another 3.14 patch release; the oc-farm image (Python 3.13.5), the case feat-277 named, no longer matches `3.14` and works only through its own `UV_PYTHON=/usr/bin/python3`. This is recorded as an unverified assumption (no agent-test run on the 3.14.11 image); details in Design Notes. The CHANGELOG parenthetical of the feat-277 entry says the same.
 
 #### 2026-12-26 06:56:32.731Z - D2: no PagedResult[...] sections in the API docs
 

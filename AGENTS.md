@@ -2509,9 +2509,18 @@ extras onto every consumer of the base library.
   Python versions and even between patch releases; with the feat-338
   generator filters (no PEP 649 `__annotate__`, no pydantic
   parametrized-generic `PagedResult[...]` copies) these inherited members are
-  the only version-dependent content (21 pages between 3.13.13 and 3.14.11),
-  and `docs/GENERATED.md`, `docs/MCP.md`, the schemas and the harness bundle
-  are byte-identical. Also before the tests (feat-318): on Python 3.14 the
+  the only version-dependent content, and `docs/GENERATED.md`, `docs/MCP.md`,
+  the schemas and the harness bundle are byte-identical. The 3.14 matrix
+  entry itself runs on the 3.14 patch release setup-uv provides, so its step
+  `Install Python 3.14.11 for the pinned drift checks` installs the pin with
+  `uv python install 3.14.11` and must stay BEFORE `Install dependencies`:
+  the sync puts the locked `uv` of the dev extra (0.13.4) into `.venv/bin`,
+  which is first on PATH for every later step, and that `uv` cannot download
+  newer patch releases such as 3.14.11 (pinned by
+  `tests/test_ci_workflow_pins.py`, which also checks that every exact `X.Y.Z`
+  pin in `.github/workflows/` is the same value). Also before the tests
+  (feat-318): in the 3.14 matrix entry, on its own interpreter (no
+  `--python` pin), the
   full `reuse lint` over the clean checkout and the
   `scripts/check_notice.py` check, and on Python 3.11 and 3.14 the `reuse
   spdx` command of `publish.yml` (whose release job runs 3.11) as a smoke

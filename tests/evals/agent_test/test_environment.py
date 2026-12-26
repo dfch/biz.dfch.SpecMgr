@@ -206,7 +206,6 @@ class TestDockerfile(unittest.TestCase):
 
         self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", instructions)
         self.assertNotIn("ANTHROPIC_API_KEY", instructions)
-        self.assertIn("FROM python:3.14", instructions)
         self.assertIn("install -m 0755", instructions)
         self.assertIn("/usr/local/bin/claude", instructions)
         self.assertIn("/opt/fastembed-cache", instructions)
@@ -215,7 +214,7 @@ class TestDockerfile(unittest.TestCase):
     def test_python_is_pinned_to_the_patch_version_of_the_ci_docs_check(self) -> None:
         text = environment.DOCKERFILE.read_text(encoding="utf-8")
         workflow = (environment.DOCKERFILE.parents[3] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        pinned = re.search(r"--python (3\.14\.\d+) specmgr docs", workflow)
+        pinned = re.search(r"--python (\d+\.\d+\.\d+) specmgr docs", workflow)
 
         self.assertIsNotNone(pinned)
         assert pinned is not None
