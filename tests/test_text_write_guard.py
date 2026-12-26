@@ -23,7 +23,12 @@ biz.dfch.specmgr._textio.write_text_lf`` line per finding:
   argument is a literal that is not a mode, the second positional argument is
   read as the mode too. ``os.open``, ``tarfile.open``, ``webbrowser.open``,
   ``shelve.open``, ``dbm.open`` and ``wave.open`` never give a text handle and
-  pass whatever their arguments;
+  pass whatever their arguments, but only when the receiver (or the bare name)
+  is bound by an import of that module (``import tarfile``,
+  ``import tarfile as t``, ``from os import open``,
+  ``from tarfile import open as topen``); a local variable that shares a
+  module's name (``tarfile = Path("x")``) is read under rule (c), and so is an
+  attribute chain such as ``C.tarfile.open``;
 * (d) a call of ``tempfile.NamedTemporaryFile``/``TemporaryFile``/
   ``SpooledTemporaryFile`` whose mode is present and not a binary string
   literal; a call without a mode uses the binary default ``w+b``. The mode is
@@ -52,7 +57,12 @@ is present but not a string literal still fails closed.
 
 Names are resolved through the module's imports (``import io as x``,
 ``from tempfile import NamedTemporaryFile as y``, ``from io import open``,
-``from builtins import open as o``). No module is exempt: ``_textio.py`` is
+``from builtins import open as o``). A dotted callable of rules (b), (d) and
+(f) and of the binary-only list matches only when an import binds its root
+name; a local variable named like the module (``gzip = Path("x")``,
+``tempfile = Path("x")``) is read under rule (c), and an unimported
+``io.TextIOWrapper(...)`` is no rule (f) call. The bare builtin ``open``
+needs no import. No module is exempt: ``_textio.py`` is
 scanned like any other and passes because it writes bytes.
 ``write_bytes`` and binary modes pass.
 
@@ -66,6 +76,17 @@ Known limits of the static, name-based scan (none of them exists in ``src/``):
 * A module-level ``open`` reached through a receiver that no import binds (a
   module object passed as an argument, for example) is read under rule (c)
   with the first argument as the mode only.
+* A name bound by an import and rebound later (``import os`` then
+  ``os = Path("x")``) still resolves through the import, so ``os.open("w")``
+  passes as the binary-only ``os.open``; the scan does not follow the flow of
+  assignments. The import map is module-wide, so a rebinding inside a function
+  or class body is not seen either.
+* For a receiver bound by an import, rule (c) checks the second argument only
+  when the first is a literal that is not a mode, so a file literally named
+  like a read mode (``fsspec.open("r", "w")``) is read as a read and passes.
+* ``gzip.open("x.gz", "w")`` (and the same for ``bz2``/``lzma``) is flagged,
+  although a plain ``"w"`` is binary for the three compression modules; this
+  is conservative, write ``"wb"``.
 
 The guard runs over ``src/`` without exceptions (ACC-003): every finding
 fails it.
@@ -117,7 +138,9 @@ _OPEN_FUNCTIONS: dict[str, int] = {
 
 #: Module-level ``open`` functions of the standard library that never give a text handle, resolved; they
 #: pass whatever their arguments (``os.open`` returns a file descriptor, the others open binary formats or a
-#: browser). Without this list rule (c) would flag them by their first or second argument.
+#: browser). Without this list rule (c) would flag them by their first or second argument. The exemption
+#: applies only when an import binds the receiver's root name (``_import_resolved_name``): a local variable
+#: of the same name (``tarfile = Path("x")``) is read under rule (c).
 _BINARY_OPEN_FUNCTIONS = frozenset(
     {"os.open", "tarfile.open", "webbrowser.open", "shelve.open", "dbm.open", "wave.open"}
 )
@@ -185,6 +208,42 @@ def _qualified_name(node: ast.expr, aliases: dict[str, str]) -> str | None:
         return None
     parts.append(aliases.get(node.id, node.id))
     result = ".".join(reversed(parts))
+    return result
+
+
+def _import_resolved_name(node: ast.expr, aliases: dict[str, str]) -> str | None:
+    """The dotted name ``node`` stands for when an import binds its root name, else ``None``.
+
+    ``import tarfile as t`` makes ``t.open`` stand for ``tarfile.open`` and
+    ``from os import open`` makes ``open`` stand for ``os.open``; a local
+    ``tarfile = Path("x")`` binds no import, so ``tarfile.open`` resolves to
+    ``None`` here and is read under rule (c). A name bound by an import and
+    rebound later in the same module still resolves through the import (a
+    known limit: the scan does not follow rebinding).
+    """
+    root = node
+    while isinstance(root, ast.Attribute):
+        root = root.value
+    if not isinstance(root, ast.Name) or root.id not in aliases:
+        return None
+    result = _qualified_name(node, aliases)
+    return result
+
+
+def _callable_name(node: ast.expr, aliases: dict[str, str]) -> str | None:
+    """The dotted name the called ``node`` stands for, as rules (b), (d), (e) and (f) match it.
+
+    A bare name resolves through the imports or stands for itself (the builtins
+    ``open`` and ``print`` need no import). A dotted name resolves only when an
+    import binds its root name (``_import_resolved_name``): a local
+    ``gzip = Path("x")`` makes ``gzip.open`` no rule (b) callable, so it is read
+    under rule (c), and an unimported ``io.TextIOWrapper(...)`` cannot be the
+    standard-library wrapper and is no rule (f) call.
+    """
+    if isinstance(node, ast.Name):
+        result = aliases.get(node.id, node.id)
+    else:
+        result = _import_resolved_name(node, aliases)
     return result
 
 
@@ -276,7 +335,7 @@ def _call_problem(call: ast.Call, aliases: dict[str, str]) -> str | None:
     function = call.func
     if isinstance(function, ast.Attribute) and function.attr == _WRITE_TEXT:
         return f"call of {_WRITE_TEXT}()"
-    name = _qualified_name(function, aliases)
+    name = _callable_name(function, aliases)
     if name in _TEXT_WRAPPERS:
         return f"call of {name}(), a newline-translation layer"
     if name in _OPEN_FUNCTIONS:
@@ -406,6 +465,36 @@ class TestScannerFlags(unittest.TestCase):
         )
         self.assert_flagged('import fsspec as f\nf.open("x.txt", mode)\n', "call of fsspec.open() with mode is not")
         self.assert_flagged('from pkg import store\nstore.open("x.txt", "a")\n', "call of pkg.store.open()")
+
+    def test_c_local_variable_named_like_a_binary_only_module(self) -> None:
+        # The binary-only exemption needs an import of that module; a local variable of the same name is a
+        # ``Path``-like receiver and is read under rule (c).
+        for receiver in ("tarfile", "webbrowser", "os", "shelve", "dbm", "wave"):
+            with self.subTest(receiver):
+                self.assert_flagged(
+                    f"from pathlib import Path\n{receiver} = Path('x')\n{receiver}.open('w')\n",
+                    "call of .open() with text write mode 'w'",
+                )
+        self.assert_flagged("tarfile.open('w')\n", "call of .open() with text write mode 'w'")
+        self.assert_flagged("import tarfile\nC.tarfile.open('w')\n", "call of .open() with text write mode 'w'")
+
+    def test_c_local_variable_named_like_a_rule_b_or_d_module(self) -> None:
+        # Rule (b) and (d) need an import of the module; a local variable of the same name is read under rule (c).
+        for receiver in ("gzip", "bz2", "lzma", "io", "codecs", "builtins", "os", "tempfile"):
+            with self.subTest(receiver):
+                self.assert_flagged(
+                    f"from pathlib import Path\n{receiver} = Path('x')\n{receiver}.open('w')\n",
+                    "call of .open() with text write mode 'w'",
+                )
+
+    def test_unimported_dotted_names_are_not_resolved(self) -> None:
+        # Without an import ``gzip.open("x.gz", "wt")`` is read under rule (c): the first argument is a file name.
+        self.assert_flagged("gzip.open('w')\n", "call of .open() with text write mode 'w'")
+        self.assert_flagged("io.open('w')\n", "call of .open() with text write mode 'w'")
+
+    def test_gzip_plain_w_is_a_known_conservative_flag(self) -> None:
+        # Known limit: a plain "w" is binary for gzip/bz2/lzma, but the guard flags it; write "wb".
+        self.assert_flagged('import gzip\ngzip.open("x.gz", "w")\n', "call of gzip.open() with text write mode 'w'")
 
     def test_c_attribute_open_mode_positional(self) -> None:
         self.assert_flagged('path.open("w", encoding="utf-8")\n', "call of .open() with text write mode 'w'")
@@ -564,6 +653,10 @@ class TestScannerPasses(unittest.TestCase):
             'import dbm\ndbm.open(name, "n")\n',
             'import wave\nwave.open(name, "wb")\n',
             'from tarfile import open as t\nt(name, "w")\n',
+            "import tarfile as t\nt.open('x.tar', 'w')\n",
+            "from tarfile import open as topen\ntopen('x.tar', 'w')\n",
+            "from os import open\nopen('p', 'w')\n",
+            "import shelve, dbm, wave\nshelve.open('s', 'w')\ndbm.open('d', 'w')\nwave.open('w.wav', 'w')\n",
         ):
             with self.subTest(source):
                 self.assert_passes(source)
@@ -578,6 +671,23 @@ class TestScannerPasses(unittest.TestCase):
         self.assert_passes("from pathlib import Path\nwt = Path.write_text\nwt(p, t)\n")
         self.assert_passes('getattr(p, "write_text")(t)\n')
         self.assert_passes('import functools\nfunctools.partial(open, mode="w")(p)\n')
+
+    def test_import_then_rebinding_is_a_known_limit(self) -> None:
+        # Not followed by design: an import-bound name rebound later still resolves through the import.
+        self.assert_passes("import os\nfrom pathlib import Path\nos = Path('x')\nos.open('w')\n")
+
+    def test_rebinding_in_a_function_is_a_known_limit(self) -> None:
+        # Not followed by design: the import map is module-wide, so a rebinding in a function body is not seen.
+        self.assert_passes("import os\nfrom pathlib import Path\n\ndef f():\n    os = Path('x')\n    os.open('w')\n")
+
+    def test_unimported_text_io_wrapper_is_no_rule_f_call(self) -> None:
+        # A name no import binds cannot be the standard-library wrapper.
+        self.assert_passes("from pathlib import Path\nio = Path('x')\nio.TextIOWrapper(h)\n")
+        self.assert_passes("io.TextIOWrapper(h)\n")
+
+    def test_mode_like_file_name_is_a_known_limit(self) -> None:
+        # Known limit: a first argument that reads as a mode is taken as the mode; the second is not checked.
+        self.assert_passes('import fsspec\nfsspec.open("r", "w")\n')
 
     def test_logging_file_handler_is_a_known_limit(self) -> None:
         # Not flagged by design: log files are not specmgr documents (module docstring, AGENTS.md).

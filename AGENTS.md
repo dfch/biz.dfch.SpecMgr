@@ -1548,7 +1548,12 @@ second), a text-mode `.open(...)` (mode first, the `Path.open` signature;
 for a receiver an import binds whose first argument is a literal file name,
 the second argument too; `os.open`, `tarfile.open`, `webbrowser.open`,
 `shelve.open`, `dbm.open` and `wave.open` pass, since they never give a text
-handle), a text-mode `tempfile` file, `print(file=...)` other than
+handle, but only when an import of that module binds the receiver or name,
+such as `import tarfile as t` or `from os import open`; a local variable of
+the same name, `tarfile = Path("x")`, is read as `Path.open`; likewise every
+dotted name of these rules, `gzip.open`, `io.TextIOWrapper` or
+`tempfile.NamedTemporaryFile` included, matches only when an import binds its
+root name, while the bare builtin `open` needs none), a text-mode `tempfile` file, `print(file=...)` other than
 stdout/stderr, and any `io.TextIOWrapper` call. A mode that is not a literal
 fails closed; a literal holding a character outside `rwxabt+U` is no mode:
 for the `open`-style and `tempfile` callables an invalid mode raises
@@ -1559,7 +1564,13 @@ file name or URL, so the call counts as a read. No module is exempt
 name-based scan, not flagged: `logging.FileHandler` (log files are not
 specmgr documents) and rebinding or indirection (`o = open; o(p, "w")`,
 `wt = Path.write_text; wt(p, t)`, `getattr(p, "write_text")(t)`,
-`functools.partial(open, mode="w")(p)`). `tests/test_textio.py` pins the bytes
+`functools.partial(open, mode="w")(p)`, and a name bound by an import and
+rebound later, `import os` then `os = Path("x")`, which still resolves
+through the import; the import map is module-wide, so a rebinding inside a
+function or class body is not seen either), and a file literally named like a read mode
+(`fsspec.open("r", "w")`, read as a read). Flagged although harmless:
+`gzip.open("x.gz", "w")` (a plain `"w"` is binary for `gzip`/`bz2`/`lzma`;
+write `"wb"`). `tests/test_textio.py` pins the bytes
 and the stdlib-only import graph, `tests/test_line_endings_e2e.py` the bytes
 on disk after the tools and commands. The `svg` writer keeps its temporary
 file plus `os.replace`; only the temporary file is written through the
