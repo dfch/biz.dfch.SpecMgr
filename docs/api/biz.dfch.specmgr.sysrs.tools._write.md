@@ -27,7 +27,11 @@ Compose a full System Requirements Specification file (frontmatter + body) and w
 here. One caveat inherent to the underlying ``python-frontmatter``
 library, not specially handled here: its ``YAMLHandler`` strips trailing
 whitespace from ``content`` when serializing, so the written body may
-differ from ``content`` by trailing whitespace only, never in substance.
+differ from ``content`` by trailing whitespace and line endings only, never in substance.
+
+The file is written through :func:`~biz.dfch.specmgr._textio.write_text_lf`,
+so it has LF line endings only: every ``\r\n`` and lone ``\r`` becomes
+``\n`` (feat-331).
 
 Parameters
 ----------

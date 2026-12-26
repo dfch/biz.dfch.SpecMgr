@@ -21,6 +21,7 @@ from pathlib import Path
 
 import frontmatter
 
+from ..._textio import ENCODING, write_text_lf
 from ..models.v1 import FeatFrontmatter
 
 __all__ = ["write_feat_file"]
@@ -33,14 +34,24 @@ def write_feat_file(path: Path, frontmatter_: FeatFrontmatter, content: str) -> 
     here. One caveat inherent to the underlying ``python-frontmatter``
     library, not specially handled here: its ``YAMLHandler`` strips trailing
     whitespace from ``content`` when serializing, so the written body may
-    differ from ``content`` by trailing whitespace only, never in substance.
+    differ from ``content`` by trailing whitespace and line endings only, never in substance.
+
+    The file is written through :func:`~biz.dfch.specmgr._textio.write_text_lf`,
+    so it has LF line endings only: every ``\\r\\n`` and lone ``\\r`` becomes
+    ``\\n`` (feat-331).
+
+    The composed text is encoded before the parent folder is created, so a
+    text that cannot be encoded as UTF-8 (a lone surrogate) raises
+    ``UnicodeEncodeError`` before anything is created or written: no new
+    folder is left behind, and an existing file keeps its bytes (feat-331).
 
     Parameters
     ----------
     path:
         The destination file path, e.g. ``<base>/<id>/README.md``. Its
         parent folder is created (with any missing intermediate
-        directories) if it does not exist yet.
+        directories) if it does not exist yet, once the text is known to
+        encode.
     frontmatter_:
         The already-constructed, already-validated frontmatter to serialize
         as the file's YAML block.
@@ -49,8 +60,6 @@ def write_feat_file(path: Path, frontmatter_: FeatFrontmatter, content: str) -> 
     """
     assert isinstance(path, Path), type(path)
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-
     # The type's schema version is always written, whatever the object holds (feat-307, DEC c9bd618f).
     post = frontmatter.Post(
         content=content, **(frontmatter_.model_dump() | {"version": type(frontmatter_).SCHEMA_VERSION})
@@ -58,4 +67,10 @@ def write_feat_file(path: Path, frontmatter_: FeatFrontmatter, content: str) -> 
     text = frontmatter.dumps(post)
     if not text.endswith("\n"):
         text += "\n"
-    path.write_text(text, encoding="utf-8")
+
+    # Encode before the folder is created: text that cannot be encoded (a lone surrogate) raises
+    # UnicodeEncodeError here, so create_feat leaves no empty <base>/<id>/ folder behind and a corrected
+    # retry with the same id succeeds (feat-331). write_text_lf encodes again and stays the only writer.
+    text.encode(ENCODING)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text_lf(path, text)

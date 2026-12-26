@@ -32,9 +32,15 @@ from biz.dfch.specmgr.uc.models.v1.uc_diagram import (
 )
 from biz.dfch.specmgr.uc.models.v1.uc_diagram import _actor_label as v1_actor_label
 from biz.dfch.specmgr.uc.models.v2 import parse_uc
+from biz.dfch.specmgr.uc.models.v2 import renderer as renderer_module
 from biz.dfch.specmgr.uc.models.v2.renderer import (
     _UC_REFERENCE_PATTERN,
     PackageDocument,
+    _declaration_actor_line,
+    _declaration_line,
+    _edge_line,
+    _Participant,
+    _single_line,
     render_uc_diagram,
     render_uc_sequence_skeleton,
     render_use_case_package,
@@ -509,6 +515,133 @@ class TestReferencePatternParity(unittest.TestCase):
         self.assertEqual(renderer_uuids, shared)
         # the legacy token is a renderer-only addition (unresolvable by definition)
         self.assertEqual(len(list(_UC_REFERENCE_PATTERN.finditer(bullet))), 3)
+
+
+class TestSingleLineEmissions(unittest.TestCase):
+    """REQ-008/ACC-008 (feat-331): `_single_line` turns `\\r\\n`, a lone `\\r` and `\\n` into the
+    two-character `\\n`, and every single-line emission Task 115.110 routes through it (the actor
+    and participant declarations, the three package edge kinds, the unresolvable-reference note)
+    stays on one line with a CR and an LF in its input."""
+
+    def test_single_line_escapes_cr_lf_and_lone_cr(self):
+        self.assertEqual(_single_line("A\r\nB"), "A\\nB")
+        self.assertEqual(_single_line("A\rB"), "A\\nB")
+        self.assertEqual(_single_line("A\nB"), "A\\nB")
+        self.assertEqual(_single_line('"A"\r\n\rB\n'), "#quot;A#quot;\\n\\nB\\n")
+        self.assertEqual(_single_line("plain"), "plain")
+        self.assertNotIn("\r", _single_line("A\r\rB\r\n"))
+
+    def test_actor_declaration(self):
+        self.assertEqual(_declaration_actor_line("A\rB\nC", "actor1"), 'actor "A\\nB\\nC" as actor1')
+
+    def test_participant_declaration(self):
+        participant = _Participant(label="A\r\nB\nC", alias="p1", keyword="actor", index=1)
+        self.assertEqual(_declaration_line(participant), 'actor "A\\nB\\nC" as p1')
+
+    def test_edge_labels(self):
+        label = "A\rB\nC"
+        self.assertEqual(_edge_line("superordinate", "uc1", "uc2", label), "uc2 ..> uc1 : A\\nB\\nC")
+        self.assertEqual(_edge_line("extend", "uc1", "uc2", label), "uc2 ..> uc1 : <<extend>> A\\nB\\nC")
+        self.assertEqual(_edge_line("include", "uc1", "uc2", label), "uc1 ..> uc2 : <<include>> A\\nB\\nC")
+
+    def test_package_edges_and_note_with_cr_and_lf_labels(self):
+        """The package render: a resolved edge and the unresolvable-reference note, with a CR and an
+        LF in the walked label (a CR cannot pass the parser, so the label walk is patched)."""
+        other_id = "55555555-5555-4555-8555-555555555555"
+        text = read_packaged_text("uc", "example").replace(
+            "- Subordinate: Create order (UC-015)", f"- Subordinate: Create order (UC {other_id})"
+        )
+        documents = [
+            PackageDocument(id="66666666-6666-4666-8666-666666666666", use_case=parse_uc(text).body),
+            PackageDocument(id=other_id, use_case=_example_use_case()),
+        ]
+        with mock.patch.object(
+            renderer_module, "_walk_labels", side_effect=lambda bullet, matches: ["A\rB\nC" for _ in matches]
+        ):
+            rendered = render_use_case_package(documents)
+
+        self.assertNotIn("\r", rendered)
+        lines = rendered.split("\n")
+        self.assertIn("uc1 ..> uc2 : <<include>> A\\nB\\nC", lines)
+        self.assertIn('note bottom of uc1: Unresolved UC reference: "A\\nB\\nC"', lines)
+        self.assertTrue(S.check_structure(rendered, S.MODE_STANDALONE).ok)
+
+    def test_parsed_soft_wrapped_labels_stay_on_one_line(self):
+        """A soft-wrapped actor paragraph, secondary actor and Related Use Cases bullet carry an LF
+        into the renderers; every declaration and the note keep it as the `\\n` escape."""
+        text = (
+            read_packaged_text("uc", "example")
+            .replace("Buyer (any agent or computer acting for the customer)", "Buy\ner")
+            .replace("- Bank (for payment processing)", "- Bank\n  wrap (for payment processing)")
+            .replace("- Subordinate: Create order (UC-015)", "- Subordinate: Create\n  order (UC-015)")
+        )
+        use_case = parse_uc(text).body
+
+        usecase = render_uc_diagram(use_case).split("\n")
+        self.assertIn('actor "Buy\\ner" as actor1', usecase)
+        self.assertIn('actor "Bank\\nwrap" as actor3', usecase)
+
+        package = render_use_case_package([PackageDocument(id="x", use_case=use_case)])
+        self.assertIn('note bottom of uc1: Unresolved UC reference: "Create\\norder"', package.split("\n"))
+        self.assertTrue(S.check_structure(package, S.MODE_STANDALONE).ok)
+
+        skeleton = render_uc_sequence_skeleton(use_case).split("\n")
+        self.assertIn('actor "Buy\\ner" as p1', skeleton)
+        self.assertIn('actor "Bank\\nwrap" as p3', skeleton)
+
+
+class TestHeadingSourcedSingleLineEmissions(unittest.TestCase):
+    """D2 (feat-331, Task 130.110): the five heading-sourced single-line emissions -- the two
+    `@startuml` titles, the two usecase declarations and the `alt` condition -- go through
+    `_single_line`, so a CR or an LF in their input stays on one line. A parsed heading holds
+    neither (mdformat turns `&#13;` into a raw CR, which fails the parser's precondition, and the
+    heading text is its first line), so the heading text is patched on the model class."""
+
+    _TITLE = "Buy\r\nGo\rods\nnow"
+    _ESCAPED = "Buy\\nGo\\nods\\nnow"
+
+    def _patch_title(self):
+        use_case = _example_use_case()
+        self.enterContext(
+            mock.patch.object(type(use_case), "text", new_callable=mock.PropertyMock, return_value=self._TITLE)
+        )
+        return use_case
+
+    def test_usecase_diagram_title_and_declaration(self):
+        rendered = render_uc_diagram(self._patch_title())
+
+        self.assertNotIn("\r", rendered)
+        lines = rendered.split("\n")
+        self.assertEqual(lines[0], f"@startuml {self._ESCAPED}")
+        self.assertIn(f'usecase "{self._ESCAPED}" as uc <<summary>>', lines)
+        self.assertTrue(S.check_structure(rendered, S.MODE_STANDALONE).ok)
+
+    def test_package_usecase_declaration(self):
+        rendered = render_use_case_package([PackageDocument(id="x", use_case=self._patch_title())])
+
+        self.assertNotIn("\r", rendered)
+        self.assertIn(f'usecase "{self._ESCAPED}" as uc1 <<summary>>', rendered.split("\n"))
+        self.assertTrue(S.check_structure(rendered, S.MODE_STANDALONE).ok)
+
+    def test_sequence_skeleton_title(self):
+        rendered = render_uc_sequence_skeleton(self._patch_title())
+
+        self.assertNotIn("\r", rendered)
+        self.assertEqual(rendered.split("\n")[0], f"@startuml {self._ESCAPED}")
+
+    def test_alt_condition(self):
+        """The `alt` condition: the extension heading regex has no DOTALL, so only a CR can reach the
+        condition; it becomes the `\\n` escape. An LF in the condition goes through the same helper."""
+        use_case = _example_use_case()
+        extension_type = type(use_case.extensions.extensions[0])
+        with mock.patch.object(
+            extension_type, "text", new_callable=mock.PropertyMock, return_value="Extension 3a. Out\rof\r\rstock"
+        ):
+            rendered = render_uc_sequence_skeleton(use_case)
+
+        self.assertNotIn("\r", rendered)
+        self.assertIn("alt Out\\nof\\n\\nstock", rendered.split("\n"))
+        self.assertEqual(_single_line("Out\nof\r\nstock"), "Out\\nof\\nstock")
 
 
 if __name__ == "__main__":

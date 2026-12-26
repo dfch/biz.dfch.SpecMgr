@@ -20,7 +20,10 @@ content. Files without frontmatter are formatted as-is.
 
 The file is only written to disk if the formatted content differs from the
 original; if no changes are needed, the file is left untouched (mtime
-unchanged).
+unchanged). A write goes through
+:func:`~biz.dfch.specmgr._textio.write_text_lf`, so a written file has LF
+line endings only; an already formatted file with CRLF line endings (read
+with universal newlines) is not written and keeps them (feat-331).
 
 The returned boolean indicates whether the file's content changed and was
 written back to disk:

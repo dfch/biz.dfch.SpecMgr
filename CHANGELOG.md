@@ -35,6 +35,22 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   graph of your documents after the upgrade for new edges and new
   `UNRESOLVED` nodes.
 
+These notes cover feat-331 (GitHub issue #331, see "Fixed").
+
+- A document stored with CRLF line endings is written with LF the next
+  time SpecMgr writes it (any write tool; `mdformat` only when it
+  reformats). If such a document was committed with CRLF (a Windows
+  checkout without `core.autocrlf` or a `.gitattributes` rule), git shows
+  every line of it as changed, once. SpecMgr has no command that converts
+  all stored documents at once.
+- Text submitted with `\r\n` or a lone `\r` is stored with `\n`, so the
+  stored bytes of such `content` differ from the submitted bytes. Every
+  read already returned `\n` only.
+- A usecase or package diagram committed from a use case with a
+  soft-wrapped actor paragraph or `Related Use Cases` bullet changes:
+  `specmgr diagram uc --check` reports a diff until you regenerate it
+  with `specmgr diagram uc`.
+
 ### Added
 
 - **Related Artifacts for more document types, every type a reference
@@ -335,6 +351,45 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   once, in CI; every other pre-push hook still runs.
 
 ### Fixed
+
+- **Every file specmgr writes has LF line endings, on every platform**
+  (feat-331-line-endings, GitHub issue #331). On Windows the writers stored
+  CRLF, since `Path.write_text` without `newline=` translates every `\n` to
+  `os.linesep`; text submitted with `\r\n` or a lone `\r` (the `content` of
+  `create_<d>`, `update` and `create_svg`, `edit`'s `new_str`) was stored
+  byte for byte on every platform. Every text write (the 15 domain writers,
+  the `mdformat` MCP tool and the CLI generators) now goes through the new
+  private helper `biz.dfch.specmgr._textio.write_text_lf`, which turns
+  `\r\n` and a lone `\r` into `\n`, encodes the text as UTF-8 and writes
+  bytes. A file stored with CRLF becomes LF the next time specmgr writes it;
+  `mdformat` (tool and command) still writes only when the formatting
+  changes, so an already formatted CRLF file stays as it is. The `svg`
+  writer keeps its temporary file and `os.replace`. An AST test
+  (`tests/test_text_write_guard.py`) fails on the common text-write forms
+  in `src/` (`write_text`, a text-mode `open`); it is a lint, not a proof.
+  - An `update` (or any write) with text holding a lone surrogate, which
+    `validate` accepts, no longer empties the stored document: the text is
+    encoded before the file is opened, so the write fails with
+    `UnicodeEncodeError`, an existing file keeps its bytes, and a create
+    leaves no new document. `create_feat` encodes before it creates the
+    feature folder, so it leaves no empty `<id>/` folder and a corrected
+    retry with the same id succeeds; a sharded domain's create may leave an
+    empty shard directory, which is harmless.
+  - The PlantUML renderers (reference graph and UC diagrams) escape a CR in
+    a single-line emission (a title, a label, a note) as the two-character
+    `\n`, like an LF, so a CR in the diagram title override (`specmgr
+    diagram refs --title`, `get_reference_diagram(title=...)`) no longer
+    breaks the `@startuml` line or makes `--check` report a permanent diff.
+    Both rulebooks (`specmgr://uc/plantuml` §2.4, `specmgr://reference-graph`
+    §5.1) record the rule as a dated amendment note.
+  - The UC renderers now apply the frozen §2.4 single-line escape to every
+    single-line context: the actor, participant and usecase declarations,
+    the edge labels, the unresolvable-reference note, the `@startuml` titles
+    and the `alt` conditions. A soft-wrapped primary or secondary actor
+    paragraph or `Related Use Cases` bullet used to emit a raw newline that
+    broke the PlantUML line; it is now the two-character `\n`. So a usecase,
+    package or sequence-skeleton diagram committed from such a UC changes,
+    and `specmgr diagram uc --check` reports it until it is regenerated.
 
 - The local pre-commit hooks, the `reuse lint` step of `scripts/release.sh
   precheck` (and its manual fallback in the release SOP), and the developer

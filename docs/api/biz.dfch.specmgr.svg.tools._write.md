@@ -16,10 +16,13 @@ that does them, for ``create_svg``, ``adopt_svg`` and the generic tools' ``svg``
    shared channels (``SvgParseError``, ``pydantic.ValidationError``, ``yaml.YAMLError``) and
    nothing is written.
 3. :func:`write_svg_file` replaces the file. The text is written with the markdown domains'
-   ``write_text(text, encoding="utf-8")`` (so line endings are handled identically), into a
-   temporary file next to the target that is then renamed over it with ``os.replace``: a reader
-   never sees a half-written image, and a write that fails leaves the old file in place. The
-   temporary name does not end in ``.svg``, so no listing ever picks it up.
+   :func:`~biz.dfch.specmgr._textio.write_text_lf` (UTF-8, LF line endings only: every ``\r\n``
+   and lone ``\r`` becomes ``\n``, feat-331; XML normalizes line endings when it parses, so the
+   meaning is unchanged), into a temporary file next to the target that is then renamed over it
+   with ``os.replace``: a reader never sees a half-written image, and a write that fails (an
+   encoding failure included, which the helper raises before it opens the temporary file) leaves
+   the old file in place. The temporary name does not end in ``.svg``, so no listing ever picks it
+   up.
 
 :func:`recompose_stored` is the block-only rewrite of a stored document (feat-275 Task 140.100,
 REQ-005, REQ-015): it re-reads the stored file, splits it into its block and its body, and composes

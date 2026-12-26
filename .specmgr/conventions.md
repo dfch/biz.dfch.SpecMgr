@@ -349,6 +349,43 @@ def load_file(path: str) -> str:
     return result
 ```
 
+### Writing Files
+
+Every file that code in `src/` writes from text must have LF line endings only, on every platform
+(feat-331-line-endings, GitHub issue #331):
+
+- Write text only through `biz.dfch.specmgr._textio.write_text_lf(path, text)`. It turns every
+  `\r\n` and lone `\r` into `\n`, encodes the whole text as UTF-8 and then writes it with
+  `Path.write_bytes`, so no newline translation applies and an encoding failure (a lone surrogate)
+  raises `UnicodeEncodeError` before the file is opened, which leaves an existing file unchanged.
+- Never call `Path.write_text`, a text-mode `open(..., "w")`/`Path.open("w")`, a text-mode
+  `tempfile` file or `print(..., file=<file>)` in `src/`.
+- Write binary data with `Path.write_bytes` (or a binary mode).
+- Console output is not a file: write stderr output with `typer.echo(..., err=True)`,
+  `print(..., file=sys.stderr)` or `sys.stderr.write(...)`.
+- `plantuml/` stays import-free (no `biz.dfch.specmgr.*` import), so it cannot call the helper; it
+  writes binary only (`NamedTemporaryFile` without a mode, the binary default `w+b`).
+
+```python
+from pathlib import Path
+
+from biz.dfch.specmgr._textio import write_text_lf
+
+
+# ✓ LF on every platform, nothing written if the text cannot be encoded
+write_text_lf(Path("out.md"), text)
+
+# ✗ CRLF on Windows, and the file is truncated before an encoding failure
+# Path("out.md").write_text(text, encoding="utf-8")
+```
+
+`tests/test_text_write_guard.py` scans `src/` (AST) and fails on the common text-write forms, including
+`io.TextIOWrapper` and the text modes of `gzip.open`/`bz2.open`/`lzma.open`; no module is exempt (`_textio.py`
+passes because it writes bytes). The guard is a lint, not a proof: a scan of names cannot decide which bytes
+reach the disk, so a form its rules do not name (for example `path.write_bytes(text.encode("utf-8"))`, or
+`os.open` without `os.O_BINARY` on Windows) passes it and is still against this rule. The guard's module
+docstring states the rules and the contract; do not extend the guard for a form that `src/` does not hold.
+
 ### Test Framework
 
 **Requirement:** Use `unittest` for all test cases and follow a consistent structure.
@@ -564,3 +601,7 @@ These conventions were chosen to:
   feat-322-license
 - **2026-12-24:** Added the frontmatter schema version convention (schema history,
   signature branches, structural newer-version detection) — feat-326-related-artifacts
+- **2026-12-25:** Added the "Writing Files" convention (text only through `write_text_lf`, LF on
+  every platform) — feat-331-line-endings
+- **2026-12-26:** "Writing Files": the text-write guard is a lint for the common forms, not a
+  proof — feat-331-line-endings Phase 160
