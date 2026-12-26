@@ -1732,7 +1732,7 @@ is not stored). Nothing else is ever
 cached and nothing about `mdformat` output is assumed -- it is not idempotent
 (`- ***` → `- ---` → `---`, entities such as `&#13;`/`&#x2028;`), and a suffix
 of normalized text is not always normalized. Everything else is the engine of
-491b051d unchanged (preconditions `text == format_text(text)`,
+bd30f430 unchanged (preconditions `text == format_text(text)`,
 `consume_leading_lines` renders the rest with `format_text`), so every result
 and every error text is byte-identical to it by construction, whatever the
 cache holds -- except the two deliberate feat-288 corrections (notes under a
@@ -2210,12 +2210,20 @@ and the workflow
 pull request (`base..head`) and on every push to `dev`/`main`
 (`before..after`, or only the pushed commit for a new branch). The push check
 covers the message of a squash-merge commit, which copies the branch commits'
-messages and which the pull request check never sees. The existing history
-on `dev` (e.g. `c93ac0ce`, `9365f156`, which carry such trailers) is never in
-a checked range and is not rewritten. Existing clones get the commit-msg hook
-only by running `uv run --frozen --all-extras pre-commit install` once
-again, from the main checkout (`~/src/biz.dfch.SpecMgr`, `dev`), since
-`.git/hooks/` is shared by every worktree.
+messages and which the pull request check never sees. History that predates
+a push is never in a checked range. The history was rewritten once, on
+2026-12-26, to remove such trailers from three squash-merge commits that
+predate the check (now `d4b561b3`, `a902bd72` and `063c1f6c`): every commit
+from `d4b561b3` on, `main` and the tags `v0.39.0`/`v0.40.0` have new SHAs with
+unchanged trees, and `scripts/check-commit-messages.sh` passes over the whole
+history (TXT 7cd46dd3-3d30-4755-a60d-4f5945704d45 holds the decision and the
+old -> new SHA map). A clone, worktree or branch from before that date is
+reset or rebased onto the rewritten refs (`git fetch origin --tags --force`,
+then `git reset --hard origin/dev` on `dev`), never merged or pushed as it
+is. Existing clones get the commit-msg hook only by running
+`uv run --frozen --all-extras pre-commit install` once again, from the main
+checkout (`~/src/biz.dfch.SpecMgr`, `dev`), since `.git/hooks/` is shared by
+every worktree.
 
 The in-tree spec artifacts are checked for parseability at change scope and
 at full-corpus scope (closing the former gap of no validate-equivalent check

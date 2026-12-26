@@ -36,10 +36,10 @@
     ],
     "ownership_enforced": true
   },
-  "ref": "36c0b3da",
-  "commit_sha": "36c0b3dabfb5f9da7496a523f39192a5cafe484d",
+  "ref": "73ec7f58",
+  "commit_sha": "73ec7f587e7b4cd9f5a1e933a0297bb881f45793",
   "harness_tree": {
-    "commit": "36c0b3dabfb5f9da7496a523f39192a5cafe484d",
+    "commit": "73ec7f587e7b4cd9f5a1e933a0297bb881f45793",
     "uncommitted_changes": false
   },
   "started_utc": "2026-12-26T20:20:51Z",
@@ -1697,13 +1697,13 @@
       "name": "preflight",
       "status": "ok",
       "wall_time_s": 5.7,
-      "detail": "commit 36c0b3dabfb5f9da7496a523f39192a5cafe484d"
+      "detail": "commit 73ec7f587e7b4cd9f5a1e933a0297bb881f45793"
     },
     {
       "name": "prepare_run",
       "status": "ok",
       "wall_time_s": 9.3,
-      "detail": "<run> at 36c0b3dabfb5f9da7496a523f39192a5cafe484d"
+      "detail": "<run> at 73ec7f587e7b4cd9f5a1e933a0297bb881f45793"
     },
     {
       "name": "build_image",
@@ -1917,7 +1917,7 @@
       "status": "ok",
       "area": null,
       "where": "host",
-      "detail": "bundle 22607750 bytes at 36c0b3da, 34 setup files, no token in the 36 files to copy"
+      "detail": "bundle 22607750 bytes at 73ec7f58, 34 setup files, no token in the 36 files to copy"
     },
     {
       "name": "opencode_golden_dir",
@@ -1938,7 +1938,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "biz.dfch.SpecMgr at 36c0b3da (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+      "detail": "biz.dfch.SpecMgr at 73ec7f58 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
     },
     {
       "name": "opencode_mcp",
@@ -1980,7 +1980,7 @@
       "status": "ok",
       "area": null,
       "where": "oc-farm",
-      "detail": "2 specmgr mcp processes, all started after the checkout of 36c0b3da"
+      "detail": "2 specmgr mcp processes, all started after the checkout of 73ec7f58"
     },
     {
       "name": "opencode_inspect",
@@ -2020,7 +2020,7 @@
     "status": "ok",
     "reason": "",
     "oc_host": "<oc-host>",
-    "commit_sha": "36c0b3dabfb5f9da7496a523f39192a5cafe484d",
+    "commit_sha": "73ec7f587e7b4cd9f5a1e933a0297bb881f45793",
     "instance": {
       "launch_image": {
         "ref": "oc-farm:2.2.5",
@@ -2117,7 +2117,7 @@
       {
         "name": "opencode_inputs",
         "status": "ok",
-        "detail": "bundle 22607750 bytes at 36c0b3da, 34 setup files, no token in the 36 files to copy"
+        "detail": "bundle 22607750 bytes at 73ec7f58, 34 setup files, no token in the 36 files to copy"
       },
       {
         "name": "opencode_golden_dir",
@@ -2132,7 +2132,7 @@
       {
         "name": "opencode_checkout",
         "status": "ok",
-        "detail": "biz.dfch.SpecMgr at 36c0b3da (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
+        "detail": "biz.dfch.SpecMgr at 73ec7f58 (detached, from the bundle), the installed setup in place: 34 files, every sha256 matches"
       },
       {
         "name": "opencode_mcp",
@@ -2162,7 +2162,7 @@
       {
         "name": "opencode_server_process",
         "status": "ok",
-        "detail": "2 specmgr mcp processes, all started after the checkout of 36c0b3da"
+        "detail": "2 specmgr mcp processes, all started after the checkout of 73ec7f58"
       },
       {
         "name": "opencode_inspect",

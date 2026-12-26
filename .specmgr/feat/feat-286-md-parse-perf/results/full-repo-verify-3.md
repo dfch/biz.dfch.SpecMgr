@@ -1,6 +1,6 @@
 # Full-repository verification: full-repo-verify-3
 
-- Old engine: `491b051d2e2bda2cc087537a7b9dd5273a9eca8a` (pre-fix); new engine: `e390f3ea79126f27a6701b67bbc33c0c69f8186b`
+- Old engine: `bd30f4302d3d5d9d2eb24e2046984c2388aa7d45` (pre-fix); new engine: `e390f3ea79126f27a6701b67bbc33c0c69f8186b`
 - Same entry point on both sides: the domain registry's `parse_text`.
 - The new side runs twice: cold (cache cleared per document, timed) and as the verify side (`VERIFY_HAND_OFFS` on in Phases 128/129; a warm cache never cleared in Phase 131).
 - Total parse CPU time: old 310.75 s, new 235.56 s (x1.32)

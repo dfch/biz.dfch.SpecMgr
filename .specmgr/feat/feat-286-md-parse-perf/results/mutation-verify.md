@@ -1,6 +1,6 @@
 # Mutation verification: mutation-verify
 
-- Old engine: `491b051d2e2bda2cc087537a7b9dd5273a9eca8a` (pre-fix); new engine: `228d4fb14f52d4f3ba0c4163cc87af694105bd40`; the new engine also with `VERIFY_HAND_OFFS` on.
+- Old engine: `bd30f4302d3d5d9d2eb24e2046984c2388aa7d45` (pre-fix); new engine: `228d4fb14f52d4f3ba0c4163cc87af694105bd40`; the new engine also with `VERIFY_HAND_OFFS` on.
 - Same entry point on all sides: the domain registry's `parse_text`; caches cleared before each document.
 - Documents with any difference: 0
 

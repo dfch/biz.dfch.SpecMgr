@@ -185,7 +185,7 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 
 ### Current Status
 
-**As of 2026-12-12**: Closed out, status `done`. PR #299 was merged to `dev` at 2026-12-10T21:53:37Z as `80873b04`. What shipped is the French heading-mapping table (issue #298): the packaged `general/data/headings/fr.json` and its behaviour across all fourteen language-aware domains (`fr` variants pinned in the all-domain suite, `check_translation_drift` and `specmgr lint`), the REQ-003 typography rules documented in `specmgr://i18n` and the `translate_artifact` instructions, the REQ-007 drift-test checks (identity entries, duplicate raw keys, NFC, forbidden characters), and the documentation and host surfaces naming `fr` next to `de`. GitHub issue #298 was closed by the merge. The owner reviewed the French terms (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). The closeout satisfies the v0.40.0 release precheck's feat-closeout gate (feat-233-update-release). The historical record lives in the dated Updates entries below.
+**As of 2026-12-12**: Closed out, status `done`. PR #299 was merged to `dev` at 2026-12-10T21:53:37Z as `33b636f6`. What shipped is the French heading-mapping table (issue #298): the packaged `general/data/headings/fr.json` and its behaviour across all fourteen language-aware domains (`fr` variants pinned in the all-domain suite, `check_translation_drift` and `specmgr lint`), the REQ-003 typography rules documented in `specmgr://i18n` and the `translate_artifact` instructions, the REQ-007 drift-test checks (identity entries, duplicate raw keys, NFC, forbidden characters), and the documentation and host surfaces naming `fr` next to `de`. GitHub issue #298 was closed by the merge. The owner reviewed the French terms (Task 110.120, ACC-009; approved `fr.json` in commit 216128bd). The closeout satisfies the v0.40.0 release precheck's feat-closeout gate (feat-233-update-release). The historical record lives in the dated Updates entries below.
 
 ### Updates
 
@@ -194,7 +194,7 @@ specmgr cannot create or read French language variants: `create_<d>(language="fr
 #### 2026-12-12 08:31:24.435+01:00 - Closeout: PR #299 merged to dev, status review -> done
 
 Verified per SOP 1e6d965c:
-- `gh pr view 299`: state `MERGED` at 2026-12-10T21:53:37Z, merge commit `80873b04` on `dev`.
+- `gh pr view 299`: state `MERGED` at 2026-12-10T21:53:37Z, merge commit `33b636f6` on `dev`.
 - GitHub issue #298 is `CLOSED`; the branch name `feat-298-fr-headings` equals the folder id, so the release precheck attributes the delivery to this feature.
 
 Every phase (100 to 160) and every acceptance criterion was ticked before the merge, and the full quality gate is green (the 2026-12-10 Updates entries). The v0.40.0 release precheck's feat-closeout gate (feat-233-update-release) requires every feat with a merged delivery inside `v0.39.0..HEAD` to be `status: done`; this closeout satisfies it.
@@ -298,5 +298,5 @@ The table uses a normal space (U+0020) before `?`. Heading lookup stays an exact
 ### Related PRs / Commits
 
 - GitHub issue #298: French (fr) heading-mapping table for language variants.
-- [PR #299](https://github.com/dfch/biz.dfch.SpecMgr/pull/299): this feature against `dev`; merged as `80873b04` at 2026-12-10T21:53:37Z.
+- [PR #299](https://github.com/dfch/biz.dfch.SpecMgr/pull/299): this feature against `dev`; merged as `33b636f6` at 2026-12-10T21:53:37Z.
 - Commit 216128bd: the owner-approved `fr.json` (Task 110.120, ACC-009).

@@ -15,7 +15,7 @@ Inputs (all parsed through the domain registry's ``parse_text``):
   continuation, or appended to an item line; seed 7, 30 per type, plus each plain example).
 
 Sides, each in its own fresh process: ``old`` -- the pre-fix engine (``--old-ref``, default
-``491b051d``, an extract of ``src/`` first on ``PYTHONPATH``), and four sides of the new engine:
+``bd30f430``, an extract of ``src/`` first on ``PYTHONPATH``), and four sides of the new engine:
 ``cold`` (cache cleared before every document), ``warm`` (never cleared; every document parsed
 twice in a row, both parses recorded and required equal), ``tiny`` (cache bound one character:
 nothing is ever stored) and ``threads`` (eight threads parse every document concurrently, each in
@@ -412,7 +412,7 @@ def _run_worker(side: str, src_dir: Path | None, in_path: Path, out_path: Path) 
 def main() -> None:
     """Run the old side and the four new sides, compare, and write the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--old-ref", default="491b051d", help="git ref of the pre-fix engine")
+    parser.add_argument("--old-ref", default="bd30f430", help="git ref of the pre-fix engine")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default="mutation-verify-3")
     parser.add_argument("--worker", choices=("old", *NEW_SIDES), help=argparse.SUPPRESS)

@@ -59,7 +59,7 @@ FEAT feat-248-249-stale-docs (PR #271, issue #248) fixed the same contradiction 
 
 #### Depends On
 
-- FEAT feat-248-249-stale-docs (merged to `dev` as `703b2e97`): the PRB wording this feature mirrors.
+- FEAT feat-248-249-stale-docs (merged to `dev` as `fa1dd186`): the PRB wording this feature mirrors.
 
 ### Design Notes
 
@@ -102,7 +102,7 @@ Wrap new and rewritten lines at 78 columns.
 
 ### Current Status
 
-**As of 2026-12-13**: Closed out to `done`. PR #300 was merged to `dev` as squash `4b290d3d` (tree identical to the branch head `62d8dae2`); GitHub issue #273 is closed. The push-to-`dev` run of "Lint and Test" on `4b290d3d` (run 49146322980) was in progress at closeout time. The review findings G1 and I3 moved to GitHub issue #306 (FEAT feat-306-update-recovery-exit). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
+**As of 2026-12-13**: Closed out to `done`. PR #300 was merged to `dev` as squash `bb66868e` (tree identical to the branch head `62d8dae2`); GitHub issue #273 is closed. The push-to-`dev` run of "Lint and Test" on `bb66868e` (run 49146322980) was in progress at closeout time. The review findings G1 and I3 moved to GitHub issue #306 (FEAT feat-306-update-recovery-exit). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Updates
 
@@ -110,7 +110,7 @@ Wrap new and rewritten lines at 78 columns.
 
 #### 2026-12-13T18:22:25.000Z - Closeout: PR #300 merged to dev, status review -> done, issue #273 closed
 
-PR #300 was squash-merged to `dev` as `4b290d3d` (2026-12-13 18:21:49 UTC, after every check passed on the branch head `62d8dae2`). `git diff 62d8dae2 4b290d3d` is empty. The push-to-`dev` run of "Lint and Test" on `4b290d3d` (run 49146322980) was in progress at closeout time. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. GitHub issue #273 is closed. The squash also carries the plan of the follow-up FEAT feat-306-update-recovery-exit (GitHub issue #306, review findings G1 and I3).
+PR #300 was squash-merged to `dev` as `bb66868e` (2026-12-13 18:21:49 UTC, after every check passed on the branch head `62d8dae2`). `git diff 62d8dae2 bb66868e` is empty. The push-to-`dev` run of "Lint and Test" on `bb66868e` (run 49146322980) was in progress at closeout time. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. GitHub issue #273 is closed. The squash also carries the plan of the follow-up FEAT feat-306-update-recovery-exit (GitHub issue #306, review findings G1 and I3).
 
 #### 2026-12-11T07:28:18.000Z - Post-review fixes
 
@@ -144,7 +144,7 @@ The user decided to add both items the issue calls optional or leaves unstated: 
 
 ### Related PRs / Commits
 
-- PR #271 (`703b2e97`) -- feat-248-249-stale-docs, the PRB fix this feature mirrors.
+- PR #271 (`fa1dd186`) -- feat-248-249-stale-docs, the PRB fix this feature mirrors.
 - PR #300 -- this feature, open against `dev`.
 - `e645379d` -- Phase 100 implementation commit.
 

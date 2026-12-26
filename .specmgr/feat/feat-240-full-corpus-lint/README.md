@@ -206,7 +206,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 - [x] Task 140.100: Full local quality gate (ACC-010) and `specmgr lint --all` green.
 - [x] Task 140.110: Push the branch, open the pull request (closes #240), run the workflow manually on the branch, and record ACC-003: the job green on the manual run, skipped on the pull-request run, and the exit code of `gh pr checks <n>` once every other check has passed. If a skipped check makes it exit non-zero, stop and fix `wait_for_pr_checks` before merge.
 - [x] Task 140.120: ACC-004: create a throw-away scratch branch with one unparseable document, confirm locally that `specmgr lint --all` exits 1 with the path and repair pointer, push the scratch branch, run the workflow manually on it, record the red job and its log excerpt, then delete the branch locally and on the remote. Never merged.
-- [x] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`. Done 2026-12-12: run 49018866727 on squash `93d4995b`, `lint-corpus` green (`linted=194 failed=0 skipped=0 layout=0`).
+- [x] Task 140.130: After merge: confirm the first push-to-`dev` run includes a green `lint-corpus` job; close out this plan to `done`. Done 2026-12-12: run 49018866727 on squash `2c51f0cb`, `lint-corpus` green (`linted=194 failed=0 skipped=0 layout=0`).
 
 #### Phase 150: Review fixes
 
@@ -243,7 +243,7 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 ### Current Status
 
-**As of 2026-12-12**: Closed out to `done`. PR #302 was merged to `dev` as squash `93d4995b` (tree identical to the branch head `ad977665`); GitHub issue #240 is closed. The first push-to-`dev` run of "Lint and Test" on `93d4995b` (run 49018866727) ran the `lint-corpus` job green (`linted=194 failed=0 skipped=0 layout=0`), which completes Task 140.130. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
+**As of 2026-12-12**: Closed out to `done`. PR #302 was merged to `dev` as squash `2c51f0cb` (tree identical to the branch head `ad977665`); GitHub issue #240 is closed. The first push-to-`dev` run of "Lint and Test" on `2c51f0cb` (run 49018866727) ran the `lint-corpus` job green (`linted=194 failed=0 skipped=0 layout=0`), which completes Task 140.130. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Blockers
 
@@ -255,8 +255,8 @@ New pins and their in-memory negative fixtures live under `tests/` and build the
 
 #### 2026-12-12T20:06:02.000Z - Closeout: PR #302 merged to dev, status review -> done, issue #240 closed
 
-- Merge: `gh pr view 302` reports `MERGED`, squash `93d4995b38d6d34dafdaeb027507593e075efed8`; `git ls-remote origin dev` showed `93d4995b` at the tip; `git diff ad977665 93d4995b --stat` was empty (the squash carries the branch head's tree).
-- Task 140.130: the push to `dev` started "Lint and Test" run 49018866727 on `93d4995b`; its `lint-corpus` job ran 2026-12-12 19:53:24Z to 19:56:54Z (about 3.5 minutes) and passed with `summary: linted=194 failed=0 skipped=0 layout=0`. `plantuml-parser` and `build (3.13)` were green at the time of this record; `build (3.11)` and `build (3.12)` were still running.
+- Merge: `gh pr view 302` reports `MERGED`, squash `2c51f0cb0a969559827feef0f90a6cf7aa4fb7f0`; `git ls-remote origin dev` showed `2c51f0cb` at the tip; `git diff ad977665 2c51f0cb --stat` was empty (the squash carries the branch head's tree).
+- Task 140.130: the push to `dev` started "Lint and Test" run 49018866727 on `2c51f0cb`; its `lint-corpus` job ran 2026-12-12 19:53:24Z to 19:56:54Z (about 3.5 minutes) and passed with `summary: linted=194 failed=0 skipped=0 layout=0`. `plantuml-parser` and `build (3.13)` were green at the time of this record; `build (3.11)` and `build (3.12)` were still running.
 - Gate attribution: the branch `feat-240-full-corpus-lint` matches the folder id exactly, so the release precheck attributes PR #302 to this folder.
 - After Phase 160, `ad977665` reflowed the README.md pre-push paragraph and named feat-218 as the origin in the `tests/_shell_lines.py` docstring (no behaviour change).
 - The PR was merged by the agent session on the owner's explicit instruction (SOP 1e6d965c names the merge a user action; deviation reported to the owner).
@@ -326,7 +326,7 @@ Every finding was checked against the code first; all were confirmed, and D1 tur
 - ACC-006: checked on the Phase 110 Updates entry (Task 110.150), which records all six items: the install message for `.git/hooks/pre-push`, the non-`dev` skip, the run on a push of `HEAD` to `dev`, the REQ-007 refusal, the `SKIP=specmgr-corpus-sweep` skip and the `.env` that does not change the swept tree.
 - ACC-007: `TestLintNoSweepOnCommitPath.test_no_sweep_invocation_in_hook_ci_or_tests` and `test_the_two_allowed_places_are_found_structurally` pass on the new configuration; `TestLintNoSweepOnCommitPathNegatives` (11 tests) fails the check for a sweep in the pull-request step (`test_a_sweep_added_to_the_pull_request_step_is_a_violation`), in a pre-commit-stage hook (`test_a_sweep_added_to_a_pre_commit_stage_hook_is_a_violation`, `test_the_corpus_sweep_hook_moved_to_the_pre_commit_stage_is_a_violation`, `test_the_corpus_sweep_hook_without_stages_is_a_violation`) and in a test file (`test_a_sweep_in_a_test_file_is_a_violation`).
 - ACC-008: `scripts/release.sh` line 946 `SKIP=specmgr-corpus-sweep git push origin dev`; pinned by `ReleaseShCorpusSweepSkipTestCase.test_stage_commit_push_pushes_dev_with_the_sweep_skipped` and `test_no_unskipped_push_to_dev` (`tests/test_release_sh.py`).
-- ACC-009: `grep -in nightly AGENTS.md` finds nothing; README.md ("Install pre-commit hooks (one-time)"), CHANGELOG.md `[Unreleased]` `### Changed` and the DEC 9c687bb1 Updates entry describe the dev-only sweep; `git diff 484d3938 -- CHANGELOG.md` is one additive hunk (no removed line) ending before `## [0.40.0] - 2026-12-12`.
+- ACC-009: `grep -in nightly AGENTS.md` finds nothing; README.md ("Install pre-commit hooks (one-time)"), CHANGELOG.md `[Unreleased]` `### Changed` and the DEC 9c687bb1 Updates entry describe the dev-only sweep; `git diff 50de3d2b -- CHANGELOG.md` is one additive hunk (no removed line) ending before `## [0.40.0] - 2026-12-12`.
 - ACC-003 and ACC-004 stay open (Tasks 140.110 and 140.120).
 
 #### 2026-12-12 16:49:54.000Z - Phase 130 done: documentation
@@ -462,4 +462,4 @@ Owner decision. A nightly-only run finds a defect up to a day late and without t
 - c7a147dc: Phase 160 plan (second review fixes).
 - 8c1c8461: Phase 160 implementation (second review fixes).
 - ad977665: README.md reflow and `tests/_shell_lines.py` docstring origin.
-- 93d4995b: squash merge of PR #302 into `dev`.
+- 2c51f0cb: squash merge of PR #302 into `dev`.

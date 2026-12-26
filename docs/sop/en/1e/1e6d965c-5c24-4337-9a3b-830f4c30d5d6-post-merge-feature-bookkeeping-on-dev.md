@@ -106,7 +106,7 @@ Correction of the command in Step 5 (Validate the plan): `specmgr lint` is now r
 
 ### 2026-12-13 19:30:00.000+01:00 - Activated
 
-The user activated this SOP (`draft -> approved -> active`; the SOP state machine has no direct `draft -> active` transition) after its execution for the feat-273-req-update-prompt-preamble closeout (PR #300, squash `4b290d3d`, bookkeeping commit `222ca696`) verified clean with no deviation. It is binding for every post-merge bookkeeping on `dev`.
+The user activated this SOP (`draft -> approved -> active`; the SOP state machine has no direct `draft -> active` transition) after its execution for the feat-273-req-update-prompt-preamble closeout (PR #300, squash `bb66868e`, bookkeeping commit `e135e431`) verified clean with no deviation. It is binding for every post-merge bookkeeping on `dev`.
 
 ### 2026-11-13 22:24:40.797+01:00 - Created
 

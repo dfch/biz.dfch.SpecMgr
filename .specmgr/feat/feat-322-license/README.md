@@ -64,7 +64,7 @@ Header rewrite, a one-off script not committed: in a file with the old notice, t
 
 The `**/*.py` annotation of `REUSE.toml` uses `closest` (Phase 130; it was `aggregate`): a Python file's own header decides, and the annotation applies only to a Python file without one. With `aggregate`, every Python file had its header's license and copyright plus the annotation's in the `reuse spdx` listing (two copyright entries per file); with `closest` it has one of each. A header with another license is still never masked: it is what the listing shows, and the header check rejects it.
 
-Baseline measured on dev 63aef305 (reuse 6.3.0): 1,389 tracked `.py` files, 1,239 with the old notice (1,218 with "d-fens GmbH", 21 without), 150 without a header; `reuse lint` compliant, 3,522 of 3,522 files covered; the 144 tracked files outside the listing are `LICENSE`, `LICENSES/*`, `REUSE.toml` and empty files.
+Baseline measured on dev b3dac2e8 (reuse 6.3.0): 1,389 tracked `.py` files, 1,239 with the old notice (1,218 with "d-fens GmbH", 21 without), 150 without a header; `reuse lint` compliant, 3,522 of 3,522 files covered; the 144 tracked files outside the listing are `LICENSE`, `LICENSES/*`, `REUSE.toml` and empty files.
 
 ### Related Decisions
 
@@ -106,17 +106,17 @@ Baseline measured on dev 63aef305 (reuse 6.3.0): 1,389 tracked `.py` files, 1,23
 
 ### Current Status
 
-**As of 2026-12-23**: Closed out to `done`. PR #324 was merged to `dev` as squash `3cbbd442` (tree identical to the branch head `4eb1c542`); GitHub issue #322 is closed. The push run of "Lint and Test" on `3cbbd442` passed, including `reuse lint`, the header test and `lint-corpus`, and so did "Commit messages". The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
+**As of 2026-12-23**: Closed out to `done`. PR #324 was merged to `dev` as squash `5c34e9c6` (tree identical to the branch head `4eb1c542`); GitHub issue #322 is closed. The push run of "Lint and Test" on `5c34e9c6` passed, including `reuse lint`, the header test and `lint-corpus`, and so did "Commit messages". The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Updates
 
 #### 2026-12-23 09:53:21.254+01:00 - Closeout: PR #324 merged to dev, status review -> done, issue #322 closed
 
-PR #324 (`feat-322-license` into `dev`) was squash-merged on 2026-12-23 as `3cbbd442`; `git diff 4eb1c542 3cbbd442` is empty, and issue #322 was closed by the merge. On the PR, every check passed after dev was merged into the branch; the CodeQL gate reported two alerts that already existed on `dev` (#3 `tests/evals/agent_test/test_opencode.py`, #2 `src/biz/dfch/specmgr/svg/tools/_content.py`), shown as new only because the shorter header moved their lines, and both were dismissed as false positives by decision of the owner. The push run of "Lint and Test" on `3cbbd442` (run 51287478644) succeeded: `build` 3.11/3.12/3.13, `plantuml-parser` and `lint-corpus`; "Commit messages" (run 51287478609) succeeded. Every task and acceptance criterion is ticked. The branch name equals the folder id, so the release precheck's closeout gate attributes the delivery to this folder.
+PR #324 (`feat-322-license` into `dev`) was squash-merged on 2026-12-23 as `5c34e9c6`; `git diff 4eb1c542 5c34e9c6` is empty, and issue #322 was closed by the merge. On the PR, every check passed after dev was merged into the branch; the CodeQL gate reported two alerts that already existed on `dev` (#3 `tests/evals/agent_test/test_opencode.py`, #2 `src/biz/dfch/specmgr/svg/tools/_content.py`), shown as new only because the shorter header moved their lines, and both were dismissed as false positives by decision of the owner. The push run of "Lint and Test" on `5c34e9c6` (run 51287478644) succeeded: `build` 3.11/3.12/3.13, `plantuml-parser` and `lint-corpus`; "Commit messages" (run 51287478609) succeeded. Every task and acceptance criterion is ticked. The branch name equals the folder id, so the release precheck's closeout gate attributes the delivery to this folder.
 
 #### 2026-12-23 08:15:25.000+01:00 - dev merged into the branch for PR #324
 
-CI on PR #324 failed on the merge with dev: feat-306 (25bcdd0c) added `tests/general/test_update_recovery_stop_rule.py` with the old or-later header (`reuse lint`, the header test) and one test file (`docs/GENERATED.md` count). Merged origin/dev, gave that file the two-line header, regenerated `docs/GENERATED.md`, and moved the feat-322 CHANGELOG entry under the existing `[Unreleased]` Changed heading.
+CI on PR #324 failed on the merge with dev: feat-306 (4b814974) added `tests/general/test_update_recovery_stop_rule.py` with the old or-later header (`reuse lint`, the header test) and one test file (`docs/GENERATED.md` count). Merged origin/dev, gave that file the two-line header, regenerated `docs/GENERATED.md`, and moved the feat-322 CHANGELOG entry under the existing `[Unreleased]` Changed heading.
 
 #### 2026-12-23 07:47:20.000+01:00 - Phase 130 review fixes, status review
 
@@ -128,13 +128,13 @@ The header check moved to `scripts/check_license_headers.py`, the one implementa
 
 #### 2026-12-23 06:54:38.771+01:00 - Created
 
-Plan created from the inventory on dev 63aef305 (GitHub issue #322).
+Plan created from the inventory on dev b3dac2e8 (GitHub issue #322).
 
 ### Decisions Made
 
 #### 2026-12-23 07:40:00.000+01:00 - Review findings fixed in Phase 130, I2 and I4 not fixed
 
-The implementation review (feat-reviewer over the staged change against dev 63aef305) found no errors; Phase 130 fixes G1-G3, D1-D5, S1, S2, I1 and I3. Not fixed: I2 (CRLF/BOM-specific messages; no such file in the tree) and I4 (NOTICE wording).
+The implementation review (feat-reviewer over the staged change against dev b3dac2e8) found no errors; Phase 130 fixes G1-G3, D1-D5, S1, S2, I1 and I3. Not fixed: I2 (CRLF/BOM-specific messages; no such file in the tree) and I4 (NOTICE wording).
 
 #### 2026-12-23 06:54:38.771+01:00 - FSF license text in LICENSE and LICENSES
 

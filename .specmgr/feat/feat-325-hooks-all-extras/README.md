@@ -114,18 +114,18 @@ The rule test splits each local hook's command line (`entry` plus `args`, and th
 - [x] Task 150.100: Third `/review-feature` pass on a097ddfd and 18970c73: no errors; recommendation "merge after fixes".
 - [x] Task 150.110: Decide to merge without further commits and move every third-pass finding into GitHub issue #327.
 - [x] Task 150.120: Update the PR #325 description (what, scope, verification, link to #327).
-- [x] Task 150.130: PR #325 merged to `dev` as squash 27f48639, identical to the branch head 18970c73.
+- [x] Task 150.130: PR #325 merged to `dev` as squash 025924de, identical to the branch head 18970c73.
 
 #### Phase 160: Retroactive documentation
 
 - [x] Task 160.100: Write this plan as `feat-325-hooks-all-extras`, with the PR number as the feature id.
-- [x] Task 160.110: Close the plan out to `done` with the generic `set_status` tool once the `dev` push run of "Lint and Test" on 27f48639 passes.
+- [x] Task 160.110: Close the plan out to `done` with the generic `set_status` tool once the `dev` push run of "Lint and Test" on 025924de passes.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-23**: Closed out to `done`. Merged as PR #325 (squash 27f48639 on `dev`, identical to the branch head 18970c73); the `dev` push run of "Lint and Test" on 27f48639 passed, including `lint-corpus`, and so did "Commit messages". Every phase is complete. The follow-ups are GitHub issue #327; its first item (the CHANGELOG overclaim about `pre-commit install`) should be fixed before the next release.
+**As of 2026-12-23**: Closed out to `done`. Merged as PR #325 (squash 025924de on `dev`, identical to the branch head 18970c73); the `dev` push run of "Lint and Test" on 025924de passed, including `lint-corpus`, and so did "Commit messages". Every phase is complete. The follow-ups are GitHub issue #327; its first item (the CHANGELOG overclaim about `pre-commit install`) should be fixed before the next release.
 
 ### Updates
 
@@ -133,7 +133,7 @@ The rule test splits each local hook's command line (`entry` plus `args`, and th
 
 #### 2026-12-23 11:32:16.137+01:00 - Closeout: status planning -> done
 
-The `dev` push run of "Lint and Test" (run 51306646742) on squash 27f48639 passed on 3.11, 3.12 and 3.13, `plantuml-parser` and `lint-corpus`. The status went planning -> progress -> review -> done with the generic `set_status` tool, following the feat state machine.
+The `dev` push run of "Lint and Test" (run 51306646742) on squash 025924de passed on 3.11, 3.12 and 3.13, `plantuml-parser` and `lint-corpus`. The status went planning -> progress -> review -> done with the generic `set_status` tool, following the feat state machine.
 
 #### 2026-12-23 11:32:01.918+01:00 - Retroactive plan written
 
@@ -141,7 +141,7 @@ This plan records the work done on the branch `feat-0-hooks-all-extras` and merg
 
 #### 2026-12-23 11:13:20.000+01:00 - PR #325 merged
 
-PR #325 was merged to `dev` as squash 27f48639; its tree is identical to the branch head 18970c73.
+PR #325 was merged to `dev` as squash 025924de; its tree is identical to the branch head 18970c73.
 
 #### 2026-12-23 11:10:13.000+01:00 - Third review; follow-ups in issue #327
 
@@ -189,6 +189,6 @@ Every local hook runs a tool from an extra, so each would fail the first time it
 
 ### Related PRs / Commits
 
-- PR #325: build(hooks): run every local uv hook with --all-extras (squash 27f48639 on `dev`).
+- PR #325: build(hooks): run every local uv hook with --all-extras (squash 025924de on `dev`).
 - Branch commits: a2c4bdf4, b329e8e1, 621a5607 (merge), 3de973d4, a097ddfd, d9ae34df (merge), 18970c73.
 - Issue #327: follow-ups to the --all-extras hook rule.

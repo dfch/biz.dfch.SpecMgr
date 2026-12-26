@@ -179,13 +179,13 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 #### Phase 130: Review and Close
 
 - [x] Task 130.100: Run a `feat-reviewer` review and fix its findings.
-- [x] Task 130.110: Open the PR and close issue #288. (Done: PR #292 squash-merged to `dev` as `6bbdd18d`, 2026-12-04; issue #288 closed by the merge.)
+- [x] Task 130.110: Open the PR and close issue #288. (Done: PR #292 squash-merged to `dev` as `effab6d6`, 2026-12-04; issue #288 closed by the merge.)
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-04**: Closed out, status `done`. PR #292 was squash-merged to `dev` by dfch at 2026-12-04T14:03:38Z as `6bbdd18d` (tree byte-identical to the branch head `d195d6d0`; CI green, all 8 checks), and GitHub issue #288 was closed by the merge. What shipped: list items numbered 10 or higher hand their notes on dedented by their content offset (`consume_leading_lines(..., dedent=...)`), so such notes parse like under `1.` with exact lines, and multi-line HTML comments in list items keep only their own indentation; every other parse result is unchanged (feat-286 goldens byte-identical). Follow-up: issue #291 (foreign line separators in list-item notes, pre-existing). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the coming v0.39.0 release window (the branch name equals the folder id, so the gate attributes PR #292 to this feature). The historical record lives in the dated Updates entries below.
+**As of 2026-12-04**: Closed out, status `done`. PR #292 was squash-merged to `dev` by dfch at 2026-12-04T14:03:38Z as `effab6d6` (tree byte-identical to the branch head `d195d6d0`; CI green, all 8 checks), and GitHub issue #288 was closed by the merge. What shipped: list items numbered 10 or higher hand their notes on dedented by their content offset (`consume_leading_lines(..., dedent=...)`), so such notes parse like under `1.` with exact lines, and multi-line HTML comments in list items keep only their own indentation; every other parse result is unchanged (feat-286 goldens byte-identical). Follow-up: issue #291 (foreign line separators in list-item notes, pre-existing). The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the coming v0.39.0 release window (the branch name equals the folder id, so the gate attributes PR #292 to this feature). The historical record lives in the dated Updates entries below.
 
 ### Updates
 
@@ -193,7 +193,7 @@ Rejected: a generic fix in `consume_leading_lines` for every caller without a pa
 
 #### 2026-12-04 14:25:31.300Z - Closeout: PR #292 merged to dev, status progress -> done, issue #288 closed
 
-Verified per SOP 1e6d965c: PR #292 state `MERGED` at 2026-12-04T14:03:38Z, squash `6bbdd18d` at the tip of `origin/dev`, and `git diff d195d6d0 6bbdd18d` is empty. Every task is ticked (Task 130.110 now), no phase is deferred, so this is a closeout. CI was green on `d195d6d0` (all 8 checks). Two `feat-reviewer` reviews recommended the merge (the second after Phase 127). Remaining outside this feature: issue #291.
+Verified per SOP 1e6d965c: PR #292 state `MERGED` at 2026-12-04T14:03:38Z, squash `effab6d6` at the tip of `origin/dev`, and `git diff d195d6d0 effab6d6` is empty. Every task is ticked (Task 130.110 now), no phase is deferred, so this is a closeout. CI was green on `d195d6d0` (all 8 checks). Two `feat-reviewer` reviews recommended the merge (the second after Phase 127). Remaining outside this feature: issue #291.
 
 #### 2026-12-04 12:59:14.445Z - Phase 127: delta-review fixes
 
@@ -285,7 +285,7 @@ The tests of Tasks 100.100 and 100.140 are in one new file, `tests/models/md/tes
 
 - [Issue #288](https://github.com/dfch/biz.dfch.SpecMgr/issues/288): tracking issue for this feature.
 - [Issue #286](https://github.com/dfch/biz.dfch.SpecMgr/issues/286) / [PR #287](https://github.com/dfch/biz.dfch.SpecMgr/pull/287): the defect was found in the second review of feat-286 (finding I2).
-- `491b051d`: the pre-fix engine of feat-286 shows the same behaviour.
+- `bd30f430`: the pre-fix engine of feat-286 shows the same behaviour.
 
 ### More Information
 

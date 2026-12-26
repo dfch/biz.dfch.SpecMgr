@@ -188,8 +188,14 @@ These notes cover feat-331 (GitHub issue #331, see "Fixed").
   - CI: the new workflow "Commit messages"
     (`.github/workflows/commit-messages.yml`) runs the script on every pull
     request and on every push to `dev` and `main`, so the message of a
-    squash-merge commit is checked too. Existing history is not re-checked
-    or rewritten.
+    squash-merge commit is checked too. Existing history is not re-checked.
+    The three older squash-merge commits that carried such a trailer lost
+    it in a one-time history rewrite on 2026-12-26: every commit from the
+    squash commit of PR #268 on has a new SHA, and so have `main` and the
+    tags `v0.39.0` and `v0.40.0`. The file contents of every commit and
+    the published packages are unchanged. A clone made before that date
+    is fetched again and reset (`git fetch origin --tags --force`, then
+    `git reset --hard origin/dev` on `dev`), never merged.
 - **Full-corpus `specmgr lint` on every push to `dev`**
   (feat-240-full-corpus-lint, GitHub issue #240): a schema or parser
   change that breaks a document nobody touched is now caught on the push

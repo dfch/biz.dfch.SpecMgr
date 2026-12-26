@@ -184,7 +184,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 #### Phase 180: Fourth Review Fixes
 
-- [x] Task 180.100: D1 (fourth review, fa743e07..cb2f8db2; this phase fixes D1, D2, G1, S1 and S2, not I1-I3): the `create_<type>` docstrings of req, uc, qa, dec, gol, prb, rsk, set, sop, sysrs, tsk, txt, vcr and feat no longer say that `version` is "the current `models.md` schema version"; reword each in the `create_svg` style (the doc type's schema version, `<Type>Frontmatter.SCHEMA_VERSION`). Give `svg/tools/_content.py` ("the current schema version") the same wording. Search `src/` again for "models.md schema version" and "current schema version" and fix every hit outside the frozen parse-perf corpus. Regenerate `docs/api/`.
+- [x] Task 180.100: D1 (fourth review, d315a17d..cb2f8db2; this phase fixes D1, D2, G1, S1 and S2, not I1-I3): the `create_<type>` docstrings of req, uc, qa, dec, gol, prb, rsk, set, sop, sysrs, tsk, txt, vcr and feat no longer say that `version` is "the current `models.md` schema version"; reword each in the `create_svg` style (the doc type's schema version, `<Type>Frontmatter.SCHEMA_VERSION`). Give `svg/tools/_content.py` ("the current schema version") the same wording. Search `src/` again for "models.md schema version" and "current schema version" and fix every hit outside the frozen parse-perf corpus. Regenerate `docs/api/`.
 - [x] Task 180.110: G1: pin the Phase 170 wording: assert that the registered `update_req` and `update_prb` prompt descriptions (via `mcp.list_prompts()`, as for `repair`) name the wrong or missing frontmatter `version` repair, in `tests/general/test_schema_version_workflow_texts.py`.
 - [x] Task 180.120: S1: `rsk/tools/_sentinel.py` no longer writes the schema version by hand: derive the sentinel's `version` from `RskFrontmatter.SCHEMA_VERSION` (or assert at import that the parsed sentinel's `version` equals it), with a test.
 - [x] Task 180.130: S2: remove `SCHEMA_COMMENT_VERSION` from `svg/models/v1/document.py`'s `__all__` and import if nothing imports it from `document` (check `src/` and `tests/`); regenerate `docs/api/` if it changes.
@@ -195,7 +195,7 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 ### Current Status
 
-**As of 2026-12-24**: Closed out to `done`. PR #308 was merged to `dev` as squash `286a8bae` (tree identical to the branch head `c4d04c99`); GitHub issue #307 is closed. The push run of "Lint and Test" on `286a8bae` passed. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The exact version check of this feature is amended, before any release, by FEAT feat-326-related-artifacts (a history-based read rule); both ship in the same release. The historical record lives in the dated Updates entries below; nothing remains in this feature.
+**As of 2026-12-24**: Closed out to `done`. PR #308 was merged to `dev` as squash `063c1f6c` (tree identical to the branch head `c4d04c99`); GitHub issue #307 is closed. The push run of "Lint and Test" on `063c1f6c` passed. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the v0.41.0 release window. The exact version check of this feature is amended, before any release, by FEAT feat-326-related-artifacts (a history-based read rule); both ship in the same release. The historical record lives in the dated Updates entries below; nothing remains in this feature.
 
 ### Blockers
 
@@ -207,11 +207,11 @@ This feature derives a schema version per doc type from its `SCHEMA_COMMENT_VERS
 
 #### 2026-12-24T21:27:22.557+01:00 - Closeout: PR #308 merged to dev, status review -> done, issue #307 closed
 
-PR #308 (`feat-307-per-type-schema-version` into `dev`) was squash-merged on 2026-12-15 as `286a8bae`; `git diff c4d04c99 286a8bae` is empty, and issue #307 is closed. The push run of "Lint and Test" on `286a8bae` (run 49551523809) succeeded. Every task of the plan is ticked; nothing is deferred. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Not yet released (latest tag v0.40.0): FEAT feat-326-related-artifacts (GitHub issue #326) replaces the exact version check with a rule over the versions of the type's schema history and must ship in the same release, so the exact check never reaches users.
+PR #308 (`feat-307-per-type-schema-version` into `dev`) was squash-merged on 2026-12-15 as `063c1f6c`; `git diff c4d04c99 063c1f6c` is empty, and issue #307 is closed. The push run of "Lint and Test" on `063c1f6c` (run 49551523809) succeeded. Every task of the plan is ticked; nothing is deferred. The branch name equals the folder id, so the release precheck attributes the delivery to this folder. Not yet released (latest tag v0.40.0): FEAT feat-326-related-artifacts (GitHub issue #326) replaces the exact version check with a rule over the versions of the type's schema history and must ship in the same release, so the exact check never reaches users.
 
 #### 2026-12-15T11:05:00.000+01:00 - Phase 180 implemented
 
-Phase 180 fixes the findings D1, D2, G1, S1 and S2 of the fourth review (fa743e07..cb2f8db2; Tasks 180.100 to 180.150):
+Phase 180 fixes the findings D1, D2, G1, S1 and S2 of the fourth review (d315a17d..cb2f8db2; Tasks 180.100 to 180.150):
 - D1: the `create_<type>` docstrings of req, uc, qa, dec, gol, prb, rsk, set, sop, sysrs, tsk, txt, vcr and feat and the `provisional_frontmatter` docstring of `svg/tools/_content.py` say that `version` is the type's schema version `<Type>Frontmatter.SCHEMA_VERSION`; a new search of `src/` finds no other "models.md schema version" or "current schema version"; `docs/api/` is regenerated.
 - G1: `TestReqPrbUpdatePromptDescriptions` in `tests/general/test_schema_version_workflow_texts.py` pins the wrong or missing frontmatter `version` repair in the registered `update_req`/`update_prb` descriptions (via `mcp.list_prompts()`).
 - S1: `rsk/tools/_sentinel.py` writes `RskFrontmatter.SCHEMA_VERSION` into the sentinel text; `tests/rsk/tools/test__sentinel.py` checks the value and reloads the module under a changed `SCHEMA_VERSION`.

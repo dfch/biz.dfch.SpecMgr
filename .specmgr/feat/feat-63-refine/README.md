@@ -136,7 +136,7 @@ Why this mattered for our own design: their `Iso25010` enum's 9 characteristic s
 
 ### Current Status
 
-**As of 2026-12-09**: Closed out, status `done`. PR #268 -- this plan and its elicitation QA transcript (planning only, no implementation, per Related PRs / Commits) -- was merged to `dev` at 2026-11-26T13:18:17Z as `9365f156`; dfch closed GitHub issue #63 at 2026-11-26T12:37:26Z, before the merge. The closeout satisfies the v0.39.0 release precheck's feat-closeout gate (feat-233-update-release), which attributes PR #268's delivery to this folder. What shipped is the design record: Tasks 100.100, 100.110 and 100.130, ACC-001 and ACC-007. Task 100.120 (the `/resolve` mechanics), Task 100.140 and the implementation Phases 110 to 140 remain unticked and no code exists -- that work did not ship with the delivery; resuming it needs a new feature or a re-opening of issue #63 (a maintainer decision outside this closeout). The historical record lives in the dated Updates entries below.
+**As of 2026-12-09**: Closed out, status `done`. PR #268 -- this plan and its elicitation QA transcript (planning only, no implementation, per Related PRs / Commits) -- was merged to `dev` at 2026-11-26T13:18:17Z as `d4b561b3`; dfch closed GitHub issue #63 at 2026-11-26T12:37:26Z, before the merge. The closeout satisfies the v0.39.0 release precheck's feat-closeout gate (feat-233-update-release), which attributes PR #268's delivery to this folder. What shipped is the design record: Tasks 100.100, 100.110 and 100.130, ACC-001 and ACC-007. Task 100.120 (the `/resolve` mechanics), Task 100.140 and the implementation Phases 110 to 140 remain unticked and no code exists -- that work did not ship with the delivery; resuming it needs a new feature or a re-opening of issue #63 (a maintainer decision outside this closeout). The historical record lives in the dated Updates entries below.
 
 ### Updates
 
@@ -145,7 +145,7 @@ Why this mattered for our own design: their `Iso25010` enum's 9 characteristic s
 #### 2026-12-09 10:55:25.000+01:00 - Closeout: PR #268 merged to dev, status planning -> done, issue #63 closed
 
 Verified per SOP 1e6d965c:
-- `gh pr view 268`: state `MERGED` at 2026-11-26T13:18:17Z, merge commit `9365f156` on `dev`.
+- `gh pr view 268`: state `MERGED` at 2026-11-26T13:18:17Z, merge commit `d4b561b3` on `dev`.
 - Issue #63 was closed by dfch at 2026-11-26T12:37:26Z, before the merge (not auto-closed by it).
 - The branch name `feat-63-refine` equals the folder id, so the release precheck attributes the delivery to this feature.
 
@@ -213,4 +213,4 @@ Rather than opening a second feature once the design phase concludes, this featu
 
 ### Related PRs / Commits
 
-- PR #268 -- this plan and its QA transcript (planning only, no implementation); merged as `9365f156` at 2026-11-26T13:18:17Z; issue #63 closed by dfch at 2026-11-26T12:37:26Z.
+- PR #268 -- this plan and its QA transcript (planning only, no implementation); merged as `d4b561b3` at 2026-11-26T13:18:17Z; issue #63 closed by dfch at 2026-11-26T12:37:26Z.

@@ -19,7 +19,7 @@ documents are
 - every fixture of the frozen corpus ``tests/fixtures/parse-perf/``.
 
 Each document is parsed in three fresh processes through the domain registry's
-``parse_text``: the pre-fix engine (``--old-ref``, default ``491b051d``, an
+``parse_text``: the pre-fix engine (``--old-ref``, default ``bd30f430``, an
 extract of ``src/`` first on ``PYTHONPATH``), the new engine, and the new engine
 with ``_markdown.VERIFY_HAND_OFFS = True``. The record per document is the one of
 ``128-10-01`` (per-node ``[cls, _path, _line, len(_value), sha256(_value)]``,
@@ -291,7 +291,7 @@ def _extract_src(ref: str, target: Path) -> Path:
 def main() -> None:
     """Run the old, new and verify sides over the mutation set and the corpus, compare, and write the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--old-ref", default="491b051d", help="git ref of the pre-fix engine")
+    parser.add_argument("--old-ref", default="bd30f430", help="git ref of the pre-fix engine")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default="mutation-verify")
     parser.add_argument("--worker", choices=("plain", "verify"), help=argparse.SUPPRESS)

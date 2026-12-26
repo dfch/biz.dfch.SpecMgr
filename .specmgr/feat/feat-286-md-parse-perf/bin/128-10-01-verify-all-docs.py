@@ -8,7 +8,7 @@ processes, through the same entry point (the domain registry's ``parse_text``
 adapter, ``general/tools/_domains.py``, identical at both commits):
 
 - **old**: the pre-fix engine, an extract of ``src/`` at ``--old-ref``
-  (default ``491b051d``, the merge-base with ``dev``) put first on
+  (default ``bd30f430``, the merge-base with ``dev``) put first on
   ``PYTHONPATH``;
 - **new**: the engine of the current worktree, run twice: once for timing
   (normalization cache cleared before every document, a cold parse) and once
@@ -35,7 +35,7 @@ and ``.md`` (``--out-dir``).
 
 Usage (from the repository root)::
 
-    uv run --frozen python .specmgr/feat/feat-286-md-parse-perf/bin/128-10-01-verify-all-docs.py [--old-ref 491b051d]
+    uv run --frozen python .specmgr/feat/feat-286-md-parse-perf/bin/128-10-01-verify-all-docs.py [--old-ref bd30f430]
 """
 
 from __future__ import annotations
@@ -179,7 +179,7 @@ def _same(old: dict, new: dict) -> bool:
 def main() -> None:
     """Run the old, new and verify sides, compare, and write the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--old-ref", default="491b051d", help="git ref of the pre-fix engine")
+    parser.add_argument("--old-ref", default="bd30f430", help="git ref of the pre-fix engine")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--label", default="full-repo-verify")
     parser.add_argument("--worker", choices=("time", "verify"), help=argparse.SUPPRESS)

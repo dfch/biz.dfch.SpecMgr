@@ -1,6 +1,6 @@
 # Full-repository verification: full-repo-verify
 
-- Old engine: `491b051d2e2bda2cc087537a7b9dd5273a9eca8a` (pre-fix); new engine: `bba4ddc03978c06ee568e8d535f93bda017565e8`
+- Old engine: `bd30f4302d3d5d9d2eb24e2046984c2388aa7d45` (pre-fix); new engine: `bba4ddc03978c06ee568e8d535f93bda017565e8`
 - Same entry point on both sides: the domain registry's `parse_text`.
 - The new side also runs with `VERIFY_HAND_OFFS` on.
 - Total parse CPU time: old 310.07 s, new 65.83 s (x4.71)

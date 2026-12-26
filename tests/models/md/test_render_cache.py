@@ -9,7 +9,7 @@
 to the render computed from that exact input, and nothing else. Nothing about ``mdformat`` output
 is assumed (it is not idempotent on every input: ``- ***`` renders as ``- ---``, which renders as
 ``---``), so every call returns the string an uncached render returns, and every parse result and
-error text is the one of the engine before feat-286 (491b051d), whatever the cache holds.
+error text is the one of the engine before feat-286 (bd30f430), whatever the cache holds.
 
 The tests pin the cache mechanics (bound, eviction, oversize entries, thread accounting, no
 duplicate copy), that `mdformat.text` is called in exactly one place, that `consume_leading_lines`
@@ -76,7 +76,7 @@ def _render(text: str) -> str:
 
 
 def _pre_fix_consume(text: str, count: int) -> tuple[str, int]:
-    """`consume_leading_lines` as defined before feat-286 (491b051d), with an uncached render."""
+    """`consume_leading_lines` as defined before feat-286 (bd30f430), with an uncached render."""
     lines = text.splitlines()
     rest_lines = lines[count:]
     rest = _render("\n".join(rest_lines)) if rest_lines else ""
@@ -345,7 +345,7 @@ _HAND_OFF_CASES: tuple[tuple[str, str, int], ...] = (
 
 
 class TestConsumeLeadingLinesIsThePreFixDefinition(_ColdCacheTestCase):
-    """`consume_leading_lines` renders the rest with `format_text`, exactly as before feat-286 (491b051d)."""
+    """`consume_leading_lines` renders the rest with `format_text`, exactly as before feat-286 (bd30f430)."""
 
     def test_cases_cold_and_warm(self) -> None:
         """Each case equals the pre-fix definition with an uncached render, with a cold and with a warm cache."""

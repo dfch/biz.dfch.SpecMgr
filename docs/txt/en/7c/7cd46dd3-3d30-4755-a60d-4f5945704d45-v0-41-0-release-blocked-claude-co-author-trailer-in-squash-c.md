@@ -4,7 +4,7 @@ created: '2026-12-25T07:52:59.242+01:00'
 id: 7cd46dd3-3d30-4755-a60d-4f5945704d45
 status: draft
 type: txt
-updated: '2026-12-26T22:56:56.496+01:00'
+updated: '2026-12-27T00:18:14.805+01:00'
 version: 1.0.0
 ---
 
@@ -342,6 +342,202 @@ and done by hand.
    or skipped") and to the release protocol ("never merge a red PR");
    not an option.
 
+## Rewrite executed (2026-12-26 23:53 +01:00)
+
+Steps 1 to 6 of the plan are done. Step 7 (the release) is not started.
+
+Rewrite and verification, on a fresh clone of `dev` at `e2531137` (the
+plan revision on top of `d4304146`):
+
+- Tool and command as in the dry run: `git filter-repo` `a40bce548d2c`,
+  `--refs 9365f156~1..dev`, the same message callback. The range start
+  was unchanged, and a scan of every branch and tag found only the three
+  known offenders.
+- 53 commits changed (`9365f156` and every descendant); the 647 older
+  commits keep their SHAs; the count stays 700. The tip tree is identical
+  (`4996aadf`). For every changed commit the tree, the author and the
+  committer are identical and the parents are the mapped old parents.
+  The only header lost is `gpgsig`, on the 21 squash commits signed by
+  GitHub.
+- 8 messages changed. The three offenders lose their Claude lines (2, 6
+  and 2 lines); the Ronald Rink co-author line stays. `filter-repo`
+  rewrote the abbreviated SHAs of rewritten commits in the messages of
+  `c93ac0ce` (`491b051d`, 4x), `5902b581` (`a48d43c3`), `9d6a8d2d`
+  (`27f48639`), `16350a64` (the three offender SHAs), `d3a98c8c`
+  (`6ae1d85e`) and `d4304146` (`36c0b3da`, in the subject). No other
+  message changed.
+- `scripts/check-commit-messages.sh dev` on the rewritten history:
+  `checked: 700, failed: 0`. Control: the old `286a8bae` still fails it
+  on lines 5 and 100.
+
+Pushes (2026-12-26 23:53 +01:00, each with an explicit lease on the old
+value):
+
+- `dev` `e2531137` -> `6231c0b3`; `main` and `v0.40.0` `484d3938` ->
+  `50de3d2b`; `v0.39.0` `5bbac530` -> `a542d79e`.
+- The "Commit messages" run of the forced push to `dev` passed:
+  `checked: 53, failed: 0` (run 52021056013). A temporary tag
+  `rewrite-tmp-old-dev` kept the old tip reachable for that run and was
+  deleted after it: without such a ref the workflow cannot resolve its
+  `before..after` range after a forced push, and the run fails.
+- The workflow "Publish to PyPI" (`publish.yml`, trigger: push of a `v*`
+  tag) was disabled for the push of the two tags and enabled again after
+  it. No publish run started. The GitHub Releases v0.39.0 and v0.40.0
+  resolve to their tags, with their assets unchanged.
+- "Lint and Test" passed on both rewritten tips: `dev` `6231c0b3` (run
+  52021055999, all six jobs, `lint-corpus` included) and `main`
+  `50de3d2b` (run 52021056242). The push to `main` started no "Commit
+  messages" run: the tree of v0.40.0 does not hold that workflow yet.
+- `origin/feat-326-related-artifacts` is deleted; its commits stay under
+  `refs/pull/329/head`.
+- `feat-267-arch-rvw` and `origin/feat-240-full-corpus-lint` were not
+  rebased. They were rewritten with the same filter
+  (`--refs 9365f156~1..<branch>`), which maps the parents and keeps the
+  trees, authors, dates and merge commits: `feat-267-arch-rvw` holds
+  three merges of `dev`, which `git rebase --onto` drops. Results:
+  `origin/feat-267-arch-rvw` `f6864b03` -> `afe59538` (10 of its 34 own
+  commits change), local `feat-267-arch-rvw` `10304219` -> `6e9b25ae`
+  (17 commits behind `origin`, as before),
+  `origin/feat-240-full-corpus-lint` `ad977665` -> `877a6f9d` (all 12
+  commits). The `dev` rows of that second run equal the first run's.
+- A fresh clone of `origin` after the pushes holds none of the 75 old
+  commits (53 of `dev`, 22 of the two branches), and no message on any
+  branch or tag matches the hook pattern.
+
+Follow-up commit (this revision):
+
+- The SHA replacement script, run with the 53 `dev` rows of the map,
+  changed 39 files (184 lines) and renamed the two feat-277 records; no
+  ambiguous token. The only old 7-character prefix left outside this TXT
+  is the coincidental substring in a `render_sha256` value of feat-286
+  `results/mutation-verify-3.json`.
+- By hand: the agent-test record
+  `evals/agent-test/results/2026-12-26-36c0b3da.json` is renamed to
+  `2026-12-26-73ec7f58.json` (its name form `<date>-<short sha>.json` is
+  not covered by the `-area-` rule of the script, which changed only its
+  content); the policy text in AGENTS.md, in CHANGELOG.md `[Unreleased]`
+  and in the feat-297 README (REQ-006, the statements that the commits
+  carry the trailers, a new Updates entry).
+- The SHAs of commits that exist only on a feature branch or under a
+  pull request ref are not replaced: the 22 branch rows below are not in
+  the script's map.
+
+Remaining effects:
+
+- GitHub keeps the old merge commit SHA of the 23 pull requests merged
+  in the range (#266 to #341). `scripts/release.sh` reads that SHA
+  (`merge_commit_sha`) and finds it an ancestor of neither `HEAD` nor the
+  previous tag. So the closeout gate reports a feature that is not `done`
+  and was delivered by one of these pull requests as "outside the release
+  window ... not gated", and the branch cleanup keeps a branch delivered
+  by one of them ("fail-safe ... manual adjudication needed"):
+  `origin/feat-240-full-corpus-lint` (PR #302) is never deleted
+  automatically.
+- The old commits stay in GitHub's object store through the pull request
+  refs (step 8, not done) and in the one fork of the repository.
+- The 21 squash commits that GitHub had signed are unsigned now.
+- A mirror of `origin` from before the rewrite (all pull request refs
+  included), a bundle of the local refs and both commit maps are kept
+  outside the repository, on the maintainer's machine, until they are no
+  longer needed.
+
+## Old -> new SHA map
+
+`dev`, `main` and the tags: every changed row of
+`.git/filter-repo/commit-map` (53), oldest first, `old new`. `v0.39.0`
+is the row of `5bbac530`, `main` and `v0.40.0` the row of `484d3938`.
+
+```text
+9365f15669966a0a9c39a0d6e5bf0fcfe57f6a41 d4b561b30f253e64761796f1428212ef0b69ed7d
+b34f373bb9f820c2ebaf74aae381c46067e3bba3 41578ec99861b331d60a2af4b450c7a6d65ced40
+703b2e9724dabf2b3fcaa770c5c25bd3e4c60397 fa1dd1860c1c43b194f9ef6fb751af3de339ae3c
+62cf7439bab67cef697171558e7757ae6ff1ea0a a47702687e2f6da9b6abbd67c8baa3c346713f92
+29f731a72cbef70cf0851c8afb28bd2ab130895d 30b074e523aa3a9adfeac834c43e7d186b6ce81b
+491b051d2e2bda2cc087537a7b9dd5273a9eca8a bd30f4302d3d5d9d2eb24e2046984c2388aa7d45
+c93ac0ceebf84241d2d45dce2dfdd2c411b0078a a902bd72b457bae95423306575f33365a8944a15
+a48d43c36fa5c25c79d28ac1b603dacffd0d195d 3b82eea4b63cf2d8117458c25be58533db4ed9aa
+6bbdd18d3553b3387d44f010aa9f81dcc3b60184 effab6d6c68d9f1c192341a102c3facc5c01476c
+64f765823a4132305a915f9c40351e0aedf6c91c 079f01e121028e31c6ec1ce838f2835e911c61de
+b59b01b7cae570eff26ea3260e22dd30f19c1c15 7441a87421ae9386d1944d98f343f8d24feb6b85
+fa31a72bd5d4fdf46262ec180ab3444f490d5626 031f74b19bf5cf7bf620246a62baf3aa87741f2e
+5bbac530b0c9da6dce5db66eda735b7f1b700ee8 a542d79efdee3c20dc248de49f38ac85db52215c
+80873b0487d781e06bed5bafe155c10e495de212 33b636f61080c6628e266cb6e9803a66eb27e85c
+7332b0cf0ffdb84ea0cc620b0297074d0103b9e8 e1b230b4a6d7cbe9c658bf012e78d21dee75039d
+484d3938bfc5db05702a497df278e14e8c8087fb 50de3d2bb93085941958dd1b335dd911709f53aa
+93d4995b38d6d34dafdaeb027507593e075efed8 2c51f0cb0a969559827feef0f90a6cf7aa4fb7f0
+c556b18f13b974d4d837828127bfcd40e48f076c d73670c6c7b8c0bc258c3fb90707ab0b20a2d202
+5902b581d7565ce8baca1e70dd76d081594861a7 15938f1a78d910277b5198f33d8e49a7550e39d8
+2a4c7025f4a5826b9864ae5704b56e5c70b264f5 0649d70ad7d21f0113dd11af2071e5c4256cd636
+4b290d3d35833a8c0745e602f85984eacabbdca4 bb66868eccdc2cdddeb0fdd6d9adb82f1f4e217e
+222ca696a3536ac203bfcc434d461766163cdd8b e135e43192fa6a8db39ba39e70a9d8d709c81cad
+fa743e07806820c0e47d8793dfadaf044cacd42d d315a17d116536eda44ab44197d69edd3eba7836
+286a8bae5c57c62c8a9bb0a5acf15892e1ce0578 063c1f6ccc8b8a129a3529b23999a6b5e4893a2c
+b9c7ecb6dc3613fcb541714211c551a3061c5a48 4f92fd1745a1ea9ca00325cd539664ee9b0ee787
+5495a93152899de57dbe574089e421c706360ba0 128aeb9765066f4cc2225e4b99cbe6de566e2664
+287bc5cf35b47778f05cc1fd75b007bf2e84799e 68b401c9c421be3ec5074954556a166e86218418
+ac5d134b0a84acc581b347d88a0da2c2e6b6c6ba 9094568930006a278ab1c5c552657b59bc971272
+b4f2482466a4da2c87cd12d2fd0b400b890f9c7c c7863930bc545eed2fbd35d40e7455b2271b748f
+63aef3051681192406e543363c96a79a015e305e b3dac2e857a9c96701ee059d0bdf203d3ecc79b8
+25bcdd0ce4d3325bba476074ffd412a72deca059 4b8149747e133fa34667799b8e6c16ec2421999e
+4d960f7ff09e66109fac09b36fc348cad43ebb59 2504ccde3111843f625fbc85db441fb8b1b5fefc
+3cbbd442f29e91f78edd090e8bda0f81162081aa 5c34e9c6789454f30b22551cc2185bc716c1ed9d
+da6fe96aac9c031112fcb70bb00702d4403bf5f3 5e1fbd335583d5d9c4285b1a0bba988027ca1e43
+27f486393c0ceb3a0aea59a1b35e3f68535b6ba2 025924deb2739c3d29d044ed121ff93c2a9838fc
+9d6a8d2d027a7b57efde7e4976cda198565a2fc4 f68e14ad8dbebc3f46b8c68be9c23706a7afe8da
+45d9651fff7af53f880df6d9e5b8935d19be050b 3c8655442f07a722b3e60d63ec61f078d8ca63ee
+31fcd70650f6017ba40e817dc4d67c57b6cc3fe6 4fcd9a09e0f33b46ff7fc0dfbf98c73f14ce074b
+56895abf91648dbb06ee8fc612838de7e8955315 2bd253eac9122248b77d44143a06b756fa12ee9a
+c0d5605782825afc71e1112084c337707b175bdd 324ffb17dd979f9301e26e07d3f09c3a7c2f694c
+6ae1d85e6cb23cc17af26e06d5427474368402d2 9e920836098bed768b7d3b66419ed1f14c22b536
+c2ab8b81cf7fa7d76313ecd72fa42f13b8ce59ce b5c4797690c1a75db573a4f9049c4de97e20f68e
+16350a64928b49a07530444541f0a84b5a61e860 ac202d746eaedd3a7166f5f4ff38e5b74aeb7cc6
+5b8ef0f1682cb0281fa9225256de6201d58ffb9d 240da1bc233631884a6ddd81fbbec0d4d814b6dc
+d3a98c8c57482acb1b645aca94149b3721b520a2 9c53d75aacf1a7b46473aba3d776a7990e8f9e8a
+44a7b59314bc876165a1ba7a4716a413a8f64dc5 859e8345a1b30a8afa01718ad7613b18ce2ad839
+6a3c96ac164d40228f74db4d5d33b1ebec13752b 25d42337d8bfa21800e3dda4e5cc482b9d483c70
+4e23744c4b3c42dda4e22878f6fb6b5e02dbdaf7 79cae494432e7d86637be3cfa7d46d933552ba2f
+30975777dbd53efc349fc0f1dd7ff67f4f8fee5e d1e8d0a712a39f8ed382b3e66012485cb92d6514
+301ecb81c44257d268e1a06cb35e5088ff06ec99 2f56cb66da988bb6d95ee4c366de9836c9ae3ec8
+36c0b3dabfb5f9da7496a523f39192a5cafe484d 73ec7f587e7b4cd9f5a1e933a0297bb881f45793
+d43041462c2ba2396a83d905b75e389d50e28b9d cd9d69934aa8fc549ca38ef2fbb50029f2cb2746
+e253113736defef749d7a4640c586d68875c4acb 6231c0b3032a8d04fd40e81aabcf370df4300fb4
+```
+
+`origin/feat-267-arch-rvw`: the 10 changed commits of the branch itself
+(its other 24 own commits keep their SHAs), oldest first. The local
+branch tip is the row of `10304219`.
+
+```text
+b0b28e459f3055f6632eafd99ac1a80620330db3 875f9c19b5021b304ce1cc4b56908cd366761c70
+56d3db08aa3e940f803a20b40163c214e927a66e 6b2a5922ca5606a1969c9b96834bb004e59ae608
+10304219421dac7fce77431a224def5cc40164ca 6e9b25ae13869e64c37e218991fff5fca508bc79
+998a9e50752f34a3e1adbf9e393bb1d797a8d79b c537caddba8665041fc8f2ea33bdcf47af83f1ff
+4a6e491aeb06806d002562b2555d070c00fae713 f51901c41574c59ae3e0f7dbaabe4af5ad0fde48
+a201f4641ef9732d3fb77b9a896dd1bc2ba9ae0c 10e5644d5eb69ee4ca7a195d34fc8d0da36787cc
+c32b76d953bd41e9e61cc1ac09305b6ff3e2daa9 248ab7d4c812f89d42e9463d14ccd50bd431dc73
+1d383cf28aa450f2c640daeae4e0a1b5a57caa9b 3df7d867718db31221eef0fe87d681cf1e4099cf
+d26119a8b68304ccc489db314ab7226dcc1b9988 4a439f5c4a4be7e9a4cda5820dad322e2e8f7fa9
+f6864b0327288b5c035c0802ebc0f975c10f7b11 afe59538d682e643161aada165b5efd8c2c66c06
+```
+
+`origin/feat-240-full-corpus-lint`: its 12 own commits, oldest first.
+The commits of PR #302 under `refs/pull/302/head` keep the old SHAs.
+
+```text
+e5b1b0fc4497a0da3f98a8c39ebe8505b4b794b6 977581fea5068507ace8a4b78bb254aa2cec8ff3
+ea7fb2b527a6e496c9755c0b65dd4cfd36cf8dd8 0b6445d0f3849844ad3f47305e9d7ec3245308e2
+0758c2a697e67acb9c5c1bf593d054a011fe227e dfec4a21a06bf63e37d297ce8b52b6c7fb6629d7
+817717b52bef0a198d2567025495cd8ec8084900 08dd81863ea6a8be642fb2277975b056b09cfd24
+4bdedff3108bfc88374eadf363f2d926cc7723a2 35e8073784723a594ee9403dcfe14193e7785898
+66d338deafad7d4531213825a70a37bb19281105 b85cc402346497184b451036ac12bcc320665f1c
+3fd2f089d3e6b5e1f9426b41e4d7e0f0fa8a8b88 9626089a3112439f2ea15dd966ee7803f1bfa59f
+bea82552a322860876dcc8a6f03e5b2ebd3827c7 603cd0653e2aeb721c13ebe6c0e12f55fe9ecec1
+4161cfbfe70d0398e35c382ce5f79dd7aa92370c 0792e0e2a8b043d0907c86f035ce8a52cfe24b2c
+c7a147dccd5930a03366be994feb808785d27318 087edf03ada1a6f5415c614456dfc4c7a2ad0b74
+8c1c8461c3f59fe6a802de50353fc570326b34b5 4afc4d4e09e0257e0f1f3422714306571112c12a
+ad97766591e99e393a2654076b8590e437a31984 877a6f9d7c9175d17ae0675bd1b8d1add7ca7925
+```
+
 ## State before the rewrite (2026-12-26 22:56 +01:00)
 
 - The release run of 2026-12-25 was stopped before `pr-merge`: PR #330
@@ -387,6 +583,18 @@ and done by hand.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-27 00:18:14.805+01:00 - History rewritten and pushed; documents amended; SHA map added
+
+Executed steps 1 to 6 of the plan. The history of `dev` from `9365f156`
+on is rewritten (53 commits, identical trees, no Claude trailer left;
+`scripts/check-commit-messages.sh` over all 700 commits: 0 failed) and
+pushed with `main`, `v0.39.0` and `v0.40.0`. `origin/feat-326-related-artifacts`
+is deleted; `feat-267-arch-rvw` and `origin/feat-240-full-corpus-lint`
+are rewritten with mapped parents. The follow-up commit replaces the
+SHAs in 39 files, renames three records and amends the policy text.
+Added the execution record, the remaining effects and the old -> new SHA
+maps. The release (step 7) is not started.
 
 ### 2026-12-26 22:56:56.496+01:00 - Plan updated to the state before the rewrite
 
