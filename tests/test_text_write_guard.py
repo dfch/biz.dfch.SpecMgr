@@ -1,7 +1,19 @@
 # SPDX-FileCopyrightText: 2026 Ronald Rink, d-fens GmbH, http://d-fens.ch
 # SPDX-License-Identifier: AGPL-3.0-only
 
-"""AST guard: every text write in ``src/`` goes through ``_textio.write_text_lf`` (feat-331-line-endings, REQ-004).
+"""AST lint for the common text-write forms in ``src/`` (feat-331-line-endings, REQ-004).
+
+Contract: this scan is a lint for the text-write forms that a contributor
+would plausibly type, rules (a) to (f) below (``write_text`` is the only form
+that ``src/`` ever held). It does not prove that every text write goes through
+``_textio.write_text_lf``: that is a property of the bytes that reach the
+disk, and a scan of names cannot decide it. A form that the rules do not name
+is outside the contract and is no defect of the guard; the list under "Outside
+the contract" gives examples, is not complete and need not become complete.
+The proof of behaviour is ``tests/test_textio.py`` (the bytes the helper
+writes) and ``tests/test_line_endings_e2e.py`` (the bytes on disk after the
+tools and commands). This docstring is the authoritative statement of the
+rules; AGENTS.md and REQ-004 of the feature plan summarize it.
 
 The scan follows the ``tests/models/md/test_render_cache.py`` precedent (an AST
 scan of ``src/`` that resolves imports). A static scan cannot know whether a
@@ -22,8 +34,10 @@ biz.dfch.specmgr._textio.write_text_lf`` line per finding:
   module-level ``open(file, mode)`` takes the mode second) and the first
   argument is a literal that is not a mode, the second positional argument is
   read as the mode too. ``os.open``, ``tarfile.open``, ``webbrowser.open``,
-  ``shelve.open``, ``dbm.open`` and ``wave.open`` never give a text handle and
-  pass whatever their arguments, but only when the receiver (or the bare name)
+  ``shelve.open``, ``dbm.open`` and ``wave.open`` give no text handle of
+  Python's ``io`` layer (``os.open`` a file descriptor, the others a binary
+  format or a browser) and pass whatever their arguments, but only when the
+  receiver (or the bare name)
   is bound by an import of that module (``import tarfile``,
   ``import tarfile as t``, ``from os import open``,
   ``from tarfile import open as topen``); a local variable that shares a
@@ -66,8 +80,18 @@ needs no import. No module is exempt: ``_textio.py`` is
 scanned like any other and passes because it writes bytes.
 ``write_bytes`` and binary modes pass.
 
-Known limits of the static, name-based scan (none of them exists in ``src/``):
+Outside the contract, not flagged (examples; none of them exists in ``src/``):
 
+* ``path.write_bytes(text.encode("utf-8"))`` writes no CRLF on any platform,
+  but it skips the helper, so a ``\\r`` in the text reaches the disk.
+* ``os.open`` returns a file descriptor, and the guard does not read its
+  flags. On Windows a descriptor opened without ``os.O_BINARY`` is in the text
+  mode of the C runtime (the Python documentation of ``os.open``: on Windows
+  ``O_BINARY`` is needed to open a file in binary mode), so ``os.write`` to it
+  translates every ``\\n``. The same holds for ``tempfile.mkstemp(text=True)``.
+* A function of another package that takes a path and writes the text file
+  itself, for example ``frontmatter.dump(post, path)`` (the writers call
+  ``frontmatter.dumps`` and pass the text to the helper).
 * ``logging.FileHandler`` (and its subclasses) opens a text-mode file, but it
   is not flagged; log files are not specmgr documents.
 * Rebinding and indirection are not followed: ``o = open; o(p, "w")``,
@@ -84,9 +108,10 @@ Known limits of the static, name-based scan (none of them exists in ``src/``):
 * For a receiver bound by an import, rule (c) checks the second argument only
   when the first is a literal that is not a mode, so a file literally named
   like a read mode (``fsspec.open("r", "w")``) is read as a read and passes.
-* ``gzip.open("x.gz", "w")`` (and the same for ``bz2``/``lzma``) is flagged,
-  although a plain ``"w"`` is binary for the three compression modules; this
-  is conservative, write ``"wb"``.
+
+Flagged although harmless: ``gzip.open("x.gz", "w")`` (and the same for
+``bz2``/``lzma``), since a plain ``"w"`` is binary for the three compression
+modules; this is conservative, write ``"wb"``.
 
 The guard runs over ``src/`` without exceptions (ACC-003): every finding
 fails it.
@@ -136,8 +161,9 @@ _OPEN_FUNCTIONS: dict[str, int] = {
     "lzma.open": 1,
 }
 
-#: Module-level ``open`` functions of the standard library that never give a text handle, resolved; they
-#: pass whatever their arguments (``os.open`` returns a file descriptor, the others open binary formats or a
+#: Module-level ``open`` functions of the standard library that give no text handle of Python's ``io`` layer,
+#: resolved; they pass whatever their arguments (``os.open`` returns a file descriptor, whose flags the guard
+#: does not read, see "Outside the contract" in the module docstring; the others open binary formats or a
 #: browser). Without this list rule (c) would flag them by their first or second argument. The exemption
 #: applies only when an import binds the receiver's root name (``_import_resolved_name``): a local variable
 #: of the same name (``tarfile = Path("x")``) is read under rule (c).
@@ -488,7 +514,8 @@ class TestScannerFlags(unittest.TestCase):
                 )
 
     def test_unimported_dotted_names_are_not_resolved(self) -> None:
-        # Without an import ``gzip.open("x.gz", "wt")`` is read under rule (c): the first argument is a file name.
+        # Without an import a dotted ``gzip.open(...)`` is read under rule (c), the ``Path.open`` signature: the
+        # first argument is the mode.
         self.assert_flagged("gzip.open('w')\n", "call of .open() with text write mode 'w'")
         self.assert_flagged("io.open('w')\n", "call of .open() with text write mode 'w'")
 

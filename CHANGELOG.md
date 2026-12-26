@@ -35,6 +35,22 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   graph of your documents after the upgrade for new edges and new
   `UNRESOLVED` nodes.
 
+These notes cover feat-331 (GitHub issue #331, see "Fixed").
+
+- A document stored with CRLF line endings is written with LF the next
+  time SpecMgr writes it (any write tool; `mdformat` only when it
+  reformats). If such a document was committed with CRLF (a Windows
+  checkout without `core.autocrlf` or a `.gitattributes` rule), git shows
+  every line of it as changed, once. SpecMgr has no command that converts
+  all stored documents at once.
+- Text submitted with `\r\n` or a lone `\r` is stored with `\n`, so the
+  stored bytes of such `content` differ from the submitted bytes. Every
+  read already returned `\n` only.
+- A usecase or package diagram committed from a use case with a
+  soft-wrapped actor paragraph or `Related Use Cases` bullet changes:
+  `specmgr diagram uc --check` reports a diff until you regenerate it
+  with `specmgr diagram uc`.
+
 ### Added
 
 - **Related Artifacts for more document types, every type a reference
@@ -349,7 +365,8 @@ e8e4dfc1-6e29-4eb1-9e3d-ced867d875d2), which ship together.
   `mdformat` (tool and command) still writes only when the formatting
   changes, so an already formatted CRLF file stays as it is. The `svg`
   writer keeps its temporary file and `os.replace`. An AST test
-  (`tests/test_text_write_guard.py`) rejects any other text write in `src/`.
+  (`tests/test_text_write_guard.py`) fails on the common text-write forms
+  in `src/` (`write_text`, a text-mode `open`); it is a lint, not a proof.
   - An `update` (or any write) with text holding a lone surrogate, which
     `validate` accepts, no longer empties the stored document: the text is
     encoded before the file is opened, so the write fails with

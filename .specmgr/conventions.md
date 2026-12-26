@@ -379,8 +379,12 @@ write_text_lf(Path("out.md"), text)
 # Path("out.md").write_text(text, encoding="utf-8")
 ```
 
-`tests/test_text_write_guard.py` scans `src/` (AST) and fails on any other text write, including
-`io.TextIOWrapper` and the text modes of `gzip.open`/`bz2.open`/`lzma.open`; no module is exempt (`_textio.py` passes because it writes bytes).
+`tests/test_text_write_guard.py` scans `src/` (AST) and fails on the common text-write forms, including
+`io.TextIOWrapper` and the text modes of `gzip.open`/`bz2.open`/`lzma.open`; no module is exempt (`_textio.py`
+passes because it writes bytes). The guard is a lint, not a proof: a scan of names cannot decide which bytes
+reach the disk, so a form its rules do not name (for example `path.write_bytes(text.encode("utf-8"))`, or
+`os.open` without `os.O_BINARY` on Windows) passes it and is still against this rule. The guard's module
+docstring states the rules and the contract; do not extend the guard for a form that `src/` does not hold.
 
 ### Test Framework
 
@@ -599,3 +603,5 @@ These conventions were chosen to:
   signature branches, structural newer-version detection) — feat-326-related-artifacts
 - **2026-12-25:** Added the "Writing Files" convention (text only through `write_text_lf`, LF on
   every platform) — feat-331-line-endings
+- **2026-12-26:** "Writing Files": the text-write guard is a lint for the common forms, not a
+  proof — feat-331-line-endings Phase 160

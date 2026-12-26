@@ -21,7 +21,9 @@ standard library, so the CLI commands can use it in a ``[cli]``-only install
 (``general/tools/__init__.py`` imports every ``@mcp.tool()`` module and so the
 third-party ``mcp`` package). ``tests/test_textio.py`` pins the stdlib-only
 import graph with an AST walk, and ``tests/test_text_write_guard.py`` scans
-``src/`` so that no other code writes text any other way (REQ-004).
+``src/`` for the common text-write forms (``write_text``, a text-mode
+``open``), so that a new one fails the suite (REQ-004); it is a lint, not a
+proof that no code writes text any other way.
 """
 
 from __future__ import annotations
