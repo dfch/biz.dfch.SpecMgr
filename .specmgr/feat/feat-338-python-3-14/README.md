@@ -3,7 +3,7 @@ created: '2026-12-25T14:33:17.365Z'
 id: feat-338-python-3-14
 status: planning
 type: feat
-updated: '2026-12-26T11:10:00.000Z'
+updated: '2026-12-26T11:20:00.000Z'
 version: 1.0.0
 ---
 
@@ -134,9 +134,9 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 #### Phase 140: Documentation
 
-- [ ] Task 140.100: `AGENTS.md`: Project Shape (about 1883-1884, tested versions and dev default `3.14`), "Using a different Python version" (about 1983), the harness-bundle CI parity step (about 2446), CI / Release (about 2496-2504: matrix, the 3.14.11 drift pin, the reuse/notice/spdx conditions), the polling note (about 2522, "3.11/3.12/3.13 matrix"); correct the drift-pin reason at about 2500 with the result of Task 110.130. Line numbers are those at refinement.
-- [ ] Task 140.110: `README.md` (the badge at line 6 and the supported versions), `CONTRIBUTING.md:45`, `evals/agent-test/README.md:212,259`, `evals/c4-skills/README.md:56`; the active SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` ("Python 3.13-pinned" at about :140, "the 3.13-pinned CI" at about :162), edited through `update(type="sop")`.
-- [ ] Task 140.120: `CHANGELOG.md` `[Unreleased]`: Python 3.14 support, 3.14 as the default, the docs generator fix (D2 outcome).
+- [x] Task 140.100: `AGENTS.md`: Project Shape (about 1883-1884, tested versions and dev default `3.14`), "Using a different Python version" (about 1983), the harness-bundle CI parity step (about 2446), CI / Release (about 2496-2504: matrix, the 3.14.11 drift pin, the reuse/notice/spdx conditions), the polling note (about 2522, "3.11/3.12/3.13 matrix"); correct the drift-pin reason at about 2500 with the result of Task 110.130. Line numbers are those at refinement. Done 2026-12-26: line numbers unchanged; the drift-pin reason now names the inherited standard-library members (21 pages between 3.13.13 and 3.14.11) and the feat-338 generator filters.
+- [x] Task 140.110: `README.md` (the badge at line 6 and the supported versions), `CONTRIBUTING.md:45`, `evals/agent-test/README.md:212,259`, `evals/c4-skills/README.md:56`; the active SOP `SOP f772476e-16a3-498e-9002-6a93ade787f8` ("Python 3.13-pinned" at about :140, "the 3.13-pinned CI" at about :162), edited through `update(type="sop")`. Done 2026-12-26: README also gains a supported-versions sentence under Installation and the dev default/pin under Development; the SOP was edited with the generic `edit` tool (`type="sop"`) and gained an `## Updates` entry; `evals/c4-skills/README.md` also notes that the pin change invalidates the result cache.
+- [x] Task 140.120: `CHANGELOG.md` `[Unreleased]`: Python 3.14 support, 3.14 as the default, the docs generator fix (D2 outcome). Done 2026-12-26: a Changed entry (support, default, pins, evals cache, developer note) and a Fixed entry (generator filters); the unreleased feat-240 and feat-277 entries point at the new pins.
 
 #### Phase 150: Pull request and CI
 
@@ -147,7 +147,9 @@ AGENTS.md:2500 says the drift checks are pinned because "different Python versio
 
 ### Current Status
 
-**As of 2026-12-26**: Phase 130 done (not yet committed). On 3.14.11 every pre-commit-stage hook, the full quality gate and the `specmgr lint --all` corpus sweep are green; `pytest -n auto` is green on 3.14.11 and on 3.11.15 (the local half of ACC-002). The post-merge instruction for the main checkout's hooks is ready for the pull request description (Phase 130 entry in Updates). Next: Phase 140.
+**As of 2026-12-26**: Phase 140 done (not yet committed): `AGENTS.md`, `README.md` (badge included), `CONTRIBUTING.md`, both evals READMEs, SOP f772476e-16a3-498e-9002-6a93ade787f8 and `CHANGELOG.md` name 3.11 to 3.14 as supported, 3.14 as the dev default and 3.14.11 as the pinned interpreter (ACC-006). Next: Phase 150.
+
+Earlier: Phase 130 done (commit 53366b00). On 3.14.11 every pre-commit-stage hook, the full quality gate and the `specmgr lint --all` corpus sweep are green; `pytest -n auto` is green on 3.14.11 and on 3.11.15 (the local half of ACC-002). The post-merge instruction for the main checkout's hooks is ready for the pull request description (Phase 130 entry in Updates).
 
 Earlier: Phase 120 done (commit 2357f99e): `.python-version` is `3.14`, every exact pin in CI and in the evals is `3.14.11`, the CI matrix has 3.14, the generated files are regenerated on 3.14.11, and both ACC-007 greps give exactly the allowed hits.
 
@@ -156,6 +158,14 @@ Earlier: Phase 110 done (commit 9c6a0942): the test helpers use `inspect.get_ann
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-26T11:20:00.000Z - Phase 140: documentation
+
+The time stamp is set after the 11:10Z entry below; the real clock read about 10:50Z when this phase ran.
+
+- Task 140.100: `AGENTS.md` Project Shape (3.11–3.14 tested, dev default 3.14, exact pins 3.14.11), "Using a different Python version", the harness-bundle parity step, CI / Release (matrix 3.11/3.12/3.13/3.14, the 3.14 matrix entry with `--python 3.14.11` for the drift checks, coverage badge and PR lint, the 3.14.11 `plantuml-parser`/`lint-corpus`/`commit-messages.yml` pins, reuse/notice on 3.14, reuse spdx on 3.11 and 3.14) and the polling note. The drift-pin reason now follows Task 110.130: inherited standard-library members (signature and docstring) differ by version and even by patch release; they are the only version-dependent content after the generator filters.
+- Task 140.110: `README.md` badge `3.11 | 3.12 | 3.13 | 3.14`, a supported-versions sentence under Installation, and the dev default and drift pin under Development; `CONTRIBUTING.md` prerequisites; `evals/agent-test/README.md` (image Python 3.14.11, `versions` check 3.14); `evals/c4-skills/README.md` (Python 3.14, preflight pin 3.14.11, and a note that a pin change invalidates the result cache). The SOP was edited with `edit(type="sop")` at Step 7 and in More Information, plus an `## Updates` entry. The connected MCP server is an older SpecMgr build: it wrote `version: 1.0.0` (an accepted `sop` version) and not the current `1.1.0`.
+- Task 140.120: `CHANGELOG.md` `[Unreleased]`: a Changed entry for Python 3.14 (support, default, pins, evals cache invalidation, developer note after the merge) and a Fixed entry for the generator filters (D2); the unreleased feat-240 (`lint-corpus` Python) and feat-277 (`.python-version`) entries point at the new values.
 
 #### 2026-12-26T11:10:00.000Z - Phase 130: local environment and quality gate
 

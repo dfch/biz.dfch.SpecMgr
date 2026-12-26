@@ -209,7 +209,7 @@ evals/agent-test/
 │   ├── report.py       # report.json, report.md, the run record, the terminal summary
 │   ├── pipeline.py     # the ordered, replaceable stages and the verdict
 │   └── cli.py          # the options and the entry point
-├── docker/Dockerfile   # the Claude Code image (Python 3.13, uv, Claude Code, the fastembed model)
+├── docker/Dockerfile   # the Claude Code image (Python 3.14.11, uv, Claude Code, the fastembed model)
 ├── plans/              # index.toml (the area order), one TOML plan file per area, fixtures/
 ├── results/            # committed run records (small, no transcript, no secret)
 └── work/               # gitignored: run directories and results directories
@@ -256,7 +256,7 @@ a failed check, and the next one still runs.
 | `repositories` | host | the run directory holds exactly three repositories: the two checkouts and the scratch repository `agent-cwd/` (its commits and changes are recorded); with `checkouts` this proves that a prompt step changed no repository but the scratch one |
 | `config` | server | every `base_dir` of `specmgr://config` is under `/run-dir/data/` |
 | `data_location` | server, transcripts | every absolute `path` value in a tool result of the transcripts, and every row of every domain's listing, is under `/run-dir/data/` |
-| `versions` | container | the Python of the server checkout's environment is 3.13; records the specmgr, fastembed and Claude Code versions |
+| `versions` | container | the Python of the server checkout's environment is 3.14; records the specmgr, fastembed and Claude Code versions |
 | `server_logs` | container | copies the logs of the `sse` and `streamable-http` servers to `server-logs/` in the results directory (they are gone after the teardown) and counts their error lines; fails only when a log cannot be read |
 | `proof_plantuml` (area `plantuml`) | server, transcripts | `specmgr://config` reports `plantuml.selected` other than `none`, and a `validate_plantuml` result has `checked_by` `url`, `jar` or `bin` with `source_state` `ok` |
 | `proof_similarity` (area `similarity`) | transcripts | `find_related` and `find_similar_text` each returned at least one hit whose id is a seed id, and never the `{available: false}` result |

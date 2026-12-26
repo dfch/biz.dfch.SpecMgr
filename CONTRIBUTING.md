@@ -42,7 +42,9 @@ Before opening a new issue, please **search existing issues** to avoid duplicate
 
 ### 3.1. Prerequisites
 
-- Python **3.11** and Python **3.12** and Python **3.13**
+- Python **3.11** and Python **3.12** and Python **3.13** and Python **3.14**
+  (3.14 is the development default; CI pins **3.14.11** for the generated-docs
+  drift checks)
 - `git`
 - [`uv`](https://docs.astral.sh/uv/)
 
