@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The release script's PR-checks wait covers a full CI matrix run and its timeout names the
+  pending checks** (v0.41.1 finding). The `pr-merge` stage's PR-checks wait timed out after a
+  20-minute budget while the `pull_request`-triggered second run of the same "Lint and Test"
+  matrix was still in flight — nothing was red (`build (3.11)` alone ran 23 m 47 s). The budget
+  is now `PR_CHECKS_TIMEOUT_MIN=40`, matching the dev-CI wait, and the timeout error names the
+  still-pending checks with their job URLs. The `bump` stage's `uv.lock` assertion no longer
+  leaks a `grep` warning.
+
 ## [0.41.1] - 2026-12-27
 
 ### Fixed
