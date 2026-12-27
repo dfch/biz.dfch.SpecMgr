@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `uv run --frozen reuse spdx ...` without `--all-extras`, while `reuse` lives in the `test`
   extra. The release job's `uv run` has no interpreter pin, so for the v0.41.0 release uv found
   the job's 3.11 venv mismatched with `.python-version`'s 3.14, removed and recreated it with
-  base and dev dependencies only, and the step failed with `error: Failed to spawn: reuse` (the
+  base dependencies only — the project defines no PEP 735 `dev` group; its `dev` is an extra that
+  uv does not install by default — and the step failed with `error: Failed to spawn: reuse` (the
   release had to be completed manually under the SOP). Both commands now carry `--all-extras`, so
   the recreated (or reused) venv always provides `reuse`, and a guard test
   (`tests/test_spdx_workflow_pins.py`) pins the two invocations as identical up to their `-o`

@@ -4,7 +4,7 @@ created: '2026-12-27T08:43:24.000Z'
 id: feat-345-publish-spdx-all-extras
 status: done
 type: feat
-updated: '2026-12-27T11:54:13.812+01:00'
+updated: '2026-12-27T11:00:12.808Z'
 version: 1.0.0
 ---
 
@@ -61,7 +61,7 @@ The v0.41.0 release (2026-12-27) was the first-ever execution of the "Generate t
 
 ### Design Notes
 
-Mechanism of the failure, for the record: `uv run` selects its interpreter in the order `--python` flag, `UV_PYTHON`, `.python-version`, `requires-python`; when the existing `.venv` does not match the selection, uv removes it and recreates it with exactly the requested dependency set — base plus the `dev` group by default, extras only when `--all-extras` (or `--extra`) is given. In ci.yml every matrix job pins `UV_PYTHON` (via `setup-uv`'s `python-version:` input), the venv is synced on the same matrix version with `--all-extras`, so the venv always matches and survives with its extras. In publish.yml's release job nothing pins the interpreter, so `uv run` fell back to `.python-version` = `3.14` (feat-338) against a 3.11 venv and recreated it without the `test` extra. With `--all-extras` on the command itself, the recreated (or reused) venv always carries `reuse`, whatever interpreter uv picks — the feat-325/327 rule applied to the workflows.
+Mechanism of the failure, for the record: `uv run` selects its interpreter in the order `--python` flag, `UV_PYTHON`, `.python-version`, `requires-python`; when the existing `.venv` does not match the selection, uv removes it and recreates it with exactly the requested dependency set — the base dependencies plus the PEP 735 `dev` dependency group when the project defines one; this project defines none (its `dev` is an *extra*, installed only on request), so the default set here is base only (the reproduction's 13 packages, no `reuse`), extras only when `--all-extras` (or `--extra`) is given. In ci.yml every matrix job pins `UV_PYTHON` (via `setup-uv`'s `python-version:` input), the venv is synced on the same matrix version with `--all-extras`, so the venv always matches and survives with its extras. In publish.yml's release job nothing pins the interpreter, so `uv run` fell back to `.python-version` = `3.14` (feat-338) against a 3.11 venv and recreated it without the `test` extra. With `--all-extras` on the command itself, the recreated (or reused) venv always carries `reuse`, whatever interpreter uv picks — the feat-325/327 rule applied to the workflows.
 
 Guard-test shape: read both workflow YAML files, extract the `reuse spdx` invocation lines from the two steps' `run` blocks — anchored on the `uv run` lines, so ci.yml's `::error::` echo line (which mentions the command but is not an invocation) is skipped — strip each line's `-o ...` argument, and assert (a) the two remaining prefixes are identical and (b) each full line contains `--all-extras`; the test fails with the file and line it rejected. The `-o` targets differ by design (`dist/biz-dfch-specmgr-${VERSION#v}.spdx` against `"$out"`), so identity is compared up to that argument only. `tests/test_ci_workflow_pins.py` is the precedent for pinning workflow content from Python tests.
 
@@ -97,6 +97,10 @@ Reproduction sequence: exactly the four steps of REQ-004; the venv transition be
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 11:00:12.808Z - Applied review improvement I1 (venv-recreation wording)
+
+Post-review improvement I1 was applied: the Design Notes paragraph and the `CHANGELOG.md` `Fixed` entry now say the recreated venv was base-only (the project defines no PEP 735 `dev` group; its `dev` is an extra that uv does not install by default), removing the misreading that the `dev` extra was present; no code change.
 
 #### 2026-12-27 10:42:43.219Z - Phase 100 implemented: `--all-extras` on both SPDX commands, guarded and reproduced
 
