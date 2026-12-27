@@ -7,20 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-27
+
 ### Fixed
 
 - **The SPDX listing steps run `reuse` with `--all-extras`** (feat-345, GitHub issue #345). The
   "Generate the SPDX listing (feat-318)" step of the `create-github-release` job in
   `.github/workflows/publish.yml` and its smoke copy in `.github/workflows/ci.yml` invoked
   `uv run --frozen reuse spdx ...` without `--all-extras`, while `reuse` lives in the `test`
-  extra. The release job's `uv run` has no interpreter pin, so for the v0.41.0 release uv found
-  the job's 3.11 venv mismatched with `.python-version`'s 3.14, removed and recreated it with
-  base dependencies only — the project defines no PEP 735 `dev` group; its `dev` is an extra that
-  uv does not install by default — and the step failed with `error: Failed to spawn: reuse` (the
-  release had to be completed manually under the SOP). Both commands now carry `--all-extras`, so
-  the recreated (or reused) venv always provides `reuse`, and a guard test
-  (`tests/test_spdx_workflow_pins.py`) pins the two invocations as identical up to their `-o`
-  output-path argument and carrying `--all-extras`.
+  extra. On the v0.41.0 release uv therefore recreated the job's venv with base dependencies
+  only, and the step failed with `error: Failed to spawn: reuse` — the release had to be
+  completed manually under the SOP. Both commands now carry `--all-extras`, pinned by a guard
+  test (`tests/test_spdx_workflow_pins.py`).
 
 ## [0.41.0] - 2026-12-27
 
