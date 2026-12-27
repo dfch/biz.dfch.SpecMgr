@@ -79,6 +79,13 @@ PR_STATE_RETRY_INTERVAL=3
 PR_STATE_REVERIFY_ATTEMPTS=3
 DEV_CI_TIMEOUT_MIN=40
 PUBLISH_TIMEOUT_MIN=45
+# Budget for the PR-checks wait (pr-create/pr-merge). The pull_request
+# trigger re-runs the whole "Lint and Test" matrix on the release commit
+# (the v0.16.0 incident), so the budget must cover a full matrix run: in
+# the v0.41.1 release build (3.11) alone ran 23m47s, past the old
+# 40 x 30s = 20m budget, which timed out a run that was green minutes
+# later. Matches DEV_CI_TIMEOUT_MIN.
+PR_CHECKS_TIMEOUT_MIN=40
 
 DRY_RUN=0
 VERSION_ARG=""
@@ -261,8 +268,11 @@ wait_for_dev_ci() {
 # is a terminal failure state dies the stage; anything else (pending,
 # queued, no checks registered yet, error text) keeps polling within the
 # timeout.
+# The budget is PR_CHECKS_TIMEOUT_MIN (a full matrix run, v0.41.1); the
+# timeout error names the still-pending checks with their job URLs.
 wait_for_pr_checks() {
-  local pr="$1" out rc polls fatal
+  local pr="$1" out rc polls fatal max_polls pending
+  max_polls=$((PR_CHECKS_TIMEOUT_MIN * 60 / POLL_INTERVAL))
   polls=0
   while :; do
     out=$(gh pr checks "$pr" 2>&1) && rc=0 || rc=$?
@@ -276,10 +286,11 @@ wait_for_pr_checks() {
       die "PR #$pr checks are failing (see above); fix on dev and resume from the failed stage"
     fi
     polls=$((polls + 1))
-    if [ "$polls" -ge 40 ]; then
-      die "timed out waiting for PR #$pr checks"
+    if [ "$polls" -ge "$max_polls" ]; then
+      pending=$(printf '%s\n' "$out" | awk -F'\t' 'NF >= 4 && $2 != "pass" { printf "%s (%s) %s; ", $1, $2, $4 }')
+      die "timed out waiting for PR #$pr checks after ${PR_CHECKS_TIMEOUT_MIN}m; still not green: ${pending:-<no check lines>}"
     fi
-    info "PR #$pr checks: pending (poll ${polls}/40)"
+    info "PR #$pr checks: pending (poll ${polls}/${max_polls})"
     sleep "$POLL_INTERVAL"
   done
 }
@@ -886,7 +897,7 @@ stage_bump() {
   changed=$(git diff --unified=0 uv.lock | grep -cE '^[+-][^+-]' || true)
   [ "$changed" -eq 2 ] || die "uv.lock diff is not exactly the version line ($changed changed lines) — inspect 'git diff uv.lock'"
   old_line=$(git diff --unified=0 uv.lock | grep -E '^-' | grep -v '^---')
-  new_line=$(git diff --unified=0 uv.lock | grep -E '^+' | grep -v '^+++')
+  new_line=$(git diff --unified=0 uv.lock | grep -E '^\+' | grep -v '^+++')
   grep -q "$current" <<<"$old_line" && grep -q "$v" <<<"$new_line" || die "uv.lock version-line diff does not look like $current -> $v:"
   info "uv.lock: only the $REPO_ROOT version entry changed"
   info "bump: done ($v)"

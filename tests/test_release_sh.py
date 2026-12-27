@@ -335,7 +335,9 @@ class ReleaseShGateTestCase(unittest.TestCase):
         result = self.run_release("wait_for_pr_checks 123")
 
         self.assertEqual(result.returncode, 0)
-        self.assertIn("pending (poll 1/40)", result.stdout)
+        # The denominator is PR_CHECKS_TIMEOUT_MIN*60/POLL_INTERVAL under the
+        # harness's POLL_INTERVAL=1 (2400 with the 40m default); pin the prefix.
+        self.assertIn("pending (poll 1/", result.stdout)
         self.assertIn("all green", result.stdout)
 
     def test_wait_for_pr_checks_dies_on_failing_check(self) -> None:
@@ -351,6 +353,21 @@ class ReleaseShGateTestCase(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("checks are failing", result.stderr)
         self.assertIn("build (3.11)", result.stderr)
+
+    def test_wait_for_pr_checks_timeout_names_pending(self) -> None:
+        """Budget exhaustion must die naming the still-pending checks with
+        their job URLs (the v0.41.1 finding: the old timeout named neither
+        the run nor the job). PR_CHECKS_TIMEOUT_MIN=0 expires the budget on
+        the first poll under the harness's POLL_INTERVAL=1."""
+        pending = "build (3.11)\tpending\t0\thttps://example/job/1\nCodeQL\tpass\t1s\thttps://example/job/2\n"
+        self.write_state("pr_checks_last.out", pending)
+        self.write_state("pr_checks_last.rc", "1")
+
+        result = self.run_release("PR_CHECKS_TIMEOUT_MIN=0\nwait_for_pr_checks 123")
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("timed out waiting for PR #123 checks", result.stderr)
+        self.assertIn("build (3.11) (pending) https://example/job/1", result.stderr)
 
     def test_close_pr_if_open_skips_merged_pr(self) -> None:
         """An already-merged PR (the v0.35.0 case) must not be `gh pr close`d."""
