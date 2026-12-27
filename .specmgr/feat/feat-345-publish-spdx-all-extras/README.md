@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-27T08:43:24.000Z'
 id: feat-345-publish-spdx-all-extras
-status: progress
+status: review
 type: feat
-updated: '2026-12-27T11:38:54.081+01:00'
+updated: '2026-12-27T11:50:51.716+01:00'
 version: 1.0.0
 ---
 
