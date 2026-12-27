@@ -4,7 +4,7 @@ created: '2026-12-27T08:43:24.000Z'
 id: feat-345-publish-spdx-all-extras
 status: done
 type: feat
-updated: '2026-12-27T11:00:12.808Z'
+updated: '2026-12-27T14:20:42.000+01:00'
 version: 1.0.0
 ---
 
@@ -82,13 +82,13 @@ Reproduction sequence: exactly the four steps of REQ-004; the venv transition be
 - [x] Task 100.120: Add the guard test pinning the identity of the two `reuse spdx` invocations up to their `-o` argument and the presence of `--all-extras` in each; the new test file carries the two-line SPDX header, and `docs/GENERATED.md` is regenerated (`specmgr docs`) in the same commit.
 - [x] Task 100.130: Run the local reproduction under the release-job conditions as the REQ-004 sequence (3.11 venv with all extras, `UV_PYTHON` unset): record the bare command's `Failed to spawn: reuse`, the fixed command's exit 0 plus the passing smoke assertion, and the venv restore, in the Progress updates.
 - [x] Task 100.140: Add the `Fixed` entry to the `[Unreleased]` section of `CHANGELOG.md`.
-- [ ] Task 100.150: Run the quality gate (the full local suite via pre-commit), open the pull request into `dev`, and close issue #345.
+- [x] Task 100.150: Run the quality gate (the full local suite via pre-commit), open the pull request into `dev`, and close issue #345. (Completed at closeout: the gate ran green on the branch; PR #346 opened and merged to `dev` as `c49d49fb`; issue #345 closed on merge.)
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Implementation done, quality gate green. Phase 100 complete: both `reuse spdx` commands carry `--all-extras` (`.github/workflows/publish.yml` line 138, `.github/workflows/ci.yml` line 113), the guard test `tests/test_spdx_workflow_pins.py` pins the pair, the REQ-004 reproduction is recorded in the Updates below (ACC-002), and `CHANGELOG.md`'s `[Unreleased]` carries the `Fixed` entry (ACC-003). Task 100.150's quality-gate part ran green on the branch; its remaining clauses — open the pull request into `dev` and close issue #345 — are the orchestrator's per the phase instruction (no push, no PR, no issue edit from this session), so that task line stays unchecked.
+**As of 2026-12-27**: Phase 100 complete and gate-green (the implementation, the REQ-004 reproduction evidence and the full quality gate are recorded in the Updates entries below), the post-implementation feat-reviewer pass exited clean (no Errors, Gaps, or Discrepancies; its one Improvement, I1, applied in commit `6817c450`), and the feature closed out to `done` — the status was set at the review-loop exit, before the merge, per the orchestrator protocol. PR #346 was merged to `dev` on 2026-12-27 (squash commit `c49d49fb`), and GitHub issue #345 closed on merge. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the release window since `v0.41.0` (the branch was named exactly like the folder id, so the gate attributes the delivery, and `status: done` satisfies it); nothing remains in this feature.
 
 ### Blockers
 
@@ -97,6 +97,10 @@ Reproduction sequence: exactly the four steps of REQ-004; the venv transition be
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 13:20:42.000Z - Closeout: PR #346 merged to dev, status done (set pre-merge), issue #345 closed
+
+PR #346 was merged to `dev` on 2026-12-27 (merged_at 2026-12-27T13:18:55Z) as squash commit `c49d49fb6f85b7d657a0aa1d78e0a99244e82ad9`; the squash tree is byte-identical to the branch head `6817c450` (empty `git diff 6817c450 c49d49fb --stat`), and `dev` carries `c49d49fb` at its tip. GitHub issue #345 closed on merge (`state_reason: completed`) via the PR body's `Closes #345`. The frontmatter `status` was already `done` — set at the review-loop exit (the feat-reviewer report carried no Errors, Gaps, or Discrepancies) before the merge, per the orchestrator protocol — so no status transition accompanies this bookkeeping. The branch was named exactly like the folder id (`feat-345-publish-spdx-all-extras`), so the release precheck attributes the delivery to this folder and the closeout gate is satisfied. Task 100.150 ticked at closeout (its quality-gate, PR and issue-closure clauses all complete). Nothing remains in this feature.
 
 #### 2026-12-27 11:00:12.808Z - Applied review improvement I1 (venv-recreation wording)
 
@@ -147,6 +151,7 @@ The fix touches exactly the two `reuse spdx` commands (publish.yml plus its iden
 ### Related PRs / Commits
 
 - GitHub issue #345 (this feature's tracking issue).
+- PR #346 (squash-merged to `dev` as `c49d49fb` on 2026-12-27; closes issue #345).
 - Branch and worktree `feat-345-publish-spdx-all-extras`, from `origin/dev` (`d45a9135`).
 
 ### More Information
