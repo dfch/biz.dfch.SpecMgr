@@ -110,7 +110,7 @@ jobs:
       if: matrix.python-version == '3.11' || matrix.python-version == '3.14'
       run: |
         out="$RUNNER_TEMP/biz-dfch-specmgr.spdx"
-        uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "$out"
+        uv run --frozen --all-extras reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "$out"
         grep -q '^FileName: ./README.md$' "$out" || {
           echo "::error::The SPDX listing does not list ./README.md -- check the reuse spdx command."
           exit 1

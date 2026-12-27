@@ -135,7 +135,7 @@ jobs:
       # scripts/release.sh (release-notes, status) requires this asset.
       run: |
         VERSION=${{ github.ref_name }}
-        uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "dist/biz-dfch-specmgr-${VERSION#v}.spdx"
+        uv run --frozen --all-extras reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o "dist/biz-dfch-specmgr-${VERSION#v}.spdx"
 
     - name: Create GitHub Release
       run: |

@@ -1,9 +1,10 @@
 ---
+classification: null
 created: '2026-12-27T08:43:24.000Z'
 id: feat-345-publish-spdx-all-extras
-status: planning
+status: progress
 type: feat
-updated: '2026-12-27T10:32:45.000Z'
+updated: '2026-12-27T11:38:54.081+01:00'
 version: 1.0.0
 ---
 
@@ -76,18 +77,18 @@ Reproduction sequence: exactly the four steps of REQ-004; the venv transition be
 
 #### Phase 100: Fix and Guard
 
-- [ ] Task 100.100: Add `--all-extras` to the SPDX step's command in `.github/workflows/publish.yml`.
-- [ ] Task 100.110: Mirror the same invocation (output path excepted, with `--all-extras`) in the smoke step of `.github/workflows/ci.yml`.
-- [ ] Task 100.120: Add the guard test pinning the identity of the two `reuse spdx` invocations up to their `-o` argument and the presence of `--all-extras` in each; the new test file carries the two-line SPDX header, and `docs/GENERATED.md` is regenerated (`specmgr docs`) in the same commit.
-- [ ] Task 100.130: Run the local reproduction under the release-job conditions as the REQ-004 sequence (3.11 venv with all extras, `UV_PYTHON` unset): record the bare command's `Failed to spawn: reuse`, the fixed command's exit 0 plus the passing smoke assertion, and the venv restore, in the Progress updates.
-- [ ] Task 100.140: Add the `Fixed` entry to the `[Unreleased]` section of `CHANGELOG.md`.
+- [x] Task 100.100: Add `--all-extras` to the SPDX step's command in `.github/workflows/publish.yml`.
+- [x] Task 100.110: Mirror the same invocation (output path excepted, with `--all-extras`) in the smoke step of `.github/workflows/ci.yml`.
+- [x] Task 100.120: Add the guard test pinning the identity of the two `reuse spdx` invocations up to their `-o` argument and the presence of `--all-extras` in each; the new test file carries the two-line SPDX header, and `docs/GENERATED.md` is regenerated (`specmgr docs`) in the same commit.
+- [x] Task 100.130: Run the local reproduction under the release-job conditions as the REQ-004 sequence (3.11 venv with all extras, `UV_PYTHON` unset): record the bare command's `Failed to spawn: reuse`, the fixed command's exit 0 plus the passing smoke assertion, and the venv restore, in the Progress updates.
+- [x] Task 100.140: Add the `Fixed` entry to the `[Unreleased]` section of `CHANGELOG.md`.
 - [ ] Task 100.150: Run the quality gate (the full local suite via pre-commit), open the pull request into `dev`, and close issue #345.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-27**: Planned. GitHub issue #345 filed; worktree and branch `feat-345-publish-spdx-all-extras` created from `origin/dev` (`d45a9135`) and pushed (`b41e26be`); plan drafted from the release-session diagnosis and refined per the `feat-refiner` report (see Updates). Implementation not started.
+**As of 2026-12-27**: Implementation done, quality gate green. Phase 100 complete: both `reuse spdx` commands carry `--all-extras` (`.github/workflows/publish.yml` line 138, `.github/workflows/ci.yml` line 113), the guard test `tests/test_spdx_workflow_pins.py` pins the pair, the REQ-004 reproduction is recorded in the Updates below (ACC-002), and `CHANGELOG.md`'s `[Unreleased]` carries the `Fixed` entry (ACC-003). Task 100.150's quality-gate part ran green on the branch; its remaining clauses — open the pull request into `dev` and close issue #345 — are the orchestrator's per the phase instruction (no push, no PR, no issue edit from this session), so that task line stays unchecked.
 
 ### Blockers
 
@@ -96,6 +97,32 @@ Reproduction sequence: exactly the four steps of REQ-004; the venv transition be
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-27 10:42:43.219Z - Phase 100 implemented: `--all-extras` on both SPDX commands, guarded and reproduced
+
+Tasks 100.100-100.140 done (100.150's quality-gate part ran; its PR/issue clauses stay with the orchestrator per the phase instruction — no push, no PR, no issue edit). Changed: `.github/workflows/publish.yml` (the "Generate the SPDX listing (feat-318)" step, line 138) and `.github/workflows/ci.yml` (the smoke step, line 113) each gained `--all-extras`; new guard test `tests/test_spdx_workflow_pins.py` (two-line SPDX header) pins the two invocations as identical up to their `-o` argument and each carrying `--all-extras`, anchored on the `uv run` lines so ci.yml's `::error::` echo line is skipped, failures naming file and line; `CHANGELOG.md`'s `[Unreleased]` gained the `Fixed` entry; `docs/GENERATED.md` regenerated (test files 596 -> 597, `docs/api/` unchanged — no `src/` change). ACC-001's grep shows exactly the two commands, each `uv run --frozen --all-extras reuse spdx ...`.
+
+The REQ-004 reproduction (ACC-002), `UV_PYTHON` unset throughout, in the worktree:
+
+1. `uv sync --frozen --python 3.11 --all-extras` — exit 0; `.venv` on Python 3.11.15 with all extras.
+2. Bare command `uv run --frozen reuse spdx --creator-person "Ronald Rink" --creator-organization "d-fens GmbH" -o /tmp/opencode/spdx-before.spdx` — exit 2, the release-job failure reproduced verbatim:
+
+   ```text
+   Using CPython 3.14.11
+   Removed virtual environment at: .venv
+   Creating virtual environment at: .venv
+   Installed 13 packages in 11ms
+   error: Failed to spawn: reuse
+     cause: No such file or directory (os error 2)
+   ```
+
+   No listing written (`/tmp/opencode/spdx-before.spdx` does not exist); `.venv` now on 3.14.11, base+dev only.
+3. Fixed command `uv run --frozen --all-extras reuse spdx ... -o /tmp/opencode/spdx-after.spdx` on that same 3.14.11 venv — `Installed 104 packages in 48ms`, exit 0; the smoke assertion `grep -q '^FileName: ./README.md$' /tmp/opencode/spdx-after.spdx` exits 0 (listing: 3671 files) — the fix's venv-state independence.
+4. `uv sync --frozen --all-extras` — exit 0; `.venv` restored on Python 3.14.11 with all extras (`reuse` importable).
+
+Guard-test negative checks (scratch copies, the real files untouched): a copy of ci.yml without `--all-extras` fails the all-extras test, and a copy with a drifted `--creator-organization` fails the identity test, both naming `file:line`.
+
+Quality gate on the restored venv, all green: `ruff format --check` (2749 files already formatted), `ruff check` (All checks passed!), `vulture src/ whitelist.py --min-confidence 60` (exit 0), `reuse lint` (3671/3671 compliant), `python scripts/check_notice.py` (exit 0), `pytest -n auto --cov=src --cov-report=` (8487 passed, 18 skipped, including the two new guard tests), `specmgr lint` on this README, `specmgr docs` drift check (only `docs/GENERATED.md` differs).
 
 #### 2026-12-27 10:32:45.000Z - Refined per the feat-refiner report
 
