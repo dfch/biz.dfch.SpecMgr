@@ -4,7 +4,7 @@ created: '2026-08-31 15:24:14.582Z'
 id: 98537416-0e6e-4a02-925f-974a17bfa10a
 status: active
 type: sop
-updated: '2026-12-23T09:52:55.259+01:00'
+updated: '2026-12-27T18:26:46.241+01:00'
 version: 1.0.0
 ---
 
@@ -456,6 +456,26 @@ directly against the local checkout.
 ## Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+### 2026-12-27 18:26:46.235+01:00 - v0.41.1 released under this SOP; the PR-checks wait budget raised to 40 m and the timeout names the pending checks
+
+The v0.41.1 release (PR #347, tag `v0.41.1`, publication run all four jobs
+green, the release carrying the sdist, the wheel and the SPDX listing) was
+the first fully script-driven end-to-end release since v0.41.0 had to be
+completed manually, validating the feat-345 `--all-extras` fix in
+production. One finding, in `pr-merge`: its PR-checks wait died after the
+40 × 30 s = 20 m budget while the `pull_request`-triggered second run of
+the same "Lint and Test" matrix was still in flight — nothing was red
+(`build (3.11)` alone ran 23 m 47 s), and re-running the stage after the
+run went green merged normally, confirming the idempotent resume. Fixes in
+`scripts/release.sh`: the PR-checks budget is now `PR_CHECKS_TIMEOUT_MIN=40`,
+matching `DEV_CI_TIMEOUT_MIN` (the `pull_request` trigger runs the same
+matrix), and the timeout error names the still-pending checks with their
+job URLs; the `bump` stage's `uv.lock` diff assertion no longer leaks a
+`grep` warning (escaped `+` in the ERE pattern). No normative step text
+changed — the budget was an implementation detail the SOP never named;
+`tests/test_release_sh.py` pins the new timeout message and the poll
+counter.
 
 ### 2026-12-23 09:52:47.566+01:00 - `reuse lint` runs with `--all-extras`
 
