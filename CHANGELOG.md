@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-27
+
 ### Upgrade notes
 
 These notes cover feat-307 and feat-326 (DEC
@@ -523,6 +525,16 @@ These notes cover feat-331 (GitHub issue #331, see "Fixed").
   its proposed fix, and repairs the document first with the `repair`
   prompt, then starts again with step 1 (feat-306-update-recovery-exit,
   GitHub issue #306).
+
+### Security
+
+- `docutils` 0.23 → 0.23.2 in `uv.lock` (transitive via `readme-renderer`
+  and `twine`, publishing tooling in the `dev` extra only — no runtime
+  dependency, no manifest or code change): resolves two Dependabot alerts
+  — the TeX injection in the LaTeX writer through image URIs
+  (GHSA-c3cf-rq9c-2hg9, CVE-2026-144963) and the cross-site scripting in
+  the HTML writers through unescaped image alt text (GHSA-v94f-35v7-v735,
+  CVE-2026-144966); both are fixed upstream since 0.23.1.
 
 ## [0.40.0] - 2026-12-12
 
