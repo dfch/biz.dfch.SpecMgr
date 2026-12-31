@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-31
+
 ### Upgrade notes
 
 This note covers feat-349-de-ss (GitHub issue #349).
@@ -46,12 +48,11 @@ This note covers feat-349-de-ss (GitHub issue #349).
 ### Fixed
 
 - **The release script's PR-checks wait covers a full CI matrix run and its timeout names the
-  pending checks** (v0.41.1 finding). The `pr-merge` stage's PR-checks wait timed out after a
-  20-minute budget while the `pull_request`-triggered second run of the same "Lint and Test"
-  matrix was still in flight — nothing was red (`build (3.11)` alone ran 23 m 47 s). The budget
-  is now `PR_CHECKS_TIMEOUT_MIN=40`, matching the dev-CI wait, and the timeout error names the
-  still-pending checks with their job URLs. The `bump` stage's `uv.lock` assertion no longer
-  leaks a `grep` warning.
+  pending checks** (v0.41.1 finding). The `pr-merge` stage's wait timed out after a 20-minute
+  budget while the `pull_request`-triggered second run of the same "Lint and Test" matrix was
+  still in flight — nothing was red. The budget is now 40 minutes, matching the dev-CI wait,
+  and a timeout error names the still-pending checks with their job URLs. The `bump` stage's
+  `uv.lock` assertion no longer leaks a `grep` warning.
 
 ## [0.41.1] - 2026-12-27
 
