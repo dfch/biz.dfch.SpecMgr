@@ -81,7 +81,8 @@ first).
 - An entry may map a heading to itself (for example `"Description":
   "Description"` in `fr`), when the translated word is the English word.
 - A table key is in Unicode NFC and contains no no-break space (U+00A0,
-  U+202F) and no typographic apostrophe (U+2019).
+  U+202F) and no typographic apostrophe (U+2019). A language can add key
+  rules of its own; the language subsections below hold them.
 
 ### 3.1 French typography (`fr`)
 
@@ -98,7 +99,23 @@ first).
   no-break spaces and typographic apostrophes; replace them before you
   write.
 
-### 3.2 Reading a table
+### 3.2 German spelling (`de`)
+
+- Write the German fixed-text headings, the headings the table maps,
+  with "ss", never with `ß` (U+00DF) or `ẞ` (U+1E9E). Copy the heading
+  from the table, for example `Sicherheit und Vorsichtsmassnahmen`.
+- A fixed-text heading written with `ß` is **not mapped**, so the variant
+  fails to parse.
+- The rule applies to the fixed-text headings only. A free heading (in
+  the body of a `txt` document or in the `## Description` of a `set`
+  document) needs no table entry, so a free heading with `ß` is
+  accepted. The file always keeps it as written; in a `set` document,
+  a free heading that equals a table key is read as its canonical
+  heading in the parsed model (a table hit is rewritten, a miss stays
+  verbatim). The prose of a document keeps the document's own
+  orthography.
+
+### 3.3 Reading a table
 
 - **Read a table through the resource template
   `specmgr://i18n/headings/{language}`** (JSON, `application/json`, for
@@ -187,8 +204,8 @@ tokens are identifiers other artifacts, tools, or readers depend on.
 | `sop` | the `### Step <N>: <name>` heading token (`Step`, the number, the colon; the name is prose); the update-entry heading timestamp; the reference-tag lines of `## Related Artifacts` (its typed sub-sections and the `<TAG> <id>: <title>` lines of `### Other Artifacts`: any of the 15 reference tags, `FEAT` with a `feat-NNN-slug` or `feat-NNN` id, every other tag with a UUID; the tag, the id, and the `: <title>` text stay exactly as in the source), `### Sops` included | the lifecycle words (approval/effectivity) live in the frontmatter `status` and are never translated |
 | `vcr` | `## Coverage` word: `full`, `partial`, `none`; the `### AC-<NNN> (<Method>): <text>` heading token (`AC-`, the 3-digit number, and the DTAIS method word `Demonstration`, `Test`, `Analysis`, `Inspection`, `Special`, see `specmgr://dtais`; the text after the colon is prose); the `## Verifies` line `REQ|UC <uuid>: <title>`; the reference-tag lines of `## Related Artifacts` (its typed sub-sections and the `<TAG> <id>: <title>` lines of `### Other Artifacts`: any of the 15 reference tags, `FEAT` with a `feat-NNN-slug` or `feat-NNN` id, every other tag with a UUID; the tag, the id, and the `: <title>` text stay exactly as in the source); the update-entry heading timestamp | |
 | `sysrs` | the H1 prefix `System Requirements Specification: ` (only the title after it is prose and is translated); the type-tagged cross-reference bullets (`GOL`, `PRB`, `QA`, `UC`, `DEC`, `RSK`, `REQ`, `VCR` per section); the update-entry heading timestamp | the acronym term in `## Definitions and Acronyms` bullets (`**AC** -- ...`) |
-| `txt` | the update-entry heading timestamp (the shared `## Updates` entry shape, section 5.1); the `## Updates` heading itself is a table-mapped fixed-text heading (the only one of this domain) | the headings of the opaque body (free text, not schema headings: the parser never rewrites them and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift); the free-floating cross-reference lines in the body (`<TAG> <uuid>: <title>`: the tag word, the uuid, and the `: <title>` text stay exactly as in the source) |
-| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 15 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts them verbatim and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift, the `txt` opaque-body rule) |
+| `txt` | the update-entry heading timestamp (the shared `## Updates` entry shape, section 5.1); the `## Updates` heading itself is a table-mapped fixed-text heading (the only one of this domain) | the headings of the opaque body (free text, not schema headings: the parser never rewrites them; the drift check maps a free heading through the table like any other heading, so a free heading that equals a table key matches the source heading that equals its canonical heading, and any other renamed free heading is reported as `missing` + `extra` drift; keep them exactly as in the source); the free-floating cross-reference lines in the body (`<TAG> <uuid>: <title>`: the tag word, the uuid, and the `: <title>` text stay exactly as in the source) |
+| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 15 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts every free heading, reads one that equals a table key as its canonical heading in the parsed model and keeps every other one verbatim, and the file keeps them as written; the drift check maps a free heading through the table in the same way, so a free heading that equals a table key matches the source heading that equals its canonical heading, and any other renamed free heading is reported as `missing` + `extra` drift; keep them exactly as in the source) |
 | `svg` | the specmgr block (`<metadata id="specmgr">` and the frontmatter inside it: tools manage it, never copy, edit or translate it); every `id` attribute and every `href`/`url(#...)` fragment that points at one; the structure of the image (element names, nesting, attributes, coordinates, styles) | see section 5.3 |
 
 The fixed-text headings of every domain (for example `## More Information`,

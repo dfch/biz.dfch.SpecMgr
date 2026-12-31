@@ -810,8 +810,11 @@ type or cross-cutting:
   the language variant's heading-mapping table is applied to the single
   `## Updates` heading only (`txt/models/v1/parser._normalize_updates_heading`),
   never to the opaque body's free headings, which are accepted and parsed
-  verbatim (keep them identical to the EN source; the drift check compares
-  them as-is). `TXT <uuid>` is both a reference source and a
+  verbatim (keep them identical to the EN source; the drift check maps a
+  free heading through the table like any other heading, so one that equals
+  a table key matches its canonical heading, and any other renamed free
+  heading is reported as `missing` + `extra` drift). `TXT <uuid>` is both a
+  reference source and a
    reference target (free-floating tokens in the body; the shared tag
    vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT`,
    one tag per doc type, in `models/md/_reference_tags.py`, feat-326), and
@@ -1897,8 +1900,14 @@ permanent "`feat` documents are always English" wording
   `tests/general/models/test_heading_table_drift.py` runs on every
   shipped table and names what is missing or surplus, and rejects a
   duplicate key in the raw file (naming the key and every canonical heading
-  mapped to it), a non-NFC key, and a key containing U+00A0, U+202F or
-  U+2019 (feat-298).
+  mapped to it), a non-NFC key, a key containing U+00A0, U+202F or
+  U+2019 (feat-298), and a key that breaks its language's own key rule
+  (`_LANGUAGE_FORBIDDEN_KEY_CHARACTERS`, checked by `language_key_failures`:
+  a `de.json` key holds no U+00DF or U+1E9E; the German fixed-text
+  headings the table maps use "ss", and a free heading in a `txt` body or
+  a `set` `## Description` needs no table entry, so a free heading with
+  `ß` is accepted (in a `set`, a free heading that equals a
+  table key is read as its canonical heading); feat-349).
 - **Tools** (`general/tools/`, read-only, deterministic, no LLM):
   `list_languages(type, id)` (REQ-012: the languages an artifact exists in,
   `en` first when the EN source exists, a broken variant listed with
@@ -1938,7 +1947,8 @@ language-aware domains; `svg` is covered by `tests/svg/tools/test_i18n_read_surf
 ACC-002/ACC-015), `test_i18n_en_only_consumers.py`, `test_i18n_closed_
 vocabulary.py`, `test_language_guard.py`, `test_list_languages.py`,
 `test_check_translation_drift.py`, `test_i18n_fr_typography.py` (the `fr`
-typography and key-spelling rules, feat-298), and the heading-table/drift tests under
+typography and key-spelling rules, feat-298), `test_i18n_de_spelling.py` (the `de`
+spelling rule, feat-349), and the heading-table/drift tests under
 `tests/general/models/`.
 
 Don't assume any domain package exists beyond the

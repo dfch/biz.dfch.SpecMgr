@@ -233,6 +233,80 @@ class TestI18nDocumentsFrenchTypography(unittest.TestCase):
                 self.assertIn(example, table)
 
 
+class TestI18nDocumentsGermanSpelling(unittest.TestCase):
+    """feat-349 REQ-005 / ACC-005: section 3.2 states the German "ss" rule, and its example is a ``de.json`` key."""
+
+    _SECTION = "### 3.2 German spelling (`de`)"
+
+    def test_documents_the_german_ss_rule(self):
+        spelling = _flat(_section(i18n(), self._SECTION))
+
+        self.assertIn(
+            'Write the German fixed-text headings, the headings the table maps, with "ss", never with `\u00df` '
+            "(U+00DF) or `\u1e9e` (U+1E9E).",
+            spelling,
+        )
+        self.assertIn("A fixed-text heading written with `\u00df` is **not mapped**", spelling)
+        self.assertIn("The rule applies to the fixed-text headings only.", spelling)
+        self.assertIn(
+            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) needs no "
+            "table entry, so a free heading with `\u00df` is accepted.",
+            spelling,
+        )
+        self.assertIn(
+            "in a `set` document, a free heading that equals a table key is read as its canonical heading in the "
+            "parsed model",
+            spelling,
+        )
+        self.assertNotIn("is not checked against the table", spelling)
+
+    def test_the_set_and_txt_rows_state_how_the_drift_check_reads_free_headings(self):
+        """feat-349 review: the drift check maps a free heading through the table like any other heading."""
+        per_domain = _section(i18n(), "### 5.2 Closed vocabulary and schema constants, per domain")
+        rows = {line.split("|")[1].strip(): line for line in per_domain.splitlines() if line.startswith("| `")}
+        drift = (
+            "so a free heading that equals a table key matches the source heading that equals its canonical heading, "
+            "and any other renamed free heading is reported as `missing` + `extra` drift; keep them exactly as in the "
+            "source)"
+        )
+
+        set_row = rows["`set`"]
+        self.assertIn(
+            "reads one that equals a table key as its canonical heading in the parsed model and keeps every other one "
+            "verbatim",
+            set_row,
+        )
+        self.assertIn("the drift check maps a free heading through the table in the same way, " + drift, set_row)
+        txt_row = rows["`txt`"]
+        self.assertIn("the parser never rewrites them;", txt_row)
+        self.assertIn("the drift check maps a free heading through the table like any other heading, " + drift, txt_row)
+        for row in (set_row, txt_row):
+            with self.subTest(row=row[:8]):
+                self.assertNotIn("compares them as-is", row)
+
+    def test_the_key_rule_bullet_points_to_the_language_subsections(self):
+        vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))
+
+        self.assertIn("A language can add key rules of its own; the language subsections below hold them.", vocabulary)
+
+    def test_reading_a_table_is_section_3_3(self):
+        self.assertIn("### 3.3 Reading a table", i18n())
+        self.assertNotIn("### 3.2 Reading a table", i18n())
+
+    def test_the_example_is_a_key_of_the_shipped_de_table(self):
+        """The German example is a real ``de.json`` key with "ss" and no sharp s (an owner correction must update it)."""
+        spelling = _flat(_section(i18n(), self._SECTION))
+        table = load_heading_table("de")
+
+        examples = re.findall(r"for example `([^`]+)`", spelling)
+        self.assertEqual(len(examples), 1, examples)
+        (example,) = examples
+        self.assertIn(example, table)
+        self.assertIn("ss", example)
+        self.assertNotIn("\u00df", example)
+        self.assertNotIn("\u1e9e", example)
+
+
 class TestI18nNeverTranslateList(unittest.TestCase):
     """REQ-010: every closed-vocabulary token family is named, per domain, plus the `prb` exemption."""
 
