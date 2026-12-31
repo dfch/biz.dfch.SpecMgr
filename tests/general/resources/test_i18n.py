@@ -249,8 +249,13 @@ class TestI18nDocumentsGermanSpelling(unittest.TestCase):
         self.assertIn("A fixed-text heading written with `\u00df` is **not mapped**", spelling)
         self.assertIn("The rule applies to the fixed-text headings only.", spelling)
         self.assertIn(
-            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) needs "
-            "no table entry and stays as written",
+            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) is not "
+            "checked against the table, so a free heading with `\u00df` is accepted.",
+            spelling,
+        )
+        self.assertIn(
+            "in a `set` document, a free heading that equals a table key is read as its canonical heading in the "
+            "parsed model",
             spelling,
         )
 

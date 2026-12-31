@@ -108,8 +108,12 @@ first).
   fails to parse.
 - The rule applies to the fixed-text headings only. A free heading (in
   the body of a `txt` document or in the `## Description` of a `set`
-  document) needs no table entry and stays as written, and the prose of a
-  document keeps the document's own orthography.
+  document) is not checked against the table, so a free heading with `ß`
+  is accepted. The file always keeps it as written; in a `set` document,
+  a free heading that equals a table key is read as its canonical
+  heading in the parsed model (a table hit is rewritten, a miss stays
+  verbatim). The prose of a document keeps the document's own
+  orthography.
 
 ### 3.3 Reading a table
 
@@ -201,7 +205,7 @@ tokens are identifiers other artifacts, tools, or readers depend on.
 | `vcr` | `## Coverage` word: `full`, `partial`, `none`; the `### AC-<NNN> (<Method>): <text>` heading token (`AC-`, the 3-digit number, and the DTAIS method word `Demonstration`, `Test`, `Analysis`, `Inspection`, `Special`, see `specmgr://dtais`; the text after the colon is prose); the `## Verifies` line `REQ|UC <uuid>: <title>`; the reference-tag lines of `## Related Artifacts` (its typed sub-sections and the `<TAG> <id>: <title>` lines of `### Other Artifacts`: any of the 15 reference tags, `FEAT` with a `feat-NNN-slug` or `feat-NNN` id, every other tag with a UUID; the tag, the id, and the `: <title>` text stay exactly as in the source); the update-entry heading timestamp | |
 | `sysrs` | the H1 prefix `System Requirements Specification: ` (only the title after it is prose and is translated); the type-tagged cross-reference bullets (`GOL`, `PRB`, `QA`, `UC`, `DEC`, `RSK`, `REQ`, `VCR` per section); the update-entry heading timestamp | the acronym term in `## Definitions and Acronyms` bullets (`**AC** -- ...`) |
 | `txt` | the update-entry heading timestamp (the shared `## Updates` entry shape, section 5.1); the `## Updates` heading itself is a table-mapped fixed-text heading (the only one of this domain) | the headings of the opaque body (free text, not schema headings: the parser never rewrites them and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift); the free-floating cross-reference lines in the body (`<TAG> <uuid>: <title>`: the tag word, the uuid, and the `: <title>` text stay exactly as in the source) |
-| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 15 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts them verbatim and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift, the `txt` opaque-body rule) |
+| `set` | the `## Items` bullet format `<TAG> <uuid>: <title>` (any of the 15 reference tags `GOL`, `PRB`, `QA`, `UC`, `REQ`, `RSK`, `DEC`, `VCR`, `SYSRS`, `TXT`, `SVG`, `SOP`, `TSK`, `SET`, `FEAT`: the tag, the id, and the `: <title>` text stay exactly as in the source -- the title is the referenced document's own H1, section 5.1; only the notes paragraph under a bullet is translated); the `status` values (`draft`, `progress`, `done`, `review`) | the headings inside `## Description` (free text, not schema headings: the parser accepts every free heading, reads one that equals a table key as its canonical heading in the parsed model and keeps every other one verbatim, the file keeps them as written, and the drift check compares them as-is, so keep them exactly as in the source -- a renamed free heading is reported as `missing` + `extra` drift, the `txt` opaque-body rule) |
 | `svg` | the specmgr block (`<metadata id="specmgr">` and the frontmatter inside it: tools manage it, never copy, edit or translate it); every `id` attribute and every `href`/`url(#...)` fragment that points at one; the structure of the image (element names, nesting, attributes, coordinates, styles) | see section 5.3 |
 
 The fixed-text headings of every domain (for example `## More Information`,
