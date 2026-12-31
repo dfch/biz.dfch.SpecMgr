@@ -2,9 +2,9 @@
 classification: null
 created: '2026-09-22 12:57:03.095+02:00'
 id: feat-148-agent-identity
-status: planning
+status: done
 type: feat
-updated: '2026-09-30T05:13:02.000Z'
+updated: '2026-12-31T18:20:00.000+01:00'
 version: 1.0.0
 ---
 
@@ -96,15 +96,19 @@ Proposed approach, in order:
 
 ### Current Status
 
-**As of 2026-09-22**: Planning complete; issue and feature folder created. No provisioning or wiring work has started yet.
+**As of 2026-12-31**: Closed without implementation (owner decision, see Decisions Made 2026-12-31). The work moved to a feature in a private infrastructure repository of the owner, which takes over this plan. No task or acceptance criterion of this plan was done here; the open boxes stay open by design.
 
 ### Blockers
 
-- None yet. Provisioning the bot/service account on each host is an external, manual prerequisite before Phase 2 can begin.
+- None (closed).
 
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:20:00.000Z - Closed, moved
+
+Status set to `done` as closed without implementation; issue #148 closed. The plan continues in a private infrastructure repository of the owner. Nothing of this plan was implemented in this repository.
 
 #### 2026-09-22 00:00:00.000Z - Created
 
@@ -113,6 +117,10 @@ Feature folder created from GitHub issue #148, capturing the plan for giving the
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:20:00.000Z - Track the agent identity outside this repository
+
+Owner decision: the agent identity (machine accounts, their tokens, the repositories they reach and the agent hosts) is infrastructure, so it is tracked in the owner's private infrastructure repository and not in this one. This feature is closed without implementation; its requirements and design notes were taken over there. No account name or credential is recorded here (ACC-002).
 
 #### 2026-09-22 00:00:00.000Z - Full autonomy retained, no commit signing
 
