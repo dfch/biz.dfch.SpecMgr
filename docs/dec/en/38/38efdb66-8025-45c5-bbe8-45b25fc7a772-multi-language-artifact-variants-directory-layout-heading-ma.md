@@ -4,8 +4,8 @@ created: '2026-10-30T19:19:11.000+01:00'
 id: 38efdb66-8025-45c5-bbe8-45b25fc7a772
 status: accepted
 type: dec
-updated: '2026-12-10T21:14:57.189Z'
-version: 1.0.0
+updated: '2026-12-31T18:30:05.539+01:00'
+version: 1.1.0
 ---
 
 # Multi-language artifact variants: directory layout, heading-mapping table, and language vocabulary
@@ -138,6 +138,10 @@ GitHub issue #197
 - The `prb` `problem_statement` exemption keeps one sentence English in every language (item 11).
 
 ## Updates
+
+### 2026-12-31T17:29:57.702Z - German key spelling and a per-language key rule added by feat-349
+
+feat-349-de-ss (GitHub issue #349) changed the German table `general/data/headings/de.json` and added a per-language key rule to item 3's table format; the remaining items stand unchanged. (1) The key `Sicherheit und Vorsichtsmaßnahmen` (the `sop` heading `Safety and Precautions`) became `Sicherheit und Vorsichtsmassnahmen`: German headings use "ss", never the sharp s, since the repositories that adopt SpecMgr write German with Swiss Standard German orthography. The change is BREAKING for a German `sop` variant with this heading in both directions: the lookup is an exact match and a canonical heading has exactly one translation, so a variant with the `ß` heading fails to parse until the heading is renamed (or replaced by the canonical English heading), and a variant with the new heading fails to parse under SpecMgr 0.41.1 and older; the CHANGELOG names the fix. (2) Next to the global key rule of feat-298 (NFC, no U+00A0, U+202F or U+2019), the drift test (`tests/general/models/test_heading_table_drift.py`) checks a key rule per language (`_LANGUAGE_FORBIDDEN_KEY_CHARACTERS`, `language_key_failures`): a `de.json` key contains neither U+00DF nor U+1E9E. `specmgr://i18n` section 3.2 states the German rule.
 
 ### 2026-12-10T20:55:48.869Z - Heading-table contract clarified by feat-298 (French table)
 

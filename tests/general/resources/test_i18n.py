@@ -233,6 +233,41 @@ class TestI18nDocumentsFrenchTypography(unittest.TestCase):
                 self.assertIn(example, table)
 
 
+class TestI18nDocumentsGermanSpelling(unittest.TestCase):
+    """feat-349 REQ-005 / ACC-005: section 3.2 states the German "ss" rule, and its example is a ``de.json`` key."""
+
+    _SECTION = "### 3.2 German spelling (`de`)"
+
+    def test_documents_the_german_ss_rule(self):
+        spelling = _flat(_section(i18n(), self._SECTION))
+
+        self.assertIn('Write German headings with "ss", never with `\u00df` (U+00DF) or `\u1e9e` (U+1E9E).', spelling)
+        self.assertIn("A heading written with `\u00df` is **not mapped**", spelling)
+        self.assertIn("The rule applies to heading text only.", spelling)
+
+    def test_the_key_rule_bullet_points_to_the_language_subsections(self):
+        vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))
+
+        self.assertIn("A language can add key rules of its own; the language subsections below hold them.", vocabulary)
+
+    def test_reading_a_table_is_section_3_3(self):
+        self.assertIn("### 3.3 Reading a table", i18n())
+        self.assertNotIn("### 3.2 Reading a table", i18n())
+
+    def test_the_example_is_a_key_of_the_shipped_de_table(self):
+        """The German example is a real ``de.json`` key with "ss" and no sharp s (an owner correction must update it)."""
+        spelling = _flat(_section(i18n(), self._SECTION))
+        table = load_heading_table("de")
+
+        examples = re.findall(r"for example `([^`]+)`", spelling)
+        self.assertEqual(len(examples), 1, examples)
+        (example,) = examples
+        self.assertIn(example, table)
+        self.assertIn("ss", example)
+        self.assertNotIn("\u00df", example)
+        self.assertNotIn("\u1e9e", example)
+
+
 class TestI18nNeverTranslateList(unittest.TestCase):
     """REQ-010: every closed-vocabulary token family is named, per domain, plus the `prb` exemption."""
 

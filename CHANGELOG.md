@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrade notes
+
+This note covers feat-349-de-ss (GitHub issue #349).
+
+- **Upgrade every SpecMgr install that reads or writes German `sop`
+  documents together**, MCP servers included. A German `sop` variant with
+  the new heading `## Sicherheit und Vorsichtsmassnahmen` fails to parse in
+  SpecMgr 0.41.1 and older with the mirror of the error under `### Changed`
+  below, the same text naming `## Sicherheit und Vorsichtsmassnahmen`.
+- While versions are mixed, use the canonical English heading
+  `## Safety and Precautions`, which every version accepts in a variant.
+- Do not repair such a document with SpecMgr 0.41.1 or older: the error is
+  about a section that version does not know, and its repair flow may
+  delete the section. Upgrade instead.
+
+### Changed
+
+- **BREAKING**: the German heading table spells the `sop` heading
+  `Safety and Precautions` with "ss": `Sicherheit und Vorsichtsmassnahmen`,
+  no longer `Sicherheit und Vorsichtsmaßnahmen` (feat-349-de-ss, GitHub
+  issue #349). Repositories that adopt SpecMgr write German with "ss"
+  (Swiss Standard German orthography has no `ß`). A table maps one spelling
+  per heading and the lookup is an exact match, so a German `sop` variant
+  that still has the `ß` heading fails to parse with:
+
+  ```text
+  Sop > Procedure: expected Procedure (heading 'Procedure'), found no match; ... begins with:
+  ## Sicherheit und Vorsichtsmaßnahmen
+  ```
+
+  Fix it by renaming the heading to `## Sicherheit und Vorsichtsmassnahmen`
+  or by writing the canonical `## Safety and Precautions`; do not delete the
+  section. No `de.json` key contains `ß` or `ẞ` any more; the heading-table
+  drift test enforces it with a per-language key rule, and `specmgr://i18n`
+  section 3.2 states the German spelling rule.
+
 ### Fixed
 
 - **The release script's PR-checks wait covers a full CI matrix run and its timeout names the

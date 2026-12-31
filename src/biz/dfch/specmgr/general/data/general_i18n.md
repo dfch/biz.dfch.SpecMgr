@@ -81,7 +81,8 @@ first).
 - An entry may map a heading to itself (for example `"Description":
   "Description"` in `fr`), when the translated word is the English word.
 - A table key is in Unicode NFC and contains no no-break space (U+00A0,
-  U+202F) and no typographic apostrophe (U+2019).
+  U+202F) and no typographic apostrophe (U+2019). A language can add key
+  rules of its own; the language subsections below hold them.
 
 ### 3.1 French typography (`fr`)
 
@@ -98,7 +99,17 @@ first).
   no-break spaces and typographic apostrophes; replace them before you
   write.
 
-### 3.2 Reading a table
+### 3.2 German spelling (`de`)
+
+- Write German headings with "ss", never with `ß` (U+00DF) or `ẞ`
+  (U+1E9E). Copy the heading from the table, for example
+  `Sicherheit und Vorsichtsmassnahmen`.
+- A heading written with `ß` is **not mapped**, so the variant fails to
+  parse.
+- The rule applies to heading text only. The prose of a document keeps
+  the document's own orthography.
+
+### 3.3 Reading a table
 
 - **Read a table through the resource template
   `specmgr://i18n/headings/{language}`** (JSON, `application/json`, for

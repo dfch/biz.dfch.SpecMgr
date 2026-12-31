@@ -94,8 +94,9 @@ Copy each heading character for character from
 exact match, and each canonical heading has exactly one translated spelling.
 A heading that differs in one character is not mapped: for example a
 no-break space (U+00A0 or U+202F) before `?` in `fr`, a typographic
-apostrophe (U+2019) in place of `'`, or a missing accent. Follow the
-typography rules of `specmgr://i18n` section 3.1 for `fr`.
+apostrophe (U+2019) in place of `'`, a missing accent, or `ß` in place of
+`ss` in `de`. Follow the typography rules of `specmgr://i18n` section 3.1
+for `fr` and the spelling rule of `specmgr://i18n` section 3.2 for `de`.
 
 A read that raises the no-table `ValueError` is a stop condition (step 2).
 Only if your host cannot read MCP resources at all, fall back to reading the

@@ -779,7 +779,9 @@ behaves as before).
   `create_<d>(content, language="de", id=<id of the EN source>)`.
   `validate` stays English-only. For the French typography rules of the
   headings (space before `?`, apostrophe, accented capitals, sentence
-  case) see `specmgr://i18n` section 3.1.
+  case) see `specmgr://i18n` section 3.1. German headings use "ss",
+  never `ß` (`Sicherheit und Vorsichtsmassnahmen`), see `specmgr://i18n`
+  section 3.2.
 - **Headings.** A translated heading is mapped back to its canonical
   English heading through a per-language table, so a variant is checked
   against the exact same schema as the English document. The file keeps
@@ -820,7 +822,9 @@ behaves as before).
   a key that appears twice in the raw file (naming the key and every
   canonical heading mapped to it), a key that is not in Unicode NFC, and a
   key that contains a no-break space (U+00A0, U+202F) or a typographic
-  apostrophe (U+2019). Without a table file a
+  apostrophe (U+2019), and a key that breaks a rule of its own language
+  (a German key never contains `ß` (U+00DF) or `ẞ` (U+1E9E); German
+  headings use "ss"). Without a table file a
   language code is rejected when a document of that language is read or
   written.
 - **Titles and headings.** Only the section headings (levels 2-6) are

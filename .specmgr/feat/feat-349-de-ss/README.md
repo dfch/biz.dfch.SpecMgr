@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T15:47:21.000Z'
 id: feat-349-de-ss
-status: planning
+status: progress
 type: feat
-updated: '2026-12-31T17:26:02.000Z'
+updated: '2026-12-31T17:34:29.757Z'
 version: 1.0.0
 ---
 
@@ -85,13 +85,13 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 
 #### Phase 100: Table, Guards and Documentation
 
-- [ ] Task 100.100: Set the status to `progress`, and change the `de.json` key to `"Sicherheit und Vorsichtsmassnahmen"` (REQ-001, ACC-001).
-- [ ] Task 100.110: Add the per-language key rule, `language_key_failures` and its committed tests to `tests/general/models/test_heading_table_drift.py`; update its module docstring, the AGENTS.md feat-197-i18n paragraph and the `README.md` "Adding a language." bullet, and add the Updates entry to DEC 38efdb66 through the generic `edit`/`update` tool (`type="dec"`): a `### <ISO 8601 timestamp with T> - <title>` heading placed directly below `## Updates` (newest first, enforced by `validate_newest_first`), in the form of the feat-298 entry (REQ-002, ACC-002).
-- [ ] Task 100.120: Add `tests/general/tools/test_i18n_de_spelling.py` (SPDX header) with every REQ-003 assertion, add it to the AGENTS.md i18n test list, and regenerate `docs/GENERATED.md` in the same commit (REQ-003, ACC-003).
-- [ ] Task 100.130: Add `` ### 3.2 German spelling (`de`) `` to `general_i18n.md`, renumber `Reading a table` to 3.3, add the pointer to the section 3 key-rule bullet, and add `TestI18nDocumentsGermanSpelling` to `tests/general/resources/test_i18n.py` (REQ-004, REQ-005, ACC-004, ACC-005).
-- [ ] Task 100.140: Add the section 3.2 pointer and the `ß`-for-`ss` example to `general_translate_artifact_instructions.md` and pin both in `tests/general/prompts/test_translate_artifact.py` (REQ-006, ACC-006).
-- [ ] Task 100.150: Add the German "ss" pointer to the repo-root `README.md` (REQ-007, ACC-007).
-- [ ] Task 100.160: Add `### Upgrade notes` and `### Changed` (BREAKING) before `### Fixed` in `CHANGELOG.md` `[Unreleased]` (REQ-008, ACC-008).
+- [x] Task 100.100: Set the status to `progress`, and change the `de.json` key to `"Sicherheit und Vorsichtsmassnahmen"` (REQ-001, ACC-001).
+- [x] Task 100.110: Add the per-language key rule, `language_key_failures` and its committed tests to `tests/general/models/test_heading_table_drift.py`; update its module docstring, the AGENTS.md feat-197-i18n paragraph and the `README.md` "Adding a language." bullet, and add the Updates entry to DEC 38efdb66 through the generic `edit`/`update` tool (`type="dec"`): a `### <ISO 8601 timestamp with T> - <title>` heading placed directly below `## Updates` (newest first, enforced by `validate_newest_first`), in the form of the feat-298 entry (REQ-002, ACC-002).
+- [x] Task 100.120: Add `tests/general/tools/test_i18n_de_spelling.py` (SPDX header) with every REQ-003 assertion, add it to the AGENTS.md i18n test list, and regenerate `docs/GENERATED.md` in the same commit (REQ-003, ACC-003).
+- [x] Task 100.130: Add `` ### 3.2 German spelling (`de`) `` to `general_i18n.md`, renumber `Reading a table` to 3.3, add the pointer to the section 3 key-rule bullet, and add `TestI18nDocumentsGermanSpelling` to `tests/general/resources/test_i18n.py` (REQ-004, REQ-005, ACC-004, ACC-005).
+- [x] Task 100.140: Add the section 3.2 pointer and the `ß`-for-`ss` example to `general_translate_artifact_instructions.md` and pin both in `tests/general/prompts/test_translate_artifact.py` (REQ-006, ACC-006).
+- [x] Task 100.150: Add the German "ss" pointer to the repo-root `README.md` (REQ-007, ACC-007).
+- [x] Task 100.160: Add `### Upgrade notes` and `### Changed` (BREAKING) before `### Fixed` in `CHANGELOG.md` `[Unreleased]` (REQ-008, ACC-008).
 - [ ] Task 100.170: Run every gate command of REQ-009 and record the results; set the status to `review`; open the pull request into `dev` (REQ-009, ACC-009).
 - [ ] Task 100.180: After the merge, follow SOP 1e6d965c Steps 1-7 in full (verify the merge, tree identity, bookkeeping kind and gate attribution, edit the plan, lint the plan, commit and push the plan alone to `dev`, report); in addition to the SOP, confirm issue #349 is closed (REQ-009, ACC-009).
 
@@ -99,7 +99,7 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 
 ### Current Status
 
-**As of 2026-12-31**: Planned and refined four times; implementation not started.
+**As of 2026-12-31**: Phase 100 Tasks 100.100-100.160 implemented and the REQ-009 gate run green on the uncommitted working tree (see Updates); Task 100.170's status change to `review` and pull request, and Task 100.180, are open.
 
 ### Blockers
 
@@ -108,6 +108,12 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:34:29.757Z - Phase 100 implemented (Tasks 100.100-100.160) and the gate run
+
+Status set to `progress`. Task 100.100: `de.json` line 86 now reads `"Sicherheit und Vorsichtsmassnahmen": "Safety and Precautions"`; no other entry changed. Task 100.110: `tests/general/models/test_heading_table_drift.py` gained `_LANGUAGE_FORBIDDEN_KEY_CHARACTERS` (`de -> {U+00DF, U+1E9E}` with the "ss" fix text), the pure helper `language_key_failures(language, table)` and five tests (every shipped table passes; an inline `de` table with the `ß` key fails naming the key and `write "ss"`; the capital sharp s fails; the rule does not fire for `fr`; every language in the mapping is a shipped table); the module docstring, the AGENTS.md feat-197-i18n paragraph and the `README.md` "Adding a language." bullet name the rule; DEC 38efdb66 gained the Updates entry `2026-12-31T17:29:57.702Z - German key spelling and a per-language key rule added by feat-349` through the generic `edit` tool (the write moved the DEC's frontmatter `version` from `1.0.0` to the current dec schema version `1.1.0`, as every SpecMgr write does). Task 100.120: `tests/general/tools/test_i18n_de_spelling.py` (SPDX header, five tests: derivation checks, the precondition, model-level parse and section equality, the model-level `ß` failure, and the tool-level `ParseFailureResult` after overwriting the seeded control variant); listed in the AGENTS.md i18n test list; `docs/GENERATED.md` regenerated (597 -> 598 test files). Against the old table, the new file's tests and the drift test's shipped-table key rule fail (checked by temporarily restoring the `f771c446` table, then restoring the new one). Task 100.130: `specmgr://i18n` section `3.2 German spelling (de)`, `3.3 Reading a table`, the key-rule bullet's pointer, and `TestI18nDocumentsGermanSpelling` (four tests). Task 100.140: the `translate_artifact` instructions name `ß` in place of `ss` in `de` and the section 3.2 pointer, pinned by `test_the_german_spelling_rule_is_named`. Task 100.150: the repo-root `README.md` German pointer next to the French one. Task 100.160: `CHANGELOG.md` `[Unreleased]` reads `### Upgrade notes`, `### Changed` (BREAKING, the two-line error quote verified against the parser's actual output), `### Fixed`.
+
+Gate (REQ-009), run on the uncommitted working tree: `uv run --frozen --all-extras ruff format --check` (2751 files already formatted, exit 0); `uv run --frozen --all-extras ruff check` (all checks passed, exit 0); `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` (exit 0); `uv run --frozen --all-extras reuse lint` (3673/3673 compliant, exit 0); `uv run --frozen --all-extras pytest -n auto` (8506 passed, 18 skipped, exit 0); `uv run --frozen --all-extras specmgr lint .specmgr/feat/feat-349-de-ss/README.md docs/dec/en/38/38efdb66-8025-45c5-bbe8-45b25fc7a772-multi-language-artifact-variants-directory-layout-heading-ma.md` (exit 0, recorded after this entry was written); `uv run --frozen --all-extras specmgr docs` (exit 0) then `git diff --exit-code docs/` (exit 1 before the commit: it shows only the intended `docs/GENERATED.md` test count change and the DEC 38efdb66 entry; a second `specmgr docs` run changes nothing further); `uv run --frozen --all-extras python scripts/check_generated_test_count.py` (exit 0); `uv run --frozen --all-extras python scripts/check_license_headers.py tests/general/tools/test_i18n_de_spelling.py` (no problem, exit 0). ACC-001: `git grep -n -e "ß" -e "ẞ" -- src/biz/dfch/specmgr/general/data/headings/` finds nothing (exit 1) and `git diff --numstat f771c446 -- src/biz/dfch/specmgr/general/data/headings/de.json` prints `1 1`. Every `specmgr://i18n` section 3.2 reference in `src/`, `tests/`, `.opencode/`, AGENTS.md, README.md and `docs/` is a new one of this phase.
 
 #### 2026-12-31 17:26:02.000Z - Refined per the focused fourth feat-refiner report
 
@@ -136,6 +142,10 @@ Issue #349 filed on 2026-12-28; worktree and branch `feat-349-de-ss` created fro
 ### Decisions Made
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:34:29.757Z - The German key rule also forbids the capital sharp s, and the new test reuses the fr helpers
+
+`_LANGUAGE_FORBIDDEN_KEY_CHARACTERS["de"]` holds U+00DF and U+1E9E (REQ-002), each with its own fix text (`write "ss"`; `write "SS" or "ss"`), and each is tested. `test_i18n_de_spelling.py` imports `_heading_lines`, `_rename_heading` and `_rewrite_body` from `test_i18n_fr_typography.py` rather than copying them, as that file imports `_TempDocsMixin` from `test_i18n_all_domains.py`.
 
 #### 2026-12-31 17:11:40.000Z - An upgrade note for the mirror break
 

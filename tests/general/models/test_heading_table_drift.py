@@ -19,6 +19,9 @@ automatically, with no test change):
 - every key is in Unicode NFC and contains none of U+00A0 (no-break space), U+202F (narrow no-break space) or U+2019
   (typographic apostrophe): lookup is an exact match, so the table spells headings with a normal space and the ASCII
   apostrophe (feat-298, REQ-003/REQ-007);
+- a language may add key rules of its own (``_LANGUAGE_FORBIDDEN_KEY_CHARACTERS``, checked by
+  ``language_key_failures``): a ``de.json`` key contains neither U+00DF (sharp s) nor U+1E9E (capital sharp s), since
+  German headings are spelled with "ss" (feat-349, REQ-002);
 - data-carrying heading patterns (``Option {N}:``, ``Step {N}:``, ``AC-{NNN} ({Method}):``, ``Extension {N}.``,
   ``Probability {1..5}``/``Impact {1..5}``, timestamp-led update entries, the ``sysrs`` H1 prefix) have no entry --
   neither as a key nor as a value (REQ-010) -- and no *translated* key may shadow a canonical heading.
@@ -61,6 +64,16 @@ _FORBIDDEN_KEY_CHARACTERS = {
     "\u00a0": "U+00A0 NO-BREAK SPACE (use a normal space)",
     "\u202f": "U+202F NARROW NO-BREAK SPACE (use a normal space)",
     "\u2019": "U+2019 RIGHT SINGLE QUOTATION MARK (use the ASCII apostrophe ')",
+}
+
+#: Characters a key of one language's table must not contain (feat-349 REQ-002), next to the global rule above: the
+#: German table spells headings with "ss", the orthography of the repositories that adopt SpecMgr (Swiss Standard
+#: German has no sharp s), so a ``de.json`` key with a sharp s would force that one heading into a foreign spelling.
+_LANGUAGE_FORBIDDEN_KEY_CHARACTERS: dict[str, dict[str, str]] = {
+    "de": {
+        "\u00df": 'U+00DF LATIN SMALL LETTER SHARP S (write "ss")',
+        "\u1e9e": 'U+1E9E LATIN CAPITAL LETTER SHARP S (write "SS" or "ss")',
+    },
 }
 
 
@@ -148,6 +161,25 @@ def raw_duplicate_key_failures(language: str, text: str) -> list[str]:
         f"give each canonical heading its own, distinct translated key"
         for key, values in by_key.items()
         if len(values) > 1
+    ]
+    return result
+
+
+def language_key_failures(language: str, table: dict[str, str]) -> list[str]:
+    """Report every key of ``language``'s ``table`` that holds a character the language's own key rule forbids.
+
+    The rule is ``_LANGUAGE_FORBIDDEN_KEY_CHARACTERS[language]``; a language without an entry has no rule of its own.
+
+    Returns:
+        One failure message per offending key, naming the key, the forbidden character and the fix; empty when every
+        key passes (or the language has no rule).
+    """
+    forbidden = _LANGUAGE_FORBIDDEN_KEY_CHARACTERS.get(language, {})
+    result = [
+        f"{language}.json key {key!r} contains {description}"
+        for key in sorted(table)
+        for character, description in forbidden.items()
+        if character in key
     ]
     return result
 
@@ -289,6 +321,41 @@ class TestEveryShippedTableCoversTheClosedSetExactly(unittest.TestCase):
                 )
 
                 self.assertEqual(offenders, [], f"{language}.json keys with a forbidden character")
+
+    def test_no_key_breaks_its_language_key_rule(self):
+        """feat-349 REQ-002: a language's own key rule, e.g. no sharp s in a ``de.json`` key."""
+        for language in shipped_languages():
+            with self.subTest(language=language):
+                failures = language_key_failures(language, load_heading_table(language))
+
+                self.assertEqual(failures, [], "\n".join(failures))
+
+    def test_a_german_key_with_a_sharp_s_fails_naming_the_key_and_the_ss_fix(self):
+        table = {"Sicherheit und Vorsichtsma\u00dfnahmen": "Safety and Precautions", "Ursache": "Cause"}
+
+        failures = language_key_failures("de", table)
+
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("de.json", failures[0])
+        self.assertIn("'Sicherheit und Vorsichtsma\u00dfnahmen'", failures[0])
+        self.assertIn('write "ss"', failures[0])
+        self.assertNotIn("Ursache", failures[0])
+
+    def test_a_german_key_with_a_capital_sharp_s_fails(self):
+        failures = language_key_failures("de", {"STRA\u1e9eE": "Cause"})
+
+        self.assertEqual(len(failures), 1, failures)
+        self.assertIn("'STRA\u1e9eE'", failures[0])
+        self.assertIn('"ss"', failures[0])
+
+    def test_the_german_key_rule_does_not_fire_for_french(self):
+        self.assertEqual(language_key_failures("fr", {"Vorsichtsma\u00dfnahmen": "Safety and Precautions"}), [])
+
+    def test_every_language_with_a_key_rule_is_a_shipped_table(self):
+        """A mistyped language in the mapping would disable its rule silently."""
+        unknown = sorted(set(_LANGUAGE_FORBIDDEN_KEY_CHARACTERS) - set(shipped_languages()))
+
+        self.assertEqual(unknown, [], "_LANGUAGE_FORBIDDEN_KEY_CHARACTERS names languages without a table")
 
     def test_no_data_carrying_heading_has_an_entry(self):
         """REQ-010: neither a key nor a value of any table matches a data-carrying heading pattern."""

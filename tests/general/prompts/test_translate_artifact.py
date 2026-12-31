@@ -113,6 +113,13 @@ class TestTranslateArtifactRendering(unittest.TestCase):
         self.assertIn("`specmgr://i18n` section 3.1", result)
         self.assertIn("target language: `fr`", result)
 
+    def test_the_german_spelling_rule_is_named(self):
+        """feat-349 REQ-006 / ACC-006: the ``\u00df``-for-``ss`` example and the section 3.2 pointer for ``de``."""
+        result = _one_line(translate_fn("sop", _ID, "de"))
+        self.assertIn("or `\u00df` in place of `ss` in `de`", result)
+        self.assertIn("the typography rules of `specmgr://i18n` section 3.1 for `fr`", result)
+        self.assertIn("the spelling rule of `specmgr://i18n` section 3.2 for `de`", result)
+
     def test_non_en_source_reads_the_source_table_through_the_resource_too(self):
         with mock.patch("biz.dfch.specmgr.general.prompts.translate_artifact.resolve_heading_table", return_value={}):
             result = _one_line(translate_fn("dec", _ID, "de", "zz"))
