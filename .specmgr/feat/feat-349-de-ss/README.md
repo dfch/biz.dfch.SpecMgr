@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T15:47:21.000Z'
 id: feat-349-de-ss
-status: progress
+status: review
 type: feat
-updated: '2026-12-31T17:34:29.757Z'
+updated: '2026-12-31T18:41:23.268+01:00'
 version: 1.0.0
 ---
 
