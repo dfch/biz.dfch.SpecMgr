@@ -2,9 +2,9 @@
 classification: null
 created: '2026-12-31T15:47:21.000Z'
 id: feat-349-de-ss
-status: review
+status: done
 type: feat
-updated: '2026-12-31T21:46:19.790+01:00'
+updated: '2026-12-31T22:20:10.575+01:00'
 version: 1.0.0
 ---
 
@@ -40,7 +40,7 @@ A heading table maps each translated heading to exactly one canonical heading, a
 - [x] ACC-006: The `translate_artifact` prompt carries the section 3.2 pointer for `de` and the `ß`-for-`ss` example, both pinned by `test_translate_artifact.py`.
 - [x] ACC-007: The repo-root `README.md` names the German "ss" rule and section 3.2 next to the French section 3.1 pointer.
 - [x] ACC-008: `CHANGELOG.md` `[Unreleased]` reads `### Upgrade notes`, `### Changed`, `### Fixed` in that order; the BREAKING entry names both fixes and quotes, as two lines in a code block, `expected Procedure (heading 'Procedure'), found no match; ... begins with:` and the next line `## Sicherheit und Vorsichtsmaßnahmen`; the upgrade note names the mirror error with `Vorsichtsmassnahmen`; the upgrade note covers upgrading together, the canonical heading for mixed versions and no repair with an older SpecMgr; both cite feat-349 / #349.
-- [ ] ACC-009: Every gate command of REQ-009 exits 0 on the branch (recorded in Updates), including `specmgr lint` over the plan and DEC 38efdb66; the pull request is merged into `dev`, issue #349 is closed, the squash and its tree identity are verified and recorded per SOP 1e6d965c Steps 1-7, and the status is `done`.
+- [x] ACC-009: Every gate command of REQ-009 exits 0 on the branch (recorded in Updates), including `specmgr lint` over the plan and DEC 38efdb66; the pull request is merged into `dev`, issue #349 is closed, the squash and its tree identity are verified and recorded per SOP 1e6d965c Steps 1-7, and the status is `done`.
 
 ### Scope
 
@@ -93,13 +93,13 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 - [x] Task 100.150: Add the German "ss" pointer to the repo-root `README.md` (REQ-007, ACC-007).
 - [x] Task 100.160: Add `### Upgrade notes` and `### Changed` (BREAKING) before `### Fixed` in `CHANGELOG.md` `[Unreleased]` (REQ-008, ACC-008).
 - [x] Task 100.170: Run every gate command of REQ-009 and record the results; set the status to `review`; open the pull request into `dev` (REQ-009, ACC-009).
-- [ ] Task 100.180: After the merge, follow SOP 1e6d965c Steps 1-7 in full (verify the merge, tree identity, bookkeeping kind and gate attribution, edit the plan, lint the plan, commit and push the plan alone to `dev`, report); in addition to the SOP, confirm issue #349 is closed (REQ-009, ACC-009).
+- [x] Task 100.180: After the merge, follow SOP 1e6d965c Steps 1-7 in full (verify the merge, tree identity, bookkeeping kind and gate attribution, edit the plan, lint the plan, commit and push the plan alone to `dev`, report); in addition to the SOP, confirm issue #349 is closed (REQ-009, ACC-009). Done 2026-12-31: SOP 1e6d965c Steps 1-7 followed (PR #350 merged as squash `91be91dd`, tree identity verified, closeout, plan edited and linted); issue #349 closed on merge.
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-31**: Phase 100 implemented and committed (`8b5c26a5`); status `review` (`c125cf0a`); PR #350 is open against `dev`; the second review fixes are commit `6a90318d`, and CI is green on that head; the third (focused) feat-reviewer pass found no errors, and its fixes are applied (uncommitted on top of `6a90318d`, see Updates); awaiting the merge. Task 100.180 (SOP 1e6d965c post-merge bookkeeping) and ACC-009 follow the merge.
+**As of 2026-12-31**: Closed out. PR #350 was merged to `dev` on 2026-12-31 (squash commit `91be91dd`), GitHub issue #349 closed on merge, and the status moved `review -> done`; every task and acceptance criterion is ticked and nothing remains in this feature. The closeout satisfies the feat-233-update-release precheck feat-closeout gate for the release window since `v0.41.1` (the branch was named exactly like the folder id, so the gate attributes the delivery, and `status: done` satisfies it). The historical record lives in the dated Updates entries below.
 
 ### Blockers
 
@@ -108,6 +108,16 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 21:20:10.575Z - Closeout: PR #350 merged to dev, status review -> done, issue #349 closed
+
+PR #350 was merged to `dev` on 2026-12-31 (merged_at 2026-12-31T21:18:59Z) as squash commit `91be91dd9ab8de09c42377c7d285147f93d145aa`, which is the tip of `origin/dev` (`git ls-remote origin dev`); the branch head was `5cefc38c8b1822a8cd18c864b0245986d8ebe6b8`. GitHub issue #349 closed on merge (2026-12-31T21:19:00Z) via the PR body's `Closes #349`.
+
+Tree identity: `git diff 5cefc38c 91be91dd --stat` is not empty; it shows only `.specmgr/feat/feat-148-agent-identity/README.md`. The cause is `d3f6ef36` ("docs: close feat-148-agent-identity without implementation"), which landed on `dev` after the branch point `f771c446`, so the parent of the squash already carried it. The squash commit's own diff (`git diff 91be91dd^ 91be91dd`) is byte-identical to the branch diff (`git diff f771c446 5cefc38c`), so this is neither a manual merge nor a stale head.
+
+CI on the final head `5cefc38c` was green: build (3.11) pass 14m35s, build (3.12) pass 24m9s, build (3.13) pass 21m49s, build (3.14) pass 12m49s, plantuml-parser pass 6m30s, CodeQL/Analyze pass, "No Co-authored-by trailer for Claude" pass, lint-corpus skipped (dev push only). Commits on the PR: `796de53f` (plan), `8b5c26a5` (Phase 100), `c125cf0a` (status `review`), `8b57a31c` (first review fixes), `6a90318d` (second review fixes), `5cefc38c` (third review fixes); three feat-reviewer passes found no error.
+
+Bookkeeping kind: closeout (with Task 100.180 ticked, every task is ticked and no phase is deferred); the status moved `review -> done`, and ACC-009 and Task 100.180 are ticked. The branch was named exactly like the folder id (`feat-349-de-ss`), so the release precheck attributes the delivery to this folder, and the closeout satisfies the feat-closeout gate for the release window since `v0.41.1`. What landed on `dev`: the German heading table spelled with `ss` instead of `ß`, the guards and tests of Phase 100, and the documentation updates. Nothing remains in this feature.
 
 #### 2026-12-31 20:46:02.660Z - Third review findings applied (Task 100.170 follow-up)
 
@@ -187,8 +197,8 @@ The table carries the "ss" key only. Keeping the `ß` key next to it is impossib
 
 - GitHub issue #349 (this feature's tracking issue).
 - Branch and worktree `feat-349-de-ss`, from `dev` (`f771c446`).
-- PR #350 (open, against `dev`, closes #349): https://github.com/dfch/biz.dfch.SpecMgr/pull/350.
-- `796de53f` (plan), `8b5c26a5` (Phase 100, Tasks 100.100-100.160), `c125cf0a` (status `review`), `8b57a31c` (first review fixes), `6a90318d` (second review fixes).
+- PR #350 (against `dev`, closes #349), squash-merged to `dev` as `91be91dd` on 2026-12-31: https://github.com/dfch/biz.dfch.SpecMgr/pull/350.
+- `796de53f` (plan), `8b5c26a5` (Phase 100, Tasks 100.100-100.160), `c125cf0a` (status `review`), `8b57a31c` (first review fixes), `6a90318d` (second review fixes), `5cefc38c` (third review fixes).
 
 ### More Information
 
