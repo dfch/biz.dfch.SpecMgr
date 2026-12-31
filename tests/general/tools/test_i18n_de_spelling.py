@@ -9,7 +9,7 @@ never with the sharp s, and the heading lookup is an exact match, so:
 - a German ``sop`` variant with the "ss" heading parses, and its ``safety_and_precautions`` section equals the EN
   document's (model level, ``parse_sop_body(..., language="de")``);
 - the same variant with the heading spelled with ``ß`` is not mapped, and ``get_sop(id, language="de")`` returns a
-  ``ParseFailureResult`` (the error text is not pinned).
+  ``ParseFailureResult`` whose error names the ``ß`` heading (its wording is not pinned).
 
 The "ss" heading is selected from ``de.json`` by its canonical value, never hard-coded; the ``ß`` spelling is derived
 from it. ``## Safety and Precautions`` is optional in an SOP, so the precondition is that an unknown heading in its
@@ -46,11 +46,13 @@ def _sharp_s_heading() -> str:
 
 
 def _parses(body: str) -> bool:
+    """Whether ``body`` parses as a German ``sop`` body (a parse error is ``False``, never raised)."""
+    result = True
     try:
         parse_sop_body(body, language=_DE)
     except (AssertionError, ValueError):
-        return False
-    return True
+        result = False
+    return result
 
 
 class TestTheGermanHeadingUsesSs(_TempDocsMixin):
@@ -111,3 +113,5 @@ class TestTheGermanHeadingUsesSs(_TempDocsMixin):
         result = get_sop(doc_id, language=_DE)
 
         self.assertIsInstance(result, ParseFailureResult)
+        # The unmapped heading is the cause: the error's excerpt of the remaining text names it (wording not pinned).
+        self.assertIn(_sharp_s_heading(), result.error)

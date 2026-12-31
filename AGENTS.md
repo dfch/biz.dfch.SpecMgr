@@ -1900,8 +1900,9 @@ permanent "`feat` documents are always English" wording
   mapped to it), a non-NFC key, a key containing U+00A0, U+202F or
   U+2019 (feat-298), and a key that breaks its language's own key rule
   (`_LANGUAGE_FORBIDDEN_KEY_CHARACTERS`, checked by `language_key_failures`:
-  a `de.json` key holds no U+00DF or U+1E9E, German headings use "ss";
-  feat-349).
+  a `de.json` key holds no U+00DF or U+1E9E, the German fixed-text
+  headings the table maps use "ss", while a free heading in a `txt` body
+  or a `set` `## Description` stays as written; feat-349).
 - **Tools** (`general/tools/`, read-only, deterministic, no LLM):
   `list_languages(type, id)` (REQ-012: the languages an artifact exists in,
   `en` first when the EN source exists, a broken variant listed with

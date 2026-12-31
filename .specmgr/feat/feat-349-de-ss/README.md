@@ -4,7 +4,7 @@ created: '2026-12-31T15:47:21.000Z'
 id: feat-349-de-ss
 status: review
 type: feat
-updated: '2026-12-31T18:41:23.268+01:00'
+updated: '2026-12-31T19:38:42.981+01:00'
 version: 1.0.0
 ---
 
@@ -32,14 +32,14 @@ A heading table maps each translated heading to exactly one canonical heading, a
 
 ### Acceptance Criteria
 
-- [ ] ACC-001: `git grep -n -e "ß" -e "ẞ" -- src/biz/dfch/specmgr/general/data/headings/` finds nothing (locale-independent: no bracket expression), `de.json` holds `"Sicherheit und Vorsichtsmassnahmen": "Safety and Precautions"`, and `git diff --numstat f771c446 -- src/biz/dfch/specmgr/general/data/headings/de.json` (the recorded branch point) prints `1` added and `1` deleted line (one replaced line).
-- [ ] ACC-002: The REQ-002 tests pass, including the inline-table failure that names the key and the "ss" fix, the `fr` no-op and the shipped-language check; the drift-test docstring, the AGENTS.md paragraph and the `README.md` "Adding a language." bullet name the rule, and DEC 38efdb66 holds the Updates entry.
-- [ ] ACC-003: `tests/general/tools/test_i18n_de_spelling.py` passes with every REQ-003 assertion (derivation checks, model-level parse and section equality, tool-level `ParseFailureResult`, precondition); `scripts/check_license_headers.py` on it and `scripts/check_generated_test_count.py` exit 0; the AGENTS.md test list names the file.
-- [ ] ACC-004: `specmgr://i18n` holds `` ### 3.2 German spelling (`de`) `` with the heading-only "ss, never ß/ẞ" rule and `### 3.3 Reading a table`, the section 3 key-rule bullet points to the language subsections, and no cross-reference to a `specmgr://i18n` section number changed.
-- [ ] ACC-005: `TestI18nDocumentsGermanSpelling` passes, asserting the rule sentence and that the example is a `de.json` key with "ss" and no `ß`/`ẞ`.
-- [ ] ACC-006: The `translate_artifact` prompt carries the section 3.2 pointer for `de` and the `ß`-for-`ss` example, both pinned by `test_translate_artifact.py`.
-- [ ] ACC-007: The repo-root `README.md` names the German "ss" rule and section 3.2 next to the French section 3.1 pointer.
-- [ ] ACC-008: `CHANGELOG.md` `[Unreleased]` reads `### Upgrade notes`, `### Changed`, `### Fixed` in that order; the BREAKING entry names both fixes and quotes, as two lines in a code block, `expected Procedure (heading 'Procedure'), found no match; ... begins with:` and the next line `## Sicherheit und Vorsichtsmaßnahmen`; the upgrade note names the mirror error with `Vorsichtsmassnahmen`; the upgrade note covers upgrading together, the canonical heading for mixed versions and no repair with an older SpecMgr; both cite feat-349 / #349.
+- [x] ACC-001: `git grep -n -e "ß" -e "ẞ" -- src/biz/dfch/specmgr/general/data/headings/` finds nothing (locale-independent: no bracket expression), `de.json` holds `"Sicherheit und Vorsichtsmassnahmen": "Safety and Precautions"`, and `git diff --numstat f771c446 -- src/biz/dfch/specmgr/general/data/headings/de.json` (the recorded branch point) prints `1` added and `1` deleted line (one replaced line).
+- [x] ACC-002: The REQ-002 tests pass, including the inline-table failure that names the key and the "ss" fix, the `fr` no-op and the shipped-language check; the drift-test docstring, the AGENTS.md paragraph and the `README.md` "Adding a language." bullet name the rule, and DEC 38efdb66 holds the Updates entry.
+- [x] ACC-003: `tests/general/tools/test_i18n_de_spelling.py` passes with every REQ-003 assertion (derivation checks, model-level parse and section equality, tool-level `ParseFailureResult`, precondition); `scripts/check_license_headers.py` on it and `scripts/check_generated_test_count.py` exit 0; the AGENTS.md test list names the file.
+- [x] ACC-004: `specmgr://i18n` holds `` ### 3.2 German spelling (`de`) `` with the heading-only "ss, never ß/ẞ" rule and `### 3.3 Reading a table`, the section 3 key-rule bullet points to the language subsections, and no cross-reference to a `specmgr://i18n` section number changed.
+- [x] ACC-005: `TestI18nDocumentsGermanSpelling` passes, asserting the rule sentence and that the example is a `de.json` key with "ss" and no `ß`/`ẞ`.
+- [x] ACC-006: The `translate_artifact` prompt carries the section 3.2 pointer for `de` and the `ß`-for-`ss` example, both pinned by `test_translate_artifact.py`.
+- [x] ACC-007: The repo-root `README.md` names the German "ss" rule and section 3.2 next to the French section 3.1 pointer.
+- [x] ACC-008: `CHANGELOG.md` `[Unreleased]` reads `### Upgrade notes`, `### Changed`, `### Fixed` in that order; the BREAKING entry names both fixes and quotes, as two lines in a code block, `expected Procedure (heading 'Procedure'), found no match; ... begins with:` and the next line `## Sicherheit und Vorsichtsmaßnahmen`; the upgrade note names the mirror error with `Vorsichtsmassnahmen`; the upgrade note covers upgrading together, the canonical heading for mixed versions and no repair with an older SpecMgr; both cite feat-349 / #349.
 - [ ] ACC-009: Every gate command of REQ-009 exits 0 on the branch (recorded in Updates), including `specmgr lint` over the plan and DEC 38efdb66; the pull request is merged into `dev`, issue #349 is closed, the squash and its tree identity are verified and recorded per SOP 1e6d965c Steps 1-7, and the status is `done`.
 
 ### Scope
@@ -92,14 +92,14 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 - [x] Task 100.140: Add the section 3.2 pointer and the `ß`-for-`ss` example to `general_translate_artifact_instructions.md` and pin both in `tests/general/prompts/test_translate_artifact.py` (REQ-006, ACC-006).
 - [x] Task 100.150: Add the German "ss" pointer to the repo-root `README.md` (REQ-007, ACC-007).
 - [x] Task 100.160: Add `### Upgrade notes` and `### Changed` (BREAKING) before `### Fixed` in `CHANGELOG.md` `[Unreleased]` (REQ-008, ACC-008).
-- [ ] Task 100.170: Run every gate command of REQ-009 and record the results; set the status to `review`; open the pull request into `dev` (REQ-009, ACC-009).
+- [x] Task 100.170: Run every gate command of REQ-009 and record the results; set the status to `review`; open the pull request into `dev` (REQ-009, ACC-009).
 - [ ] Task 100.180: After the merge, follow SOP 1e6d965c Steps 1-7 in full (verify the merge, tree identity, bookkeeping kind and gate attribution, edit the plan, lint the plan, commit and push the plan alone to `dev`, report); in addition to the SOP, confirm issue #349 is closed (REQ-009, ACC-009).
 
 ## Progress
 
 ### Current Status
 
-**As of 2026-12-31**: Phase 100 Tasks 100.100-100.160 implemented and the REQ-009 gate run green on the uncommitted working tree (see Updates); Task 100.170's status change to `review` and pull request, and Task 100.180, are open.
+**As of 2026-12-31**: Phase 100 implemented and committed (`8b5c26a5`); status `review` (`c125cf0a`); PR #350 is open against `dev` with green CI, and the feat-reviewer findings are applied (see Updates); awaiting the merge. Task 100.180 (SOP 1e6d965c post-merge bookkeeping) and ACC-009 follow the merge.
 
 ### Blockers
 
@@ -108,6 +108,14 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 18:36:25.702Z - Status review, PR #350 opened, review findings applied (Task 100.170)
+
+Phase 100 was committed as `8b5c26a5` and the status set to `review` (`c125cf0a`, through `set_status`). PR #350 (https://github.com/dfch/biz.dfch.SpecMgr/pull/350, against `dev`, closes #349) is open; its CI on head `c125cf0a` is green: build 3.11/3.12/3.13 pass, build 3.14 pass (the `specmgr docs`/`mcp-docs`/`schema`/`harness-bundle` drift checks and the pull-request `specmgr lint` step), plantuml-parser, CodeQL and the commit-message check pass, lint-corpus skipped (dev push only), mergeable. The gate is green on the committed tree: the orchestrator re-ran ruff format/check, vulture, `reuse lint`, `pytest -n auto` (8506 passed, 18 skipped) and `specmgr lint` over the plan and DEC 38efdb66 on `c125cf0a`, all exit 0; and on the clean `c125cf0a` tree, before the edits below, `uv run --frozen --all-extras specmgr docs` (exit 0) followed by `git diff --exit-code docs/` exited 0, which closes the exit 1 the previous entry recorded before the commit.
+
+The feat-reviewer report found no errors; every finding is applied in this commit. D1-D4: this Current Status, this entry, PR #350 and the commits in Related PRs / Commits, ACC-001 to ACC-008 and Task 100.170 ticked (ACC-009 and Task 100.180 stay open until after the merge). S1: the repo-root `README.md` "Adding a language." bullet lists the key rules with one "and", as AGENTS.md does. S2: `_parses` in `tests/general/tools/test_i18n_de_spelling.py` has a docstring and returns `result`. I1: the tool-level test also asserts that the `ParseFailureResult` error contains the derived `ß` heading (it is in the error's "begins with:" excerpt; checked, wording not pinned). I2: the German rule names the fixed-text headings the table maps, and a free heading in a `txt` body or a `set` `## Description` stays as written: `specmgr://i18n` section 3.2 (`general_i18n.md`), the repo-root `README.md` pointer and the AGENTS.md feat-197-i18n paragraph; `TestI18nDocumentsGermanSpelling` pins the new sentences. I3: the capital-sharp-s drift test asserts the full fix text `write "SS" or "ss"`.
+
+Gate after the fixes, on the working tree: `uv run --frozen --all-extras ruff format --check` (2751 files already formatted, exit 0); `uv run --frozen --all-extras ruff check` (exit 0); `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` (exit 0); `uv run --frozen --all-extras reuse lint` (compliant, exit 0); `uv run --frozen --all-extras pytest -n auto` (8506 passed, 18 skipped, exit 0); `uv run --frozen --all-extras specmgr docs` (exit 0) then `git diff --stat docs/` (empty); `uv run --frozen --all-extras python scripts/check_generated_test_count.py` (exit 0); `uv run --frozen --all-extras python scripts/check_license_headers.py tests/general/tools/test_i18n_de_spelling.py` (no problem, exit 0); `uv run --frozen --all-extras specmgr lint` over the plan and DEC 38efdb66 (exit 0, run after this entry was written).
 
 #### 2026-12-31 17:34:29.757Z - Phase 100 implemented (Tasks 100.100-100.160) and the gate run
 
@@ -163,6 +171,8 @@ The table carries the "ss" key only. Keeping the `ß` key next to it is impossib
 
 - GitHub issue #349 (this feature's tracking issue).
 - Branch and worktree `feat-349-de-ss`, from `dev` (`f771c446`).
+- PR #350 (open, against `dev`, closes #349): https://github.com/dfch/biz.dfch.SpecMgr/pull/350.
+- `796de53f` (plan), `8b5c26a5` (Phase 100, Tasks 100.100-100.160), `c125cf0a` (status `review`).
 
 ### More Information
 

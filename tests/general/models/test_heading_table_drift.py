@@ -346,7 +346,7 @@ class TestEveryShippedTableCoversTheClosedSetExactly(unittest.TestCase):
 
         self.assertEqual(len(failures), 1, failures)
         self.assertIn("'STRA\u1e9eE'", failures[0])
-        self.assertIn('"ss"', failures[0])
+        self.assertIn('write "SS" or "ss"', failures[0])
 
     def test_the_german_key_rule_does_not_fire_for_french(self):
         self.assertEqual(language_key_failures("fr", {"Vorsichtsma\u00dfnahmen": "Safety and Precautions"}), [])

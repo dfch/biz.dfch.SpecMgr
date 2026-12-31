@@ -241,9 +241,18 @@ class TestI18nDocumentsGermanSpelling(unittest.TestCase):
     def test_documents_the_german_ss_rule(self):
         spelling = _flat(_section(i18n(), self._SECTION))
 
-        self.assertIn('Write German headings with "ss", never with `\u00df` (U+00DF) or `\u1e9e` (U+1E9E).', spelling)
-        self.assertIn("A heading written with `\u00df` is **not mapped**", spelling)
-        self.assertIn("The rule applies to heading text only.", spelling)
+        self.assertIn(
+            'Write the German fixed-text headings, the headings the table maps, with "ss", never with `\u00df` '
+            "(U+00DF) or `\u1e9e` (U+1E9E).",
+            spelling,
+        )
+        self.assertIn("A fixed-text heading written with `\u00df` is **not mapped**", spelling)
+        self.assertIn("The rule applies to the fixed-text headings only.", spelling)
+        self.assertIn(
+            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) needs "
+            "no table entry and stays as written",
+            spelling,
+        )
 
     def test_the_key_rule_bullet_points_to_the_language_subsections(self):
         vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))

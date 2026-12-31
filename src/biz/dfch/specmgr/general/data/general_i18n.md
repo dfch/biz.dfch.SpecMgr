@@ -101,13 +101,15 @@ first).
 
 ### 3.2 German spelling (`de`)
 
-- Write German headings with "ss", never with `ß` (U+00DF) or `ẞ`
-  (U+1E9E). Copy the heading from the table, for example
-  `Sicherheit und Vorsichtsmassnahmen`.
-- A heading written with `ß` is **not mapped**, so the variant fails to
-  parse.
-- The rule applies to heading text only. The prose of a document keeps
-  the document's own orthography.
+- Write the German fixed-text headings, the headings the table maps,
+  with "ss", never with `ß` (U+00DF) or `ẞ` (U+1E9E). Copy the heading
+  from the table, for example `Sicherheit und Vorsichtsmassnahmen`.
+- A fixed-text heading written with `ß` is **not mapped**, so the variant
+  fails to parse.
+- The rule applies to the fixed-text headings only. A free heading (in
+  the body of a `txt` document or in the `## Description` of a `set`
+  document) needs no table entry and stays as written, and the prose of a
+  document keeps the document's own orthography.
 
 ### 3.3 Reading a table
 
