@@ -1,0 +1,159 @@
+---
+classification: null
+created: '2026-12-31T15:47:21.000Z'
+id: feat-349-de-ss
+status: planning
+type: feat
+updated: '2026-12-31T17:26:02.000Z'
+version: 1.0.0
+---
+
+# Feature: The German Heading Table Uses "ss" Instead of the Sharp S
+
+## Plan
+
+### Overview
+
+The German heading table `src/biz/dfch/specmgr/general/data/headings/de.json` spells one key with the sharp s: `"Sicherheit und Vorsichtsmaßnahmen": "Safety and Precautions"` (the `sop` H2 `## Safety and Precautions`). The heading lookup is an exact match, so a German `sop` variant must write `Vorsichtsmaßnahmen` to parse. Repositories that adopt SpecMgr spell their German documentation with "ss" (Swiss Standard German orthography, which has no ß; biz.dfch.CiGateCi feat-4, decision D21), and the `ß` key forces them to keep this one heading in a spelling they do not use anywhere else. The table must use "ss": the key becomes `"Sicherheit und Vorsichtsmassnahmen"`. GitHub issue #349 tracks it; this plan is the source of truth for the scope.
+
+A heading table maps each translated heading to exactly one canonical heading, and its values must be pairwise distinct (`general/models/heading_table.py`), so the table cannot accept both spellings. The change is therefore BREAKING in both directions for a German `sop` variant with this heading: after the change a document with the `ß` heading fails to parse until the heading is renamed (or replaced by the canonical English heading, which a variant always accepts), and a document with the new "ss" heading fails to parse under SpecMgr 0.41.1 and older. This repository holds no German document (`docs/*/de/` does not exist), so no in-tree document changes.
+
+### Requirements
+
+- REQ-001: `de.json` maps `"Sicherheit und Vorsichtsmassnahmen"` to `"Safety and Precautions"`, and no `de.json` key contains `ß` (U+00DF) or `ẞ` (U+1E9E). Every other entry is unchanged.
+- REQ-002: `tests/general/models/test_heading_table_drift.py` enforces a per-language key rule next to the global `_FORBIDDEN_KEY_CHARACTERS` (which stays global and unchanged): a mapping `language -> {forbidden character: fix text}` holding `de -> {ß, ẞ}` with the "ss" fix, and a pure helper `language_key_failures(language, table)` returning one message per offending key, naming the key and the "ss" fix. Committed tests cover it: every shipped table passes; an inline table with the `ß` key fails with a message naming the key and the "ss" fix; the rule does not fire for `fr`; every language in the mapping is a shipped table (a mistyped language cannot disable the rule silently). The four places that list the drift test's key rules name the new rule: the test file's module docstring, the AGENTS.md feat-197-i18n paragraph ("rejects ... a key containing U+00A0, U+202F or U+2019 (feat-298)"), the repo-root `README.md` "Adding a language." bullet ("It also rejects ... a typographic apostrophe (U+2019)"), and DEC 38efdb66-8025-45c5-bbe8-45b25fc7a772, which gains an Updates entry recording the `de` key rule and the BREAKING key change, as feat-298 recorded its key rule there ("Heading-table contract clarified by feat-298").
+- REQ-003: The new test file `tests/general/tools/test_i18n_de_spelling.py` (two-line SPDX header; `docs/GENERATED.md` regenerated in the same commit) proves the change for a German `sop` variant built with `_TempDocsMixin`/`SPECS_BY_NAME` of `test_i18n_all_domains.py`, following `test_i18n_fr_typography.py`. The "ss" heading is selected with `heading_for("de", "Safety and Precautions")`, never hard-coded; the `ß` spelling is derived from it with `.replace("ss", "ß")`, and the test asserts that the key contains exactly one "ss" and that the derived spelling is neither a `de.json` key nor a canonical heading. At the model level (`parse_sop_body(..., language="de")`): the variant with the "ss" heading parses, and its `body.safety_and_precautions` is not `None` and equals the EN document's section. Through the tool (`get_sop(id, language="de")`): the control variant, seeded with `_TempDocsMixin.seed()` (which goes through `create_sop`), parses; then the variant file is overwritten on disk with the `ß` spelling (`create_sop` would reject that body, so it cannot be seeded directly; `DocCache` re-validates the content hash, so no stale entry), and `get_sop` returns a `ParseFailureResult` (error text not pinned). Precondition, so the optional section cannot pass for the wrong reason: an unknown H2 in that position fails while the canonical `## Safety and Precautions` parses. The AGENTS.md i18n test list ("The tests: ...") names the new file (the `de` spelling rule, feat-349).
+- REQ-004: The `specmgr://i18n` resource (`src/biz/dfch/specmgr/general/data/general_i18n.md`) gains the subsection `` ### 3.2 German spelling (`de`) `` directly after `` ### 3.1 French typography (`fr`) ``: German headings copied from the table use "ss", never `ß`/`ẞ`, with the example `Sicherheit und Vorsichtsmassnahmen`; a heading written with `ß` is not mapped; the rule applies to heading text only, prose keeps the document's own orthography. `### 3.2 Reading a table` becomes `### 3.3 Reading a table`. No cross-reference changes: every reference to a `specmgr://i18n` section in `src/`, `tests/`, `.opencode/`, `AGENTS.md`, the repo-root `README.md` and `docs/` names only section 3.1 or 5.3, never 3.2, and `tests/general/resources/test_i18n.py` selects sections by heading text; `CHANGELOG.md` history entries are never renumbered. The general key-rule bullet of section 3 ("A table key is in Unicode NFC ...") gains a pointer that the language subsections hold language-specific key rules.
+- REQ-005: A test class `TestI18nDocumentsGermanSpelling` in `tests/general/resources/test_i18n.py`, mirroring `TestI18nDocumentsFrenchTypography`, asserts that section 3.2 states the "ss, never ß/ẞ" rule and that its example is a `de.json` key that contains "ss" and no `ß`/`ẞ`.
+- REQ-006: The translator guidance `src/biz/dfch/specmgr/general/data/general_translate_artifact_instructions.md` (the `translate_artifact` prompt) points to section 3.2 for `de` next to its section 3.1 pointer for `fr`, and its "differs in one character" examples gain "`ß` in place of `ss` in `de`"; `tests/general/prompts/test_translate_artifact.py` pins both next to the existing pins.
+- REQ-007: The repo-root `README.md` i18n user text, which today says "For the French typography rules of the headings ... see `specmgr://i18n` section 3.1", also says that German headings use "ss" (never `ß`), see section 3.2.
+- REQ-008: `CHANGELOG.md` `[Unreleased]` gains, before the existing `### Fixed` and in the order of the 0.41.0 section, an `### Upgrade notes` section and a `### Changed` section, both citing feat-349 / GitHub issue #349. `### Changed` holds the entry marked **BREAKING**: a German `sop` variant with the `ß` heading must rename it to `## Sicherheit und Vorsichtsmassnahmen` or use the canonical `## Safety and Precautions`; it quotes the error a user sees without its document-dependent line numbers (`expected Procedure (heading 'Procedure'), found no match; ... begins with:`, with the heading `## Sicherheit und Vorsichtsmaßnahmen` on the next line, quoted as two lines in a code block), so the error is traced to this entry and never "repaired" by deleting the section. `### Upgrade notes` says: upgrade every SpecMgr install that reads or writes German `sop` documents together, since a document with the "ss" heading fails under 0.41.1 and older with the mirror error, the same text naming `## Sicherheit und Vorsichtsmassnahmen`; while versions are mixed, use the canonical `## Safety and Precautions`; do not repair such a document with an older SpecMgr.
+- REQ-009: The quality gate is green on the branch, each command exiting 0 as written: `uv run --frozen --all-extras ruff format --check`, `uv run --frozen --all-extras ruff check`, `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60`, `uv run --frozen --all-extras reuse lint`, `uv run --frozen --all-extras pytest -n auto`, `uv run --frozen --all-extras specmgr lint .specmgr/feat/feat-349-de-ss/README.md docs/dec/en/38/38efdb66-8025-45c5-bbe8-45b25fc7a772-multi-language-artifact-variants-directory-layout-heading-ma.md` (the plan and the DEC changed by Task 100.110), `uv run --frozen --all-extras specmgr docs` followed by `git diff --exit-code docs/`, `uv run --frozen --all-extras python scripts/check_generated_test_count.py` and `uv run --frozen --all-extras python scripts/check_license_headers.py tests/general/tools/test_i18n_de_spelling.py` (the `pytest` pre-commit hook does not run for a data-only commit, so the suite runs explicitly). The plan's status moves `planning -> progress -> review -> done`; the pull request merges into `dev`, issue #349 closes, and the post-merge bookkeeping follows SOP 1e6d965c-5c24-4337-9a3b-830f4c30d5d6.
+
+### Acceptance Criteria
+
+- [ ] ACC-001: `git grep -n -e "ß" -e "ẞ" -- src/biz/dfch/specmgr/general/data/headings/` finds nothing (locale-independent: no bracket expression), `de.json` holds `"Sicherheit und Vorsichtsmassnahmen": "Safety and Precautions"`, and `git diff --numstat f771c446 -- src/biz/dfch/specmgr/general/data/headings/de.json` (the recorded branch point) prints `1` added and `1` deleted line (one replaced line).
+- [ ] ACC-002: The REQ-002 tests pass, including the inline-table failure that names the key and the "ss" fix, the `fr` no-op and the shipped-language check; the drift-test docstring, the AGENTS.md paragraph and the `README.md` "Adding a language." bullet name the rule, and DEC 38efdb66 holds the Updates entry.
+- [ ] ACC-003: `tests/general/tools/test_i18n_de_spelling.py` passes with every REQ-003 assertion (derivation checks, model-level parse and section equality, tool-level `ParseFailureResult`, precondition); `scripts/check_license_headers.py` on it and `scripts/check_generated_test_count.py` exit 0; the AGENTS.md test list names the file.
+- [ ] ACC-004: `specmgr://i18n` holds `` ### 3.2 German spelling (`de`) `` with the heading-only "ss, never ß/ẞ" rule and `### 3.3 Reading a table`, the section 3 key-rule bullet points to the language subsections, and no cross-reference to a `specmgr://i18n` section number changed.
+- [ ] ACC-005: `TestI18nDocumentsGermanSpelling` passes, asserting the rule sentence and that the example is a `de.json` key with "ss" and no `ß`/`ẞ`.
+- [ ] ACC-006: The `translate_artifact` prompt carries the section 3.2 pointer for `de` and the `ß`-for-`ss` example, both pinned by `test_translate_artifact.py`.
+- [ ] ACC-007: The repo-root `README.md` names the German "ss" rule and section 3.2 next to the French section 3.1 pointer.
+- [ ] ACC-008: `CHANGELOG.md` `[Unreleased]` reads `### Upgrade notes`, `### Changed`, `### Fixed` in that order; the BREAKING entry names both fixes and quotes, as two lines in a code block, `expected Procedure (heading 'Procedure'), found no match; ... begins with:` and the next line `## Sicherheit und Vorsichtsmaßnahmen`; the upgrade note names the mirror error with `Vorsichtsmassnahmen`; the upgrade note covers upgrading together, the canonical heading for mixed versions and no repair with an older SpecMgr; both cite feat-349 / #349.
+- [ ] ACC-009: Every gate command of REQ-009 exits 0 on the branch (recorded in Updates), including `specmgr lint` over the plan and DEC 38efdb66; the pull request is merged into `dev`, issue #349 is closed, the squash and its tree identity are verified and recorded per SOP 1e6d965c Steps 1-7, and the status is `done`.
+
+### Scope
+
+#### Included
+
+- The one `de.json` key; the `de`-only key guard with its committed tests and the four key-rule listings (DEC 38efdb66 Updates entry included); the `sop` behavior test file and its AGENTS.md listing; the `specmgr://i18n` subsection and its pin test; the `translate_artifact` pointer and example with their pins; the repo-root `README.md` pointer; the CHANGELOG upgrade note and BREAKING entry; the gate and the post-merge bookkeeping.
+
+#### Explicitly Out Of Scope
+
+- Accepting both spellings (an alias or a lookup that folds `ß` to "ss"): the table values must be pairwise distinct and the lookup is an exact match by design (feat-197-i18n, feat-298-fr-headings); folding would be a lookup change for every language.
+- `ß` in non-heading text (body prose, titles, test data such as `Grüße` in `tests/test_textio.py`): only heading-table keys are in scope.
+- A migration tool for adopting repositories: the CHANGELOG entry names the one-line fix.
+- A release: the change ships with the next regular release under SOP 98537416-0e6e-4a02-925f-974a17bfa10a, which this feature does not run.
+
+### Dependencies
+
+#### Depends On
+
+- None (branches from `dev` at `f771c446`).
+
+#### Blocks
+
+- biz.dfch.CiGateCi feat-4 (decision D21, an external repository, not a resolvable reference here): its German `sop` variants can use "ss" once a release carries this change.
+
+### Design Notes
+
+The guard of REQ-002 follows the duplicate-key precedent of the drift test (`raw_duplicate_key_failures` and `test_a_raw_duplicate_key_fails_naming_the_key_and_both_canonical_headings`): a pure helper over a table dict, tested on the shipped tables and on an inline failing table, so the negative case is committed and repeatable rather than a one-off scratch-copy check. A later language-specific spelling rule is one more mapping entry. The table-drift test already proves the value set is unchanged; ACC-001's one-line diff proves the keys are.
+
+`## Safety and Precautions` is optional in an SOP (`sop/models/v1/body.py`), so the negative case of REQ-003 needs the precondition that an unmapped heading fails for the right reason (the precedent is the PRB question-heading case of `test_i18n_fr_typography.py`). The second refinement confirmed it with today's table: the `ß` heading and the canonical heading parse, an unknown heading and the "ss" spelling fail with `Sop > Procedure: expected Procedure (heading 'Procedure'), found no match; remaining text starts at line N of the normalized body (M line(s)) and begins with:` followed by the heading line; after the change the two spellings swap.
+
+The new subsection is numbered 3.2 because no cross-reference anywhere names 3.2 today (only 3.1 and 5.3 are cited), so inserting it there moves no referenced section number.
+
+The mirror break (an "ss" document under an older SpecMgr) is a body error about an unknown section; under the feat-326 repair rules an older repair flow could be led to remove the section, which is why the upgrade note says not to repair such a document with an older SpecMgr.
+
+### Related Decisions
+
+- FEAT feat-197-i18n (DEC 38efdb66-8025-45c5-bbe8-45b25fc7a772) — the heading tables and their exact-match lookup.
+- FEAT feat-298-fr-headings — the precedent for a language-specific spelling rule (`fr` typography), its guard, its `specmgr://i18n` subsection, its pin test and its `translate_artifact` pointer.
+- SOP 1e6d965c-5c24-4337-9a3b-830f4c30d5d6 — the post-merge feature bookkeeping.
+
+### Task List
+
+#### Phase 100: Table, Guards and Documentation
+
+- [ ] Task 100.100: Set the status to `progress`, and change the `de.json` key to `"Sicherheit und Vorsichtsmassnahmen"` (REQ-001, ACC-001).
+- [ ] Task 100.110: Add the per-language key rule, `language_key_failures` and its committed tests to `tests/general/models/test_heading_table_drift.py`; update its module docstring, the AGENTS.md feat-197-i18n paragraph and the `README.md` "Adding a language." bullet, and add the Updates entry to DEC 38efdb66 through the generic `edit`/`update` tool (`type="dec"`): a `### <ISO 8601 timestamp with T> - <title>` heading placed directly below `## Updates` (newest first, enforced by `validate_newest_first`), in the form of the feat-298 entry (REQ-002, ACC-002).
+- [ ] Task 100.120: Add `tests/general/tools/test_i18n_de_spelling.py` (SPDX header) with every REQ-003 assertion, add it to the AGENTS.md i18n test list, and regenerate `docs/GENERATED.md` in the same commit (REQ-003, ACC-003).
+- [ ] Task 100.130: Add `` ### 3.2 German spelling (`de`) `` to `general_i18n.md`, renumber `Reading a table` to 3.3, add the pointer to the section 3 key-rule bullet, and add `TestI18nDocumentsGermanSpelling` to `tests/general/resources/test_i18n.py` (REQ-004, REQ-005, ACC-004, ACC-005).
+- [ ] Task 100.140: Add the section 3.2 pointer and the `ß`-for-`ss` example to `general_translate_artifact_instructions.md` and pin both in `tests/general/prompts/test_translate_artifact.py` (REQ-006, ACC-006).
+- [ ] Task 100.150: Add the German "ss" pointer to the repo-root `README.md` (REQ-007, ACC-007).
+- [ ] Task 100.160: Add `### Upgrade notes` and `### Changed` (BREAKING) before `### Fixed` in `CHANGELOG.md` `[Unreleased]` (REQ-008, ACC-008).
+- [ ] Task 100.170: Run every gate command of REQ-009 and record the results; set the status to `review`; open the pull request into `dev` (REQ-009, ACC-009).
+- [ ] Task 100.180: After the merge, follow SOP 1e6d965c Steps 1-7 in full (verify the merge, tree identity, bookkeeping kind and gate attribution, edit the plan, lint the plan, commit and push the plan alone to `dev`, report); in addition to the SOP, confirm issue #349 is closed (REQ-009, ACC-009).
+
+## Progress
+
+### Current Status
+
+**As of 2026-12-31**: Planned and refined four times; implementation not started.
+
+### Blockers
+
+- None.
+
+### Updates
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:26:02.000Z - Refined per the focused fourth feat-refiner report
+
+The focused fourth pass found no errors; every finding was applied. G1: the gate lints DEC 38efdb66 together with the plan (REQ-009, ACC-009). D1: the quoted error is two lines, the heading following `begins with:` on the next line (REQ-008, ACC-008, the third-pass entry). D2: Task 100.180 lists the seven SOP 1e6d965c steps as they are, and the issue check is marked as this plan's own addition. I1: ACC-001 uses `git diff --numstat` (one added, one deleted line). I2: Task 100.110 names the DEC entry's heading form and position. The pass dry-ran the DEC entry through `validate(type="dec", full=True)` (valid), confirmed `seed()` returns the variant path, and confirmed SOP 1e6d965c has Steps 1-7.
+
+#### 2026-12-31 17:18:10.000Z - Refined per the focused third feat-refiner report
+
+The focused third pass reviewed only the items the second refinement changed; it found no errors, and every finding was applied. G1: DEC 38efdb66 gets an Updates entry as the fourth key-rule listing, as feat-298 did (REQ-002, Task 100.110). D1: the repo-root `README.md` key rules are in the "Adding a language." bullet, not "Headings.". D2: the quoted error is now the text the parser emits (`expected Procedure (heading 'Procedure'), found no match; ... begins with:`, the heading on the next line), without document-dependent line numbers (REQ-008, ACC-008, Design Notes). I1: the `ß` variant is written over the seeded control file, since `create_sop` rejects it (REQ-003). I2: ACC-001 diffs against the recorded branch point `f771c446`. I3: the gate commands are written as run, with `uv run --frozen --all-extras`. I4: Task 100.180 names SOP 1e6d965c Steps 1-7 and the tree-identity check. The pass confirmed empirically that the model-level section equality holds and the precondition is true; all five direct references resolve.
+
+#### 2026-12-31 17:11:40.000Z - Refined per the second feat-refiner report
+
+Every finding of the second `feat-refiner` report was applied; the plan now has nine requirements and nine acceptance criteria (ACC-NNN verifies REQ-NNN). G1: the break in the other direction (an "ss" document under 0.41.1 and older) gets an `### Upgrade notes` section and the BREAKING entry quotes the error shape (REQ-008). G2: the repo-root `README.md` "Headings" bullet names the rule (REQ-002). G3: the repo-root `README.md` gets a German pointer (new REQ-007). G4: the AGENTS.md i18n test list names the new file (REQ-003). G5: the SPDX header and the `docs/GENERATED.md` regeneration are in REQ-003/ACC-003. D1: the precondition is part of REQ-003. D2: the `ß` spelling is derived from the table key with checks. I1: the guard's negative case is a committed test over a pure helper. I2: ACC-005 states what the test asserts. I3: ACC-001 checks a one-line diff. I4: section 3.2 covers heading text only, and the prompt gets the `ß`-for-`ss` example. I5: REQ-003 separates the model-level and tool-level assertions. I6: REQ-009 names the gate commands, the status transitions and SOP 1e6d965c. I7: the CHANGELOG cites feat-349 / #349. I8: grammar fixed. The report found every reference resolved and confirmed the precondition empirically.
+
+#### 2026-12-31 17:10:00.000Z - One acceptance criterion per requirement
+
+The acceptance criteria were renumbered so that ACC-NNN verifies REQ-NNN, eight each: the former ACC-004 (which covered REQ-004 and REQ-005) was split into ACC-004 and ACC-005, and the later ones shifted by one; the task references follow.
+
+#### 2026-12-31 16:58:43.000Z - Refined per the feat-refiner report
+
+Every finding of the `feat-refiner` report was applied. E1: ACC-001's check no longer uses a locale-dependent bracket expression. G1: the new subsection is pinned by `TestI18nDocumentsGermanSpelling` (REQ-005). G2/D1: the subsection is fixed as 3.2 and no cross-reference changes, with the repo-root `README.md` in the sweep and `CHANGELOG.md` history excluded. G3: the drift-test docstring and AGENTS.md name the new rule. G4: the `translate_artifact` prompt points to section 3.2 for `de` (REQ-006). D2: ACC-002 checks the "ss" fix text. I1: the behavior test gets its own file. I2: the CHANGELOG entry names the canonical-heading alternative and its `### Changed` placement. I3: a pointer in the section 3 key-rule bullet. I4: a release is out of scope. I5: "Swiss Standard German orthography". The report's reference-graph walk found all direct references resolved.
+
+#### 2026-12-31 15:47:21.000Z - Created
+
+Issue #349 filed on 2026-12-28; worktree and branch `feat-349-de-ss` created from `dev` (`f771c446`) and this plan written. The issue body was reduced to a pointer to this plan, which is the source of truth.
+
+### Decisions Made
+
+<!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 17:11:40.000Z - An upgrade note for the mirror break
+
+The change breaks in both directions, so the CHANGELOG gets an `### Upgrade notes` section following the 0.41.0 precedent, and the BREAKING entry quotes the error a user sees, so the error is traced to this change instead of being repaired by deleting the section.
+
+#### 2026-12-31 16:58:43.000Z - The translate prompt points to the German rule
+
+The `translate_artifact` prompt gets a section 3.2 pointer for `de`, like the existing section 3.1 pointer for `fr`, because translators follow the prompt, not the resource alone; the pin test is extended accordingly.
+
+#### 2026-12-31 15:47:21.000Z - One spelling, no folding
+
+The table carries the "ss" key only. Keeping the `ß` key next to it is impossible (one translation per canonical heading, values pairwise distinct), and folding `ß` to "ss" at lookup would change the exact-match lookup for every language. The break for a German `ß` heading is accepted and named in the CHANGELOG.
+
+### Related PRs / Commits
+
+- GitHub issue #349 (this feature's tracking issue).
+- Branch and worktree `feat-349-de-ss`, from `dev` (`f771c446`).
+
+### More Information
+
+- None.
