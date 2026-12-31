@@ -249,8 +249,8 @@ class TestI18nDocumentsGermanSpelling(unittest.TestCase):
         self.assertIn("A fixed-text heading written with `\u00df` is **not mapped**", spelling)
         self.assertIn("The rule applies to the fixed-text headings only.", spelling)
         self.assertIn(
-            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) is not "
-            "checked against the table, so a free heading with `\u00df` is accepted.",
+            "A free heading (in the body of a `txt` document or in the `## Description` of a `set` document) needs no "
+            "table entry, so a free heading with `\u00df` is accepted.",
             spelling,
         )
         self.assertIn(
@@ -258,6 +258,31 @@ class TestI18nDocumentsGermanSpelling(unittest.TestCase):
             "parsed model",
             spelling,
         )
+        self.assertNotIn("is not checked against the table", spelling)
+
+    def test_the_set_and_txt_rows_state_how_the_drift_check_reads_free_headings(self):
+        """feat-349 review: the drift check maps a free heading through the table like any other heading."""
+        per_domain = _section(i18n(), "### 5.2 Closed vocabulary and schema constants, per domain")
+        rows = {line.split("|")[1].strip(): line for line in per_domain.splitlines() if line.startswith("| `")}
+        drift = (
+            "so a free heading that equals a table key matches the source heading that equals its canonical heading, "
+            "and any other renamed free heading is reported as `missing` + `extra` drift; keep them exactly as in the "
+            "source)"
+        )
+
+        set_row = rows["`set`"]
+        self.assertIn(
+            "reads one that equals a table key as its canonical heading in the parsed model and keeps every other one "
+            "verbatim",
+            set_row,
+        )
+        self.assertIn("the drift check maps a free heading through the table in the same way, " + drift, set_row)
+        txt_row = rows["`txt`"]
+        self.assertIn("the parser never rewrites them;", txt_row)
+        self.assertIn("the drift check maps a free heading through the table like any other heading, " + drift, txt_row)
+        for row in (set_row, txt_row):
+            with self.subTest(row=row[:8]):
+                self.assertNotIn("compares them as-is", row)
 
     def test_the_key_rule_bullet_points_to_the_language_subsections(self):
         vocabulary = _flat(_section(i18n(), "## 3. Language vocabulary and heading tables"))

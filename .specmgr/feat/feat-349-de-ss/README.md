@@ -4,7 +4,7 @@ created: '2026-12-31T15:47:21.000Z'
 id: feat-349-de-ss
 status: review
 type: feat
-updated: '2026-12-31T20:12:03.544+01:00'
+updated: '2026-12-31T21:46:19.790+01:00'
 version: 1.0.0
 ---
 
@@ -99,7 +99,7 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 
 ### Current Status
 
-**As of 2026-12-31**: Phase 100 implemented and committed (`8b5c26a5`); status `review` (`c125cf0a`); PR #350 is open against `dev`; CI is green on head `8b57a31c` (the first review fixes); the findings of both feat-reviewer passes are applied (the second pass's fixes are uncommitted on top of `8b57a31c`, see Updates); awaiting the merge. Task 100.180 (SOP 1e6d965c post-merge bookkeeping) and ACC-009 follow the merge.
+**As of 2026-12-31**: Phase 100 implemented and committed (`8b5c26a5`); status `review` (`c125cf0a`); PR #350 is open against `dev`; the second review fixes are commit `6a90318d`, and CI is green on that head; the third (focused) feat-reviewer pass found no errors, and its fixes are applied (uncommitted on top of `6a90318d`, see Updates); awaiting the merge. Task 100.180 (SOP 1e6d965c post-merge bookkeeping) and ACC-009 follow the merge.
 
 ### Blockers
 
@@ -108,6 +108,14 @@ The mirror break (an "ss" document under an older SpecMgr) is a body error about
 ### Updates
 
 <!-- Newest entry first -- prepend new entries directly below this comment. -->
+
+#### 2026-12-31 20:46:02.660Z - Third review findings applied (Task 100.170 follow-up)
+
+CI of PR #350 is green on head `6a90318d` (the second review fixes): build (3.11) pass 18m26s, build (3.12) pass 17m19s, build (3.13) pass 18m11s, build (3.14) pass 12m57s, plantuml-parser pass 4m50s, CodeQL/Analyze pass, "No Co-authored-by trailer for Claude" pass, lint-corpus skipped (dev push only); merge state CLEAN.
+
+A third, focused feat-reviewer pass over `8b57a31c..6a90318d` found no errors; every finding is applied. D1: the claim that the drift check compares free headings "as-is" was wrong: `heading_skeleton` (`general/models/translation_drift.py`) maps every H2-H6 heading through the document language's table, free headings included. The `txt` and `set` rows of the `specmgr://i18n` section 5.2 table and the AGENTS.md `txt/` bullet now say that the drift check maps a free heading through the table like any other heading, so a free heading that equals a table key matches the source heading that equals its canonical heading, and any other renamed free heading is reported as `missing` + `extra` drift; both rows keep the advice to keep free headings exactly as in the source (the `set` row no longer calls its rule "the `txt` opaque-body rule", since the two parsers differ). The docstring of `TestTxtFreeHeadingDrift` (`tests/txt/models/v1/test_parser_language.py`) made the same claim and is corrected; the class gained a test for a table-key free heading. No other such claim exists in `src/`, `tests/`, `.opencode/`, `README.md`, `AGENTS.md` or `docs/*.md`. Verified with `heading_skeleton` and `compare_skeletons` and the `de` table, an EN `### Safety and Precautions` against a `de` variant: `### Sicherheit und Vorsichtsmassnahmen` (a table key) gives no finding, `### Sicherheitshinweise` (no key) gives `missing` + `extra`, for both a `set` (`## Description`) and a `txt` body. I1: "is not checked against the table" is now "needs no table entry" in section 3.2, the repo-root `README.md` and AGENTS.md; `TestI18nDocumentsGermanSpelling` pins the new sentence and the absence of the old one. I2: a new test in `TestI18nDocumentsGermanSpelling` pins the section 5.2 `set` row (the "reads one that equals a table key as its canonical heading" clause and the drift wording) and the `txt` row drift wording. I3: the redundant `assertFalse(_parses(body))` before the `assertRaises` block in `tests/general/tools/test_i18n_de_spelling.py` is removed (`_parses` is still used by the precondition test). D2: Current Status, this entry, `6a90318d` in Related PRs / Commits.
+
+Gate on the working tree: `uv run --frozen --all-extras ruff format --check` (2751 files already formatted, exit 0); `uv run --frozen --all-extras ruff check` (exit 0); `uv run --frozen --all-extras vulture src/ whitelist.py --min-confidence 60` (exit 0); `uv run --frozen --all-extras reuse lint` (3673/3673 compliant, exit 0); `uv run --frozen --all-extras pytest -n auto` (8508 passed, 18 skipped, exit 0); `uv run --frozen --all-extras specmgr docs` (exit 0) then `git diff --stat docs/` (empty); `uv run --frozen --all-extras python scripts/check_generated_test_count.py` (exit 0); `uv run --frozen --all-extras specmgr lint` over the plan and DEC 38efdb66 (exit 0, run after this entry was written).
 
 #### 2026-12-31 19:12:00.000Z - Second review findings applied (Task 100.170 follow-up)
 
@@ -180,7 +188,7 @@ The table carries the "ss" key only. Keeping the `ß` key next to it is impossib
 - GitHub issue #349 (this feature's tracking issue).
 - Branch and worktree `feat-349-de-ss`, from `dev` (`f771c446`).
 - PR #350 (open, against `dev`, closes #349): https://github.com/dfch/biz.dfch.SpecMgr/pull/350.
-- `796de53f` (plan), `8b5c26a5` (Phase 100, Tasks 100.100-100.160), `c125cf0a` (status `review`), `8b57a31c` (first review fixes).
+- `796de53f` (plan), `8b5c26a5` (Phase 100, Tasks 100.100-100.160), `c125cf0a` (status `review`), `8b57a31c` (first review fixes), `6a90318d` (second review fixes).
 
 ### More Information
 

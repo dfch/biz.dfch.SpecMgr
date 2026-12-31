@@ -99,7 +99,6 @@ class TestTheGermanHeadingUsesSs(_TempDocsMixin):
 
     def test_the_variant_with_the_sharp_s_heading_does_not_parse(self):
         body = _rename_heading(self.spec.variant_body(_DE), _ss_heading(), _sharp_s_heading())
-        self.assertFalse(_parses(body))
 
         # The unmapped heading is the cause: the error's excerpt of the remaining text names it (wording not pinned).
         with self.assertRaises((AssertionError, ValueError)) as context:

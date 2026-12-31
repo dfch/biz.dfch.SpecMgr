@@ -80,7 +80,7 @@ class TestParseTxtBodyLanguage(unittest.TestCase):
 
 
 class TestTxtFreeHeadingDrift(unittest.TestCase):
-    """G1: the drift check compares free headings as-is -- an untranslated free heading is quiet, a renamed one is drift."""
+    """G1: the drift check maps free headings through the table -- an untranslated one is quiet, a renamed one is drift."""
 
     def _skeleton(self, body: str, language: str | None) -> list:
         table = None if language is None else load_heading_table(language)
@@ -99,6 +99,14 @@ class TestTxtFreeHeadingDrift(unittest.TestCase):
         kinds = {finding.kind for finding in compare_skeletons(source, variant)}
 
         self.assertEqual(kinds, {"missing", "extra"})
+
+    def test_free_heading_that_equals_a_table_key_matches_its_canonical_heading(self) -> None:
+        source = self._skeleton("# T\n\n### Safety and Precautions\n\nx\n\n## Updates\n\ny\n", None)
+        variant = self._skeleton(
+            "# T\n\n### Sicherheit und Vorsichtsmassnahmen\n\nx\n\n## Aktualisierungen\n\ny\n", "de"
+        )
+
+        self.assertEqual(compare_skeletons(source, variant), [])
 
 
 if __name__ == "__main__":

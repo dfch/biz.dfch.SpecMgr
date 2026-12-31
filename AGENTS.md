@@ -810,8 +810,11 @@ type or cross-cutting:
   the language variant's heading-mapping table is applied to the single
   `## Updates` heading only (`txt/models/v1/parser._normalize_updates_heading`),
   never to the opaque body's free headings, which are accepted and parsed
-  verbatim (keep them identical to the EN source; the drift check compares
-  them as-is). `TXT <uuid>` is both a reference source and a
+  verbatim (keep them identical to the EN source; the drift check maps a
+  free heading through the table like any other heading, so one that equals
+  a table key matches its canonical heading, and any other renamed free
+  heading is reported as `missing` + `extra` drift). `TXT <uuid>` is both a
+  reference source and a
    reference target (free-floating tokens in the body; the shared tag
    vocabulary is `GOL/PRB/QA/UC/REQ/RSK/DEC/VCR/SYSRS/TXT/SVG/SOP/TSK/SET/FEAT`,
    one tag per doc type, in `models/md/_reference_tags.py`, feat-326), and
@@ -1902,8 +1905,8 @@ permanent "`feat` documents are always English" wording
   (`_LANGUAGE_FORBIDDEN_KEY_CHARACTERS`, checked by `language_key_failures`:
   a `de.json` key holds no U+00DF or U+1E9E; the German fixed-text
   headings the table maps use "ss", and a free heading in a `txt` body or
-  a `set` `## Description` is not checked against the table, so a free
-  heading with `ß` is accepted (in a `set`, a free heading that equals a
+  a `set` `## Description` needs no table entry, so a free heading with
+  `ß` is accepted (in a `set`, a free heading that equals a
   table key is read as its canonical heading); feat-349).
 - **Tools** (`general/tools/`, read-only, deterministic, no LLM):
   `list_languages(type, id)` (REQ-012: the languages an artifact exists in,

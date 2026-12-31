@@ -782,8 +782,8 @@ behaves as before).
   case) see `specmgr://i18n` section 3.1. The German fixed-text headings
   (the headings the table maps) use "ss", never `ß`
   (`Sicherheit und Vorsichtsmassnahmen`); a free heading in a `txt` body or
-  a `set` `## Description` is not checked against the table, so a free
-  heading with `ß` is accepted (in a `set`, a free heading that equals a
+  a `set` `## Description` needs no table entry, so a free heading with
+  `ß` is accepted (in a `set`, a free heading that equals a
   table key is read as its canonical heading). See `specmgr://i18n`
   section 3.2.
 - **Headings.** A translated heading is mapped back to its canonical
